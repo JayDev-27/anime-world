@@ -3,6 +3,7 @@ import { cpus, platform, release } from 'node:os'
 import { chromium } from 'playwright-core'
 import { build, preview } from 'vite'
 import { verifyTerrain } from './verify-terrain.js'
+import { verifyVillage } from './verify-village.js'
 
 // Separate entry point keeps timing code out of the game and the release build.
 const outDir = 'benchmarks/build'
@@ -45,7 +46,9 @@ try {
     console.log(folder, result)
   }
 
-  if (process.argv.includes('--terrain')) {
+  if (process.argv.includes('--village')) {
+    await withPage(verifyVillage)
+  } else if (process.argv.includes('--terrain')) {
     await withPage(verifyTerrain)
   } else {
     for (const material of ['standard', 'lambert']) {

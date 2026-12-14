@@ -6,7 +6,7 @@ export function landscape(scene) {
   const horizon = new T.Group()
   scene.add(horizon)
   const sky = new T.Mesh(new T.SphereGeometry(320, 48, 24), new T.ShaderMaterial({
-    uniforms: { dusk: { value: false } },
+    uniforms: { dusk: { value: false }, sunDirection: { value: new T.Vector3() } },
     side: T.BackSide,
     depthWrite: false,
     vertexShader: `
@@ -17,6 +17,7 @@ export function landscape(scene) {
       }`,
     fragmentShader: `
       uniform bool dusk;
+      uniform vec3 sunDirection;
       varying vec3 direction;
       void main() {
         vec3 dir = normalize(direction);
@@ -26,8 +27,7 @@ export function landscape(scene) {
           sky = mix(vec3(1., .35, .13), vec3(.24, .11, .27), smoothstep(.04, .34, dir.y));
           sky = mix(sky, vec3(.024, .052, .18), smoothstep(.18, .77, dir.y));
         }
-        vec3 light = dusk ? vec3(-1., .24, -.35) : vec3(.35, .31, -1.);
-        float sun = max(0., dot(dir, normalize(light)));
+        float sun = max(0., dot(dir, normalize(sunDirection)));
         sky += vec3(.65, .39, .16) * pow(sun, 34.) + smoothstep(.998, .9985, sun);
         gl_FragColor = vec4(sky, 1.);
         #include <colorspace_fragment>
@@ -89,7 +89,10 @@ export function landscape(scene) {
   water.rotation.x = -Math.PI / 2
   scene.add(water)
   let evening
-  return (eye, phase, dusk) => {
+  return (eye, phase, dusk, walkSun) => {
+    const direction = sky.material.uniforms.sunDirection.value
+    if (walkSun) direction.copy(walkSun)
+    else direction.set(0.35, 0.31, -1)
     if (evening !== dusk) {
       evening = dusk
       const colors = dusk ? [0x614369, 0x925472, 0xad7489] : [0x96bfc3, 0xa4c9d1, 0xb2d3d7]

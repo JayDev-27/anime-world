@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "profile": "node scripts/profile.js",
     "verify:terrain": "node scripts/profile.js --terrain",
+    "verify:village": "node scripts/profile.js --village",
     "dev": "vite",
     "build": "vite build",
     "check:node": "eslint . && npm test && npm run build",

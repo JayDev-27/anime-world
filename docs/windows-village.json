@@ -1,0 +1,305 @@
+{
+  "date": "2026-12-14T18:35:03.699Z",
+  "platform": "win32",
+  "os": "10.0.26300",
+  "cpu": "AMD Ryzen 5 4600H with Radeon Graphics         ",
+  "chrome": "158.0.8127.108",
+  "runs": [
+    {
+      "light": "noon",
+      "metres": 255.6,
+      "visited": [
+        "Market lane",
+        "Pottery",
+        "Tea house",
+        "River bridge",
+        "West bank",
+        "Training yard",
+        "Cedar row",
+        "Back stair",
+        "Roof walk"
+      ],
+      "frameMs": {
+        "count": 2806,
+        "median": 8.3,
+        "p95": 8.5,
+        "max": 9.2
+      },
+      "cpuMs": {
+        "count": 2806,
+        "median": 1.6,
+        "p95": 2.4,
+        "max": 5.1
+      },
+      "gpuMs": {
+        "count": 2806,
+        "median": 4.694,
+        "p95": 6.527,
+        "max": 9.38
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "memory": {
+        "geometries": 70,
+        "textures": 4,
+        "programs": 14,
+        "activeTiles": 49,
+        "heapBytes": 6850284,
+        "backingBytes": 2242292
+      }
+    },
+    {
+      "light": "dusk",
+      "metres": 255.6,
+      "visited": [
+        "Market lane",
+        "Pottery",
+        "Tea house",
+        "River bridge",
+        "West bank",
+        "Training yard",
+        "Cedar row",
+        "Back stair",
+        "Roof walk"
+      ],
+      "frameMs": {
+        "count": 2806,
+        "median": 8.3,
+        "p95": 8.5,
+        "max": 9.7
+      },
+      "cpuMs": {
+        "count": 2806,
+        "median": 1.7,
+        "p95": 2.6,
+        "max": 4.5
+      },
+      "gpuMs": {
+        "count": 2806,
+        "median": 4.778,
+        "p95": 6.689,
+        "max": 9.071
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "memory": {
+        "geometries": 70,
+        "textures": 4,
+        "programs": 14,
+        "activeTiles": 49,
+        "heapBytes": 6875756,
+        "backingBytes": 2242292
+      }
+    },
+    {
+      "light": "noon",
+      "metres": 255.6,
+      "visited": [
+        "Market lane",
+        "Pottery",
+        "Tea house",
+        "River bridge",
+        "West bank",
+        "Training yard",
+        "Cedar row",
+        "Back stair",
+        "Roof walk"
+      ],
+      "frameMs": {
+        "count": 2806,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 10
+      },
+      "cpuMs": {
+        "count": 2806,
+        "median": 2.5,
+        "p95": 4.5,
+        "max": 7
+      },
+      "gpuMs": {
+        "count": 2806,
+        "median": 6.074,
+        "p95": 9.009,
+        "max": 11.986
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "memory": {
+        "geometries": 70,
+        "textures": 4,
+        "programs": 14,
+        "activeTiles": 49,
+        "heapBytes": 6888740,
+        "backingBytes": 2242292
+      }
+    },
+    {
+      "light": "dusk",
+      "metres": 255.6,
+      "visited": [
+        "Market lane",
+        "Pottery",
+        "Tea house",
+        "River bridge",
+        "West bank",
+        "Training yard",
+        "Cedar row",
+        "Back stair",
+        "Roof walk"
+      ],
+      "frameMs": {
+        "count": 2806,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 9.1
+      },
+      "cpuMs": {
+        "count": 2806,
+        "median": 3,
+        "p95": 5,
+        "max": 7.9
+      },
+      "gpuMs": {
+        "count": 2806,
+        "median": 7.755,
+        "p95": 10.037,
+        "max": 12.626
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "memory": {
+        "geometries": 70,
+        "textures": 4,
+        "programs": 14,
+        "activeTiles": 49,
+        "heapBytes": 6895396,
+        "backingBytes": 2242292
+      }
+    }
+  ],
+  "resolution": [
+    2560,
+    1440
+  ],
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F99) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "walkSpeed": 3.4,
+  "route": [
+    [
+      10,
+      5.7
+    ],
+    [
+      10,
+      8
+    ],
+    [
+      16,
+      8
+    ],
+    [
+      10,
+      8
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      16,
+      0
+    ],
+    [
+      13,
+      0
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      -16,
+      0
+    ],
+    [
+      -16,
+      -3
+    ],
+    [
+      -16,
+      0
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      10,
+      -29.5
+    ],
+    [
+      21,
+      -29.5
+    ],
+    [
+      21,
+      -15
+    ],
+    [
+      16,
+      -15
+    ],
+    [
+      16,
+      -7
+    ],
+    [
+      16,
+      -25
+    ],
+    [
+      16,
+      -15
+    ],
+    [
+      21,
+      -15
+    ],
+    [
+      21,
+      -29.5
+    ],
+    [
+      10,
+      -29.5
+    ],
+    [
+      10,
+      5.7
+    ],
+    [
+      9.2,
+      5.7
+    ]
+  ],
+  "places": [
+    "market",
+    "tea",
+    "pottery",
+    "bridge",
+    "court",
+    "stairs",
+    "roofs",
+    "door",
+    "overlook",
+    "homes"
+  ],
+  "baseline": {
+    "geometries": 70,
+    "textures": 4,
+    "programs": 14,
+    "activeTiles": 49,
+    "heapBytes": 6841792,
+    "backingBytes": 2242292
+  }
+}

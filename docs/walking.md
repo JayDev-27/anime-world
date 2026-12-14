@@ -1,6 +1,6 @@
 # Walking Willowbend
 
-[Issue #11](https://github.com/JayDev-27/anime-world/issues/11) · [Plan and sources](districts.md)
+[Issue #11](https://github.com/JayDev-27/anime-world/issues/11) · [Plan and sources](districts.md) · [Noon and dusk review](village-review.md)
 
 ![The tea room lights at dusk and walking controls](captures/walk-controls.jpg)
 

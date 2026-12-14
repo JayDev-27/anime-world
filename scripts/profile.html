@@ -7,6 +7,8 @@
 <script type="module">
   import { measure } from './measure.js'
   import { createTrial } from './trial.js'
+  import { villageReview } from './village-walk.js'
+  window.villageReview = villageReview
   window.createTrial = createTrial
   window.measure = async settings => {
     const { report, render } = await measure(settings)

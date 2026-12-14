@@ -140,7 +140,11 @@ export function buildVillage(scene, material) {
     for (const z of [-24, -11, -5, 5, 17, 24]) {
       if (side > 0 && z > 5) continue
       const size = 4 + random() * 3
-      if (side < 0 && z === -5) tree(-7, -4.3, 3.35)
+      // Leave a diagonal opening from the bridge to the upper windows and
+      // from the middle roof down to the court.
+      if (side < 0 && z === -5) tree(-6.85, -3.32, 2.42)
+      else if (side > 0 && z === -5) tree(7, -3.8, 3.9)
+      else if (side > 0 && z === -11) tree(7, -13.5, 4.5, true)
       else tree(side * 7, z, size, z === 5 || z === -11)
     }
   }

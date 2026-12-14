@@ -45,6 +45,8 @@ Run `npm run profile` with Chrome installed to compare material and shadow setti
 
 Run `npm run verify:terrain` for the [ten-trip streaming check](docs/terrain-verification.md). It warms the route once, then checks each crossing, records frame times and memory, and saves four 1440p comparison frames. The timed run uses a separate Chrome page and can take several minutes.
 
+Run `npm run verify:village` for the [noon and dusk walk review](docs/village-review.md). It takes the same path through the shops, yard, stairs and roofs four times, then saves paired views with a JSON report under `benchmarks/`. Both checks use Chrome at 2560 × 1440.
+
 ## First release
 
 Build one complete nation inspired by the Land of Fire during Naruto Shippuden. Start with a single village and a forest route to test traversal, visual quality and memory use before expanding. Let geography guide distances and document estimates when references disagree.

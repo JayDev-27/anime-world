@@ -59,10 +59,10 @@ export function createScene({ material = 'standard', shadowSize = 2048 } = {}) {
     sun.color.setHex(dusk ? 0xff9353 : 0xffe3b8)
     sun.intensity = dusk ? 1.85 : 2.55
     camera.lookAt(target)
-    updateSky(camera.position, phase, dusk)
     if (dusk) sun.position.set(-46, 11, -16).add(sun.target.position)
     else if (walking) sun.position.set(-20, 48, 12).add(sun.target.position)
     else sun.position.set(-32, 38 + 5 * Math.cos(phase), 16 + 25 * Math.sin(phase)).add(sun.target.position)
+    updateSky(camera.position, phase, dusk, walking ? sun.position : null)
     renderer.render(scene, camera)
   }
 

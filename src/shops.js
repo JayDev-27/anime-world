@@ -129,7 +129,15 @@ export function shop(add, box, lantern, side, z) {
   for (const dz of [-2.25, 0, 2.25]) {
     const door = dz === 0
     const h = door ? 2.46 : 1.58
-    if (room && !door) box(plaster, 13.08, 2.87, z + dz, 0.22, 2.72, 2.35)
+    if (room && !door) {
+      box(plaster, 13.08, 2.87, z + dz, 0.22, 2.72, 2.35)
+      box(wood, 13.21, 2.89, z + dz, 0.08, 1.35, 1.72)
+      add('paper', paper, 13.26, 2.89, z + dz, 0.03, 1.19, 1.56)
+      for (let i = -2; i <= 2; i++) box(wood, 13.29, 2.89, z + dz + i * 0.26, 0.04, 1.2, 0.04)
+      box(wood, 13.29, 2.89, z + dz, 0.05, 0.06, 1.6)
+      box(wood, 13.22, 2.9, z + Math.sign(dz) * 1.12, 0.16, 2.72, 0.19)
+      box(wood, 13.22, 1.84, z + dz, 0.14, 0.41, 2.4)
+    }
     if (!room || !door) box(beam, front, 4 - h / 2, z + dz, 0.22, h, 1.95)
     if (home && dz === offset * 2.25) continue
     add('paper', paper, front, 5.72, z + dz, 0.22, 1.32, 1.85)
@@ -155,7 +163,19 @@ export function shop(add, box, lantern, side, z) {
       box(0xffe8bb, 12.415 * side, 3.8, z + i * 0.47, 0.03, 0.035, 0.44)
     }
     for (const sign of [-1, 1]) {
-      add('hoop', 0xffe4a6, 12.41 * side, 3.96, z + sign * 0.47, 0.26, 0.05, 0.26, Math.PI / 2)
+      const at = z + sign * 0.47
+      if (room && room.z === 0) {
+        // A tea bowl with two wisps of steam.
+        add('trunk', paper, 12.4, 3.94, at, 0.04, 0.12, 0.26, Math.PI)
+        box(paper, 12.4, 3.86, at, 0.05, 0.04, 0.13)
+        for (const s of [-1, 1]) box(paper, 12.4, 4.07, at + s * 0.047, 0.025, 0.085, 0.028, 0.24, Math.PI / 2)
+      } else {
+        add('hoop', paper, 12.41 * side, 3.96, at, 0.26, 0.05, 0.26, Math.PI / 2)
+        if (room) {
+          box(paper, 12.41, 4.06, at, 0.05, 0.1, 0.14)
+          box(paper, 12.41, 4.116, at, 0.05, 0.03, 0.18)
+        }
+      }
     }
   }
   box(cedar, side * 12.62, 1.554, z, 0.8, 0.132, 6.78)
