@@ -22,6 +22,32 @@ header {
   letter-spacing: -.04em;
   background: linear-gradient(#112b4259, transparent);
 }
+#switch {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #fff9;
+  border-radius: 24px;
+  padding: 11px 18px;
+  background: #102c3ab0;
+  color: inherit;
+  text-decoration: none;
+  letter-spacing: .02em;
+  font: 600 14px system-ui, sans-serif;
+  pointer-events: auto;
+}
+#switch:hover { background: #194553 }
+#distance {
+  position: absolute;
+  bottom: 1.5vh;
+  width: calc(100% - 2 * var(--margin));
+  margin: 0;
+  height: 4vh;
+  accent-color: #ef754d;
+  pointer-events: auto;
+  cursor: pointer;
+}
 main {
   bottom: 0;
   padding-block: 16vh 6vh;
@@ -57,7 +83,15 @@ button svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2.3 }
 #play { background: #fff9eb; color: #102c3a }
 button:hover, #play:hover { background: #dc593e; color: white }
 @media (max-width: 760px) {
+  header { font-size: 19px; gap: 7px }
+  #switch { padding: 9px 12px; font-size: 13px }
   main { flex-direction: column; align-items: start; gap: 24px }
   nav { width: 100% }
   #view { flex: 1; margin-right: 0; font-size: 12px; white-space: pre-line }
+}
+@media (max-width: 380px), (max-height: 420px) {
+  #switch svg { display: none }
+  header { font-size: 17px }
+  h1 { font-size: 36px }
+  main { gap: 8px }
 }

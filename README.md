@@ -4,7 +4,7 @@
 
 A single-player browser RPG built with Three.js. The first release follows a player from a forest village into a nation of river valleys, mountain paths and hidden settlements. Train with villagers, cross rooftops, solve shrine puzzles and recruit original heroes through quests.
 
-**Current build** — A [30-second tour of Willowbend](docs/route.md) with six repeatable camera views, timber shops, a river crossing and moving shadows. Gameplay, music and explorable regions are planned. The first performance target is 60 FPS at 2560 × 1440 on high-end PCs and Macs.
+**Current build** — The [Willowbend tour](docs/route.md) and a [streamed ridge trail](docs/streaming.md) share one continuous scene. Follow the river past the north gate, through the forest and up to Windcrest. Both routes use a guided camera. Player movement, quests and music are planned. The first performance target is 60 FPS at 2560 × 1440 on high-end PCs and Macs.
 
 ## Run locally
 
@@ -19,6 +19,8 @@ npm run dev
 ```
 
 Check that Node reports `v24.x`. Open the local URL printed by Vite. Use the arrows to stop at a view and the centre button to play or pause. Append `?view=3` to start paused at the market lanterns. The tour starts paused if your device requests reduced motion. Press Ctrl+C in the terminal to stop the server.
+
+Select **Ridge trail** or open `/?trail` for the 10 m/s round trip. Drag the distance slider to inspect any spot on the ascent. The arrows jump between six stations. Open `/?trail=3` at the river bend or `/?trail=6` for the ridge view. Select **Village tour** to return to the bridge.
 
 ## Reproduce CI
 

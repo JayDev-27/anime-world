@@ -156,7 +156,6 @@ export function buildVillage(scene, material) {
 
   // Retaining walls, lane and riverbank stones.
   for (const side of [-1, 1]) {
-    box(0x839841, 45.5 * side, 0.4, 0, 79, 2.2, 174)
     box(0xbfa586, 10 * side, 1.51, 0, 6, 0.04, 56)
     for (let i = -32; i <= 32; i++) {
       for (let row = 0; row < 3; row++) {
@@ -183,14 +182,18 @@ export function buildVillage(scene, material) {
   tree(-10, -20, 6.5)
   tree(21, 1, 10, true)
 
-  // Break up the far bank where the channel disappears into the forest.
-  for (let i = 0; i < 42; i++) {
-    const x = random() * 28 - 14
-    const z = -38 - random() * 19
-    const d = 3 + random() * 6
-    add('stone', choose([0x607975, 0x607868, 0x435a54]), x, 0, z, d, d * 1.32, d, random())
-    if (z < -46) add('pine', 0x205848, x, 5, z, 5, 12 + random() * 8, 5)
+  // The north gate spans the track just beyond the last shop.
+  for (const x of [8.6, 14.2]) {
+    box(paint, x, 4, -38, 0.4, 5, 0.4)
+    box(beam, x, 1.95, -38, 0.53, 1, 0.53)
+    box(gold, x, 2.48, -38, 0.47, 0.09, 0.47)
+    lantern(x + (x < 10 ? 0.65 : -0.65), 4.86, -38)
   }
+  box(paint, 11.4, 5.62, -38, 7.12, 0.27, 0.27)
+  box(wood, 11.4, 6.44, -38, 8.2, 0.44, 0.5)
+  box(tile, 11.4, 6.79, -38, 8.64, 0.32, 1.3)
+  box(gold, 11.4, 5.98, -38, 0.9, 0.86, 0.34)
+  box(paint, 11.4, 5.98, -38, 0.74, 0.7, 0.39)
 
   // Bridge timbers, handrails and lamps.
   box(beam, 0, 1.23, 0, 16, 0.4, 3)
@@ -205,17 +208,5 @@ export function buildVillage(scene, material) {
     }
   }
 
-  // A forest belt hides the edge of the study area.
-  for (let i = 0; i < 540; i++) {
-    const x = random() * 116 - 58
-    const z = random() * 116 - 58
-    if (Math.abs(x) < 8 || (Math.abs(x) < 22 && Math.abs(z) < 29)) continue
-    const h = 5 + random() * 12
-    add('trunk', beam, x, 2, z, 0.7, 5, 0.7)
-    for (let j = 0; j < 3; j++) {
-      const d = h * (0.57 - j * 0.09)
-      add('pine', [0x164444, 0x21594c, 0x33785a][j], x, 2 + h * (0.3 + j * 0.18), z, d, h * 0.62, d)
-    }
-  }
   finish()
 }

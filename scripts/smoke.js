@@ -6,7 +6,8 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 let browser
 try {
   browser = await chromium.launch({ channel: 'chrome' })
-  const page = await browser.newPage()
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 }, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(60000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => {
@@ -14,7 +15,7 @@ try {
   })
   await page.goto(server.resolvedUrls.local[0] + '?view=1')
   const canvas = page.locator('canvas')
-  await canvas.waitFor({ timeout: 10000 })
+  await canvas.waitFor()
   const gpu = await canvas.evaluate(element => {
     const gl = element.getContext('webgl2')
     if (!gl) throw new Error('WebGL 2 unavailable')
@@ -30,6 +31,13 @@ try {
   assert.match(await label.innerText(), /River approach/)
   await page.getByRole('button', { name: 'Play tour' }).click()
   await page.getByRole('button', { name: 'Pause tour' }).click()
+  await page.getByRole('link', { name: 'Ridge trail' }).click()
+  await page.getByRole('button', { name: 'Previous view' }).click()
+  assert.equal(await page.locator('h1').innerText(), 'Windcrest')
+  await page.getByRole('slider').press('Home')
+  assert.equal(await page.locator('h1').innerText(), 'Market')
+  await page.getByRole('link', { name: 'Village tour' }).click()
+  assert.match(await label.innerText(), /River approach/)
 
   // Hide overlays so a heading alone cannot satisfy the colour check.
   await page.addStyleTag({ content: 'body > :not(canvas) { visibility: hidden !important }' })

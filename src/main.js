@@ -1,25 +1,36 @@
 import { createScene } from './scene.js'
 import { stops, secondsPerStop, duration } from './route.js'
+import { trailDuration, trailStops, length, sprintSpeed } from './trail.js'
 
 const scene = createScene()
 const play = document.querySelector('#play')
 const label = document.querySelector('#view')
-const requested = new URLSearchParams(location.search).get('view')
-const index = stops.findIndex((_, i) => String(i + 1) === requested)
-let time = Math.max(0, index) * secondsPerStop
-let playing = index < 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches
+const title = document.querySelector('h1')
+const link = document.querySelector('#switch')
+const slider = document.querySelector('#distance')
+slider.max = length
+let trail, time, playing, index, frame
 let last = null
-let frame
 
 function draw() {
-  scene.render(time)
-  const i = Math.floor(time / secondsPerStop)
-  const text = `0${i + 1} / 0${stops.length}   ${stops[i].name}`
+  let text
+  if (trail) {
+    const pose = scene.renderTrail(time)
+    index = pose.station
+    const name = trailStops[index].name
+    if (title.textContent !== name) title.textContent = name
+    slider.value = pose.metres
+    text = `${Math.round(pose.metres)} / ${Math.round(length)} m   ${pose.back ? 'Return' : 'Ascent'}`
+  } else {
+    scene.render(time)
+    index = Math.floor(time / secondsPerStop)
+    text = `0${index + 1} / 0${stops.length}   ${stops[index].name}`
+  }
   if (label.textContent !== text) label.textContent = text
 }
 
 function tick(now) {
-  if (last !== null) time = (time + (now - last) / 1000) % duration
+  if (last !== null) time = (time + (now - last) / 1000) % (trail ? trailDuration : duration)
   last = now
   draw()
   frame = requestAnimationFrame(tick)
@@ -36,19 +47,47 @@ function update() {
 }
 
 function select(delta) {
-  const i = Math.floor(time / secondsPerStop)
-  time = ((i + delta + stops.length) % stops.length) * secondsPerStop
+  const count = trail ? trailStops.length : stops.length
+  const next = (index + delta + count) % count
+  time = trail ? trailStops[next].time : next * secondsPerStop
   playing = false
   update()
 }
 
+function openRoute() {
+  const params = new URLSearchParams(location.search)
+  trail = params.has('trail')
+  const requested = params.get(trail ? 'trail' : 'view')
+  const stop = (trail ? trailStops : stops).findIndex((_, i) => String(i + 1) === requested)
+  time = stop < 0 ? 0 : trail ? trailStops[stop].time : stop * secondsPerStop
+  playing = stop < 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  title.textContent = 'Willowbend'
+  document.querySelector('small').textContent = trail ? 'Windcrest trail' : 'Forest nation'
+  link.href = trail ? '?view=1' : '?trail'
+  link.querySelector('span').textContent = trail ? 'Village tour' : 'Ridge trail'
+  slider.hidden = !trail
+  update()
+}
+
+link.onclick = event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  history.pushState(null, '', link.href)
+  openRoute()
+}
+slider.oninput = () => {
+  time = slider.valueAsNumber / sprintSpeed
+  playing = false
+  update()
+}
 play.onclick = () => { playing = !playing; update() }
 document.querySelector('#previous').onclick = () => select(-1)
 document.querySelector('#next').onclick = () => select(1)
 document.addEventListener('visibilitychange', () => { last = null })
+addEventListener('popstate', openRoute)
 addEventListener('resize', () => {
   scene.resize(innerWidth, innerHeight)
   if (!playing) draw()
 })
 scene.resize(innerWidth, innerHeight)
-update()
+openRoute()
