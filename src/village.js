@@ -1,5 +1,8 @@
 import * as T from 'three'
 
+import { shop } from './shops.js'
+import { streets } from './streets.js'
+
 const wood = 0x603836
 const beam = 0x422c32
 const paint = 0xb63722
@@ -8,12 +11,20 @@ const gold = 0xe7a841
 const paving = 1.5
 
 function batches(scene, material) {
+  const gable = new T.Shape()
+  gable.moveTo(-0.5, -0.5)
+  gable.lineTo(0.5, -0.5)
+  gable.lineTo(0, 0.5)
   const shapes = {
+    paper: new T.BoxGeometry(),
+    tile: new T.CylinderGeometry(0.5, 0.5, 1, 7),
+    glow: new T.IcosahedronGeometry(0.5, 1),
+    shade: new T.CylinderGeometry(0.5, 0.5, 1, 16),
     box: new T.BoxGeometry(),
     stone: new T.DodecahedronGeometry(0.5),
     round: new T.IcosahedronGeometry(0.5, 1),
     hoop: new T.CylinderGeometry(0.5, 0.5, 1, 16),
-    gable: new T.CylinderGeometry(0, Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4),
+    gable: new T.ExtrudeGeometry(gable, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
     trunk: new T.CylinderGeometry(0.3, 0.5, 1, 7),
     pine: new T.ConeGeometry(0.5, 1, 9),
     hip: new T.CylinderGeometry(0.28, Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4)
@@ -29,9 +40,12 @@ function batches(scene, material) {
     if (!groups.has(shape)) groups.set(shape, [])
     groups.get(shape).push([model.matrix.clone(), new T.Color(color)])
   }
+  const lights = material.clone()
+  const windows = material.clone()
   function finish() {
     for (const [shape, items] of groups) {
-      const mesh = new T.InstancedMesh(shapes[shape], material, items.length)
+      const surface = shape === 'paper' ? windows : ['glow', 'shade'].includes(shape) ? lights : material
+      const mesh = new T.InstancedMesh(shapes[shape], surface, items.length)
       items.forEach(([matrix, color], i) => {
         mesh.setMatrixAt(i, matrix)
         mesh.setColorAt(i, color)
@@ -40,18 +54,22 @@ function batches(scene, material) {
       scene.add(mesh)
     }
   }
-  return { add, finish }
+  function light(dusk) {
+    lights.emissive.setHex(dusk ? 0xff7421 : 0x421000)
+    windows.emissive.setHex(dusk ? 0xff973f : 0x201000)
+  }
+  return { add, finish, light }
 }
 
 export function buildVillage(scene, material) {
-  const { add, finish } = batches(scene, material)
+  const { add, finish, light } = batches(scene, material)
   const box = (...args) => add('box', ...args)
   let seed = 824
   const random = () => T.MathUtils.seededRandom(seed++)
   const choose = values => values[Math.floor(random() * values.length)]
 
   function lantern(x, y, z) {
-    add('round', 0xfd5432, x, y, z, 0.48, 0.68, 0.48)
+    add('glow', 0xfd5432, x, y, z, 0.48, 0.68, 0.48)
     for (let i = -3; i <= 3; i++) {
       const d = 0.48 * Math.sqrt(1 - (i / 4.5) ** 2)
       add('hoop', 0xe9401a, x, y + i * 0.075, z, d, 0.014, d)
@@ -62,59 +80,6 @@ export function buildVillage(scene, material) {
     }
     box(beam, x, y + 0.49, z, 0.035, 0.32, 0.035)
     box(paint, x, y - 0.48, z, 0.06, 0.26, 0.06)
-  }
-
-  function shop(side, z, number) {
-    const x = 16 * side
-    const front = side * 13
-    const top = paving + 5.4 + (number % 3) * 0.32
-    const roof = choose([tile, 0x385265, 0x414052])
-    const cloth = choose([0xd14a24, 0x225566, 0x375984, 0xd78223])
-    box(choose([0xffe1aa, 0xffecce, 0xeab787]), x, (top + paving) / 2, z, 6, top - paving, 6.9)
-    for (const offset of [-3.4, -1.25, 1.25, 3.4]) {
-      box(wood, front, (top + paving) / 2, z + offset, 0.32, top - paving, 0.18)
-    }
-    for (const y of [1.68, 4.1, 4.8, top - 0.18]) {
-      box(wood, x, y, z, 6.28, 0.18, 7.05)
-    }
-    for (const offset of [-2.25, 0, 2.25]) {
-      const door = offset === 0
-      const height = door ? 2.46 : 1.58
-      box(beam, front, 4 - height / 2, z + offset, 0.22, height, 1.95)
-      box(0x483337, front, 5.72, z + offset, 0.22, 1.32, 1.85)
-      for (let i = -4; i <= 4; i++) {
-        box(0xad6741, 12.86 * side, 4 - height / 2, z + offset + i * 0.21, 0.07, height, 0.065)
-        box(wood, 12.86 * side, 5.72, z + offset + i * 0.21, 0.07, 1.32, 0.08)
-      }
-    }
-    // Shallow awning and a split shop curtain.
-    box(roof, 12.36 * side, 4.4, z, 1.82, 0.17, 7.3, side * 0.22)
-    box(wood, 11.55 * side, 4.16, z, 0.12, 0.15, 7.26)
-    for (let i = -2; i <= 2; i++) {
-      box(cloth, 12.45 * side, 3.75, z + i * 0.47, 0.05, 0.79, 0.44)
-      box(0xffe8bb, 12.415 * side, 3.44, z + i * 0.47, 0.03, 0.035, 0.44)
-    }
-    for (const sign of [-1, 1]) {
-      add('hoop', 0xffe4a6, 12.41 * side, 3.8, z + sign * 0.47, 0.26, 0.05, 0.26, Math.PI / 2)
-    }
-    for (const offset of [-2.25, 0, 2.25]) {
-      box(wood, side * 12.62, 1.61, z + offset, 0.8, 0.16, 2.24)
-    }
-    for (const sign of [-1, 1]) {
-      lantern(side * 11.7, 3.54, z + sign * 1.7)
-      add('gable', wood, x, top + 0.75, z + sign * 3.37, 6.3, 1.6, 0.22)
-      const planter = z + sign * 2.75
-      box(wood, side * 12, 1.76, planter, 0.53, 0.46, 1.22)
-      for (let j = -1; j <= 1; j++) {
-        add('stone', 0x498232, side * 12, 2, planter + j * 0.38, 0.59, 0.43, 0.56)
-        add('round', j ? 0xffba2e : 0xfc6a3f, side * 11.9, 2.21, planter + j * 0.38, 0.21, 0.18, 0.21)
-      }
-      box(roof, x + sign * 1.88, top + 0.72, z, 4.18, 0.24, 7.7, -sign * 0.43)
-      for (let i = -12; i <= 12; i++) {
-        box(0x536880, x + sign * 1.88, top + 0.86, z + i * 0.31, 4.22, 0.085, 0.087, -sign * 0.43)
-      }
-    }
-    box(tile, x, top + 1.65, z, 0.39, 0.34, 7.95)
   }
 
   function tower(x, z) {
@@ -170,13 +135,16 @@ export function buildVillage(scene, material) {
       }
     }
     for (let i = -3; i <= 3; i++) {
-      if (side > 0 || i >= 1) shop(side, 8 * i, i + 3)
+      if (side > 0 || i >= 1) shop(add, box, lantern, side, 8 * i)
     }
     for (const z of [-24, -11, -5, 5, 17, 24]) {
       if (side > 0 && z > 5) continue
-      tree(side * 7, z, 4 + random() * 3, z === 5 || z === -11)
+      const size = 4 + random() * 3
+      if (side < 0 && z === -5) tree(-7, -4.3, 3.35)
+      else tree(side * 7, z, size, z === 5 || z === -11)
     }
   }
+  streets(add, box, lantern)
   tower(-16, -16)
   tree(-19, -7, 7, true)
   tree(-10, -20, 6.5)
@@ -209,4 +177,5 @@ export function buildVillage(scene, material) {
   }
 
   finish()
+  return light
 }

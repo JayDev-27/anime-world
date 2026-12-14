@@ -1,18 +1,22 @@
+import { walkingControls } from './controls.js'
 import { createScene } from './scene.js'
 import { stops, secondsPerStop, duration } from './route.js'
 import { trailDuration, trailStops, length, sprintSpeed } from './trail.js'
 
 const scene = createScene()
+const walk = walkingControls(scene.renderer.domElement)
+const explore = document.querySelector('#explore')
 const play = document.querySelector('#play')
 const label = document.querySelector('#view')
 const title = document.querySelector('h1')
 const link = document.querySelector('#switch')
 const slider = document.querySelector('#distance')
 slider.max = length
-let trail, time, playing, index, frame
+let walking, trail, time, playing, index, frame
 let last = null
 
-function draw() {
+function draw(dt = 0) {
+  if (walking) return walk.update(scene, dt, time)
   let text
   if (trail) {
     const pose = scene.renderTrail(time)
@@ -30,9 +34,11 @@ function draw() {
 }
 
 function tick(now) {
-  if (last !== null) time = (time + (now - last) / 1000) % (trail ? trailDuration : duration)
+  const dt = last === null ? 0 : (now - last) / 1000
+  time += dt
+  if (!walking) time %= trail ? trailDuration : duration
   last = now
-  draw()
+  draw(Math.min(0.1, dt))
   frame = requestAnimationFrame(tick)
 }
 
@@ -56,11 +62,16 @@ function select(delta) {
 
 function openRoute() {
   const params = new URLSearchParams(location.search)
-  trail = params.has('trail')
+  walking = params.has('walk')
+  walk.open(walking, params)
+  document.querySelector('main').hidden = walking
+  explore.href = walking ? '?view=1' : '?walk'
+  explore.querySelector('span').textContent = walking ? 'Village tour' : 'Explore'
+  trail = !walking && params.has('trail')
   const requested = params.get(trail ? 'trail' : 'view')
   const stop = (trail ? trailStops : stops).findIndex((_, i) => String(i + 1) === requested)
   time = stop < 0 ? 0 : trail ? trailStops[stop].time : stop * secondsPerStop
-  playing = stop < 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  playing = walking || (stop < 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   title.textContent = 'Willowbend'
   document.querySelector('small').textContent = trail ? 'Windcrest trail' : 'Forest nation'
   link.href = trail ? '?view=1' : '?trail'
@@ -69,10 +80,10 @@ function openRoute() {
   update()
 }
 
-link.onclick = event => {
+explore.onclick = link.onclick = event => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
   event.preventDefault()
-  history.pushState(null, '', link.href)
+  history.pushState(null, '', event.currentTarget.href)
   openRoute()
 }
 slider.oninput = () => {

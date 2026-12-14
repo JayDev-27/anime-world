@@ -43,6 +43,23 @@ try {
   await page.getByRole('link', { name: 'Village tour' }).click()
   assert.match(await label.innerText(), /River approach/)
 
+  await page.getByRole('link', { name: 'Explore' }).click()
+  const place = page.locator('#district')
+  assert.equal(await place.innerText(), 'Market lane')
+  const light = page.getByRole('button', { name: 'Dusk lighting' })
+  await light.click()
+  assert.equal(await light.getAttribute('aria-pressed'), 'true')
+  const places = page.getByRole('combobox', { name: 'Visit a place' })
+  await places.selectOption('tea')
+  await page.getByText('Tea house', { exact: true }).filter({ visible: true }).first().waitFor({ state: 'visible' })
+  await page.keyboard.down('s')
+  await page.waitForFunction(() => document.querySelector('#district').textContent === 'Market lane')
+  await page.keyboard.up('s')
+  await places.selectOption('roofs')
+  await page.waitForFunction(() => document.querySelector('#district').textContent === 'Roof walk')
+  await page.getByRole('link', { name: 'Village tour' }).click()
+  assert.match(await label.innerText(), /River approach/)
+
   // Hide overlays so a heading alone cannot satisfy the colour check.
   await page.addStyleTag({ content: 'body > :not(canvas) { visibility: hidden !important }' })
   for (const [width, height] of [[960, 540], [480, 640]]) {
