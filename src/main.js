@@ -1,27 +1,54 @@
-import * as T from 'three'
-import { tile } from './terrain.js'
+import { createScene } from './scene.js'
+import { stops, secondsPerStop, duration } from './route.js'
 
-const scene = new T.Scene()
-scene.background = new T.Color(0xffd5ac)
-scene.fog = new T.FogExp2(0xffd5ac, 0.033)
-const camera = new T.PerspectiveCamera(48, 1, 0.1, 120)
-camera.position.set(6, 12, 23)
-camera.lookAt(0, 4, -6)
-const sun = new T.DirectionalLight(0xffdc9b, 3)
-sun.position.set(-8, 5, -3)
-scene.add(sun, new T.HemisphereLight(0xfff8dd, 0x314568, 1.5))
-scene.add(new T.Mesh(tile(), new T.MeshStandardMaterial({ color: 0x215547, flatShading: true })))
-const water = new T.Mesh(new T.PlaneGeometry(64, 64), new T.MeshBasicMaterial({ color: 0x599ea3 }))
-water.rotation.x = -Math.PI / 2
-water.position.y = 0.65
-scene.add(water)
-const renderer = new T.WebGLRenderer({ antialias: true })
-document.body.append(renderer.domElement)
-function render() {
-  camera.aspect = innerWidth / innerHeight
-  camera.updateProjectionMatrix()
-  renderer.setSize(innerWidth, innerHeight)
-  renderer.render(scene, camera)
+const scene = createScene()
+const play = document.querySelector('#play')
+const label = document.querySelector('#view')
+const requested = new URLSearchParams(location.search).get('view')
+const index = stops.findIndex((_, i) => String(i + 1) === requested)
+let time = Math.max(0, index) * secondsPerStop
+let playing = index < 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches
+let last = null
+let frame
+
+function draw() {
+  scene.render(time)
+  const i = Math.floor(time / secondsPerStop)
+  const text = `0${i + 1} / 0${stops.length}   ${stops[i].name}`
+  if (label.textContent !== text) label.textContent = text
 }
-addEventListener('resize', render)
-render()
+
+function tick(now) {
+  if (last !== null) time = (time + (now - last) / 1000) % duration
+  last = now
+  draw()
+  frame = requestAnimationFrame(tick)
+}
+
+function update() {
+  cancelAnimationFrame(frame)
+  last = null
+  play.title = playing ? 'Pause tour' : 'Play tour'
+  play.setAttribute('aria-label', play.title)
+  document.querySelector('#icon').setAttribute('d', playing ? 'M9 5v14M15 5v14' : 'M7 4v16l13-8Z')
+  draw()
+  if (playing) frame = requestAnimationFrame(tick)
+}
+
+function select(delta) {
+  const i = Math.floor(time / secondsPerStop)
+  time = ((i + delta + stops.length) % stops.length) * secondsPerStop
+  playing = false
+  update()
+}
+
+play.onclick = () => { playing = !playing; update() }
+document.querySelector('#previous').onclick = () => select(-1)
+document.querySelector('#next').onclick = () => select(1)
+document.addEventListener('visibilitychange', () => { last = null })
+addEventListener('resize', () => {
+  scene.resize(innerWidth, innerHeight)
+  if (!playing) draw()
+})
+scene.resize(innerWidth, innerHeight)
+update()

@@ -12,7 +12,7 @@ try {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text())
   })
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto(server.resolvedUrls.local[0] + '?view=1')
   const canvas = page.locator('canvas')
   await canvas.waitFor({ timeout: 10000 })
   const gpu = await canvas.evaluate(element => {
@@ -22,6 +22,14 @@ try {
     return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'renderer unavailable'
   })
   console.log('Chrome', browser.version(), gpu)
+
+  const label = page.locator('#view')
+  await page.getByRole('button', { name: 'Previous view' }).click()
+  assert.match(await label.innerText(), /Valley skyline/)
+  await page.getByRole('button', { name: 'Next view' }).click()
+  assert.match(await label.innerText(), /River approach/)
+  await page.getByRole('button', { name: 'Play tour' }).click()
+  await page.getByRole('button', { name: 'Pause tour' }).click()
 
   // Hide overlays so a heading alone cannot satisfy the colour check.
   await page.addStyleTag({ content: 'body > :not(canvas) { visibility: hidden !important }' })
