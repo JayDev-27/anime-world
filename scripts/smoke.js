@@ -36,6 +36,10 @@ try {
   assert.equal(await page.locator('h1').innerText(), 'Windcrest')
   await page.getByRole('slider').press('Home')
   assert.equal(await page.locator('h1').innerText(), 'Market')
+  await page.getByRole('slider').press('End')
+  assert.equal(await page.locator('h1').innerText(), 'Windcrest')
+  await page.getByRole('button', { name: 'Next view' }).click()
+  assert.equal(await page.locator('h1').innerText(), 'Market')
   await page.getByRole('link', { name: 'Village tour' }).click()
   assert.match(await label.innerText(), /River approach/)
 

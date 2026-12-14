@@ -76,7 +76,8 @@ link.onclick = event => {
   openRoute()
 }
 slider.oninput = () => {
-  time = slider.valueAsNumber / sprintSpeed
+  const metres = slider.valueAsNumber
+  time = metres >= length ? trailStops.at(-1).time : metres / sprintSpeed
   playing = false
   update()
 }
