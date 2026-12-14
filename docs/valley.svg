@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 792" role="img" aria-labelledby="title desc">
+  <title id="title">Willowbend to Windcrest, inferred trail plan</title>
+  <desc id="desc">North is up. The orange trail runs from the market, along the east bank, through the forest and up a ridge. Each grid square is 32 metres.</desc>
+  <defs>
+    <pattern id="grid" width="96" height="96" x="14" y="14" patternUnits="userSpaceOnUse">
+      <path d="M96 0H0V96" fill="none" stroke="#154e50" stroke-width="1.6" opacity=".38"/>
+    </pattern>
+    <pattern id="trees" width="32" height="35" patternUnits="userSpaceOnUse">
+      <path d="M16 6 9 20H23ZM16 20V25" fill="#266c58" stroke="#266c58" opacity=".44"/>
+    </pattern>
+    <path id="river" d="M208 92C208 169 260 169 196 240S165 342 201 392Q238 468 206 571V742"/>
+    <path id="trail" d="M236 674V596C236 566 260 536 260 506S332 426 332 386 434 286 434 236 398 180 398 152"/>
+  </defs>
+  <rect width="730" height="792" fill="#f7f5e9"/>
+  <g font-family="system-ui, sans-serif" fill="#183d39">
+    <text x="30" y="43" font-size="28" font-weight="700">Willowbend to Windcrest</text>
+    <text x="30" y="71" font-size="16">Forest nation   /   Proposed terrain and streaming test</text>
+    <path fill="#dce7c4" d="M14 92H716V742H14Z"/>
+    <path fill="#b1d1a1" d="M14 92H716V497L515 528Q310 586 306 742H14Z"/>
+    <path fill="url(#trees)" d="M14 92H145V742H14ZM250 92H716V510Q497 494 390 570L268 558Z"/>
+    <path fill="#d6ccaa" d="M297 92H716V292Q645 252 557 309T397 341Q345 314 352 247Z"/>
+    <g stroke="#ad9473" stroke-width="2" fill="none">
+      <path d="M322 92Q380 269 402 282T559 265L716 249"/>
+      <path d="M347 92Q401 238 421 244T581 224L716 209"/>
+      <path d="M376 92Q418 206 447 207T610 185L716 176"/>
+    </g>
+    <use href="#river" fill="none" stroke="#8ac8cd" stroke-width="36"/>
+    <rect x="14" y="92" width="702" height="650" fill="url(#grid)"/>
+    <path stroke="#894e3c" stroke-width="9" d="M182 686H230"/>
+    <path fill="#934733" d="M148 628H168V648H148Z"/>
+    <path stroke="#934733" stroke-width="14" stroke-dasharray="17 7" d="M254 604V726"/>
+    <use href="#trail" fill="none" stroke="#fff8e2" stroke-width="12"/>
+    <use href="#trail" fill="none" stroke="#cb4822" stroke-width="6"/>
+    <g stroke="#425952" fill="none">
+      <path d="M398 152H464M434 236L469 260H491M332 386H399M260 506H335M236 596H309M236 674H309M158 638H125M206 686L150 713H109"/>
+    </g>
+    <g fill="#fffaf0" stroke="#b83613" stroke-width="4">
+      <circle cx="236" cy="674" r="6"/><circle cx="236" cy="596" r="6"/>
+      <circle cx="260" cy="506" r="6"/><circle cx="332" cy="386" r="6"/>
+      <circle cx="434" cy="236" r="6"/><circle cx="398" cy="152" r="6"/>
+    </g>
+    <g font-size="17" font-weight="650" stroke="#f7f5e9" stroke-width="5" paint-order="stroke" stroke-linejoin="round">
+      <text x="472" y="158">Windcrest · (64, −178)</text>
+      <text x="499" y="266">High pass · (76, −150)</text>
+      <text x="407" y="392">Pine hollow · (42, −100)</text>
+      <text x="343" y="512">River bend · (18, −60)</text>
+      <text x="317" y="602">North gate · (10, −30)</text>
+      <text x="317" y="680">Market · (10, −4)</text>
+      <text x="30" y="644">Tower</text><text x="30" y="719">Bridge</text>
+      <text x="62" y="129" text-anchor="middle">N</text>
+    </g>
+    <path fill="#183d39" d="M62 140 51 177 62 170 73 177Z"/>
+    <path d="M26 757V770H122V757" fill="none" stroke="#183d39" stroke-width="3"/>
+    <text x="134" y="775" font-size="16">32 m</text>
+    <text x="698" y="775" font-size="15" text-anchor="end">X, Z in metres  ·  Distances inferred</text>
+  </g>
+</svg>

@@ -33,7 +33,7 @@ The full check runs ESLint, Node tests, a production build in `dist/` and a brow
 
 Without Chrome, use `npm run check:node` for the first three steps. Run `npm run smoke` after installing Chrome to test that build, or `npm run preview` to open it manually.
 
-See the [starter capture and hardware record](docs/starter.md) and the [first village reference register](docs/first-village.md). When reporting a problem, include the commit from `git rev-parse HEAD`, Node and browser versions, renderer, viewport and first console error.
+See the [starter capture and hardware record](docs/starter.md), [first village reference register](docs/first-village.md) and [valley scale map](docs/valley.md). When reporting a problem, include the commit from `git rev-parse HEAD`, Node and browser versions, renderer, viewport and first console error.
 
 ## Measure the tour
 
