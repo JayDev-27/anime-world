@@ -4,9 +4,12 @@
   "description": "A procedural Three.js open-world RPG",
   "scripts": {
     "test": "node --test",
+    "smoke": "node scripts/smoke.js",
+    "preview": "vite preview",
     "dev": "vite",
     "build": "vite build",
-    "check": "eslint . && npm test && npm run build"
+    "check:node": "eslint . && npm test && npm run build",
+    "check": "npm run check:node && npm run smoke"
   },
   "repository": {
     "type": "git",
@@ -28,6 +31,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
+    "playwright-core": "^1.66.0",
     "vite": "^8.4.2"
   },
   "engines": {

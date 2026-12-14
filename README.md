@@ -8,14 +8,32 @@ A single-player browser RPG built with Three.js. The first release follows a pla
 
 ## Run locally
 
-Use Node.js 24 and npm. From a fresh checkout run
+Use Node.js 24 with npm and a WebGL 2 browser. With access to this private repository, start in an empty parent directory.
 
 ```sh
+git clone https://github.com/JayDev-27/anime-world.git
+cd anime-world
+node --version
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. Run `npm run check` for lint, tests and a production build in `dist/`. Run `npm audit --audit-level=high` to reproduce the dependency check in CI.
+Check that Node reports `v24.x`. Open the local URL printed by Vite. Look for a river between hills and resize the window to check that the view fills it. Press Ctrl+C in the terminal to stop the server.
+
+## Reproduce CI
+
+After `npm ci`, run these commands from the repository root with Google Chrome installed.
+
+```sh
+npm run check
+npm audit --audit-level=high
+```
+
+The full check runs ESLint, Node tests, a production build in `dist/` and a browser smoke test. The test starts its own loopback preview, opens the build in headless Chrome and checks WebGL 2 output at two sizes. It prints the renderer when available. CI can use software rendering, so a pass says nothing about frame rate.
+
+Without Chrome, use `npm run check:node` for the first three steps. Run `npm run smoke` after installing Chrome to test that build, or `npm run preview` to open it manually.
+
+See the [starter capture and hardware record](docs/starter.md) and the [first village reference register](docs/first-village.md). When reporting a problem, include the commit from `git rev-parse HEAD`, Node and browser versions, renderer, viewport and first console error.
 
 ## First release
 

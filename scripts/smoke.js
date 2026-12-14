@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+let browser
+try {
+  browser = await chromium.launch({ channel: 'chrome' })
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  await page.goto(server.resolvedUrls.local[0])
+  const canvas = page.locator('canvas')
+  await canvas.waitFor({ timeout: 10000 })
+  const gpu = await canvas.evaluate(element => {
+    const gl = element.getContext('webgl2')
+    if (!gl) throw new Error('WebGL 2 unavailable')
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'renderer unavailable'
+  })
+  console.log('Chrome', browser.version(), gpu)
+
+  // Hide overlays so a heading alone cannot satisfy the colour check.
+  await page.addStyleTag({ content: 'body > :not(canvas) { visibility: hidden !important }' })
+  for (const [width, height] of [[960, 540], [480, 640]]) {
+    await page.setViewportSize({ width, height })
+    await page.waitForFunction(() => {
+      const c = document.querySelector('canvas')
+      return c.width === innerWidth && c.height === innerHeight
+    }, null, { timeout: 10000 })
+
+    // Read a compositor capture. WebGL may have discarded the drawing buffer.
+    const png = await canvas.screenshot()
+    const colours = await page.evaluate(async bytes => {
+      const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+      const ctx = new OffscreenCanvas(32, 32).getContext('2d')
+      ctx.drawImage(image, 0, 0, 32, 32)
+      image.close()
+      return new Set(new Uint32Array(ctx.getImageData(0, 0, 32, 32).data.buffer)).size
+    }, new Uint8Array(png))
+    assert.ok(colours > 16, `Expected visible terrain at ${width} × ${height}, found ${colours} colours`)
+    console.log(`Rendered ${width} × ${height}`)
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser?.close()
+  await server.close()
+}
