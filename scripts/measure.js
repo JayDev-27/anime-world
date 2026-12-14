@@ -82,7 +82,7 @@ export async function measure(settings) {
   }
   const gpu = await timer.finish()
   if (gl.isContextLost()) throw new Error('WebGL context lost while profiling')
-  return {
+  const report = {
     ...settings, resolution: [gl.drawingBufferWidth, gl.drawingBufferHeight],
     renderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null,
     warmup, samples, laps,
@@ -90,4 +90,5 @@ export async function measure(settings) {
     overBudget: frame.filter(ms => ms > 16.67).length,
     stalls: frame.filter(ms => ms > 33.34).length, snapshots
   }
+  return { report, render }
 }

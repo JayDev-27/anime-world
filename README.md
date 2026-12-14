@@ -37,7 +37,7 @@ See the [starter capture and hardware record](docs/starter.md) and the [first vi
 
 ## Measure the tour
 
-Run `npm run profile` with Chrome installed to compare material and shadow settings at 2560 × 1440. It writes a timestamped JSON report under the ignored `benchmarks/` directory. See the [method and Windows results](docs/profiling.md) before comparing devices.
+Run `npm run profile` with Chrome installed to compare material and shadow settings at 2560 × 1440. It writes a JSON report and matched captures to a timestamped folder under the ignored `benchmarks/` directory. See the [method](docs/profiling.md) and [Windows capture review](docs/verification.md) before comparing devices.
 
 ## First release
 

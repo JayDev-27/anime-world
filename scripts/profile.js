@@ -27,6 +27,15 @@ try {
       const result = await page.evaluate(options => window.measure(options), { material, shadowSize })
       if (errors.length) throw new Error(errors.join('\n'))
       if (result.resolution.join('x') !== '2560x1440') throw new Error('Unexpected drawing buffer size')
+      // Capture only after the GPU query queue has drained. The same times
+      // reproduce the same water, lighting and camera across configurations.
+      const captures = { street: 5, lanterns: 10, crossing: 17.5, skyline: 25 }
+      for (const [name, seconds] of Object.entries(captures)) {
+        await page.evaluate(t => window.renderCapture(t), seconds)
+        const path = `${folder}/${material}-${shadowSize}-${name}.jpg`
+        await page.screenshot({ path, type: 'jpeg', quality: 94 })
+      }
+      if (errors.length) throw new Error(errors.join('\n'))
       report.runs.push(result)
       await writeFile(folder + '/results.json', JSON.stringify(report, null, 2) + '\n')
       console.log(folder, result)
