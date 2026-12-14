@@ -6,6 +6,7 @@
     "test": "node --test",
     "smoke": "node scripts/smoke.js",
     "preview": "vite preview",
+    "profile": "node scripts/profile.js",
     "dev": "vite",
     "build": "vite build",
     "check:node": "eslint . && npm test && npm run build",

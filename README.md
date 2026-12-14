@@ -35,6 +35,10 @@ Without Chrome, use `npm run check:node` for the first three steps. Run `npm run
 
 See the [starter capture and hardware record](docs/starter.md) and the [first village reference register](docs/first-village.md). When reporting a problem, include the commit from `git rev-parse HEAD`, Node and browser versions, renderer, viewport and first console error.
 
+## Measure the tour
+
+Run `npm run profile` with Chrome installed to compare material and shadow settings at 2560 × 1440. It writes a timestamped JSON report under the ignored `benchmarks/` directory. See the [method and Windows results](docs/profiling.md) before comparing devices.
+
 ## First release
 
 Build one complete nation inspired by the Land of Fire during Naruto Shippuden. Start with a single village and a forest route to test traversal, visual quality and memory use before expanding. Let geography guide distances and document estimates when references disagree.

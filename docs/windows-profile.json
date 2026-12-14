@@ -1,0 +1,205 @@
+{
+  "date": "2026-12-14T17:42:31.250Z",
+  "platform": "win32",
+  "os": "10.0.26300",
+  "cpu": "AMD Ryzen 5 4600H with Radeon Graphics         ",
+  "chrome": "158.0.8127.108",
+  "runs": [
+    {
+      "material": "standard",
+      "shadowSize": 2048,
+      "resolution": [
+        2560,
+        1440
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F99) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "warmup": 90,
+      "samples": 900,
+      "laps": 2,
+      "frameMs": {
+        "count": 1800,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 9.3
+      },
+      "cpuMs": {
+        "count": 1800,
+        "median": 0.7,
+        "p95": 1.1,
+        "max": 2.2
+      },
+      "gpuMs": {
+        "count": 1800,
+        "median": 4.14,
+        "p95": 9.128,
+        "max": 11.803
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "snapshots": [
+        {
+          "geometries": 13,
+          "textures": 4,
+          "heapBytes": 6326864
+        },
+        {
+          "geometries": 13,
+          "textures": 4,
+          "heapBytes": 8016628
+        },
+        {
+          "geometries": 13,
+          "textures": 4,
+          "heapBytes": 7154588
+        }
+      ]
+    },
+    {
+      "material": "standard",
+      "shadowSize": 1024,
+      "resolution": [
+        2560,
+        1440
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F99) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "warmup": 90,
+      "samples": 900,
+      "laps": 2,
+      "frameMs": {
+        "count": 1800,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 10.9
+      },
+      "cpuMs": {
+        "count": 1800,
+        "median": 0.7,
+        "p95": 1,
+        "max": 2.2
+      },
+      "gpuMs": {
+        "count": 1800,
+        "median": 3.708,
+        "p95": 8.655,
+        "max": 12.022
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "snapshots": [
+        {
+          "geometries": 13,
+          "textures": 4,
+          "heapBytes": 6075369
+        },
+        {
+          "geometries": 13,
+          "textures": 4,
+          "heapBytes": 6348976
+        },
+        {
+          "geometries": 13,
+          "textures": 4,
+          "heapBytes": 8727012
+        }
+      ]
+    },
+    {
+      "material": "lambert",
+      "shadowSize": 2048,
+      "resolution": [
+        2560,
+        1440
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F99) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "warmup": 90,
+      "samples": 900,
+      "laps": 2,
+      "frameMs": {
+        "count": 1800,
+        "median": 8.3,
+        "p95": 8.5,
+        "max": 9
+      },
+      "cpuMs": {
+        "count": 1800,
+        "median": 0.7,
+        "p95": 1,
+        "max": 1.6
+      },
+      "gpuMs": {
+        "count": 1800,
+        "median": 6.599,
+        "p95": 9.707,
+        "max": 11.521
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "snapshots": [
+        {
+          "geometries": 13,
+          "textures": 3,
+          "heapBytes": 4956565
+        },
+        {
+          "geometries": 13,
+          "textures": 3,
+          "heapBytes": 6826064
+        },
+        {
+          "geometries": 13,
+          "textures": 3,
+          "heapBytes": 9055940
+        }
+      ]
+    },
+    {
+      "material": "lambert",
+      "shadowSize": 1024,
+      "resolution": [
+        2560,
+        1440
+      ],
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F99) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "warmup": 90,
+      "samples": 900,
+      "laps": 2,
+      "frameMs": {
+        "count": 1800,
+        "median": 8.3,
+        "p95": 8.5,
+        "max": 9
+      },
+      "cpuMs": {
+        "count": 1800,
+        "median": 0.7,
+        "p95": 1,
+        "max": 2.3
+      },
+      "gpuMs": {
+        "count": 1800,
+        "median": 6.851,
+        "p95": 9.415,
+        "max": 10.996
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "snapshots": [
+        {
+          "geometries": 13,
+          "textures": 3,
+          "heapBytes": 4954797
+        },
+        {
+          "geometries": 13,
+          "textures": 3,
+          "heapBytes": 6921604
+        },
+        {
+          "geometries": 13,
+          "textures": 3,
+          "heapBytes": 6022932
+        }
+      ]
+    }
+  ]
+}
