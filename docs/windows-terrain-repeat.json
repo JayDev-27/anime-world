@@ -1,0 +1,724 @@
+{
+  "date": "2026-12-14T18:14:23.788Z",
+  "platform": "win32",
+  "os": "10.0.26300",
+  "cpu": "AMD Ryzen 5 4600H with Radeon Graphics         ",
+  "chrome": "158.0.8127.108",
+  "runs": [
+    {
+      "trip": 1,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.5,
+        "max": 9
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 1.6,
+        "p95": 3.1,
+        "max": 5.1
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 2.556,
+        "p95": 3.76,
+        "max": 7.068
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.2,
+        "p95": 8.6,
+        "max": 8.6
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 697,
+        "released": 648,
+        "prefetched": 648,
+        "hits": 644,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5539440,
+        "backingBytes": 2096948
+      }
+    },
+    {
+      "trip": 2,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.5,
+        "max": 9.8
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 2,
+        "p95": 4,
+        "max": 7.3
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 7.662,
+        "p95": 8.963,
+        "max": 11.313
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.3,
+        "p95": 8.5,
+        "max": 8.5
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 1021,
+        "released": 972,
+        "prefetched": 972,
+        "hits": 966,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5568428,
+        "backingBytes": 2096948
+      }
+    },
+    {
+      "trip": 3,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 9.3
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 1.6,
+        "p95": 3.2,
+        "max": 6.3
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 2.701,
+        "p95": 5.879,
+        "max": 7.857
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.3,
+        "p95": 8.5,
+        "max": 8.5
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 1345,
+        "released": 1296,
+        "prefetched": 1296,
+        "hits": 1288,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5581840,
+        "backingBytes": 2096948
+      }
+    },
+    {
+      "trip": 4,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 8.9
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 1.6,
+        "p95": 3.2,
+        "max": 7.7
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 2.881,
+        "p95": 8.487,
+        "max": 11.142
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.2,
+        "p95": 8.4,
+        "max": 8.4
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 1669,
+        "released": 1620,
+        "prefetched": 1620,
+        "hits": 1610,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5619264,
+        "backingBytes": 2096948
+      }
+    },
+    {
+      "trip": 5,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 8.9
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 1.5,
+        "p95": 3,
+        "max": 5.5
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 2.545,
+        "p95": 3.63,
+        "max": 4.889
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.3,
+        "p95": 8.7,
+        "max": 8.7
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 1993,
+        "released": 1944,
+        "prefetched": 1944,
+        "hits": 1932,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5626688,
+        "backingBytes": 2096948
+      }
+    },
+    {
+      "trip": 6,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 9
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 1.7,
+        "p95": 3,
+        "max": 5.3
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 7.679,
+        "p95": 9.001,
+        "max": 11.455
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.2,
+        "p95": 8.6,
+        "max": 8.6
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 2317,
+        "released": 2268,
+        "prefetched": 2268,
+        "hits": 2254,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5658124,
+        "backingBytes": 2096948
+      }
+    },
+    {
+      "trip": 7,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 9.5
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 1.7,
+        "p95": 3.2,
+        "max": 7.1
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 7.718,
+        "p95": 9.148,
+        "max": 10.902
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 8.6
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 2641,
+        "released": 2592,
+        "prefetched": 2592,
+        "hits": 2576,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5655804,
+        "backingBytes": 2096948
+      }
+    },
+    {
+      "trip": 8,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 9.3
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 1.7,
+        "p95": 3.1,
+        "max": 6.5
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 7.696,
+        "p95": 9.048,
+        "max": 10.842
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.3,
+        "p95": 8.5,
+        "max": 8.5
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 2965,
+        "released": 2916,
+        "prefetched": 2916,
+        "hits": 2898,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5660852,
+        "backingBytes": 2096948
+      }
+    },
+    {
+      "trip": 9,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 9.9
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 1.6,
+        "p95": 3.2,
+        "max": 5.9
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 7.685,
+        "p95": 9.089,
+        "max": 11.362
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 8.6
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 3289,
+        "released": 3240,
+        "prefetched": 3240,
+        "hits": 3220,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5659100,
+        "backingBytes": 2096948
+      }
+    },
+    {
+      "trip": 10,
+      "frameMs": {
+        "count": 1324,
+        "median": 8.3,
+        "p95": 8.6,
+        "max": 8.9
+      },
+      "cpuMs": {
+        "count": 1324,
+        "median": 1.5,
+        "p95": 2.9,
+        "max": 6.8
+      },
+      "gpuMs": {
+        "count": 1324,
+        "median": 2.579,
+        "p95": 3.695,
+        "max": 8.321
+      },
+      "crossingMs": {
+        "count": 14,
+        "median": 8.3,
+        "p95": 8.7,
+        "max": 8.7
+      },
+      "overBudget": 0,
+      "stalls": 0,
+      "peakResident": 93,
+      "hits": 322,
+      "misses": 0,
+      "mismatches": [],
+      "memory": {
+        "built": 3613,
+        "released": 3564,
+        "prefetched": 3564,
+        "hits": 3542,
+        "misses": 0,
+        "active": 49,
+        "ready": 0,
+        "pending": 0,
+        "geometries": 66,
+        "textures": 4,
+        "programs": 14,
+        "heapBytes": 5665648,
+        "backingBytes": 2096948
+      }
+    }
+  ],
+  "resolution": [
+    2560,
+    1440
+  ],
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F99) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "sprintSpeed": 10,
+  "oneWayMetres": 200.65815887880595,
+  "secondsPerTrip": 44.13163177576119,
+  "baseline": {
+    "built": 373,
+    "released": 324,
+    "prefetched": 324,
+    "hits": 322,
+    "misses": 0,
+    "active": 49,
+    "ready": 0,
+    "pending": 0,
+    "geometries": 66,
+    "textures": 4,
+    "programs": 14,
+    "heapBytes": 5467252,
+    "backingBytes": 2096948
+  },
+  "route": [
+    {
+      "frame": 84,
+      "time": 2.8333333333333335,
+      "from": {
+        "x": 0,
+        "z": -1
+      },
+      "to": {
+        "x": 0,
+        "z": -2
+      },
+      "match": true
+    },
+    {
+      "frame": 184,
+      "time": 6.166666666666667,
+      "from": {
+        "x": 0,
+        "z": -2
+      },
+      "to": {
+        "x": 0,
+        "z": -3
+      },
+      "match": true
+    },
+    {
+      "frame": 252,
+      "time": 8.433333333333334,
+      "from": {
+        "x": 0,
+        "z": -3
+      },
+      "to": {
+        "x": 1,
+        "z": -3
+      },
+      "match": true
+    },
+    {
+      "frame": 303,
+      "time": 10.133333333333333,
+      "from": {
+        "x": 1,
+        "z": -3
+      },
+      "to": {
+        "x": 1,
+        "z": -4
+      },
+      "match": true
+    },
+    {
+      "frame": 423,
+      "time": 14.133333333333333,
+      "from": {
+        "x": 1,
+        "z": -4
+      },
+      "to": {
+        "x": 1,
+        "z": -5
+      },
+      "match": true
+    },
+    {
+      "frame": 432,
+      "time": 14.433333333333334,
+      "from": {
+        "x": 1,
+        "z": -5
+      },
+      "to": {
+        "x": 2,
+        "z": -5
+      },
+      "match": true
+    },
+    {
+      "frame": 541,
+      "time": 18.066666666666666,
+      "from": {
+        "x": 2,
+        "z": -5
+      },
+      "to": {
+        "x": 2,
+        "z": -6
+      },
+      "match": true
+    },
+    {
+      "frame": 722,
+      "time": 24.1,
+      "from": {
+        "x": 2,
+        "z": -6
+      },
+      "to": {
+        "x": 2,
+        "z": -5
+      },
+      "match": true
+    },
+    {
+      "frame": 831,
+      "time": 27.733333333333334,
+      "from": {
+        "x": 2,
+        "z": -5
+      },
+      "to": {
+        "x": 1,
+        "z": -5
+      },
+      "match": true
+    },
+    {
+      "frame": 840,
+      "time": 28.033333333333335,
+      "from": {
+        "x": 1,
+        "z": -5
+      },
+      "to": {
+        "x": 1,
+        "z": -4
+      },
+      "match": true
+    },
+    {
+      "frame": 960,
+      "time": 32.03333333333333,
+      "from": {
+        "x": 1,
+        "z": -4
+      },
+      "to": {
+        "x": 1,
+        "z": -3
+      },
+      "match": true
+    },
+    {
+      "frame": 1011,
+      "time": 33.733333333333334,
+      "from": {
+        "x": 1,
+        "z": -3
+      },
+      "to": {
+        "x": 0,
+        "z": -3
+      },
+      "match": true
+    },
+    {
+      "frame": 1079,
+      "time": 36,
+      "from": {
+        "x": 0,
+        "z": -3
+      },
+      "to": {
+        "x": 0,
+        "z": -2
+      },
+      "match": true
+    },
+    {
+      "frame": 1179,
+      "time": 39.333333333333336,
+      "from": {
+        "x": 0,
+        "z": -2
+      },
+      "to": {
+        "x": 0,
+        "z": -1
+      },
+      "match": true
+    }
+  ],
+  "total": {
+    "frameMs": {
+      "count": 13240,
+      "median": 8.3,
+      "p95": 8.6,
+      "max": 9.9
+    },
+    "cpuMs": {
+      "count": 13240,
+      "median": 1.6,
+      "p95": 3.2,
+      "max": 7.7
+    },
+    "gpuMs": {
+      "count": 13240,
+      "median": 4.831,
+      "p95": 8.642,
+      "max": 11.455
+    },
+    "crossingMs": {
+      "count": 140,
+      "median": 8.3,
+      "p95": 8.5,
+      "max": 8.7
+    },
+    "overBudget": 0,
+    "stalls": 0
+  }
+}

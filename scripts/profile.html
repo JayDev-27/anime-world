@@ -6,6 +6,8 @@
 <style>body { margin: 0 } canvas { display: block }</style>
 <script type="module">
   import { measure } from './measure.js'
+  import { createTrial } from './trial.js'
+  window.createTrial = createTrial
   window.measure = async settings => {
     const { report, render } = await measure(settings)
     window.renderCapture = render

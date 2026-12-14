@@ -1,7 +1,7 @@
 import { createScene } from '../src/scene.js'
 import { duration } from '../src/route.js'
 
-const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve(performance.now())))
+export const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve(performance.now())))
 
 export function summary(values) {
   if (!values.length) return null
@@ -11,10 +11,9 @@ export function summary(values) {
 }
 
 // Results may arrive several frames later. Never block the render loop on a query.
-export function gpuTimer(gl) {
+export function gpuTimer(gl, times = []) {
   const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2')
   const pending = []
-  const times = []
   function poll() {
     if (!ext) return
     const disjoint = gl.getParameter(ext.GPU_DISJOINT_EXT)

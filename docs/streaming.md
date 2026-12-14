@@ -28,4 +28,4 @@ The centreline is sampled at 0.25 m northing intervals. Its 3D arc length is 200
 
 Compared the [original bridge view](captures/view-1.png) with the [streamed valley](captures/bridge.jpg). The river now continues through the forest. An early summit capture was blocked by a rock and the plateau. Cleared the immediate sightline and cut the west slope back. Reframed the gate approach so the lintel is visible. Repeated all six captures in Chrome 158 on Windows with a GTX 1650 at 1280 × 720.
 
-`npm run check` exercises shared triangle edges at all detail combinations, stable generation, the mapped route, sprint prefetch, reversal, teleportation, disposal and browser controls. The [ten-trip check](https://github.com/JayDev-27/anime-world/issues/9) covers frame timing and memory.
+`npm run check` exercises shared triangle edges at all detail combinations, stable generation, the mapped route, sprint prefetch, reversal, teleportation, disposal and browser controls. The [ten-trip check](terrain-verification.md) covers frame timing and memory.

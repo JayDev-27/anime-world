@@ -109,5 +109,12 @@ export function createStream(scene, worldSeed = seed) {
     forest.dispose()
     ground.dispose()
   }
-  return { update, snapshot, dispose }
+  function surfaceAt(tx, tz) {
+    for (let lod = 0; lod < radius; lod++) {
+      const key = `${tx},${tz}/${lod}`
+      if (active.has(key)) return tiles.get(key).children[0].geometry
+    }
+  }
+
+  return { update, snapshot, surfaceAt, dispose }
 }

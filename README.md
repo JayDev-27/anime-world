@@ -41,6 +41,8 @@ See the [starter capture and hardware record](docs/starter.md), [first village r
 
 Run `npm run profile` with Chrome installed to compare material and shadow settings at 2560 × 1440. It writes a JSON report and matched captures to a timestamped folder under the ignored `benchmarks/` directory. See the [method](docs/profiling.md) and [Windows capture review](docs/verification.md) before comparing devices.
 
+Run `npm run verify:terrain` for the [ten-trip streaming check](docs/terrain-verification.md). It warms the route once, then checks each crossing, records frame times and memory, and saves four 1440p comparison frames. The timed run uses a separate Chrome page and can take several minutes.
+
 ## First release
 
 Build one complete nation inspired by the Land of Fire during Naruto Shippuden. Start with a single village and a forest route to test traversal, visual quality and memory use before expanding. Let geography guide distances and document estimates when references disagree.
