@@ -1,10 +1,13 @@
+import { slots } from '../entry/portraits.js'
+import { preferences } from '../entry/settings.js'
+import { strike, crash, end } from './rescue.js'
 import { beats, chapter, chapters, dialogue, journal, skills } from './quest.js'
 import { stage } from './stages.js'
 import { cast } from '../leaf/cast/shinobi.js'
 import { clamp } from '../leaf/route.js'
 
 function rumble(context) {
-  if (!context) return
+  if (!context || !preferences.volume) return
   const t = context.currentTime
   for (const f of [58, 92, 135]) {
     const wave = context.createOscillator(),
@@ -13,7 +16,7 @@ function rumble(context) {
     wave.frequency.setValueAtTime(f * 1.7, t)
     wave.frequency.exponentialRampToValueAtTime(f * 0.42, t + 1.42)
     gain.gain.setValueAtTime(0.0001, t)
-    gain.gain.exponentialRampToValueAtTime(0.14, t + 0.045)
+    gain.gain.exponentialRampToValueAtTime(0.002 * preferences.volume, t + 0.045)
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.7)
     wave.connect(gain).connect(context.destination)
     wave.start()
@@ -23,10 +26,11 @@ function rumble(context) {
 export function campaign(slot, { world, camera, follow, visitors, update, lighting, renderer }) {
   let storage
   try {
-    storage = localStorage
+    storage = new URLSearchParams(location.search).has('rehearse') ? null : localStorage
   } catch {
     /* private browsing */
   }
+  const traveler = slots.find((s) => s.id === slot)?.name ?? 'Traveler'
   const log = journal(storage, slot)
   const { data } = log
   const panel = document.createElement('div')
@@ -54,7 +58,6 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     row.append(choice)
   })
   const keys = new Set()
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   let set,
     region = -1,
     beat,
@@ -98,6 +101,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       z = region === 0 ? (i >= 4 ? 15 : i >= 2 ? 23 : 32) : region === 1 ? (beat.to ? 10 : 3) : 3
       renderer.shadowMap.needsUpdate = true
     }
+    panel.classList.remove('impact')
     panel.dataset.region = region
     find('.quest-heading small').textContent = [
       '01    /    KONOHA',
@@ -106,7 +110,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     ][region]
     find('h2').textContent = chapters[region]
     const [name, line] = dialogue[region][beat.line] ?? []
-    find('strong').textContent = name ?? 'Objective'
+    find('strong').textContent = name === 'MC' ? traveler : (name ?? 'Objective')
     find('p').textContent = line ?? beat.goal ?? (beat.face ? 'Turn toward ' + beat.face : '')
     row.hidden = !beat.face
     button.hidden = !!beat.face
@@ -131,7 +135,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     begin()
   }
   function act() {
-    if (beat.face || impact || beat.to || beat.id === 'silence' || age < 0.16) return
+    if (beat.face || impact || beat.to || beat.id === 'silence') return
     if (!sound && window.AudioContext)
       try {
         sound = new AudioContext()
@@ -141,7 +145,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     if (beat.id === 'leap') {
       impact = 0.001
       button.disabled = true
-      rumble(sound)
+      panel.classList.add('impact')
       return
     }
     if (beat.id === 'focus') {
@@ -186,6 +190,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
   begin()
   return (dt, t) => {
     if (!active()) return null
+    const reduced = preferences.steady
     age += dt
     if (beat.to) {
       const move = hold || keys.has('KeyW') || keys.has('ArrowUp')
@@ -198,28 +203,39 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     }
     if (beat.id === 'silence' && age > 1.5) next()
     const speaker = dialogue[region][beat.line]?.[0]
-    set.update(t, { beat, age, dt, charge, speaker })
+    set.update(t, { beat, age, dt, charge, speaker, impact })
     if (region === 0) {
       const wake = beat.id === 'wake' ? Math.min(1, age / 1.35) : 1
       const shake =
         !reduced && beat.id === 'investigate' ? Math.exp(-age * 2) * 0.13 * Math.sin(age * 39) : 0
-      const leap = Math.min(1, impact / 0.53),
-        fly = clamp((impact - 0.53) / 0.55, 0, 1)
-      camera.position.set(
-        x + (3.89 - x) * fly,
-        0.46 + wake * 1.18 + shake + Math.sin(leap * Math.PI) * 0.95 - fly * 0.93,
-        z - leap * 2 + fly * 4,
-      )
-      camera.rotation.set(
-        0.08 + (1 - wake) * 0.37 + shake,
-        0,
-        reduced ? 0 : fly * 0.79 + (1 - wake) * 0.32,
-        'YXZ',
-      )
+      if (beat.id === 'leap') {
+        const track = reduced ? 0 : clamp((impact - strike) / 0.89, 0, 1)
+        const recoil = reduced
+          ? 0
+          : Math.max(0, 1 - Math.min(Math.abs(impact - strike), Math.abs(impact - crash)) * 5)
+        const pullback = Math.max(0, 1.38 / camera.aspect - 1) * 6
+        camera.position.set(
+          -1.4 - track * 0.66,
+          2.15 + track * 0.64 + recoil * 0.11 * Math.sin(t * 64),
+          22.8 - track * 6.6 + pullback,
+        )
+        camera.lookAt(0.12 + track * 2.68, 3.21 - track * 1.92, 11.8)
+      } else {
+        const reveal =
+          beat.id === 'wake' ? 0 : beat.id === 'investigate' ? clamp(age / 1.5, 0, 1) : 1
+        camera.position.set(x, 0.46 + wake * 1.18 + shake, z + Math.max(0, 20 - z) * 0.55)
+        camera.rotation.set(
+          0.08 + 0.19 * reveal + (1 - wake) * 0.37 + shake,
+          0,
+          reduced ? 0 : (1 - wake) * 0.32,
+          'YXZ',
+        )
+      }
       if (impact) {
+        for (const cue of [strike, crash]) if (impact < cue && impact + dt >= cue) rumble(sound)
         impact += dt
-        black.style.opacity = String(clamp((impact - 0.94) * 5, 0, 1))
-        if (impact > 1.91) {
+        black.style.opacity = String(clamp((impact - (end - 0.79)) * 2.3, 0, 1))
+        if (impact > end) {
           impact = 0
           next()
         }

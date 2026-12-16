@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml) · [Roadmap](docs/roadmap.md) · [Open issues](https://github.com/JayDev-27/anime-world/issues) · [MIT](LICENSE)
 
-[![Anime World at twilight. Watch the 43-second launch and gameplay recording.](docs/captures/launch/loading.jpg)](https://jaydev-27.github.io/anime-world/preview.mp4)
+[![The ten realms collide. Watch the opening film.](docs/captures/street/opening.jpg)](https://jaydev-27.github.io/anime-world/media/arrival.mp4)
 
-**[Play the browser preview](https://jaydev-27.github.io/anime-world/)**  ·  [Watch the launch video · 0:43](https://jaydev-27.github.io/anime-world/preview.mp4)  ·  [Open directly on Market Street](https://jaydev-27.github.io/anime-world/?play)
+**[Play the browser preview](https://jaydev-27.github.io/anime-world/)**  ·  [Watch the opening · 0:45](https://jaydev-27.github.io/anime-world/media/arrival.mp4)  ·  [Replay the opening missions](https://jaydev-27.github.io/anime-world/?rehearse)
 
 An ordinary human wakes up in a story they know by heart. The Sage has lost ten rings, the realms are merging, and the villain waiting around the next corner belongs to a different world.
 
@@ -12,16 +12,18 @@ Anime World is a single-player browser RPG built with Three.js. The **Hidden Lea
 
 ## Start exploring
 
-Choose a traveler and press **Play Story** to start [the three playable opening missions](docs/arrival.md). Your browser saves a checkpoint for each traveler. Both use a first-person view while their models are in development. The older preview recording shows free roam. The separate story cinematic is still in production.
+Choose **Alex** or **Anya** and press **Play Story** to start [the three playable opening missions](docs/arrival.md). Your browser saves a checkpoint for each traveler. The film plays once per tab. Use **Replay intro** on the selection screen to watch again. The [mission replay](https://jaydev-27.github.io/anime-world/?rehearse) leaves your regular saves untouched.
+
+- **Esc** or the sliders button opens camera, volume and HUD settings. The film has its own sound control and starts muted.
 
 - Press **E** to speak, **W** to follow the objective and **Space** to jump into the rescue. On touchscreens use the action below the dialogue.
 - Channel three pulses with the Sage. In the interrogation, use **A**, **W** and **D** or choose the speaker by name.
 - After the title, press **P** for Chakra Step or **J** for Bookmark. Find Naruto at Ichiraku, walk close enough to talk, then press **E** to start and finish the conversation. Two affinity points let you borrow his appearance and movement for 30 seconds. Three points grant his first special form for 45 seconds. Bookmark cools down for ten seconds.
 - Choose [Free roam](https://jaydev-27.github.io/anime-world/?play) for unrestricted character selection, with no changes to campaign progress.
 
-[![The ruined avenue](docs/captures/arrival/wake.jpg)](docs/arrival.md)
+[![The rescue on Market Street](docs/captures/street/jump.jpg)](docs/street-rescue.md)
 
-[![Male and female traveler slots](docs/captures/launch/selection.jpg)](docs/launch.md)
+[![Choose Alex or Anya](docs/captures/street/selection.jpg)](docs/launch.md)
 
 | Start here | Try this |
 | --- | --- |
@@ -77,7 +79,7 @@ npm run dev
 
 Open the URL Vite prints. Run `npm run check` for lint, tests and a production build in `dist/`. Run `npm audit --audit-level=high` to reproduce the dependency check in CI.
 
-Use `npm run verify:launch` to test the loading screen, both traveler choices, WebGL output and retry behavior in Chrome. Run `npm run verify:leaf` for the browser smoke test. Add `-- --movement --profile --capture` to measure three round trips as Naruto and refresh evidence in `docs/captures/motion/`. Use `npm run verify:motion -- --capture` for jumps, steering and touch. Run `npm run verify:cast -- --capture` for the five characters and eight special forms. Run `npm run verify:districts -- --movement --expansion --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. Run `npm run verify:water -- --capture` for gate crossings, the office walk, the outer track, swimming, visitor dialogue and three 1440p routes. The browser tooling is a development dependency. Three.js is the only game library.
+After a build, run `node scripts/verify-opening.mjs` for the film and preferences and `node scripts/verify-story.mjs` for the three missions and Bookmark. Use `npm run verify:launch` to test the loading screen, both traveler choices, WebGL output and retry behavior in Chrome. Run `npm run verify:leaf` for the browser smoke test. Add `-- --movement --profile --capture` to measure three round trips as Naruto and refresh evidence in `docs/captures/motion/`. Use `npm run verify:motion -- --capture` for jumps, steering and touch. Run `npm run verify:cast -- --capture` for the five characters and eight special forms. Run `npm run verify:districts -- --movement --expansion --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. Run `npm run verify:water -- --capture` for gate crossings, the office walk, the outer track, swimming, visitor dialogue and three 1440p routes. The browser tooling is a development dependency. Three.js is the only game library.
 
 ## Development guidelines for GPT 6.3 Astra
 
@@ -92,3 +94,5 @@ CI checks pushes and pull requests. Successful builds of main publish to GitHub 
 ## License
 
 [MIT](LICENSE) covers original project code. Third-party dependencies retain their licenses. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) are served locally under the SIL Open Font License. Anime names identify creative references. No rights to external artwork, characters, brands or music are granted here.
+
+The owner supplied the opening film as a 45-second, 24 fps clip. Its sound and visuals are separate from the original code license. The game adapts the film’s Female Titan. In the rescue, a temporary civilian represents Hinata and a shared stunt double represents either traveler while the collaborator works on their rigs. [Scene notes and benchmarks](docs/street-rescue.md).

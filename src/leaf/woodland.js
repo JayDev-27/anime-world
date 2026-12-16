@@ -262,8 +262,9 @@ function understory(b) {
     const dx = Math.sin(offset) * lean * h,
       dz = Math.cos(offset) * lean * h
     b.part('oldTrunk', 'bark', 0xa48a6c, x, y, z, r, h, r, offset, lean)
-    for (let j = 0; j < 4; j++) {
-      const { angle: t, reach, scale, height } = bough(habit, j, 4)
+    const forks = habit.name === 'cedar' ? 6 : habit.name === 'pine' ? 4 : 5
+    for (let j = 0; j < forks; j++) {
+      const { angle: t, reach, scale, height } = bough(habit, j, forks)
       const X = x + dx * height + Math.sin(t) * r * 3.1 * reach,
         Z = z + dz * height + Math.cos(t) * r * 3.1 * reach
       const Y = y + h * height,
@@ -277,6 +278,21 @@ function understory(b) {
           'wood',
         )
       b.part('canopy', 'leaf', habit.leaves[j % 3], X, Y, Z, w, w * habit.lift, w * 0.92, t)
+      if (j && j % 2 === 1) {
+        const angle = t + 1.21
+        const tip = [X + Math.sin(angle) * w * 0.78, Y - 0.11 * w, Z + Math.cos(angle) * w * 0.78]
+        b.beam(0x695139, [X, Y, Z], tip, r * 0.17, 'wood')
+        b.part(
+          'bush',
+          'leaf',
+          habit.leaves[(j + 1) % 3],
+          ...tip,
+          w * 0.42,
+          w * habit.lift * 0.47,
+          w * 0.56,
+          angle,
+        )
+      }
       if (isPath(X, Z)) continue
       b.part('rock', 'rock', 0x586336, X, grade(X, Z) + 0.07, Z, r * 0.88, r * 0.57, r * 1.28, t)
       b.part('bush', 'leaf', 0x779347, X, grade(X, Z) + 0.31, Z, 0.68, 0.72, 0.7, t)

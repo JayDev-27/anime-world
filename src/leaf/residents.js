@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { walkers, along } from './footpaths.js'
+import { walkers, traffic } from './footpaths.js'
 import { tau } from './build.js'
 
 const coats = [
@@ -25,7 +25,7 @@ export function stepAt(phase, stride, out) {
   return out
 }
 
-export function residents(scene, detail) {
+export function residents(scene, detail, bodies = traffic().bodies) {
   const material = new T.MeshLambertMaterial()
   const blob = new T.MeshBasicMaterial({
     color: 0x23171a,
@@ -55,8 +55,7 @@ export function residents(scene, detail) {
   const up = new T.Vector3(0, 1, 0),
     dir = new T.Vector3(),
     color = new T.Color()
-  const pos = {},
-    foot = {}
+  const foot = {}
   function emit(m, tint, w, h, d) {
     local.scale.set(w, h, d)
     local.updateMatrix()
@@ -77,12 +76,12 @@ export function residents(scene, detail) {
     emit(taper, tint, w, length + 0.028, w)
   }
   function person(at, i, time, camera, speed, speaker) {
-    if (speaker && speed && Math.hypot(at.x - speaker.x, at.z - speaker.z) < 1.9) return
-    const dist = (camera.x - at.x) ** 2 + (camera.z - at.z) ** 2 + camera.y ** 2
-    if (dist > 48 ** 2 || (dist < 5 && (camera.x - at.x) ** 2 + (camera.z - at.z) ** 2 < 0.42))
+    if (speaker && at.clock !== undefined && Math.hypot(at.x - speaker.x, at.z - speaker.z) < 1.9)
       return
+    const dist = (camera.x - at.x) ** 2 + (camera.z - at.z) ** 2 + camera.y ** 2
+    if (dist > 72 ** 2) return
     const near = dist < 16 ** 2
-    const cook = !speed
+    const cook = at.clock === undefined
     const cloth = cook ? 0xfff0cf : coats[i % coats.length],
       belt = sashes[i % 5]
     const skin = faces[i % 4],
@@ -94,7 +93,7 @@ export function residents(scene, detail) {
     root.scale.setScalar(scale)
     root.updateMatrix()
     const stride = 1.22 * scale
-    const phase = ((time * speed) / stride + i * 0.37) % 1
+    const phase = cook ? 0 : ((at.clock * walkers[i].speed) / stride + i * 0.37) % 1
     const wave = Math.sin(time * 2.34 + i)
     const sway = cook ? wave * 0.028 : Math.sin(phase * tau) * 0.022
     const lift = cook ? 0.012 * wave : Math.cos(phase * tau * 2) * -0.022
@@ -228,8 +227,8 @@ export function residents(scene, detail) {
     for (const m of groups) m.count = 0
     for (let i = 0; i < walkers.length; i++) {
       const path = walkers[i]
-      if (Math.abs(camera.x - path.x) < 49)
-        person(along(path, time, pos), i, time, camera, path.speed, speaker)
+      if (Math.abs(camera.x - path.x) < 74)
+        person(bodies[i], i, time, camera, bodies[i].speed, speaker)
     }
     for (let i = 0; i < cooks.length; i++) person(cooks[i], i, time, camera, 0)
     for (const m of groups) {
