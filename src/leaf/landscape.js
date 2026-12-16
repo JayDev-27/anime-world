@@ -2,7 +2,7 @@ import { monument } from './monument.js'
 import * as T from 'three'
 import { color, geometry, tau } from './build.js'
 import { fbm, noise, surface } from './surfaces.js'
-import { clamp } from './route.js'
+import { clamp, summit } from './route.js'
 
 export function atmosphere({ scene, mat }) {
   const sky = new T.Mesh(
@@ -141,7 +141,7 @@ export function landscape(b) {
   rock.vertexColors = true
   rock.bumpMap = rock.map
   rock.bumpScale = 0.27
-  const cliff = grid(550, 110, (u, v) => {
+  const cliffPoint = (u, v) => {
     const x = 440 * u - 220
     const ridge = 74 + 6 * fbm(x * 0.07, 0) + 1.5 * Math.sin(0.046 * x) + noise(x * 0.36, 0) * 2
     const y = v * ridge
@@ -156,7 +156,8 @@ export function landscape(b) {
       5 * v
     const shade = (0.29 + 0.68 * crease + 0.67 * n) * (0.34 + 0.66 * v)
     return [x, y, z, color(0xeab573, shade), x / 13, y / 15]
-  })
+  }
+  const cliff = grid(550, 110, cliffPoint)
   b.mesh(cliff, rock)
   // The lower shelf buries the shoulders and joins the reliefs to the cliff.
   const shelf = grid(530, 42, (u, v) => {
@@ -183,6 +184,24 @@ export function landscape(b) {
     ]
   })
   b.mesh(ridge, new T.MeshLambertMaterial({ vertexColors: true }))
+  // The path sits behind the portrait fronts. A rough edge hides the
+  // join between the top of the cliff and its walkable cap.
+  const cap = grid(550, 12, (u, v) => {
+    const [x, y, z] = cliffPoint(u, 1)
+    const w = clamp(1 - (Math.abs(x) - 90) / 30, 0, 1)
+    const t = Math.min(v * 2, 1)
+    const Y = y + (summit.y - y) * t * w + Math.sin(t * Math.PI) * noise(x * 0.34, v * 5)
+    const Z = z + (Math.max(z + 0.1, -148.6) - z) * t - 18 * Math.max(0, v - 0.5) * 2
+    return [x, Y, Z, color(0xc39664, 0.63 + 0.34 * fbm(x * 0.13, v * 8)), x / 9, (Y - Z) / 10]
+  })
+  b.mesh(cap, rock)
+  for (let i = -48; i <= 48; i++) {
+    const x = i * 2,
+      n = noise(i * 0.62, 19)
+    if (i % 5 === 0) b.part('rock', 'rock', 0x928065, x, 82.6, -158, 2.3, 1.8 + n, 2.3, n * 5)
+    if (n > 0.47) b.part('rock', 'rock', 0xa6926b, x, 82.51, -148.42, n * 0.64, 0.21 * n, n, n * 5)
+  }
+  b.box(0x536539, 0, -2.6, 0, 880, 1, 880, 'earth')
   monument(b)
   for (let i = 0; i < 165; i++) {
     const x = b.rng() * 404 - 202,

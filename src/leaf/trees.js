@@ -1,3 +1,4 @@
+import { random } from './route.js'
 import { gardenLots } from './city.js'
 import * as T from 'three'
 import { color, geometry, tau } from './build.js'
@@ -91,6 +92,12 @@ export function grove(b) {
         rng() * 6,
       )
     }
+  }
+  const canopy = random(310)
+  for (let i = 0; i < 235; i++) {
+    const x = 380 * canopy() - 190,
+      z = 110 + canopy() * 67
+    part('far', 'leaf', green[i % green.length], x, 8 + canopy() * 6, z, 8, 8, 8, canopy() * 6)
   }
   return tree
 }

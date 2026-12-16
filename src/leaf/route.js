@@ -1,6 +1,14 @@
 import { slide } from './city.js'
 export const regionId = 'leaf.village'
 export const eye = 1.65
+export const summit = {
+  id: 'summit',
+  name: 'Summit trail',
+  at: [1, 82.5 + eye, -149.5],
+  to: [1, 0, -5],
+  y: 82.5,
+  free: (x, z) => Math.abs(x) < 89 && z > -156.8 && z < -148.8,
+}
 export const views = [
   { id: 'skyline', name: 'Village overlook', at: [-21, 28, 71], to: [1, 27, -46] },
   { id: 'gate', name: 'Main gate', at: [0, eye, 75], to: [0, 10, 45] },
@@ -9,6 +17,7 @@ export const views = [
   { id: 'plaza', name: 'Tower square', at: [0, eye, -25], to: [0, 19, -66] },
   { id: 'roof', name: 'Rooftop terrace', at: [1.9, 13.8, 41], to: [-9, 9.4, 24] },
   { id: 'monument', name: 'Hokage Rock', at: [0, 57, 1], to: [0, 53, -140] },
+  summit,
 ]
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export function move(x, z, yaw, forward, right, distance, free) {

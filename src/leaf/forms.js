@@ -236,7 +236,9 @@ export function forms(onActivate) {
     const sx = Math.sin(yaw),
       sz = Math.cos(yaw)
     for (let d = 0.14; d < (front ? 2.94 : 4.2); d += 0.14) {
-      if (!state?.roof && !state?.jump && !open(pos.x + sx * d, pos.z + sz * d)) break
+      const x = pos.x + sx * d,
+        z = pos.z + sz * d
+      if (!state?.jump && (state?.roof ? state.roof.obstructed?.(x, z) : !open(x, z))) break
       distance = d
     }
     actor.visible = distance > 1.65

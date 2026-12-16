@@ -8,7 +8,8 @@ export function roof(a) {
   const { x, z, w, d } = a
   const surface = (y, rx, rz, avoid = () => false, dx = 0, dz = 0) => {
     const free = (X, Z) => Math.abs(X - x) < rx && Math.abs(Z - z) < rz && !avoid(X - x, Z - z)
-    return { a, free, y, at: [x + dx, y + eye, z + dz] }
+    const obstructed = (X, Z) => Math.abs(X - x) < rx && Math.abs(Z - z) < rz && avoid(X - x, Z - z)
+    return { a, free, obstructed, y, at: [x + dx, y + eye, z + dz] }
   }
   if (a.id === 'tower') return surface(32.6, 1.1, 1.1)
   if (a.id === 'academy') return surface(21.99, 2.9, 2.9, (u, v) => Math.hypot(u, v) < 1.2, 0, 2)

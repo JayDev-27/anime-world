@@ -136,3 +136,19 @@ test('rooftop runs respect the tanks and the ridge line', () => {
   const from = at('post')
   assert.ok(nextRoof(new Vector3(...from.at), 0, from).a !== from.a)
 })
+
+test('the summit trail has a continuous route above all five carvings', () => {
+  const path = views.find((v) => v.id === 'summit')
+  const [x, y, z] = path.at
+  assert.ok(path.free(x, z))
+  assert.equal(y, path.y + eye)
+  for (const sign of [-1, 1]) {
+    const [X] = slide(x, z, sign * 250, 0, path.free)
+    assert.ok(Math.abs(X) > 86 && Math.abs(X) < 89)
+    const [, Z] = slide(x, z, 0, sign * 20, path.free)
+    assert.ok(path.free(x, Z))
+  }
+  const restaurant = roof(buildings.find((a) => a.id === 'ichiraku'))
+  assert.ok(restaurant.obstructed(10.3, 18.8))
+  assert.ok(!restaurant.obstructed(10.3, 16.46))
+})

@@ -6,7 +6,7 @@ The owner has reviewed the first avenue, requested the full map and supplied a p
 
 ## Additional evidence
 
-The official frames below are from the Naruto Official Site, Kishimoto / Shueisha / TV Tokyo / Pierrot. Individual artists and photo posting dates are unlisted. Inspected 16 December 2026. Local codes in ignored references/konoha/districts. These earlier scenes support details, not a second era for the town.
+The official frames below are from the Naruto Official Site, Kishimoto / Shueisha / TV Tokyo / Pierrot. Individual artists and photo posting dates are unlisted. Inspected 16 December 2026. Local codes in ignored references/konoha/districts. These earlier scenes inform the details while the town keeps one era.
 
 | Source and viewpoint | Observation and application | Limits |
 | --- | --- | --- |
@@ -17,6 +17,7 @@ The official frames below are from the Naruto Official Site, Kishimoto / Shueish
 | [Episode 107](https://naruto-official.com/en/anime/naruto1/list/01_331) k22–23 low angle and [episode 108](https://naruto-official.com/en/anime/naruto1/list/01_332) k25–26 across rooftop | Water tank, roof fence, gray paving and neighboring tile roofs | No reliable ground plan |
 | [Anime Expo report](https://naruto-official.com/en/news/01_1537), official staff, July 2023, e2 and e5 | Layered canopies, curtain and flower shop reference | Exhibit scale |
 | [FANQ atlas](https://naruto.fanq.me/maps) and [AniMapVerse](https://animapverse.com/en/naruto/locations), fan indexes, undated | Cross-check names for river, shrine, arena and commercial district | Secondary sources only. Do not treat coordinates as canon. |
+| [Konoha Aviary](https://naruto-wiki.com/wiki/konoha-aviary/), Naruto Wiki contributors, publication date unknown, read 16 December 2026 | Secondary location description only. The upper flight cage and message storage were designed for this build. | Room, elevation and address are inferred. |
 
 ## Concept plan · inferred grid
 
@@ -48,3 +49,7 @@ Side concept for a missing angle, 1 m divisions along a typical ground floor
 ```
 
 Extend weathered plaster, stone, timber, brass and tiles with region-specific signs, fabrics and furnishings. Use stable building IDs, a radius around the player and sliding collision against walls, props and banks. Enter at the marked door, render a furnished interior on demand and return to the same entrance. Dispose interior GPU resources when leaving. Use a shared map for routes and travel. Check each entrance with a flood fill, verify walking and return trips in Chrome, inspect at eye height and above, and repeat the 1440p profile.
+
+## Summit concept
+
+The [basin panoramas and roof views](hidden-leaf.md) and owner photograph establish a wooded crown. They do not show a surveyed trail. Add an inferred ledge above the carvings for the reverse view toward the tower and gate. From the foot at (0, −94) take the trail to a separate walk surface near (0, −155), 82.5 m above street grade. The plateau should span the five portraits, block cliff-edge movement and return to the same footpath. Use stone, earth and perimeter foliage. Inspect from above and from the market. Check approach, lateral movement, return and switching views.
