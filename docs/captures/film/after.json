@@ -1,0 +1,170 @@
+{
+  "browser": "159.0.8154.107",
+  "results": [
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 1,
+      "step": "quay",
+      "medianMs": 66.7,
+      "p95Ms": 83.4,
+      "maxMs": 116.6,
+      "heapMB": 114.8,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 1,
+      "step": "canal",
+      "medianMs": 66.6,
+      "p95Ms": 83.4,
+      "maxMs": 250,
+      "heapMB": 190,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 1,
+      "step": "stand",
+      "medianMs": 66.6,
+      "p95Ms": 83.3,
+      "maxMs": 100,
+      "heapMB": 297.6,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 1,
+      "step": "market",
+      "medianMs": 66.7,
+      "p95Ms": 83.4,
+      "maxMs": 100,
+      "heapMB": 129.6,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 1,
+      "step": "skyline",
+      "medianMs": 66.6,
+      "p95Ms": 83.4,
+      "maxMs": 100.1,
+      "heapMB": 178.3,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 2,
+      "step": "quay",
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "heapMB": 137.3,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 2,
+      "step": "canal",
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 99.9,
+      "heapMB": 118.6,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 2,
+      "step": "stand",
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "heapMB": 131.6,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 2,
+      "step": "market",
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "heapMB": 127.6,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 2,
+      "step": "skyline",
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "heapMB": 130,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 3,
+      "step": "quay",
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "heapMB": 232.4,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 3,
+      "step": "canal",
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 83.5,
+      "heapMB": 380.2,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 3,
+      "step": "stand",
+      "medianMs": 16.8,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "heapMB": 421.6,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 3,
+      "step": "market",
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.5,
+      "heapMB": 621.2,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "film",
+      "quality": "high",
+      "trip": 3,
+      "step": "skyline",
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "heapMB": 779.7,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    }
+  ]
+}

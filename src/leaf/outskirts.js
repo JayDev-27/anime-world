@@ -123,7 +123,7 @@ export function outskirts(b) {
       const a = twist + 1.7
       const root = trunkAt(habit.base)
       const end = [root[0] + Math.sin(a) * r * 4, root[1] + 1.27, root[2] + Math.cos(a) * r * 4]
-      b.beam(0x765439, root, end, 0.41 * r, 'wood')
+      b.beam(0x765439, root, end, 0.41 * r, 'trunk')
       b.part('bush', 'leaf', habit.tint, ...end, r * 2.4, r * 1.76, r * 2.11, a)
     }
     const shade = habit.tint
@@ -142,8 +142,8 @@ export function outskirts(b) {
         z + dz * d * 0.53,
       ]
       if (i) {
-        b.beam(0x674c36, trunkAt(habit.base), fork, r * 0.59, 'wood')
-        b.beam(0x775739, fork, [X, Y + 0.18, Z], r * 0.34, 'wood')
+        b.beam(0x674c36, trunkAt(habit.base), fork, r * 0.59, 'trunk')
+        b.beam(0x775739, fork, [X, Y + 0.18, Z], r * 0.34, 'trunk')
       }
       b.part('canopy', 'leaf', shade, X, Y, Z, w, w * habit.lift, w * 0.87, a)
       b.part(
@@ -193,9 +193,9 @@ export function outskirts(b) {
         [x + dx * r * 0.75, y + h * 0.083, z + dz * r * 0.75],
         foot,
         0.31 * r,
-        'wood',
+        'trunk',
       )
-      b.beam(0x625335, foot, [X + dx * r, foot[1] - 0.14, Z + dz * r], 0.21 * r, 'wood')
+      b.beam(0x625335, foot, [X + dx * r, foot[1] - 0.14, Z + dz * r], 0.21 * r, 'trunk')
       if (scatter() < 0.33) {
         const s = 0.48 + 0.67 * scatter()
         b.part('bush', 'leaf', leaf[i], ...foot, s * 1.33, s, s, angle)

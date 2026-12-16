@@ -148,7 +148,6 @@ export function atlas(jump) {
     if (['Enter', ' '].includes(e.key)) open()
   }
   document.getElementById('close-map').onclick = open
-  document.getElementById('map-button').onclick = open
   const here = document.getElementById('here')
   return {
     open,

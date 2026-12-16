@@ -261,40 +261,87 @@ export function landscape(b) {
   })
   b.mesh(cap, rock).name = 'Summit ledge'
   // Small groups of overlapping trees break the skyline behind the trail.
+  // Each group is several mid-sized detailed crowns on trunks: one large
+  // crown would stretch every leaf to a metre or more at walking distance.
   for (let j = -31; j <= 31; j++) {
     const x = j * 3.3,
       n = noise(x * 0.39, 27),
-      d = 4 + 3 * n
-    b.part(
-      'far',
-      'leaf',
-      j % 2 ? 0x48692a : 0x314e31,
-      x,
-      84.7 + n * 3,
-      -165.1,
-      d,
-      4 + n * 6,
-      d,
-      j * 0.48,
-    )
+      base = 83.6 + n * 2.4
+    b.beam(0x4f3c2f, [x, 82, -165.1], [x + 0.3 * Math.sin(j), base + 2.6, -165.3], 0.42, 'trunk')
+    for (let k = 0; k < 3; k++) {
+      const s = 3.1 + 1.1 * noise(x * 0.8 + k, 31),
+        dx = [-0.9, 0.95, 0.1][k] + 0.3 * Math.sin(j * 1.7 + k),
+        y = base + [0, 0.4, 2.1 + 2 * n][k]
+      b.part(
+        'near',
+        'leaf',
+        [0x4e7030, 0x3d5c31, 0x5b7e36][(j + 31 + k) % 3],
+        x + dx,
+        y,
+        -165.1 + [0.6, -0.5, 0][k],
+        s,
+        s * 0.85,
+        s * 0.92,
+        j * 0.48 + k * 2.1,
+      )
+    }
   }
+  // Woods behind the summit trail. The trail edge is within arm's reach, so
+  // it uses the detailed crowns (paired leaves up close, coarser with
+  // distance), shrubs and grass. The solid rock bulk sits behind the trees.
   for (let i = -66; i <= 66; i++) {
     const x = i * 1.85,
       v = noise(x * 0.41, 17)
     const h = 85.42 + 2.7 * v + 1.28 * Math.sin(x * 0.17)
-    b.part('rock', 'plain', i % 2 ? 0x538147 : 0x3b6436, x, h, -161, 6, 4.18 + v * 3, 5.17, x)
+    b.part('rock', 'plain', i % 2 ? 0x3f6a39 : 0x2f5530, x, h, -164.2, 6, 4.18 + v * 3, 5.17, x)
+    const X = x + 0.6 * Math.sin(i * 2.7),
+      tall = 3.5 + 0.9 * v
+    if (i % 2 === 0) {
+      b.beam(0x5a4434, [X, 82.2, -161.2], [X + 0.25 * Math.sin(i), h + 0.9, -161], 0.36, 'trunk')
+      b.part(
+        'near',
+        'leaf',
+        i % 3 ? 0x5d8236 : 0x77983f,
+        X,
+        h + 0.4,
+        -161,
+        tall,
+        tall * 0.82,
+        tall * 0.9,
+        x * 0.9,
+      )
+    }
+    const s = 2.2 + 0.7 * noise(x * 0.9, 23)
     b.part(
-      'far',
+      'near',
       'leaf',
-      i % 3 ? 0x527331 : 0x739447,
-      x,
-      h + 1.23,
-      -160,
-      4.1,
-      3.14 + v,
-      3.4,
-      x * 0.9,
+      [0x5f8a3a, 0x6f9a41, 0x547c33][(i + 66) % 3],
+      x + 0.4 * Math.cos(i * 1.9),
+      81.85,
+      -158.75 - 0.35 * Math.sin(i * 1.3),
+      s,
+      s * 0.78,
+      s * 0.92,
+      i * 1.7,
     )
+    for (let k = 0; k < 3; k++) {
+      const gx = x + (k - 1) * 0.62 + 0.2 * Math.sin(i * 3.1 + k),
+        g = 0.45 + 0.35 * noise(gx * 1.3, 29)
+      b.part(
+        'grass',
+        'leaf',
+        k % 2 ? 0xa3bd52 : 0x8fae46,
+        gx,
+        82.48,
+        -157.35 - 0.25 * k,
+        g,
+        g,
+        g,
+        i + k,
+      )
+    }
+    if (i % 4 === 1)
+      b.part('fern', 'leaf', 0x5f8a32, x + 0.5, 82.48, -157.7, 0.9, 0.8, 0.9, i * 0.7)
   }
   for (let i = -48; i <= 48; i++) {
     const x = i * 2,

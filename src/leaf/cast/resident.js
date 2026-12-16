@@ -4,6 +4,7 @@ import { skeleton } from './shinobi.js'
 import { outfit } from './outfit.js'
 import { portrait } from './portrait.js'
 import { strideDriver } from '../stride.js'
+import { dither } from '../residents.js'
 
 function dress(s, rig, style, hero) {
   const { rings, ball, lock, seam } = s
@@ -224,21 +225,47 @@ function dress(s, rig, style, hero) {
 }
 
 export function resident(style, colors) {
-  const hero = { ...colors, id: 'resident', size: 1, iris: style === 1 ? 0x446451 : 0x633931 }
+  const hero = {
+    ...colors,
+    id: 'resident',
+    size: 1,
+    iris: style === 1 ? 0x446451 : 0x633931,
+  }
   const rig = skeleton(hero)
   const s = studio(true)
   const face = portrait(s, rig.head, hero)
   outfit(s, rig, hero)
   dress(s, rig, style, hero)
   s.bake()
+  // Dissolve in from the simple body with the complementary threshold.
+  const reveal = { value: 1 }
+  rig.actor.traverse((o) => {
+    const m = o.material
+    if (!m || m.userData.reveal) return
+    m.userData.reveal = reveal
+    const previous = m.onBeforeCompile
+    m.onBeforeCompile = (shader, renderer) => {
+      previous?.call(m, shader, renderer)
+      shader.uniforms.reveal = reveal
+      shader.fragmentShader =
+        'uniform float reveal;\n' +
+        dither +
+        shader.fragmentShader.replace(
+          '#include <clipping_planes_fragment>',
+          '#include <clipping_planes_fragment>\nif(reveal<.999&&ditherAt(gl_FragCoord.xy)<1.-reveal)discard;',
+        )
+    }
+    m.customProgramCacheKey = () => 'resident-reveal'
+  })
   const animate = strideDriver(rig)
   const actor = rig.actor
   let prev = 0
   return {
     actor,
     rig,
+    reveal,
     pose(at, t, speed, size) {
-      const dt = Math.min(0.1, t - prev)
+      const dt = Math.min(0.1, Math.max(0, t - prev))
       prev = t
       actor.visible = true
       actor.scale.set(size * (style === 1 ? 0.92 : 1.04), size, size)
@@ -263,21 +290,43 @@ export function resident(style, colors) {
 // hierarchies by costume, keeping far walkers in the original batches.
 export function closeResidents(scene) {
   const pool = new Map()
+  const bound = new Map()
   return {
     reset() {
-      for (const list of pool.values()) for (const model of list) model.actor.visible = false
+      for (const list of pool.values())
+        for (const model of list) {
+          model.used = false
+          model.actor.visible = false
+        }
     },
-    draw(at, i, time, speed, scale, colors) {
+    draw(at, i, time, speed, scale, colors, reveal = 1, id = i) {
       const key = colors.cook ? 9 + (i % 2) : i % 9
-      if (!pool.has(key)) pool.set(key, [])
-      const list = pool.get(key)
-      let model = list.find((m) => !m.actor.visible)
+      let model = bound.get(id)
+      if (model && model.key !== key) model = null
       if (!model) {
-        model = resident(key % 3, colors)
-        scene.add(model.actor)
-        list.push(model)
+        if (!pool.has(key)) pool.set(key, [])
+        const list = pool.get(key)
+        model = list.find((m) => m.owner === undefined)
+        if (!model) {
+          model = resident(key % 3, colors)
+          model.key = key
+          scene.add(model.actor)
+          list.push(model)
+        }
+        model.owner = id
+        bound.set(id, model)
       }
+      model.used = true
+      model.reveal.value = reveal
       model.pose(at, time, speed, scale)
+    },
+    // Unbind rigs whose walker left the detail set this frame.
+    release() {
+      for (const [id, model] of bound)
+        if (!model.used) {
+          model.owner = undefined
+          bound.delete(id)
+        }
     },
   }
 }

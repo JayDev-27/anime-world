@@ -164,4 +164,23 @@ export function ramenCounter(b, kit, z) {
       bar(wood, 7.893, 2.32, U, 0.059, 0.831, 0.552)
       sign(['味噌', '塩', '醤油', '焼豚'][j], 7.85, 2.32, U, 0.496, 0.779)
     }
+  // Street furniture from the film's exterior: an "open" tag on the post,
+  // an A-frame menu board and two hooped barrels by the side wall.
+  bar(dark, 4.37, 1.42, -3.88, 0.05, 0.66, 0.27)
+  sign('営業中', 4.33, 1.42, -3.88, 0.21, 0.6, '#2b1d17', '#f3e4c4')
+  beam(dark, [4.37, 1.75, z - 3.88], [4.37, 1.8, z - 3.88], 0.02)
+  for (const s of [-1, 1])
+    box(0x5b3b28, 3.55 + s * 0.15, 0.45, z + 3.55, 0.035, 0.92, 0.56, 'wood', 0, 0, s * 0.17)
+  box(0x2e2420, 3.39, 0.5, z + 3.55, 0.012, 0.74, 0.46, 'plain', 0, 0, -0.17)
+  kit.paint('本日', 3.37, 0.73, z + 3.55, 0.36, 0.17, -Math.PI / 2, '#f4ead6', '#2e2420')
+  kit.paint('味噌', 3.34, 0.5, z + 3.55, 0.3, 0.16, -Math.PI / 2, '#f4ead6', '#2e2420')
+  kit.paint('七百円', 3.31, 0.28, z + 3.55, 0.38, 0.13, -Math.PI / 2, '#f4ead6', '#2e2420')
+  for (const [u, h] of [
+    [4.62, 0.78],
+    [5.22, 0.66],
+  ]) {
+    drum(0x8a5b35, 3.72, h / 2, z + u, 0.25, h, 'wood')
+    for (const y of [0.1, h / 2, h - 0.1]) drum(0x3b3330, 3.72, y, z + u, 0.258, 0.045, 'metal')
+    drum(0x6b4529, 3.72, h + 0.005, z + u, 0.22, 0.02, 'wood')
+  }
 }

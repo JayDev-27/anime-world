@@ -2,6 +2,7 @@ import { geometry, tau } from './build.js'
 import { bridges, bed } from './waterline.js'
 import { random } from './route.js'
 import { fbm } from './surfaces.js'
+import { onQuay } from './wharf.js'
 
 // Tree crowns shade the bank. Open sandy breaks between beds of rushes
 // leave sight lines to the bridges and a way to climb out on both sides.
@@ -63,7 +64,7 @@ export function banks(b) {
     for (let j = 0; j < 4200; j++) {
       const z = -100 + 152 * rng()
       const x = 100 + sign * (5.3 + 3 * rng())
-      if (bridges.some((k) => Math.abs(z - k) < 3.35)) continue
+      if (bridges.some((k) => Math.abs(z - k) < 3.35) || onQuay(x, z)) continue
       const v = fbm(x * 0.78, z * 0.72)
       const opening = Math.min(1, Math.abs(z - (sign < 0 ? 14 : 6)) * 0.66)
       if (v < 0.39 || opening < 0.32) continue

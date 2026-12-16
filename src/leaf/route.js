@@ -47,6 +47,15 @@ export const views = [
     to: [5.91, 1.346, 18],
   },
   { id: 'residence', name: 'Residence rooftops', fixed: true, at: [-6, 22, -28], to: [0, 20, -57] },
+  { id: 'quay', name: 'Wharf steps', fixed: true, at: [100.9, 0.92, 29.5], to: [98.2, 1.6, 5] },
+  { id: 'stand', name: 'Ichiraku front', fixed: true, at: [-2.6, 1.62, 18.4], to: [5, 1.9, 18] },
+  {
+    id: 'foliage',
+    name: 'Summit thicket',
+    fixed: true,
+    at: [-8.4, 85.6, -150.5],
+    to: [-6, 84, -158],
+  },
 ]
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export function move(x, z, yaw, forward, right, distance, free) {

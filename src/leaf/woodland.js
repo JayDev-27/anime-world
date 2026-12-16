@@ -275,13 +275,13 @@ function understory(b) {
           [x + dx * habit.base, y + h * habit.base, z + dz * habit.base],
           [X, Y + 0.42, Z],
           r * 0.52,
-          'wood',
+          'trunk',
         )
       b.part('canopy', 'leaf', habit.leaves[j % 3], X, Y, Z, w, w * habit.lift, w * 0.92, t)
       if (j && j % 2 === 1) {
         const angle = t + 1.21
         const tip = [X + Math.sin(angle) * w * 0.78, Y - 0.11 * w, Z + Math.cos(angle) * w * 0.78]
-        b.beam(0x695139, [X, Y, Z], tip, r * 0.17, 'wood')
+        b.beam(0x695139, [X, Y, Z], tip, r * 0.17, 'trunk')
         b.part(
           'bush',
           'leaf',
@@ -309,13 +309,13 @@ function understory(b) {
         Z = z + dz * r * 1.83
       if (isPath(X, Z)) continue
       const foot = [X, grade(X, Z) + 0.13, Z]
-      b.beam(0x554934, [x + dx * r * 0.77, y + 1.65, z + dz * r * 0.77], foot, r * 0.41, 'wood')
+      b.beam(0x554934, [x + dx * r * 0.77, y + 1.65, z + dz * r * 0.77], foot, r * 0.41, 'trunk')
       b.beam(
         0x685034,
         foot,
         [X + dx * 0.98, grade(X + dx, Z + dz) - 0.09, Z + dz * 0.98],
         r * 0.26,
-        'wood',
+        'trunk',
       )
     }
     if (r > 1.72) {

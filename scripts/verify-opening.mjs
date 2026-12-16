@@ -44,6 +44,7 @@ try {
   await p.waitForSelector('#mission')
   await p.keyboard.press('Escape')
   await p.waitForSelector('#preferences[open]')
+  await p.click('#preferences [data-tab=controls]')
   await p.locator('[name=invert]').check()
   await capture('settings')
   await p.keyboard.press('Escape')
