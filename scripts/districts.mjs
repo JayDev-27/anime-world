@@ -8,7 +8,24 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
-const dir = 'docs/captures/districts'
+const expansion = argv.includes('--expansion')
+const dir = expansion ? 'docs/captures/forest' : 'docs/captures/districts'
+const additions = new Set([
+  'ichiraku',
+  'counter',
+  'woods',
+  'exam-tower',
+  'inside-exam-tower',
+  'roof-exam-tower',
+  'canopy',
+  'ravine',
+  'south-bank',
+  'old-growth',
+  'forest-map',
+  'forest-mobile',
+  'gate-return',
+  'village-map',
+])
 const save = argv.includes('--capture')
 let browser
 try {
@@ -16,15 +33,18 @@ try {
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
   const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text())
-  })
+  const trackErrors = (target) => {
+    target.on('pageerror', (e) => errors.push(e.message))
+    target.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text())
+    })
+  }
+  trackErrors(page)
   const press = (k) => page.keyboard.press(k)
   const enter = page.locator('#action')
   const map = page.locator('#atlas')
   const shot = async (name) => {
-    if (!save) return
+    if (!save || (expansion && !additions.has(name))) return
     await page.waitForTimeout(220)
     await page.screenshot({ path: dir + '/' + name + '.jpg', quality: 91 })
   }
@@ -39,7 +59,7 @@ try {
   for (const [i, name] of costumes.entries()) {
     if (i) await press('v')
     assert.equal(await page.locator('#model-slot').inputValue(), String(i))
-    if (save) {
+    if (save && !expansion) {
       await page.waitForTimeout(980)
       await shot('form-' + name.toLowerCase())
     }
@@ -61,6 +81,7 @@ try {
   await page.locator('#find-site').pressSequentially('ramen')
   await map.locator('[data-door="ichiraku"]').click()
   await enter.getByText('Enter Ichiraku Ramen').waitFor()
+  await shot('counter')
   await press('e')
   await enter.getByText('Leave Ichiraku Ramen').waitFor()
   await press('v')
@@ -102,6 +123,7 @@ try {
         'aviary',
         'shrine',
         'dojo',
+        'exam-tower',
       ].includes(a.id)
     ) {
       await shot('inside-' + a.id)
@@ -115,7 +137,7 @@ try {
   }
   console.log('Doorway round trips', tested.length)
   const roofs = []
-  for (const id of ['hospital', 'academy', 'ichiraku', 'tower', 'apartment']) {
+  for (const id of ['hospital', 'academy', 'ichiraku', 'tower', 'apartment', 'exam-tower']) {
     const a = buildings.find((a) => a.id === id)
     await press('m')
     await map.locator('[data-door="' + id + '"]').click()
@@ -150,6 +172,11 @@ try {
         'apartment',
         'memorial',
         'woods',
+        'canopy',
+        'old-growth',
+        'ravine',
+        'south-bank',
+        'exam-tower',
       ].includes(site.id)
     )
       await shot(site.id)
@@ -167,10 +194,45 @@ try {
     travel.push(site.id)
   }
   await press('m')
-  await shot('map')
+  assert.equal(await page.locator('#forest-view').getAttribute('aria-pressed'), 'true')
+  await shot('forest-map')
+  await page.locator('#village-view').click()
+  await shot(expansion ? 'village-map' : 'map')
   const house = buildings.find((a) => !a.market && !a.landmark)
   await map.locator('[data-lot="' + house.id + '"]').click()
   await enter.getByText('Enter ' + house.name).waitFor({ timeout: 3500 })
+  // Go the long way in. Walk through the open gate, enter, exit facing
+  // north and walk back through the fence without using a map shortcut.
+  await press('m')
+  await map.locator('[data-site="woods"]').click()
+  const runTo = async (destination) => {
+    await page.keyboard.down('Shift')
+    await page.keyboard.down('w')
+    try {
+      await destination.waitFor({ timeout: 35000 })
+    } finally {
+      await page.keyboard.up('w')
+      await page.keyboard.up('Shift')
+    }
+  }
+  await runTo(enter.getByText('Enter Central Exam Tower'))
+  await press('e')
+  await enter.getByText('Leave Central Exam Tower').waitFor({ timeout: 3000 })
+  await press('e')
+  // The return view is 18 m inside the north gate. Read the player's
+  // world-space position from the existing map, independent of frame rate.
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('w')
+  await page.waitForFunction(
+    (here) => here.transform.baseVal.getItem(0).matrix.f <= 97,
+    await page.locator('#here').elementHandle(),
+    { timeout: 35000 },
+  )
+  await page.keyboard.up('w')
+  await page.keyboard.up('Shift')
+  await shot('gate-return')
+  await runTo(page.locator('#place').filter({ hasText: /^Forest road$/ }))
+  console.log('Walked from the gate into the tower hall and back to the village road')
   await press('3')
   await press('c')
   await page.locator('#wardrobe summary').click()
@@ -197,15 +259,57 @@ try {
   console.log('Local form import, animation menu, switching, error recovery and release passed')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('.map').click()
+  await page.locator('#forest-view').click()
+  await shot('forest-mobile')
+  await map.locator('[data-site="canopy"]').click()
+  assert.equal(await page.locator('#place').textContent(), 'Forest of Death')
+  await page.locator('.map').click()
+  assert.equal(await page.locator('#forest-view').getAttribute('aria-pressed'), 'true')
+  await page.locator('#village-view').click()
   await map.locator('[data-site="river"]').click()
   assert.equal(await page.locator('#place').textContent(), 'Naka River')
+  await page.close()
+  const touch = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  trackErrors(touch)
+  await touch.goto(server.resolvedUrls.local[0] + '?site=canopy')
+  await touch.waitForSelector('canvas')
+  const taps = []
+  for (const id of ['exam-tower', 'ichiraku', 'academy', 'apartment']) {
+    await touch.locator('.map').tap()
+    await touch.locator('#atlas [data-door="' + id + '"]').tap()
+    const prompt = touch.locator('#action')
+    const { name } = buildings.find((a) => a.id === id)
+    await prompt.getByText('Enter ' + name).waitFor({ timeout: 4500 })
+    await prompt.tap()
+    await prompt.getByText('Leave ' + name).waitFor({ timeout: 4500 })
+    await prompt.tap()
+    await prompt.getByText('Enter ' + name).waitFor({ timeout: 4500 })
+    taps.push(id)
+  }
+  await touch.close()
+  console.log('Touchscreen emulation at 390 by 844', taps)
   assert.deepEqual(errors, [])
   console.log('Visited all destinations and checked portrait navigation', travel.length)
   if (save)
     await writeFile(
       dir + '/checks.json',
       JSON.stringify(
-        { browser: browser.version(), tested, travel, roofs, costumes, formFixture: true, errors },
+        {
+          browser: browser.version(),
+          tested,
+          travel,
+          roofs,
+          costumes,
+          formFixture: true,
+          forestWalkReturn: true,
+          portraitMap: true,
+          touchDoors: taps,
+          errors,
+        },
         null,
         2,
       ) + '\n',

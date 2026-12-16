@@ -1,3 +1,4 @@
+import { examHeight, inGround, trees, stream } from './exam-ground.js'
 // One source of truth for lots, approaches, travel, collision and the atlas.
 // Cell coordinates never depend on traversal order or rendering detail.
 export const bridges = [-55, -1, 35]
@@ -97,13 +98,19 @@ outdoor('clan', 'Uchiha district', 136, -29, [136, -23])
 outdoor('rock', 'Hokage Rock', 0, -140, [0, -94])
 outdoor('forest', 'Forest trail', -90, 69, [-90, 70])
 outdoor('cemetery', 'Konoha Cemetery', -109, -21, [-109, -14])
-outdoor('woods', 'Forest of Death gate', 133, 77, [133, 68])
+outdoor('woods', 'Forest of Death gate', 133, 77, [133, 66])
 outdoor('flower-street', 'Flower Street', -55, 35, [-55, 43])
 outdoor('swing', 'Academy swing', -62, -48, [-62, -43])
 
 lot('aviary', 'Konoha Aviary', -82, -82, 10, 10, 'aviary', { landmark: true, round: true })
 lot('intelligence', 'Intelligence Division', -64, -28, 11, 10, 'office', { landmark: true })
 lot('dojo', 'Training dojo', -100, 26, 13, 11, 'dojo', { landmark: true })
+lot('exam-tower', 'Central Exam Tower', 133, 181, 22, 22, 'exam', { landmark: true, door: [133, 165.5] })
+outdoor('canopy', 'Forest of Death', 133, 113, [133, 100])
+outdoor('old-growth', 'Ancient grove', 102, 136, [107, 132])
+outdoor('ravine', 'Forest crossing', 133, stream(133), [133, stream(133)])
+outdoor('south-bank', 'South clearing', 133, 251, [133, 251])
+for (const { x, z, r } of trees) block(x, z, r * 2 + 0.35, r * 2 + 0.35)
 export const gardenLots = []
 function hash(x, z) {
   let n = Math.imul(x, 73856093) ^ Math.imul(z, 19349663)
@@ -184,7 +191,9 @@ for (const a of barriers) {
     }
 }
 export function free(x, z) {
-  if (x < bounds.west || x > bounds.east || z < bounds.north || z > bounds.south) return false
+  if (z > bounds.south) {
+    if (!inGround(x, z)) return false
+  } else if (x < bounds.west || x > bounds.east || z < bounds.north) return false
   if (Math.abs(x - 100) < 6.25 && z < 53 && !bridges.some((v) => Math.abs(v - z) < 2.56)) return false
   const arena = Math.hypot(x - 150, z - 13)
   if (arena > 18.6 && arena < 24.7 && Math.min(Math.abs(x - 150), Math.abs(z - 13)) > 2.8) return false
@@ -193,6 +202,7 @@ export function free(x, z) {
   )
 }
 export function groundLevel(x, z) {
+  if (z > bounds.south) return examHeight(x, z)
   if (Math.abs(x - 100) < 7 && bridges.some((v) => Math.abs(v - z) < 3))
     return 0.09 + 0.76 * Math.sin(((x - 93) * Math.PI) / 14)
   return 0
@@ -221,7 +231,9 @@ export function slide(x, z, dx, dz, canMove = free) {
 // inside a neighboring lot just to frame a taller building.
 export function approach(a) {
   if (a.kind === 'open') return a.door
+  if (a.id === 'ichiraku') return [-2.84, a.z - 3.96]
   if (a.market) return [-Math.sign(a.x) * 0.52, a.z]
+  if (a.kind === 'exam') return [133, 125]
   if (a.id === 'tower') return [0, -23]
   const [x, z] = a.door
   let end = z

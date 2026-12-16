@@ -11,6 +11,13 @@ export function roof(a) {
     const obstructed = (X, Z) => Math.abs(X - x) < rx && Math.abs(Z - z) < rz && avoid(X - x, Z - z)
     return { a, free, obstructed, y, at: [x + dx, y + eye, z + dz] }
   }
+  if (a.kind === 'exam')
+    return surface(
+      39.15,
+      1.84,
+      1.84,
+      (u, v) => Math.hypot(u, v) > 1.84 || Math.hypot(u + 1.15, v - 0.7) < 0.69,
+    )
   if (a.id === 'tower') return surface(32.6, 1.1, 1.1)
   if (a.id === 'academy') return surface(21.99, 2.9, 2.9, (u, v) => Math.hypot(u, v) < 1.2, 0, 2)
   if (a.id === 'aviary') return surface(22.02, 1.8, 1.8)

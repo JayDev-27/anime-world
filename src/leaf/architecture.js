@@ -60,8 +60,9 @@ export function architecture(b) {
     ink = '#312420',
     back = '#ffe6b0',
     circle = false,
+    cloth = false,
   ) {
-    const key = text + ink + back + circle
+    const key = text + ink + back + circle + cloth
     if (!inks.has(key)) {
       const c = document.createElement('canvas')
       const vertical = height > width * 1.2
@@ -96,9 +97,34 @@ export function architecture(b) {
       map.anisotropy = 8
       inks.set(key, new T.MeshLambertMaterial({ map, alphaTest: 0.5 }))
     }
-    const sign = b.mesh(new T.PlaneGeometry(width, height), inks.get(key), false)
+    const material = inks.get(key)
+    const panel = new T.PlaneGeometry(width, height, cloth ? 16 : 1, cloth ? 7 : 1)
+    if (cloth) {
+      const positions = panel.getAttribute('position')
+      for (let i = 0; i < positions.count; i++) {
+        const u = positions.getX(i),
+          v = 0.5 - positions.getY(i) / height
+        positions.setZ(i, (0.019 + 0.026 * v) * Math.cos(u * 16 + z) + v * 0.059)
+        positions.setY(i, positions.getY(i) - v * 0.027 * Math.cos(4 * u))
+      }
+      panel.computeVertexNormals()
+      material.side = T.DoubleSide
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.clock = b.mat.breeze
+        shader.vertexShader =
+          'uniform float clock;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+           transformed.z+=pow(1.-uv.y,2.)*.056*sin(clock*2.3+modelMatrix[3].z+uv.x*.8);
+        `,
+          )
+      }
+    }
+    const sign = b.mesh(panel, material, false)
     sign.position.set(x, y, z)
     sign.rotation.y = yaw
+    return sign
   }
   function tank(x, y, z, r) {
     drum(0x9ba8a6, x, y + r, z, r, 2 * r, 'metal')

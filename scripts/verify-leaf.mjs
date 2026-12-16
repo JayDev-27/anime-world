@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { views } from '../src/leaf/route.js'
 
-const output = 'docs/captures/districts'
+const output = argv.includes('--expansion') ? 'docs/captures/forest' : 'docs/captures/districts'
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 let browser
 try {
@@ -115,6 +115,14 @@ try {
   }
   await press('r')
   await press('h')
+  if (argv.includes('--expansion') && argv.includes('--capture')) {
+    await page.setViewportSize({ width: 2172, height: 724 })
+    await page.waitForFunction(() => document.querySelector('canvas').width === 2172)
+    await press('7')
+    await press('h')
+    await shot('panorama')
+    await press('h')
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForFunction(() => document.querySelector('canvas').width === 390)
   assert.deepEqual(errors, [])

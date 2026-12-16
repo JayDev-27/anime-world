@@ -1,3 +1,4 @@
+import { centres } from '../src/leaf/monument.js'
 import { roofSeam } from '../src/leaf/architecture.js'
 import {
   buildings,
@@ -11,7 +12,7 @@ import {
 } from '../src/leaf/city.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { eye, move, random, travel, views } from '../src/leaf/route.js'
+import { eye, move, random, travel, views, carvingCamera } from '../src/leaf/route.js'
 import { noise } from '../src/leaf/surfaces.js'
 
 test('viewpoints are unique and all walking starts are inside the route', () => {
@@ -88,7 +89,8 @@ test('walk from the main gate to every building door and map destination', () =>
     }
   }
   assert.ok(seen.size > 40000)
-  assert.ok(buildings.length >= 92)
+  assert.ok(buildings.length >= 93)
+  assert.ok(sites.length >= 40)
   assert.equal(new Set(buildings.map((a) => a.id)).size, buildings.length)
   for (const a of [...buildings, ...sites]) {
     const [x, z] = a.door
@@ -113,7 +115,7 @@ import { roof, flight, nextRoof } from '../src/leaf/roofs.js'
 test('all roofs have safe landings and a reversible route to the door', () => {
   for (const a of buildings) {
     const [x, z] = a.door
-    const position = new Vector3(x, eye, z)
+    const position = new Vector3(x, eye + groundLevel(x, z), z)
     const target = nextRoof(position, Math.atan2(x - a.x, z - a.z))
     assert.equal(target?.a.id, a.id, 'from the doorway of ' + a.id)
     const [X, Y, Z] = target.at
@@ -131,7 +133,9 @@ test('all roofs have safe landings and a reversible route to the door', () => {
         assert.ok(++frames < 150)
       }
       assert.ok(peak > Y + 4)
-      assert.ok(position.distanceTo(new Vector3(...(to ? target.at : [x, eye, z]))) < 1e-6)
+      assert.ok(
+        position.distanceTo(new Vector3(...(to ? target.at : [x, eye + groundLevel(x, z), z]))) < 1e-6,
+      )
     }
   }
 })
@@ -168,5 +172,15 @@ test('each public approach is walkable and never prompts for another building', 
     assert.ok(free(x, z), a.name + ' is blocked')
     const prompt = nearest(x, z)
     assert.ok(!prompt || prompt === a, a.name + ' faces the wrong entrance')
+  }
+})
+
+test('the monument panorama projects all five eye centres onto the supplied study', () => {
+  const [cx, cy, cz] = carvingCamera(3)
+  const z = -151 + 125 * 0.094
+  const pixels = 362 / ((cz - z) * Math.tan((24 * Math.PI) / 180))
+  for (const [x, y] of centres) {
+    assert.ok(Math.abs(1086 + ((x - 1120) * 0.094 - cx) * pixels - x) < 0.001)
+    assert.ok(Math.abs(362 - (85 - y * 0.094 - cy) * pixels - y) < 0.001)
   }
 })

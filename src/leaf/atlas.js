@@ -1,3 +1,4 @@
+import { crossings, exam, stream, trail } from './exam-ground.js'
 import { buildings, sites, bridges } from './city.js'
 
 export function atlas(jump) {
@@ -25,7 +26,23 @@ export function atlas(jump) {
         `<rect data-lot="${a.id}" x="${a.x - a.w / 2}" y="${a.z - a.d / 2}" width="${a.w}" height="${a.d}" rx="${a.round ? a.w / 2 : 0.9}" fill="${a.landmark ? '#9a4733' : '#b39869'}" stroke="#775c43" stroke-width=".65"><title>${a.name}</title></rect>`,
     )
     .join('')
-  const land = `<rect x="-230" y="-157" width="460" height="290" fill="#50704d"/>
+  const line = (n, point) =>
+    Array.from({ length: n }, (_, i) =>
+      point(i)
+        .map((v) => v.toFixed(1))
+        .join(','),
+    ).join(' ')
+  const water = line(88, (i) => [46 + 2 * i, stream(46 + 2 * i)])
+  const road = line(40, (i) => [trail(79 + 2 * i), 79 + 2 * i])
+  const land = `<rect x="-300" y="-235" width="700" height="640" fill="#425b45"/>
+  <circle cx="${exam.x}" cy="${exam.z}" r="${exam.r}" fill="#73925a" stroke="#ceb47f" stroke-width="2.2" stroke-dasharray="2.3 1.34"/>
+  <circle cx="133" cy="181" r="51" fill="none" stroke="#dabc80" stroke-width="3"/>
+  <circle cx="133" cy="181" r="20" fill="#c5a56c"/>
+  <polyline points="${road}" fill="none" stroke="#edcc91" stroke-width="4"/>
+  <path d="M133 176V255 M76 184V246 M191 184V246" stroke="#dabc80" stroke-width="4"/>
+  <polyline points="${water}" fill="none" stroke="#589ca3" stroke-width="8"/>
+  ${crossings.map((x) => `<path d="M${x} ${stream(x) - 6}v12" stroke="#864128" stroke-width="4"/>`).join('')}
+  <path d="M133 69V86" stroke="#e8ca8c" stroke-width="7"/>
   <path d="M-190-100H190V54H-190Z" fill="#e8c990" stroke="#805431" stroke-width="3"/>
   <path d="M100-100V53" stroke="#45979d" stroke-width="12"/>
   <path d="M0-44V87 M-185-40H92 M108-40H184 M-184 9H92 M109 9H186" stroke="#fae1ab" stroke-width="5"/>
@@ -41,6 +58,20 @@ export function atlas(jump) {
       jump(a, true)
     }
   }
+  let inForest = false
+  const village = document.getElementById('village-view')
+  const forest = document.getElementById('forest-view')
+  function page(woods) {
+    const local = rows.filter((r) => r.outside === woods).map((r) => r.row)
+    list.prepend(...local)
+    list.scrollTop = 0
+    chart.ownerSVGElement.setAttribute('viewBox', woods ? '-62 71 390 220' : '-195 -120 390 210')
+    forest.setAttribute('aria-pressed', String(woods))
+    village.setAttribute('aria-pressed', String(!woods))
+    document.querySelector('#atlas h2').textContent = woods ? 'Forest of Death' : 'Village map'
+  }
+  forest.onclick = () => page(true)
+  village.onclick = () => page(false)
   function open() {
     if (modal.open) {
       modal.close()
@@ -48,12 +79,13 @@ export function atlas(jump) {
     }
     search.value = ''
     filter()
+    page(inForest)
     modal.showModal()
     list.scrollTop = 0
   }
   function item(a) {
     const row = document.createElement('div')
-    rows.push({ row, tags: normalize(a.name + ' ' + a.id + ' ' + a.kind) })
+    rows.push({ row, outside: a.z > 77, tags: normalize(a.name + ' ' + a.id + ' ' + a.kind) })
     list.append(row)
     if (a.kind !== 'open') {
       const door = document.createElement('button')
@@ -85,7 +117,9 @@ export function atlas(jump) {
       btn.scrollIntoView({ block: 'nearest' })
     }
     pin.onmouseleave = () => btn.classList.remove('active')
-    btn.onmouseenter = () => pin.classList.add('active')
+    btn.onmouseenter = () => {
+      pin.classList.add('active')
+    }
     btn.onmouseleave = () => pin.classList.remove('active')
     item(a).prepend(btn)
     chart.append(pin)
@@ -111,6 +145,7 @@ export function atlas(jump) {
     open,
     modal,
     move(x, z) {
+      inForest = z > 77
       mini.setAttribute('transform', `translate(${-x * 0.84} ${-z * 0.84}) scale(.84)`)
       here.setAttribute('transform', `translate(${x} ${z})`)
     },

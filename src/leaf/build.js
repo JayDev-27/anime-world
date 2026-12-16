@@ -21,6 +21,7 @@ export function workshop(scene, shared) {
   const mat = shared?.mat ?? materials(),
     rng = random(83),
     batches = new Map()
+  const ranges = []
   const shapes = shared?.shapes ?? {
     box: new T.BoxGeometry(),
     drum: new T.CylinderGeometry(0.5, 0.5, 1, 32),
@@ -28,10 +29,13 @@ export function workshop(scene, shared) {
     ball: new T.SphereGeometry(0.5, 12, 8),
     rock: new T.DodecahedronGeometry(0.5, 0),
   }
+  const cells = { near: 24, far: 48, canopy: 16, bush: 24, fern: 18, grass: 18 }
   const transform = new T.Object3D()
   function part(shape, material, tint, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0) {
-    const chunk =
-      material === 'leaf' || Math.abs(x) > 25
+    const cell = cells[shape]
+    const chunk = cell
+      ? Math.floor(x / cell) + 'x' + Math.floor(z / cell)
+      : Math.abs(x) > 25
         ? Math.floor(x / 72) + 'x' + Math.floor(z / 72)
         : Math.abs(x) < 30
           ? Math.floor(z / 40)
@@ -76,13 +80,36 @@ export function workshop(scene, shared) {
         obj.setColorAt(i, items[i][1])
       }
       obj.computeBoundingSphere()
-      obj.castShadow = material !== 'light'
+      if (cells[shape]) {
+        const bounds = new T.Box3().makeEmpty()
+        for (const [matrix] of items) bounds.expandByPoint(new T.Vector3().setFromMatrixPosition(matrix))
+        ranges.push({ obj, shape, bounds })
+      }
+      obj.castShadow = material !== 'light' && shape !== 'grass' && shape !== 'fern'
       obj.receiveShadow = true
       scene.add(obj)
     }
     batches.clear()
   }
+  // Change the shared geometry pointer only. Avoid user-visible allocation
+  // churn when fast travel crosses several cells in a single frame.
+  function refine(position) {
+    for (const { obj, shape, bounds } of ranges) {
+      const d = bounds.distanceToPoint(position)
+      if (shape === 'fern' || shape === 'grass') {
+        obj.visible = d < (shape === 'grass' ? 33 : 45)
+      } else if (shape === 'bush') {
+        obj.visible = d < 85
+        obj.geometry = d < 27 ? shapes.bush : shapes.twig
+      } else if (shape === 'near') {
+        obj.geometry = d < 42 ? shapes.near : d < 83 ? shapes.middle : shapes.far
+      } else if (shape === 'canopy' && d < 32 && position.y > 11) {
+        obj.geometry = shapes.lookout
+      } else obj.geometry = d < 118 ? shapes.far : shapes.sparse
+    }
+  }
   return {
+    refine,
     scene,
     mat,
     shapes,

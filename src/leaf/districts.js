@@ -316,7 +316,7 @@ function arena(b, kit) {
 export function districts(b, kit, tree) {
   const { box, part, drum, beam, rng } = b
   for (const a of buildings) {
-    if (a.market || a.kind === 'tower') continue
+    if (a.market || a.kind === 'exam' || a.kind === 'tower') continue
     if (a.height || a.round) kit.district({ ...a, height: a.height || 13 })
     else civicLot(b, kit, a)
     doors(b, kit, a)
@@ -382,7 +382,8 @@ export function districts(b, kit, tree) {
     for (let i = 0; i < 17; i++) {
       const x = s * (14 + i * 10)
       tree(x, 64, 9 + rng() * 5)
-      tree(x, 79, 10 + rng() * 5)
+      const height = 10 + rng() * 5
+      if (Math.abs(x - 133) > 10) tree(x, 79, height)
     }
   }
   for (const side of [-1, 1]) {
@@ -396,7 +397,7 @@ export function districts(b, kit, tree) {
       part('bush', 'leaf', 0x608840, x + 0.57, 0.04, z, 0.46, 0.64, 0.42)
     }
     drum(red, 133 + side * 5.8, 4, 79, 0.66, 8, 'wood')
-    for (let j = 0; j < 30; j++) {
+    for (let j = 5; j < 30; j++) {
       const x = 133 + side * j * 1.35
       box(0x323c3b, x, 3.24, 79, 0.14, 6.51, 0.14, 'metal')
       for (let i = 0; i < 8; i++) box(0x626d66, x, i * 0.81 + 0.54, 79, 1.36, 0.052, 0.046, 'metal')
@@ -404,6 +405,12 @@ export function districts(b, kit, tree) {
   }
   box(dark, 133, 7.67, 79, 14, 0.79, 1.33, 'wood')
   box(cream, 133, 6.43, 78.55, 4.77, 1.94, 0.34)
+  box(dark, 133, 6.43, 79.52, 4.94, 1.99, 0.33, 'wood')
+  kit.paint('木ノ葉隠れの里', 133, 6.43, 79.71, 4.65, 1.54, 0, '#ffe3a7', '#653820')
+  for (const s of [-1, 1]) {
+    kit.lantern(133 + s * 4.02, 6.38, 79.61, 1.55)
+    for (const y of [0.58, 1.06, 5.75, 7.18]) drum(0x373d38, 133 + s * 5.8, y, 79, 0.714, 0.184, 'metal')
+  }
   kit.paint('第四十四演習場', 133, 6.43, 78.362, 4.65, 1.55, Math.PI)
   for (let i = 0; i < 25; i++) tree(-178 + i * 2.13, 46, 12 + rng() * 9)
   for (let i = 0; i < 10; i++) tree(-181, -23 + i * 6, 13 + rng() * 7, true)
@@ -485,7 +492,7 @@ function streets(b, kit) {
   const rng = random(112)
   const { box, beam, part } = b
   for (const a of buildings) {
-    if (a.market || a.kind === 'tower') continue
+    if (a.market || a.kind === 'exam' || a.kind === 'tower') continue
     const { x, z, w, d, kind } = a
     const front = z + d / 2
     const food = ['ramen', 'shop', 'cafe', 'inn', 'grill'].includes(kind)

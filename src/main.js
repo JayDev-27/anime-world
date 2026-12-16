@@ -1,3 +1,5 @@
+import { residents } from './leaf/residents.js'
+import { woodland } from './leaf/woodland.js'
 import { forms } from './leaf/forms.js'
 import { room } from './leaf/interior.js'
 import { districts } from './leaf/districts.js'
@@ -27,7 +29,9 @@ const kit = architecture(b)
 gate(b, kit)
 market(b, kit)
 districts(b, kit, grove(b))
+const forestVisibility = woodland(b, kit)
 b.finish()
+const crowd = residents(scene)
 const wind = air(scene)
 function resize() {
   camera.aspect = innerWidth / innerHeight
@@ -61,6 +65,11 @@ function draw(t) {
   last = t
   b.mat.breeze.value = t * 0.001
   wind(t * 0.001)
+  if (!current) {
+    crowd(t * 0.001, camera.position)
+    forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
+    b.refine(camera.position)
+  }
   const world = current?.scene ?? scene
   render(world, follow(world, camera, dt, state))
   requestAnimationFrame(draw)

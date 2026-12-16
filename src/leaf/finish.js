@@ -40,16 +40,20 @@ export function finish(renderer, camera) {
       float a=hash*3.14159;
       vec2 dir=vec2(cos(a),sin(a));
       vec3 bloom=vec3(0.);
-      for(int i=0;i<9;i++){
-        float t=(float(i)+hash)/9.;
+      // Keep nine opposite pairs on nearby surfaces. Distant contacts
+      // project to only a few pixels and need fewer independent samples.
+      int samples=d<14.?9:(d<47.?6:3);
+      float weight=9./float(samples);
+      for(int i=0;i<samples;i++){
+        float t=(float(i)+hash)/float(samples);
         float radius=.03+.75*t*t+min(d*.017,1.8)*t;
         vec2 du=dir*clamp(size.y*radius*.55/d,1.,46.)/size;
         ao+=max(0.,shadow(du,d,radius)+shadow(-du,d,radius)-.08);
         dir=mat2(.362,.932,-.932,.362)*dir;
         bloom+=max(texture2D(frame,tex+dir*(.024*t*t)).rgb-.68,0.);
       }
-      c*=1.-min(.54,ao*.064);
-      c+=bloom*.045;
+      c*=1.-min(.54,ao*.064*weight);
+      c+=bloom*.045*weight;
       c=pow(max(c,0.),vec3(1.085,1.072,1.06))*vec3(1.12,1.085,1.04);
       c+=vec3(.002,.005,.01)*(1.-min(1.,c.r*5.));
       vec2 q=tex*2.-1.;

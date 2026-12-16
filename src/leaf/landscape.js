@@ -153,7 +153,8 @@ export function landscape(b) {
       10 * (n - 0.48) +
       4 * crease +
       fbm(x * 0.36, y * 0.31) * 2 -
-      5 * v
+      5 * v +
+      clamp((v - 0.73) / 0.27, 0, 1) * (8 + 1.4 * crease)
     const shade = (0.29 + 0.68 * crease + 0.67 * n) * (0.34 + 0.66 * v)
     return [x, y, z, color(0xeab573, shade), x / 13, y / 15]
   }
@@ -163,9 +164,13 @@ export function landscape(b) {
   const shelf = grid(530, 42, (u, v) => {
     const x = 380 * u - 190
     const top = 32 + 10 * fbm(x * 0.051, 1) + 2.1 * Math.sin(0.19 * x) + 2 * noise(x * 0.41, 3)
-    const crack = noise(x * 0.42 + 0.3 * v, 1 + v) + 0.45 * noise(x * 0.9 + v * 0.74, 4)
+    const strata = v + 0.09 * noise(0.094 * x, 7) + x * 0.0015
+    const cut = clamp((strata - 0.57) * 33, 0, 1)
+    const seam = clamp((strata - 0.88) * 33, 0, 1)
+    const split = x * 0.235 + 0.29 * v + 0.8 * cut + 0.48 * seam
+    const crack = noise(split, 1 + v) + 0.33 * noise(x * 0.62 + v * 0.74 + cut, 4) - 0.21 * (cut + seam)
     const z = -134 + 5 * crack + fbm(x * 0.13, v * 7) * 3 - 1.6 * v - 32 * Math.max(0, v - 0.91) * 10
-    const tint = color(0xe6a76c, (0.62 + 0.41 * crack) * (0.52 + 0.48 * v))
+    const tint = color(0xeab071, (0.76 + 0.38 * crack) * (0.67 + 0.33 * v))
     return [x, Math.min(v * 1.1, 1) * top, z, tint, x / 13, (top * v + z * 0.54) / 14]
   })
   b.mesh(shelf, rock)
@@ -186,15 +191,38 @@ export function landscape(b) {
   b.mesh(ridge, new T.MeshLambertMaterial({ vertexColors: true }))
   // The path sits behind the portrait fronts. A rough edge hides the
   // join between the top of the cliff and its walkable cap.
-  const cap = grid(550, 12, (u, v) => {
+  const cap = grid(550, 24, (u, v) => {
     const [x, y, z] = cliffPoint(u, 1)
     const w = clamp(1 - (Math.abs(x) - 90) / 30, 0, 1)
     const t = Math.min(v * 2, 1)
-    const Y = y + (summit.y - y) * t * w + Math.sin(t * Math.PI) * noise(x * 0.34, v * 5)
-    const Z = z + (Math.max(z + 0.1, -148.6) - z) * t - 18 * Math.max(0, v - 0.5) * 2
-    return [x, Y, Z, color(0xc39664, 0.63 + 0.34 * fbm(x * 0.13, v * 8)), x / 9, (Y - Z) / 10]
+    const lip = noise(x * 0.31, 7) + 2 * fbm(x * 0.12, 4)
+    const Y =
+      y +
+      (summit.y - y) * t * w +
+      Math.sin(t * Math.PI) * noise(x * 0.34, v * 5) +
+      -1.2 * lip * Math.sin(Math.PI * v) ** 8 * clamp(1 - (v - 0.5) * 24, 0, 1)
+    const Z = z + (-148.6 - z) * t - 18 * Math.max(0, (24 * v - 13) / 11) + (v <= 0.5 ? t * lip : 0)
+    return [x, Y, Z, color(0xdea66b, 0.75 + 0.34 * fbm(x * 0.13, v * 8)), x / 9, (Y - Z) / 10]
   })
-  b.mesh(cap, rock)
+  b.mesh(cap, rock).name = 'Summit ledge'
+  // Small groups of overlapping trees break the skyline behind the trail.
+  for (let j = -31; j <= 31; j++) {
+    const x = j * 3.3,
+      n = noise(x * 0.39, 27),
+      d = 4 + 3 * n
+    b.part(
+      'far',
+      'leaf',
+      j % 2 ? 0x48692a : 0x314e31,
+      x,
+      83.7 + n * 2,
+      -165.1,
+      d,
+      4 + n * 3,
+      d,
+      j * 0.48,
+    )
+  }
   for (let i = -48; i <= 48; i++) {
     const x = i * 2,
       n = noise(i * 0.62, 19)
@@ -224,8 +252,14 @@ export function landscape(b) {
     b.mesh(
       grid(400, 21, (u, v) => {
         const angle = tau * u,
-          distance = 220 + k * 72 + 30 * noise(u * 15, k)
-        const height = 18 + 27 * k + 55 * fbm(u * 28, k) + 12 * noise(u * 137, k)
+          dx = Math.sin(angle),
+          dz = Math.cos(angle),
+          distance =
+            220 +
+            k * 72 +
+            30 * noise(dx * 2.4, dz * 2.4 + k) +
+            133 * Math.max(0, Math.cos(angle - 0.64)) ** 3
+        const height = 18 + 27 * k + 55 * fbm(dx * 4.6, dz * 4.6 + k) + 12 * noise(dx * 22, dz * 22 + k)
         return [
           Math.sin(angle) * distance,
           height * v - 8,

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { workshop } from './build.js'
+import { workshop, tau } from './build.js'
 import { random } from './route.js'
 
 // One room is resident at a time. Primitives and surface maps are the same
@@ -16,7 +16,7 @@ export function room(shared, a) {
     straw = 0xe7cd94,
     paper = 0xffefcf
   const { kind } = a
-  const large = ['academy', 'tower', 'hospital', 'estate', 'police'].includes(kind)
+  const large = ['academy', 'tower', 'hospital', 'estate', 'police', 'exam'].includes(kind)
   const w = large ? 8 : 4.7,
     d = large ? 6.7 : 4.8,
     h = large ? 5.4 : 3.95
@@ -188,7 +188,64 @@ export function room(shared, a) {
   }
   surface(0, 0.018, 0.22, w * 1.37, 0.044, d * 1.12, 0xbb985e, 'plaster')
   for (let k = -2; k <= 2; k++) surface(k * w * 0.32, 0.042, 0.22, 0.038, 0.012, d * 1.12, 0x596240)
-  if (kind === 'dojo') {
+  if (kind === 'exam') {
+    for (const side of [-1, 1]) {
+      const X = side * 5.97
+      surface(X, 3.03, 0, 3.83, 0.26, 12.9, dark)
+      surface(side * 4.18, 4.07, 0, 0.1, 0.15, 12.91, red)
+      for (let i = -14; i <= 14; i++) surface(side * 4.18, 3.62, i * 0.444, 0.063, 0.91, 0.071, dark)
+      for (let j = -1; j <= 1; j++) {
+        drum(red, X, 1.56, j * 4.3, 0.29, 3.04, 'wood')
+        drum(dark, X, 0.29, j * 4.3, 0.39, 0.44)
+        stop(X, j * 4.3, 0.78, 0.78)
+      }
+      scroll(side === 1 ? '地の書' : '天の書', side * 2.4, -6.13)
+      table(side * 2.65, -3.66, 2.88, 1.2, 1.07)
+      for (let j = -3; j <= 3; j++) {
+        part(
+          'drum',
+          'plain',
+          side === 1 ? 0x443a39 : paper,
+          side * 2.65 + 0.334 * j,
+          1.28,
+          -3.7,
+          0.23,
+          0.76,
+          0.23,
+          0,
+          Math.PI / 2,
+        )
+        part(
+          'drum',
+          'metal',
+          0xb3905b,
+          side * 2.65 + 0.334 * j,
+          1.28,
+          -3.7,
+          0.239,
+          0.09,
+          0.239,
+          0,
+          Math.PI / 2,
+        )
+      }
+    }
+    surface(0, 2.5, -6.29, 3.58, 4.85, 0.22, 0x654130)
+    surface(0, 2.59, -6.13, 3.17, 4.37, 0.11, 0xede2be, 'plaster')
+    lettering(['第', '二', '試', '験'], 0, 2.55, -6.06, 1.21, 3.34, '#312a20')
+    for (let j = 0; j < 40; j++)
+      box(
+        0x624232,
+        Math.sin((j * tau) / 40) * 2.6,
+        0.071,
+        Math.cos((j * tau) / 40) * 2.6,
+        0.43,
+        0.029,
+        0.085,
+        'wood',
+        (j * tau) / 40,
+      )
+  } else if (kind === 'dojo') {
     for (let i = -2; i <= 2; i++) {
       surface(i * 1.41, 1.95, -4.5, 1.02, 3.15, 0.12, red, 'plaster')
       for (let j = 0; j < 3; j++) surface(i * 1.41, 1.49 + j * 0.6, -4.4, 0.38, 0.33, 0.08, cream())

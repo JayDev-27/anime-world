@@ -1,3 +1,4 @@
+import { ramenCounter } from './ramen.js'
 import { buildings } from './city.js'
 import { roofSeam } from './architecture.js'
 import { color } from './build.js'
@@ -41,8 +42,12 @@ export function market(b, kit) {
     const angle = (-side * Math.PI) / 2
     const front = (tint, d, y, offset, w, height, depth, m = 'plain') =>
       box(tint, X - side * d, y, z + offset, depth, height, w, m)
-    box(wall, x, h / 2, z, 8.4, h, 8.7, 'plaster')
-    box(0x897869, x, 0.38, z, 8.58, 0.76, 8.81, 'rock')
+    const ramen = name === 'ラーメン'
+    if (ramen) {
+      box(wall, x, (h + 3.18) / 2, z, 8.4, h - 3.18, 8.7, 'plaster')
+      box(wall, 12.2, 1.6, z, 4.58, 3.2, 8.7, 'plaster')
+    } else box(wall, x, h / 2, z, 8.4, h, 8.7, 'plaster')
+    if (!ramen) box(0x897869, x, 0.38, z, 8.58, 0.76, 8.81, 'rock')
     // Projecting rafters, roof deck, ridge caps and a break in the roofline.
     box(dark, x, h - 0.09, z, 10.12, 0.25, 10, 'wood')
     part('hip', 'tile', roof, x, h, z, 10.4, 2.23, 10.1)
@@ -105,6 +110,10 @@ export function market(b, kit) {
         front(dark, 0.85, y - 0.16, 0, 7.88, 0.092, 0.1, 'wood')
         for (let k = -13; k <= 13; k++) front(wood, 0.85, y - 0.58, k * 0.29, 0.056, 0.85, 0.07, 'wood')
       }
+    }
+    if (ramen) {
+      ramenCounter(b, kit, z)
+      return
     }
     front(wood, 0.22, 3.14, 0, 8.65, 0.29, 0.86, 'wood')
     front(dark, 0.06, 1.53, 0, 7.7, 2.97, 0.22)

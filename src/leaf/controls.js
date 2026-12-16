@@ -1,7 +1,7 @@
 import { flight, nextRoof } from './roofs.js'
 import { atlas } from './atlas.js'
 import { sites, buildings, nearest, groundLevel, approach } from './city.js'
-import { views, eye, move, travel, clamp, summit } from './route.js'
+import { views, eye, move, travel, clamp, summit, carvingCamera } from './route.js'
 
 export function controls(camera, canvas, changeLight, enter) {
   const get = (id) => document.getElementById(id)
@@ -67,11 +67,17 @@ export function controls(camera, canvas, changeLight, enter) {
       a.kind === 'open' ? 2.23 : a.market ? 4.2 : ['academy', 'hospital'].includes(a.id) ? 9 : 6,
       a.z,
     )
+    if (a.id === 'ichiraku') camera.lookAt(5.22, 2.92, a.z)
     if (returning) camera.lookAt(a.x, eye, a.z)
     if (a.id === 'forest') camera.lookAt(-155, 3, 69)
     if (a.id === 'river') camera.lookAt(100, 1, -20)
     if (a.id === 'rock') camera.lookAt(0, 64, -140)
     if (a.id === 'village-gate') camera.lookAt(0, 8, 54)
+    if (a.kind === 'exam') camera.lookAt(a.x, returning ? 3.1 : 19, a.z)
+    if (a.id === 'woods') camera.lookAt(133, 4.12, 79)
+    if (a.id === 'canopy') camera.lookAt(133, 4, 133)
+    if (a.id === 'ravine') camera.lookAt(116, 0.71, 207)
+    if (a.id === 'south-bank') camera.lookAt(133, 17, 181)
     if (a.id === 'tower') camera.lookAt(0, 19, -66)
     get('place').value = a.name
   }
@@ -105,7 +111,7 @@ export function controls(camera, canvas, changeLight, enter) {
     const v = views[index]
     if (v === summit) rooftop = summit
     elevated = v !== summit && v.at[1] > eye + 1
-    camera.position.set(...v.at)
+    camera.position.set(...(v.id === 'monument' ? carvingCamera(camera.aspect, camera.fov) : v.at))
     camera.lookAt(...v.to)
     get('place').value = v.name
   }
@@ -244,19 +250,21 @@ export function controls(camera, canvas, changeLight, enter) {
       if (!interior && !rooftop) {
         const a = nearest(x, z, sites, 10)
         const zone =
-          z > 54
-            ? 'Forest road'
-            : x > 113
-              ? 'East district'
-              : x < -104
-                ? 'West district'
-                : Math.abs(x - 100) < 9
-                  ? 'River walk'
-                  : z < -40
-                    ? 'Civic quarter'
-                    : Math.abs(x) < 17
-                      ? 'Market street'
-                      : 'Residential lanes'
+          z > 77
+            ? 'Forest of Death'
+            : z > 54
+              ? 'Forest road'
+              : x > 113
+                ? 'East district'
+                : x < -104
+                  ? 'West district'
+                  : Math.abs(x - 100) < 9
+                    ? 'River walk'
+                    : z < -40
+                      ? 'Civic quarter'
+                      : Math.abs(x) < 17
+                        ? 'Market street'
+                        : 'Residential lanes'
         const label = a?.name || zone
         if (get('place').value !== label) get('place').value = label
         if (Math.abs(x) < 4) index = z > 45 ? 1 : z < -21 ? 4 : 2

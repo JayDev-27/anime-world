@@ -547,3 +547,19 @@ aside button {
   height: auto;
   min-height: 42px;
 }
+.map-pages {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.map-pages button {
+  width: auto;
+  height: 35px;
+  border-radius: 18px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+.map-pages button[aria-pressed='true'] {
+  background: #ffe2a8;
+  color: #272b27;
+}
