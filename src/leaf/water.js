@@ -126,6 +126,7 @@ const fragmentShader = `
     float b=dot(p,vec2(3.8,-.75))+clock*1.5;
     vec2 N=vec2(.045*cos(a)-.07*sin(b),.093*cos(a)+.018*sin(b));
     N+=.068*cos(2.*a+b)+vec2(n-.46,m-.48)*.26;
+    N*=.66;
     float crest=0.;
     for(int i=0;i<8;i++){
       vec4 r=rings[i];

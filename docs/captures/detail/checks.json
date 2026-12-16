@@ -1,0 +1,165 @@
+{
+  "browser": "Chrome 159.0.8154.107",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+  "size": [
+    2560,
+    1440
+  ],
+  "met": [
+    "Naruto",
+    "Sasuke",
+    "Kakashi",
+    "Sakura",
+    "Itachi"
+  ],
+  "errors": [],
+  "heap": [
+    121622377,
+    124452901,
+    126885753
+  ],
+  "steady": {
+    "samples": 675,
+    "medianMs": 16.7,
+    "p95Ms": 33.4,
+    "maxMs": 50,
+    "over50ms": 0
+  },
+  "visits": [
+    {
+      "site": "village-gate",
+      "trip": 1,
+      "samples": 45,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "forest-road",
+      "trip": 1,
+      "samples": 45,
+      "medianMs": 33.3,
+      "p95Ms": 50,
+      "maxMs": 50,
+      "over50ms": 0
+    },
+    {
+      "site": "river",
+      "trip": 1,
+      "samples": 45,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "canopy",
+      "trip": 1,
+      "samples": 45,
+      "medianMs": 33.2,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "ichiraku",
+      "trip": 1,
+      "samples": 45,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "village-gate",
+      "trip": 2,
+      "samples": 45,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "forest-road",
+      "trip": 2,
+      "samples": 45,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "river",
+      "trip": 2,
+      "samples": 45,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "canopy",
+      "trip": 2,
+      "samples": 45,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "ichiraku",
+      "trip": 2,
+      "samples": 45,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "village-gate",
+      "trip": 3,
+      "samples": 45,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "forest-road",
+      "trip": 3,
+      "samples": 45,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "maxMs": 33.5,
+      "over50ms": 0
+    },
+    {
+      "site": "river",
+      "trip": 3,
+      "samples": 45,
+      "medianMs": 16.7,
+      "p95Ms": 33.3,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "canopy",
+      "trip": 3,
+      "samples": 45,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "over50ms": 0
+    },
+    {
+      "site": "ichiraku",
+      "trip": 3,
+      "samples": 45,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "over50ms": 0
+    }
+  ]
+}

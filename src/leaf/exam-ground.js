@@ -70,7 +70,7 @@ for (let i = -14; i <= 14; i++)
 
 // Continuous terrain outside the exam fence. The central track runs south
 // from the village. A second track follows the perimeter through the trees.
-export const extent = { west: -186, east: 252, south: 300 }
+export const extent = { west: -286, east: 286, south: 300 }
 export const southTrack = (z) =>
   z <= 81 ? 0 : 7 * Math.sin((z - 81) * 0.057) * (1 - Math.exp(-(z - 81) * 0.05))
 export function pathDistance(x, z) {
@@ -120,7 +120,7 @@ export function onForestFloor(x, z) {
 }
 
 export const roadside = []
-for (let i = -23; i <= 30; i++)
+for (let i = -34; i <= 34; i++)
   for (let j = 0; j <= 30; j++) {
     const x = i * 8.8 + hash(i, j + 72) * 5.3 - 2.65
     const z = 60 + j * 8.48 + hash(j, i + 77) * 5 - 2.5

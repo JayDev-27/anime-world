@@ -1,4 +1,6 @@
-import { bed } from './waterline.js'
+import { lanes, wallX } from './neighborhoods.js'
+import { moorings } from './moorings.js'
+import { bed, berths, bridgeDeck } from './waterline.js'
 import { frontages } from './frontages.js'
 import { buildings, bridges, gardenLots, groundLevel } from './city.js'
 import { tau } from './build.js'
@@ -205,6 +207,7 @@ function river(b, tree) {
     for (let i = 0; i < 76; i++) {
       const z = -99 + i * 2
       if (bridges.some((k) => Math.abs(z - k) < 4)) continue
+      if (berths.some((a) => a.side === side && Math.abs(z + 1 - a.z) < 3.65)) continue
       const entry = Math.abs(z - 14) < 4
       if (!entry && i % 7 === 1) tree(x + side * 1.36, z, 8 + rng() * 4, true)
       for (let j = 0; j < 14; j++) {
@@ -238,6 +241,7 @@ function river(b, tree) {
       }
     }
   }
+  moorings(b)
   for (const z of bridges) {
     for (let i = 0; i < 42; i++) {
       const x = 93 + (i + 0.5) / 3,
@@ -253,7 +257,7 @@ function river(b, tree) {
         'wood',
         0,
         0,
-        0.17 * Math.cos(((x - 93) * Math.PI) / 14),
+        Math.atan(3 * (bridgeDeck(x + 1 / 6) - bridgeDeck(x - 1 / 6))),
       )
     }
     for (const sign of [-1, 1])
@@ -262,9 +266,33 @@ function river(b, tree) {
           y = groundLevel(x, z),
           Z = z + sign * 2.91
         box(red, x, y + 0.59, Z, 0.16, 1.44, 0.16, 'wood')
-        part('ball', 'metal', 0xe4ab53, x, y + 1.33, Z, 0.22, 0.24, 0.22)
+        b.drum(0x52453a, x, y + 1.29, Z, 0.15, 0.13, 'metal')
+        part('ball', 'metal', 0xb58c48, x, y + 1.45, Z, 0.23, 0.24, 0.23)
+        b.drum(0xc29d59, x, y + 1.56, Z, 0.05, 0.14, 'metal')
+        if (j) {
+          const prev = bridgeDeck(x - 1)
+          const slope = Math.atan(y - prev)
+          const width = Math.hypot(1, y - prev) + 0.017
+          for (const h of [-0.16, -0.37, 1.19])
+            box(
+              h > 0 ? red : 0x553328,
+              x - 0.5,
+              (y + prev) / 2 + h,
+              Z,
+              width,
+              0.196,
+              0.243,
+              'wood',
+              0,
+              0,
+              slope,
+            )
+          box(0x473931, x, y - 0.27, Z, 0.145, 0.49, 0.29, 'metal')
+          part('ball', 'metal', 0xd2a663, x, y - 0.22, Z + sign * 0.155, 0.065, 0.065, 0.04)
+          box(red, x - 0.5, (y + prev) / 2 + 0.57, Z, 0.078, 0.46, 0.1, 'wood')
+        }
         if (j)
-          for (const h of [0.38, 0.79, 1.19])
+          for (const h of [0.38, 0.79])
             beam(red, [x - 1, groundLevel(x - 1, z) + h, Z], [x, y + h, Z], 0.116, 'wood')
       }
   }
@@ -382,9 +410,32 @@ export function districts(b, kit, tree) {
       part('bush', 'leaf', 0x7d9b43, x, 0.02, Z + j * 0.3, 0.62, 0.73, 0.63)
     }
   }
+  const plant = random(752)
   for (const { x, z } of gardenLots) {
     box(0x8c9571, x, -0.077, z, 13, 0.12, 13, 'earth')
     box(0x756957, x, 0.18, z, 2.42, 0.48, 2.42, 'rock')
+    for (let i = 0; i < 94; i++) {
+      const a = i * 2.4,
+        d = 1.5 + 4.61 * plant()
+      const X = x + Math.cos(a) * d,
+        Z = z + Math.sin(a) * d
+      const h = 0.43 + plant() * 0.6
+      if (i % 13 === 0)
+        part('bush', 'leaf', i % 2 ? 0x709747 : 0x527342, X, 0, Z, h, h * 0.73, h * 0.94, a)
+      else
+        part(
+          i % 4 ? 'tuft' : 'bloom',
+          'leaf',
+          i % 4 ? 0x96bc50 : i % 8 ? 0xffdeb1 : 0xffabc0,
+          X,
+          -0.02,
+          Z,
+          h,
+          h,
+          h,
+          a,
+        )
+    }
   }
   for (const s of [-1, 1]) {
     for (let i = -5; i <= 2; i++) {
@@ -401,9 +452,9 @@ export function districts(b, kit, tree) {
     }
     for (let i = 0; i < 12; i++) {
       const z = -93 + i * 13
-      box(0xbc8e69, 188 * s, 4, z, 2, 8.16, 13, 'plaster')
-      box(0x3e4d4a, 188 * s, 8.26, z, 2.41, 0.47, 13)
-      box(wood, 186.98 * s, 4, z, 0.33, 8.14, 0.48)
+      box(0xbc8e69, (wallX + 1.5) * s, 4, z, 2, 8.16, 13, 'plaster')
+      box(0x3e4d4a, (wallX + 1.5) * s, 8.26, z, 2.41, 0.47, 13)
+      box(wood, (wallX + 0.45) * s, 4, z, 0.33, 8.14, 0.48)
     }
   }
   for (const side of [-1, 1]) {
@@ -497,6 +548,31 @@ export function districts(b, kit, tree) {
         0.176,
       )
   }
+  for (const lane of lanes) {
+    for (let j = 1; j < lane.length; j++) {
+      const [x, z] = lane[j - 1],
+        [u, v] = lane[j]
+      const angle = Math.atan2(u - x, v - z)
+      const d = Math.hypot(u - x, v - z)
+      box(0xddbf96, (x + u) / 2, -0.046, (z + v) / 2, 4.85, 0.052, d + 0.12, 'earth', angle)
+      for (const s of [-1, 1]) {
+        box(
+          0x88735b,
+          (x + u) / 2 + 2.49 * s * Math.cos(angle),
+          0.013,
+          (z + v) / 2 - 2.49 * s * Math.sin(angle),
+          0.18,
+          0.11,
+          d + 0.03,
+          'rock',
+          angle,
+        )
+      }
+    }
+  }
+  for (const s of [-1, 1])
+    for (let row = 0; row <= 7; row++)
+      box(0xe0c398, s * 232, -0.059, -92 + row * 20, 104, 0.064, 3.35, 'earth')
   river(b, tree)
   streets(b, kit)
   frontages(b, buildings)

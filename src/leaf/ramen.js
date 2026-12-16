@@ -1,13 +1,14 @@
+import { servings } from './servings.js'
 import * as T from 'three'
 
 // The front opens to a real kitchen recess. The upper storey and roof keep
 // the same footprint and alignment as the adjoining market buildings.
 export function ramenCounter(b, kit, z) {
-  const { box, part, beam, drum } = b
+  const { box, beam, drum } = b
   const dark = 0x4b2f20,
     wood = 0x9b592e,
     cream = 0xffe1aa,
-    blue = 0x304f65
+    blue = 0x407f7a
   const bar = (color, x, y, offset, depth, height, width, mat = 'wood') =>
     box(color, x, y, z + offset, depth, height, width, mat)
   const sign = (text, x, y, u, w, h, ink = '#53251a', bg = '#ffdb97', cloth = false) =>
@@ -102,25 +103,42 @@ export function ramenCounter(b, kit, z) {
     plate.rotation.x = -Math.PI / 2
     b.scene.add(plate)
     drum(dark, 5.91, 1.19, Z, 0.278, 0.033)
-    for (let k = 0; k < 7; k++)
-      drum(k === 5 ? 0xad2e27 : cream, 5.91, 1.218 + k * 0.021, Z, 0.111 + Math.sqrt(k) * 0.044, 0.025)
-    drum(0xa35216, 5.91, 1.361, Z, 0.194, 0.014)
-    for (let k = 0; k < 6; k++)
-      part(
-        'ball',
-        'plain',
-        0x7b9339,
-        5.82 + k * 0.029,
-        1.381,
-        Z + 0.021 * Math.cos(k),
-        0.035,
-        0.021,
-        0.051,
-      )
-    for (const side of [-1, 1])
-      beam(wood, [5.89, 1.36, Z + 0.067], [5.96 + side * 0.033, 1.589, Z + 0.245], 0.015)
-    drum(0x748681, 6.22, 1.29, Z + 0.39, 0.079, 0.21)
   }
+  servings(b, z)
+  // Condiment trays, chopstick cups and kitchen backsplash.
+  for (const u of [-1.91, 0.62, 2.59]) {
+    bar(0x702816, 6.17, 1.193, u, 0.255, 0.038, 0.49)
+    drum(0x653425, 6.18, 1.298, z + u - 0.14, 0.064, 0.186)
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.4
+      beam(
+        cream,
+        [6.18, 1.34, z + u - 0.14],
+        [
+          6.18 + 0.044 * Math.cos(a),
+          1.52 + 0.018 * Math.sin(i),
+          z + u - 0.14 + 0.047 * Math.sin(a),
+        ],
+        0.011,
+      )
+    }
+    for (let i = 0; i < 2; i++) {
+      drum(i ? dark : 0xa2391e, 6.17, 1.268, z + u + 0.02 + i * 0.124, 0.051, 0.113)
+      drum(0xbb9b62, 6.17, 1.332, z + u + 0.02 + i * 0.124, 0.051, 0.024, 'metal')
+    }
+  }
+  for (let j = -4; j <= 4; j++)
+    for (let i = 0; i < 5; i++)
+      bar(
+        (i + j) % 3 ? 0xe3d4bc : 0xcdbfa8,
+        9.81,
+        1.29 + 0.276 * i,
+        j * 0.277,
+        0.059,
+        0.269,
+        0.271,
+        'plaster',
+      )
   for (const offset of [-3.13, -0.628, 1.926, 3.12]) {
     drum(0xa23e21, 6.32, 1.309, z + offset, 0.104, 0.265)
     drum(dark, 6.32, 1.466, z + offset, 0.073, 0.065)

@@ -24,13 +24,17 @@ Choose a traveler with the arrow keys or a tap, then select **Enter Village**. B
 
 ## Village and cast
 
+[![The village, Hokage Rock and hillside galleries](docs/captures/detail/skyline.jpg)](https://jaydev-27.github.io/anime-world/?view=skyline)
+
+[West reading hall](https://jaydev-27.github.io/anime-world/?site=west-lane-8) · [East courtyard inn](https://jaydev-27.github.io/anime-world/?site=east-lane-28) · [Boat landing](https://jaydev-27.github.io/anime-world/?view=canal) · [Ramen counter](https://jaydev-27.github.io/anime-world/?view=counter)
+
 ![Naruto, Sasuke, Kakashi, Sakura and Itachi in the same camera and light](docs/captures/motion/lineup.jpg)
 
 Start on Market Street as Naruto. Use the portraits at the right to switch between five playable characters. Each has a base outfit and one or two temporary special forms. See the [animation reel](docs/captures/motion/shinobi.mp4), [reference study](docs/shinobi-study.md) and [playtest results](docs/shinobi-review.md).
 
-[Explore the village on video](docs/captures/forest/route.mp4) · [Village map](docs/captures/forest/village-map.jpg) · [Hokage Rock](docs/captures/river/panorama.jpg) · [Ichiraku](docs/captures/forest/ichiraku.jpg) · [Forest of Death](docs/captures/forest/forest-map.jpg)
+[Explore the village on video](docs/captures/forest/route.mp4) · [Village map](docs/captures/detail/atlas.jpg) · [Hokage Rock](docs/captures/river/panorama.jpg) · [Ichiraku](docs/captures/detail/counter.jpg) · [Forest of Death](docs/captures/forest/forest-map.jpg)
 
-The village prototype has **41 marked destinations** and **93 buildings with enterable rooms**. Follow the market to the civic quarter, take a side street into the residential districts or cross the Naka River. Outside the wall, walk through the north gate of Training Ground 44. From there, you can reach the central tower, enter the exam hall and explore three stream crossings. The [district review](docs/leaf-district-review.md) and [forest review](docs/forest-review.md) cover the inferred street plan, the compressed forest, repeated rooms and remaining visual work.
+The village prototype has **45 marked destinations** and **151 buildings with enterable rooms**. The [village expansion](docs/river-detail.md) adds curved lanes, reading halls and courtyard inns east and west of the old center. Follow the market to the civic quarter, take a side street into the residential districts or cross the Naka River. Outside the wall, walk through the north gate of Training Ground 44. From there, you can reach the central tower, enter the exam hall and explore three stream crossings. The [district review](docs/leaf-district-review.md) and [forest review](docs/forest-review.md) cover the inferred street plan, the compressed forest, repeated rooms and remaining visual work.
 
 To talk to a visitor, play as a different hero and walk up to them. Naruto is by Ichiraku, Sasuke by the Naka, Kakashi at the Academy, Sakura outside the hospital and Itachi at the Uchiha family home.
 
@@ -38,7 +42,7 @@ To talk to a visitor, play as a different hero and walk up to them. Naruto is by
 | --- | --- |
 | WASD or arrows, Shift | Walk or run. Moving from a fixed elevated view starts at the market. |
 | Drag | Look around. Use the movement pad on touchscreens. |
-| M or map | Switch between Village and Ground 44 or search both. Choose the name for the approach or **Door** for the entrance. |
+| M or map | Switch between Village and Ground 44 or search both. Zoom with the wheel or +/− and drag to pan. Choose the name for the approach or **Door** for the entrance. |
 | E or the doorway prompt | Talk to a visitor, enter or leave a room, or take the trail at Hokage Rock. |
 | Space | Jump freely and steer in the air. Walk off a roof to drop to the street. |
 | Q, X | Leap to a roof in view or descend to its door. |

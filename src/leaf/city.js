@@ -1,10 +1,11 @@
+import { lanesideLots, wallX } from './neighborhoods.js'
 import { foyer, inOffice, stairHeight, hall } from './residence.js'
 import { examHeight, onForestFloor, trees, stream, roadside, forestGrade } from './exam-ground.js'
 // One source of truth for lots, approaches, travel, collision and the atlas.
 // Cell coordinates never depend on traversal order or rendering detail.
-import { bridges, bed, naka, floatDepth } from './waterline.js'
+import { bridges, bed, naka, floatDepth, bridgeDeck, berths } from './waterline.js'
 export { bridges }
-export const bounds = { west: -186, east: 186, north: -100, south: 77 }
+export const bounds = { west: -wallX, east: wallX, north: -100, south: 77 }
 export const marketNames = [
   'Apothecary',
   'Ironworks',
@@ -73,7 +74,7 @@ for (const side of [-1, 1]) {
     if (i % 2) block(side * 4.34, i * 9 + 1.37, 0.8, 0.16)
   }
   block(side * 6.15, 56.6, 0.97, 6.4)
-  block(side * 97, 54, 182, 2)
+  block((side * (wallX + 6)) / 2, 54, wallX - 6, 2)
   for (let i = -2; i <= 2; i++) block(side * 4.97, i * 18 + 4.4, 0.32, 0.32)
 }
 lot('academy', 'Ninja Academy', -46, -64, 25, 16, 'academy', { landmark: true })
@@ -179,6 +180,30 @@ for (const side of [-1, 1])
         { round, height: 7 + hash(x, z + 1) * 7 },
       )
     }
+// Two irregular outer neighborhoods with walkable courts and side streets.
+for (const { x, z, side, col, row } of lanesideLots) {
+  const index = 1 + col + 5 * row
+  const id = (side < 0 ? 'west' : 'east') + '-lane-' + index
+  const roll = hash(Math.round(61 * x), Math.round(47 * z))
+  const landmark = col === 2 && (row === 1 || row === 5)
+  if (!landmark && (roll < 0.15 || (row === 3 && col === 2))) {
+    gardenLots.push({ x, z })
+    continue
+  }
+  const round = roll > 0.73
+  const kind = landmark
+    ? row === 1
+      ? 'library'
+      : 'inn'
+    : ['shop', 'home', 'cafe', 'home', 'inn'][(row * 2 + col + (side + 1)) % 5]
+  const district = side < 0 ? 'West' : 'East'
+  const name = landmark
+    ? district + (row === 1 ? ' reading hall' : ' courtyard inn')
+    : district + ' lane ' + kind + ' ' + index
+  const w = 8.45 + roll * 3.14
+  const height = landmark ? 18.7 : 6.4 + hash(index, side * 879) * 9.7
+  lot(id, name, x, z, w, round ? w : w * 0.925, kind, { round, height, landmark })
+}
 for (const { x, z } of gardenLots) block(x, z, 2.4, 2.4)
 for (const [x, z] of [
   [-113, -22],
@@ -200,6 +225,10 @@ for (const x of [132, 140]) block(x, -29, 0.65, 0.65)
 for (const x of [160, 168]) block(x, -67, 0.64, 0.64)
 for (const x of [-18, 18]) for (const z of [-32, -6, 25, 46]) block(x, z, 1.26, 1.26)
 
+for (const { side, z } of berths) {
+  block(100 + side * 2.8, z, 1.69, 4.86)
+  block(100 + side * 4.99, z, 2.52, 4.8)
+}
 const cells = new Map()
 function key(x, z) {
   return Math.floor(x / 8) * 1024 + Math.floor(z / 8)
@@ -231,8 +260,7 @@ export function groundLevel(x, z) {
   if (z > 54) return forestGrade(x, z)
   if (inOffice(x, z)) return hall.floor
   if (foyer(x, z)) return stairHeight(z)
-  if (Math.abs(x - 100) < 7 && bridges.some((v) => Math.abs(v - z) < 3))
-    return 0.09 + 0.76 * Math.sin(((x - 93) * Math.PI) / 14)
+  if (Math.abs(x - 100) < 7 && bridges.some((v) => Math.abs(v - z) < 3)) return bridgeDeck(x)
   return Math.max(naka - floatDepth, bed(x, z))
 }
 export function nearest(x, z, places = buildings, r = 2.2) {

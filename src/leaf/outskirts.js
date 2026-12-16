@@ -1,3 +1,4 @@
+import { bough, treeHabit } from './species.js'
 import { color, geometry, tau } from './build.js'
 import { forestGrade, isPath, pathDistance, radius, roadside, stream } from './exam-ground.js'
 import { random } from './route.js'
@@ -11,7 +12,7 @@ export function forestFloor(b) {
   earth.vertexColors = true
   earth.bumpMap = earth.map
   earth.bumpScale = 0.072
-  for (let u = -208; u < 272; u += 48)
+  for (let u = -304; u < 320; u += 48)
     for (let v = 54; v < 318; v += 48) {
       const p = [],
         uv = [],
@@ -97,33 +98,63 @@ export function outskirts(b) {
     )
   }
   for (const { x, y, z, r, h } of roadside) {
-    const twist = rng() * tau
-    b.part('oldTrunk', 'bark', 0xc2ac88, x, y, z, r, h, r, twist)
-    const shade = leaf[Math.floor(rng() * leaf.length)]
+    const habit = treeHabit(x, z),
+      twist = habit.angle
+    const lean = habit.lean - 0.028
+    b.part(
+      'oldTrunk',
+      'bark',
+      habit.name === 'cedar' ? 0xb88a71 : 0xc2ac88,
+      x,
+      y,
+      z,
+      r,
+      h,
+      r,
+      twist,
+      lean,
+    )
+    const driftX = Math.sin(twist) * h * lean,
+      driftZ = Math.cos(twist) * h * lean
+    const trunkAt = (t) => [x + driftX * t, y + h * t, z + driftZ * t]
+    // Short, asymmetric lower limbs and hanging leaf sprays break up the
+    // tree line at eye level. Keep them above the walkable verge.
+    if (habit.name !== 'pine') {
+      const a = twist + 1.7
+      const root = trunkAt(habit.base)
+      const end = [root[0] + Math.sin(a) * r * 4, root[1] + 1.27, root[2] + Math.cos(a) * r * 4]
+      b.beam(0x765439, root, end, 0.41 * r, 'wood')
+      b.part('bush', 'leaf', habit.tint, ...end, r * 2.4, r * 1.76, r * 2.11, a)
+    }
+    const shade = habit.tint
     for (let i = 0; i < 5; i++) {
-      const a = i * 2.4 + twist,
+      const { angle: a, reach: span, scale, height } = bough(habit, i, 5),
         dx = Math.cos(a),
         dz = Math.sin(a)
-      const d = i ? 1.72 + rng() * 1.86 : 0,
-        X = x + dx * d,
-        Z = z + dz * d,
-        Y = y + h * (i ? 0.55 + 0.34 * rng() : 0.96)
-      const w = 2.7 + 1.49 * rng()
-      const fork = [x + dx * d * 0.53, y + h * 0.5, z + dz * d * 0.53]
+      const d = span * (2.4 + rng() * 1.56),
+        X = x + dx * d + driftX * height,
+        Z = z + dz * d + driftZ * height,
+        Y = y + h * height
+      const w = (2.86 + 1.32 * rng()) * scale
+      const fork = [
+        x + dx * d * 0.53,
+        y + h * (habit.base * 0.44 + height * 0.56),
+        z + dz * d * 0.53,
+      ]
       if (i) {
-        b.beam(0x674c36, [x, y + h * 0.31, z], fork, r * 0.59, 'wood')
+        b.beam(0x674c36, trunkAt(habit.base), fork, r * 0.59, 'wood')
         b.beam(0x775739, fork, [X, Y + 0.18, Z], r * 0.34, 'wood')
       }
-      b.part('canopy', 'leaf', shade, X, Y, Z, w, w * 0.77, w, a)
+      b.part('canopy', 'leaf', shade, X, Y, Z, w, w * habit.lift, w * 0.87, a)
       b.part(
         'bush',
         'leaf',
-        leaf[i],
+        habit.leaves[i % 3],
         X + dz * w * 0.59,
         Y - w * 0.06,
         Z - dx * w * 0.59,
         w * 0.68,
-        w * 0.5,
+        w * habit.lift * 0.64,
         w * 0.72,
         a + 0.6,
       )
@@ -171,8 +202,8 @@ export function outskirts(b) {
       }
     }
   }
-  for (let j = 0; j < 21500; j++) {
-    const x = rng() * 449 - 190,
+  for (let j = 0; j < 29800; j++) {
+    const x = rng() * 586 - 293,
       z = rng() * 251 + 55
     const r = radius(x, z)
     if (r < 102 || pathDistance(x, z) < 1.63 + rng() * 1.57) continue
@@ -195,7 +226,7 @@ export function outskirts(b) {
   for (let j = 0; j < 5300; j++) {
     const side = j % 2 ? 1 : -1
     const z = j < 2800 ? 56 + rng() * 82 : 69.5 + side * (2.11 + rng() * 6)
-    const x = j < 2800 ? side * (2.21 + rng() * 8.2) : rng() * 370 - 185
+    const x = j < 2800 ? side * (2.21 + rng() * 8.2) : rng() * 572 - 286
     if (pathDistance(x, z) < 1.82 + rng() * 0.75 || radius(x, z) < 103) continue
     const y = forestGrade(x, z) - 0.052
     const s = 0.45 + rng() * 0.94

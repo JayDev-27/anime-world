@@ -13,7 +13,8 @@ export const summit = {
 // that width at the stone eye plane and keep the camera parallel to it.
 export function carvingCamera(aspect, fov = 48) {
   const size = 2172 * 0.094
-  const distance = size / (2 * Math.tan((fov * Math.PI) / 360) * Math.min(3, Math.max(1.12, aspect)))
+  const distance =
+    size / (2 * Math.tan((fov * Math.PI) / 360) * Math.min(3, Math.max(1.12, aspect)))
   return [-34 * 0.094, 85 - 362 * 0.094, -151 + 125 * 0.094 + distance]
 }
 export const views = [
@@ -30,6 +31,22 @@ export const views = [
     to: [-34 * 0.094, 85 - 362 * 0.094, -151],
   },
   summit,
+  { id: 'canal', name: 'Naka wharf', fixed: true, at: [100.45, 1.09, 12.1], to: [99.15, 1.46, -1] },
+  {
+    id: 'counter',
+    name: 'Ichiraku counter',
+    fixed: true,
+    at: [4.72, 1.66, 17.59],
+    to: [6.6, 1.55, 18.29],
+  },
+  {
+    id: 'broth',
+    name: 'Ramen service',
+    fixed: true,
+    at: [5.31, 1.711, 17.83],
+    to: [5.91, 1.346, 18],
+  },
+  { id: 'residence', name: 'Residence rooftops', fixed: true, at: [-6, 22, -28], to: [0, 20, -57] },
 ]
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export function move(x, z, yaw, forward, right, distance, free) {

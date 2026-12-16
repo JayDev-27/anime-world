@@ -9,7 +9,8 @@ export function ridgePoint(angle, level, band) {
   const dx = Math.sin(angle),
     dz = Math.cos(angle)
   const gap = 164 * Math.max(0, Math.cos(angle - 0.64)) ** 3
-  const foot = 224 + gap + band * 57
+  const foot =
+    Math.max(224 + gap, 304 * Math.abs(dx) + (dz > 0 ? 318 : 125) * Math.abs(dz)) + band * 57
   const seed = band * 38
   const q = dx * 4.2 + seed,
     s = dz * 4.2 + seed
@@ -58,6 +59,8 @@ export function highlands(b) {
     side: T.DoubleSide,
   })
   const forest = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  // Extend the ground under the horizon where the wall and forest end.
+  b.box(0x435d34, 0, -3, 55, 1050, 0.35, 1050, 'earth')
   b.shapes.cedar = spire()
   b.mat.cedar = forest
   const rng = random(827)
@@ -103,9 +106,9 @@ export function highlands(b) {
         x,
         y - h * 0.23,
         z,
-        h * 0.79,
+        h * (0.53 + broken * 0.52),
         h,
-        h * 0.79,
+        h * (0.47 + broken * 0.74),
         a,
       )
     }

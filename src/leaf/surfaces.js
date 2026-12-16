@@ -42,6 +42,11 @@ export function surface(kind) {
         const grainX = u * 128 + noise(u * 4, v * 4, 4) * 3
         f = 0.22 + stain * 0.48 + noise(grainX, v * 8, 128) * 0.31 + grain * 0.14
         if (x % (size / 8) < size / 256) f *= 0.45
+      } else if (kind === 'bark') {
+        const u1 = u * 32 + 2 * n(4) + n(8) * 0.7 + 0.23 * n(16)
+        const crease = noise(u1, v * 4, 32)
+        f = 0.33 + stain * 0.51 + 0.25 * crease + 0.21 * noise(u1 * 4, v * 13, 128) + 0.12 * grain
+        if (crease < 0.28) f *= 0.61 + crease
       } else if (kind === 'tile') {
         const a = (u * 16) % 1,
           b = (v * 8) % 1

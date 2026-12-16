@@ -170,7 +170,7 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
     index = (i + views.length) % views.length
     const v = views[index]
     if (v === summit) rooftop = summit
-    elevated = v !== summit && v.at[1] > eye + 1
+    elevated = v.fixed === true || (v !== summit && v.at[1] > eye + 1)
     camera.position.set(...(v.id === 'monument' ? carvingCamera(camera.aspect, camera.fov) : v.at))
     camera.lookAt(...v.to)
     get('place').value = v.name
