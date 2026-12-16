@@ -78,6 +78,19 @@
           </button>
         </div>
       </section>
+      <div id="party" role="group" aria-label="Shinobi"></div>
+      <div id="special-actions" hidden>
+        <button id="gesture" title="Signature gesture (G)" aria-label="Signature gesture">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 1 14.5 9 23 12 14.5 15 12 23 9.5 15 1 12 9.5 9Z" />
+            <circle cx="12" cy="12" r="2" /></svg
+          ><kbd>G</kbd>
+        </button>
+        <button id="power-button" title="Cycle special forms (Y)" aria-label="Cycle special forms">
+          <span id="hero-name"></span><strong id="power"></strong><kbd>Y</kbd>
+          <progress id="meter" max="1" value="1" hidden aria-label="Special form remaining"></progress>
+        </button>
+      </div>
       <footer>
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
         <span
@@ -86,7 +99,7 @@
             <path d="M12 5v5" /></svg
           >Drag to look</span
         >
-        <span><kbd>M</kbd> Map</span><span><kbd>V</kbd> Transform</span><span><kbd>H</kbd> Hide UI</span>
+        <span><kbd>M</kbd> Map</span><span><kbd>V</kbd> Switch</span><span><kbd>H</kbd> Hide UI</span>
       </footer>
       <aside>
         <button id="jump" hidden title="Jump in place or while moving">Space · Jump</button>
@@ -104,18 +117,23 @@
         </div>
         <button id="close-forms" aria-label="Close character forms">×</button>
       </header>
-      <p>Press V to cycle forms, G to perform a gesture and 0 for first person.</p>
+      <p>
+        V switches characters. Y cycles 30-second forms. G performs a signature gesture. Press 0 for
+        first person.
+      </p>
       <label
         >Form<select id="model-slot">
           <option value="-1">First person</option>
         </select></label
       >
+      <label>Special form<select disabled id="mode"></select></label>
       <label
         >Animation<select disabled id="motion">
           <option value="-1">Automatic movement</option>
         </select></label
       >
       <label>Front view (B)<input id="front" type="checkbox" /></label>
+      <label>Portrait (N)<input id="closeup" type="checkbox" /></label>
       <output id="form-status">First-person exploration</output>
       <details>
         <summary>Local character files</summary>
@@ -124,7 +142,7 @@
           files’ animation clips when available.
         </p>
         <input id="model-files" aria-label="Local character files" type="file" multiple accept=".glb" />
-        <button id="clear-forms">Restore original forms</button>
+        <button id="couriers">Traveler costumes</button><button id="clear-forms">Restore shinobi</button>
       </details>
     </dialog>
     <dialog id="atlas">

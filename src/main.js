@@ -37,7 +37,7 @@ function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   renderer.setPixelRatio(displayScale(innerWidth, innerHeight, devicePixelRatio))
-  renderer.setSize(innerWidth, innerHeight)
+  renderer.setSize(innerWidth, innerHeight, false)
 }
 resize()
 addEventListener('resize', resize)
@@ -57,7 +57,7 @@ const update = controls(
     return current
   },
 )
-const follow = forms(update.onActivate)
+const follow = forms(update.onActivate, renderer)
 const render = finish(renderer, camera)
 let last = 0
 function draw(t) {

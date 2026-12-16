@@ -52,14 +52,14 @@ try {
     await page.waitForTimeout(220)
     await page.screenshot({ path: dir + '/' + name + '.jpg', quality: 91 })
   }
-  await page.goto(server.resolvedUrls.local[0])
-  await page.waitForSelector('canvas')
+  await page.goto(server.resolvedUrls.local[0] + '?view=skyline')
+  await page.waitForSelector('body > canvas')
   await page.waitForTimeout(1400)
   await press('v')
   await page.getByText('Market street', { exact: true }).waitFor()
   await press('b')
   await press('h')
-  const costumes = ['Reed', 'Ember', 'Tide', 'Gale', 'Eclipse']
+  const costumes = ['Naruto', 'Sasuke', 'Kakashi', 'Sakura', 'Itachi']
   for (const [i, name] of costumes.entries()) {
     if (i) await press('v')
     assert.equal(await page.locator('#model-slot').inputValue(), String(i))
@@ -107,7 +107,7 @@ try {
   await shot('roof-camera')
   await press('0')
   assert.equal(await page.locator('#model-slot').inputValue(), '-1')
-  console.log('Tested original form switching on the street, in a room and on a rooftop')
+  console.log('Tested shinobi switching on the street, in a room and on a rooftop')
   const tested = []
   for (const a of buildings) {
     await press('m')
@@ -280,7 +280,7 @@ try {
   })
   trackErrors(touch)
   await touch.goto(server.resolvedUrls.local[0] + '?site=canopy')
-  await touch.waitForSelector('canvas')
+  await touch.waitForSelector('body > canvas')
   const taps = []
   for (const id of ['exam-tower', 'ichiraku', 'academy', 'apartment']) {
     await touch.locator('.map').tap()

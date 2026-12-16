@@ -30,11 +30,11 @@ try {
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text())
   })
-  await page.goto(server.resolvedUrls.local[0])
-  await page.waitForSelector('canvas')
+  await page.goto(server.resolvedUrls.local[0] + '?view=skyline')
+  await page.waitForSelector('body > canvas')
   await page.waitForTimeout(2200)
   const display = await page.evaluate(() => {
-    const gl = document.querySelector('canvas').getContext('webgl2')
+    const gl = document.querySelector('body > canvas').getContext('webgl2')
     const info = gl.getExtension('WEBGL_debug_renderer_info')
     return {
       width: gl.drawingBufferWidth,
@@ -48,6 +48,8 @@ try {
   const place = () => page.locator('#place').textContent()
   await mkdir(output, { recursive: true })
   if (argv.includes('--profile')) {
+    const hero = argv.includes('--movement') ? 'Naruto' : 'first person'
+    if (hero === 'Naruto') await press('v')
     await press('r')
     await page.waitForTimeout(500)
     const result = await page.evaluate(async () => {
@@ -76,10 +78,11 @@ try {
         jsHeapBytes: heaps,
       }
     })
-    const record = { browser: browser.version(), platform: platform(), ...display, ...result }
+    const record = { hero, browser: browser.version(), platform: platform(), ...display, ...result }
     console.log(record)
     await writeFile(output + '/profile-' + platform() + '.json', JSON.stringify(record, null, 2) + '\n')
     await press('r')
+    if (hero === 'Naruto') await press('0')
   }
   const shot = async (name) => {
     await page.waitForTimeout(420)
@@ -121,14 +124,14 @@ try {
   await press('h')
   if ((argv.includes('--expansion') || argv.includes('--movement')) && argv.includes('--capture')) {
     await page.setViewportSize({ width: 2172, height: 724 })
-    await page.waitForFunction(() => document.querySelector('canvas').width === 2172)
+    await page.waitForFunction(() => document.querySelector('body > canvas').width === 2172)
     await press('7')
     await press('h')
     await shot('panorama')
     await press('h')
   }
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.waitForFunction(() => document.querySelector('canvas').width === 390)
+  await page.waitForFunction(() => document.querySelector('body > canvas').width === 390)
   assert.deepEqual(errors, [])
   console.log('Verified camera selection, input, lighting and resize')
 } finally {

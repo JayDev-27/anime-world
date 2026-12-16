@@ -35,14 +35,14 @@ try {
     await key('m')
     const button = page.locator('#atlas [data-' + (door ? 'door' : 'site') + '="' + id + '"]')
     if (!(await button.count())) {
-      await page.locator("#village-view").click()
+      await page.locator('#village-view').click()
       await page.locator('#atlas [data-lot="' + id + '"]').click()
     } else await button.click()
     await wait(340)
   }
   await page.goto(server.resolvedUrls.local[0] + '?view=market')
   await hop.waitFor({ timeout: 30000 })
-  const drawingBuffer = await page.locator('canvas').evaluate((c) => [c.width, c.height])
+  const drawingBuffer = await page.locator('body > canvas').evaluate((c) => [c.width, c.height])
   assert.deepEqual(drawingBuffer, [2560, 1440])
   const start = await pos()
   await key('Space')
@@ -52,7 +52,7 @@ try {
   assert.ok(!(await down.isVisible()))
   console.log('Free first person jump stayed on the street at 2x density')
   const tested = []
-  for (const [i, name] of ['Reed', 'Ember', 'Tide', 'Gale', 'Eclipse'].entries()) {
+  for (const [i, name] of ['Naruto', 'Sasuke', 'Kakashi', 'Sakura', 'Itachi'].entries()) {
     await key('3')
     await key('v')
     await wait(1020)
@@ -98,7 +98,7 @@ try {
   await key('Space')
   await page.waitForSelector('#jump:disabled', { timeout: 1700 })
   await down.waitFor({ timeout: 3200 })
-  await shot('roof')
+  await shot('hospital-roof')
   await page.keyboard.down('s')
   await page.waitForSelector('#jump[hidden]', { state: 'attached', timeout: 3500 })
   await page.keyboard.up('s')

@@ -121,20 +121,20 @@ test('ridge loops close, and high-density canvases can render up to 4K', () => {
   assert.equal(displayScale(390, 844, 3), 3)
 })
 
-test('hospital transfers clear the 3.8 m sign and both fence rails',()=>{
-  const a=buildings.find(b=>b.id==='hospital')
-  const deck=roof(a)
-  for(const start of [null,deck,[46,deck.y+eye,-57.32]]){
-    const pos=new Vector3(...(!start?[a.door[0],eye,a.door[1]]:start===deck?deck.at:start))
-    const landing=start&&start!==deck?streetLanding(deck,pos,0,1):null
-    const fly=flight(pos,start?deck:null,start?null:deck,landing)
-    let count=0
-    while(!fly(1/240)){
-      if(Math.abs(pos.z-(a.z+7.6))<.47){
-        assert.ok(pos.y-eye>21.45,'boots clipped the sign at '+(pos.y-eye))
+test('hospital transfers clear the 3.8 m sign and both fence rails', () => {
+  const a = buildings.find((b) => b.id === 'hospital')
+  const deck = roof(a)
+  for (const start of [null, deck, [46, deck.y + eye, -57.32]]) {
+    const pos = new Vector3(...(!start ? [a.door[0], eye, a.door[1]] : start === deck ? deck.at : start))
+    const landing = start && start !== deck ? streetLanding(deck, pos, 0, 1) : null
+    const fly = flight(pos, start ? deck : null, start ? null : deck, landing)
+    let count = 0
+    while (!fly(1 / 240)) {
+      if (Math.abs(pos.z - (a.z + 7.6)) < 0.47) {
+        assert.ok(pos.y - eye > 21.45, 'boots clipped the sign at ' + (pos.y - eye))
         count++
       }
     }
-    assert.ok(count>0)
+    assert.ok(count > 0)
   }
 })

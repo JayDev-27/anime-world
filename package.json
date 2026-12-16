@@ -9,7 +9,8 @@
     "check": "eslint . && npm test && npm run build",
     "verify:leaf": "npm run build && node scripts/verify-leaf.mjs",
     "verify:motion": "npm run build && node scripts/verify-motion.mjs",
-    "verify:districts": "npm run build && node scripts/districts.mjs"
+    "verify:districts": "npm run build && node scripts/districts.mjs",
+    "verify:cast": "npm run build && node scripts/verify-cast.mjs"
   },
   "repository": {
     "type": "git",

@@ -1,3 +1,5 @@
+import { cast, shinobi } from './cast/shinobi.js'
+import { duration, roster, transformation } from './cast/roster.js'
 import { costumes, courier } from './courier.js'
 import * as T from 'three'
 import { eye, clamp } from './route.js'
@@ -74,14 +76,23 @@ export async function loadForm(file) {
   }
 }
 
-export function forms(onActivate) {
+export function forms(onActivate, renderer) {
   const get = (id) => document.getElementById(id)
   const modal = get('wardrobe'),
     slot = get('model-slot'),
     picker = get('model-files'),
     motion = get('motion'),
     status = get('form-status')
-  const defaults = costumes.map((name, i) => ({ name, create: () => courier(i) }))
+  const defaults = cast.map((hero) => ({ ...hero, create: () => shinobi(hero) }))
+  const showParty = roster(renderer, defaults, choose)
+  const params = new URLSearchParams(location.search)
+  const clock = transformation()
+  const mode = get('mode'),
+    power = get('power'),
+    meter = get('meter')
+  let special = 0,
+    close = false
+  const couriers = costumes.map((name, i) => ({ name, create: () => courier(i) }))
   let cut = -1,
     boom = 0,
     heading = 0,
@@ -94,9 +105,11 @@ export function forms(onActivate) {
     phase = 0,
     front = false
   function populate() {
+    showParty(index, library === defaults)
     slot.replaceChildren(new Option('First person', '-1'))
     library.forEach((form, i) => slot.add(new Option(form.name, i)))
     get('clear-forms').disabled = library === defaults
+    get('couriers').disabled = library === couriers
   }
   const previous = new T.Vector3(),
     camera = new T.PerspectiveCamera()
@@ -115,14 +128,63 @@ export function forms(onActivate) {
   )
   shadow.rotation.x = -Math.PI / 2
   shadow.scale.y = 0.65
+  function transform(next) {
+    if (!active?.forms || !Number.isInteger(next) || next < 0 || next > active.forms.length) return
+    clock.set(next, performance.now())
+    special = next
+    active.transform(next)
+    mode.value = String(next)
+    power.textContent = special ? active.forms[next - 1] : active.forms[0]
+    get('hero-name').textContent = active.name + (special ? ' · Active' : ' · Activate')
+    get('power-button').title =
+      (next === active.forms.length ? 'Return to base' : 'Activate ' + active.forms[next]) + ' (Y)'
+    get('power-button').setAttribute('aria-pressed', String(!!special))
+    meter.hidden = !special
+    burst = 0.72
+  }
+  function changeMode() {
+    if (active?.forms) transform((special + 1) % (active.forms.length + 1))
+  }
+  function invoke() {
+    if (!active || !(library === defaults || library === couriers)) return
+    gesture = 1.8
+    if (library === couriers) burst = 0.67
+  }
+  function inspect(portrait) {
+    if (!active) return
+    front = !(front && close === portrait)
+    close = front && portrait
+    get('front').checked = front
+    get('closeup').checked = close
+    cut = -1
+  }
+  get('power-button').onclick = changeMode
+  get('gesture').onclick = invoke
+  mode.onchange = () => transform(Number(mode.value))
   function choose(next) {
+    if (special) transform(0)
+
     cut = -1
     index = next
     active?.actor.removeFromParent()
     if (library[index]?.create) library[index] = library[index].create()
     active = library[index]
     if (active) onActivate()
-    else front = false
+    else close = front = false
+    showParty(index, library === defaults)
+    get('special-actions').hidden = !active?.forms
+    get('closeup').disabled = !active?.forms
+    if (!active?.forms) close = false
+    get('closeup').checked = close
+    mode.replaceChildren(new Option('Base', '0'))
+    mode.disabled = !active?.forms
+    active?.forms?.forEach((name, i) => mode.add(new Option(name, i + 1)))
+    if (active?.forms) transform(0)
+
+    get('special-actions').style.setProperty(
+      '--glow',
+      '#' + (active?.color ?? 0xffcc77).toString(16).padStart(6, '0'),
+    )
     get('front').checked = front
     get('front').disabled = !active
     energy.color.setHex(active?.color ?? 0xffcf6a)
@@ -150,7 +212,7 @@ export function forms(onActivate) {
     try {
       for (const file of files) batch.push(await loadForm(file))
       choose(-1)
-      if (library !== defaults) library.forEach((form) => form.dispose())
+      if (library !== defaults && library !== couriers) library.forEach((form) => form.dispose())
       library = batch
       populate()
       choose(0)
@@ -168,16 +230,37 @@ export function forms(onActivate) {
   picker.onchange = importFiles
   get('forms').onclick = () => modal.showModal()
   get('close-forms').onclick = () => modal.close()
-  function restoreDefaults() {
+  function restoreDefaults(target = defaults) {
     choose(-1)
-    if (library !== defaults) library.forEach((item) => item.dispose())
-    library = defaults
+    if (library !== defaults && library !== couriers) library.forEach((item) => item.dispose())
+    library = target
     populate()
   }
-  get('clear-forms').onclick = restoreDefaults
+  get('clear-forms').onclick = () => restoreDefaults()
+  get('couriers').onclick = () => {
+    restoreDefaults(couriers)
+    choose(0)
+  }
   restoreDefaults()
+  const initial = cast.findIndex((hero) => hero.id === params.get('hero'))
+  if (
+    initial >= 0 ||
+    (!params.has('view') && !params.has('site') && !params.has('walk') && !params.has('clean'))
+  ) {
+    choose(Math.max(0, initial))
+    burst = 0
+    if (params.has('portrait')) inspect(true)
+    if (params.has('form')) transform(Number.parseInt(params.get('form'), 10) || 0)
+  }
+  get('closeup').onchange = () => {
+    close = get('closeup').checked
+    front = get('front').checked = true
+    cut = -1
+  }
   get('front').onchange = () => {
     front = get('front').checked
+    close = get('closeup').checked = false
+    cut = -1
   }
   slot.onchange = () => choose(Number(slot.value))
   motion.onchange = () => {
@@ -187,14 +270,22 @@ export function forms(onActivate) {
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return
     if (e.code === 'KeyC') modal.showModal()
     if (e.code === 'KeyV') cycle()
-    if (e.code === 'KeyB' && active) get('front').checked = front = !front
-    if (e.code === 'KeyG' && active && library === defaults) {
-      gesture = 1.8
-      burst = 0.86
-    }
+    if (e.code === 'KeyB') inspect(false)
+    if (e.code === 'KeyN' && active?.forms) inspect(true)
+    if (e.code === 'KeyG') invoke()
+    if (e.code === 'KeyY') changeMode()
     if (e.code === 'Digit0') choose(-1)
   })
   function follow(scene, view, dt, state) {
+    get('special-actions').hidden = !active?.forms || state.elevated
+    if (special) {
+      const progress = clock.tick(performance.now())
+      if (!progress.mode) transform(0)
+      else {
+        meter.value = progress.remaining / duration
+        meter.title = Math.ceil(progress.remaining / 1000) + ' seconds remaining'
+      }
+    }
     if (!active || state?.elevated) {
       active?.actor.removeFromParent()
       shadow.removeFromParent()
@@ -207,10 +298,18 @@ export function forms(onActivate) {
     cut = state.cut
     const dx = pos.x - previous.x,
       dz = pos.z - previous.z
-    const speed = reset || state.guided ? 0 : Math.hypot(dx, dz) / Math.max(0.001, dt)
+    const speed =
+      reset && state.motion
+        ? Math.hypot(state.motion.vx, state.motion.vz)
+        : reset || state.guided
+          ? 0
+          : Math.hypot(dx, dz) / Math.max(0.001, dt)
     // Inspection should never force a moving player to run backwards.
     if (speed > 0.12 || state.jump) {
-      if (front) get('front').checked = front = false
+      if (front) {
+        get('front').checked = front = false
+        get('closeup').checked = close = false
+      }
       if (clip >= 0) {
         clip = -1
         motion.value = '-1'
@@ -236,6 +335,7 @@ export function forms(onActivate) {
     shadow.material.opacity = 0.46 / (1 + state.motion.height * 1.3)
     shadow.scale.setScalar(1 + state.motion.height * 0.19)
     shadow.scale.y *= 0.65
+    if (close) burst = 0
     if (burst > 0) {
       burst = Math.max(0, burst - dt)
       const progress = 1 - burst / 0.86
@@ -252,9 +352,19 @@ export function forms(onActivate) {
     camera.copy(view, false)
     const open = state?.interior?.free || free
     let distance = 0
+    const giant = active.forms?.[special - 1] === 'Susanoo'
+    const reach = close
+      ? Math.max(0.84, 0.62 / camera.aspect)
+      : front
+        ? giant
+          ? 4.63
+          : 3.27
+        : giant
+          ? 4.76
+          : 4.2
     const sx = Math.sin(yaw),
       sz = Math.cos(yaw)
-    for (let d = 0.14; d < (front ? 2.94 : 4.2); d += 0.14) {
+    for (let d = 0.14; d < reach; d += 0.14) {
       const x = pos.x + sx * d,
         z = pos.z + sz * d
       if (!state.guided && (state?.roof ? state.roof.obstructed?.(x, z) : !open(x, z))) break
@@ -271,10 +381,17 @@ export function forms(onActivate) {
     }
     camera.position.x += sx * distance
     camera.position.z += sz * distance
+    if (close) {
+      camera.position.y = actor.position.y + 1.627 * active.size
+      camera.rotation.x = 0
+      return camera
+    }
     camera.position.y += (front ? -0.15 : Math.min(0.78, distance * 0.22)) - state.motion.height * 0.27
     camera.rotation.x = clamp(
-      Math.atan2((front ? 1 : 0.97) - (camera.position.y - actor.position.y), distance) +
-        (front ? 0 : clamp(view.rotation.x * 0.7, -0.6, 0.64)),
+      Math.atan2(
+        (front ? (giant ? 1.32 : 0.9) : 0.97) - (camera.position.y - actor.position.y),
+        distance,
+      ) + (front ? 0 : clamp(view.rotation.x * 0.7, -0.6, 0.64)),
       -1.28,
       0.98,
     )
