@@ -13,7 +13,35 @@ export function room(shared,a){
   const {kind}=a
   const large=['academy','tower','hospital','estate','police'].includes(kind)
   const w=large?8:4.7,d=large?6.7:4.8,h=large?5.4:3.95
-  const obstacles=[]
+  const obstacles=[],owned=[]
+  // Brushwork belongs to this room. Keep the underlying plaster, wood,
+  // and cloth visible in the gaps between the characters.
+  function lettering(lines,x,y,z,width,height,tint='#fff2ce'){
+    const canvas=document.createElement('canvas')
+    const aspect=width/height
+    canvas.height=Math.min(1024,Math.ceil(1024/aspect))
+    canvas.width=Math.ceil(canvas.height*aspect)
+    const pen=canvas.getContext('2d')
+    const lineHeight=canvas.height/lines.length
+    pen.fillStyle=tint
+    pen.textAlign='center'
+    pen.textBaseline='middle'
+    pen.font='bold '+Math.floor(lineHeight*.8)+'px "Hiragino Mincho ProN", "Yu Mincho", serif'
+    lines.forEach((text,i)=>pen.fillText(text,canvas.width/2,lineHeight*(i+.54),canvas.width*.94))
+    const map=new T.CanvasTexture(canvas)
+    map.colorSpace=T.SRGBColorSpace
+    map.anisotropy=4
+    const material=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false})
+    const plane=new T.PlaneGeometry(width,height)
+    owned.push(map,material,plane)
+    b.mesh(plane,material,false).position.set(x,y,z)
+  }
+  function scroll(text,x,z,tint=straw){
+    surface(x,2.14,z,.96,2.73,.13,tint,'plaster')
+    for(const y of [.81,3.49])part('pipe','wood',dark,x,y,z+.05,.083,1.14,.083,0,0,Math.PI/2)
+    lettering([...text],x,2.17,z+.073,.78,2.21,'#36241c')
+    box(red,x+.28,1.19,z+.08,.125,.125,.015)
+  }
   function stop(x,z,width,depth){obstacles.push({x,z,rx:width/2+.28,rz:depth/2+.28})}
   function surface(x,y,z,width,height,depth,tint=wood,material='wood'){
     box(tint,x,y,z,width,height,depth,material)
@@ -59,10 +87,20 @@ export function room(shared,a){
     stop(x,z,.79,.79)
   }
   function bowl(x,y,z){
-    drum(paper,x,y+.119,z,.228,.204)
-    drum(0xb7702c,x,y+.225,z,.19,.015)
-    for(let j=0;j<4;j++)drum(j===0?paper:0x71a038,x+rng()*.18-.09,y+.236,z+rng()*.13-.065,.043,.02)
-    for(const s of [-1,1])b.beam(wood,[x+.06,y+.21,z],[x+.24,y+.51,z+s*.066],.017)
+    drum(0x47332c,x,y+.013,z,.287,.024,'wood')
+    for(let j=0;j<11;j++)drum(j===9?red:paper,x,y+.035+.016*j,z,.104+Math.sqrt(j)*.041,.021)
+    drum(0xb86621,x,y+.202,z,.211,.014)
+    for(let j=0;j<7;j++){
+      const t=j*.435
+      for(let k=0;k<7;k++)part('ball','plain',0xf6ce7c,x+.139*Math.cos(t)+k*.012-.04,y+.215,z+.105*Math.sin(t),.021,.019,.059,1.56-t)
+    }
+    for(let j=0;j<13;j++)drum(0x588b32,x+rng()*.149-.075,y+.222,z+rng()*.096-.077,.014,.019)
+    for(const dx of [-.1,.1]){
+      drum(paper,x+dx,y+.214,z-.07,.056,.025)
+      drum(0xf4950a,x+dx,y+.23,z-.07,.034,.009)
+      box(0x213a27,x+dx,y+.285,z-.148,.073,.15,.006,'plain',dx*3,-.47)
+    }
+    for(const s of [-1,1])b.beam(wood,[x+.06,y+.20,z],[x+.24,y+.51,z+s*.066],.017)
   }
   const lamp=new T.PointLight(0xffd69d,large?73:43,15,1.7)
   lamp.position.set(0,h-.98,0)
@@ -130,10 +168,17 @@ export function room(shared,a){
   }else if(kind==='academy'){
     surface(0,2.3,-d+.29,10,3.21,.19,dark)
     surface(0,2.3,-d+.41,9.73,2.97,.15,0x234c43,'plaster')
-    for(let i=0;i<27;i++){
-      const l=rng()*.49+.16
-      box(0xfaf4dd,-3.87+(i%9)*.81,3.14-Math.floor(i/9)*.69,-d+.49,l,.035,.02)
+    lettering(['忍者学校　　基礎演習','第一班　　変化の術　・　分身の術','第二班　　体術　・　チャクラの制御','第三班　　野外演習　　集合　八時'],-1.25,2.32,-d+.497,6.39,2.45,'#f5edcf')
+    for(let k=0;k<5;k++){
+      const t=k*Math.PI*.4
+      const x=i=>3.1+Math.sin(i)*1.19,y=i=>2.22+Math.cos(i)*1.13
+      lettering(['火風雷土水'[k]],x(t),y(t),-d+.502,.45,.43,'#f8d88d')
+      b.beam(0xe1deb5,[x(t)*.82+.558,2.22+.91*Math.cos(t),-d+.51],[x(t+2.513)*.82+.558,2.22+.91*Math.cos(t+2.513),-d+.51],.02)
     }
+    surface(0,.73,-d+.62,10.16,.085,.42,dark)
+    for(let j=0;j<5;j++)box(cream(),3.3+j*.16,.8,-d+.68,.13,.034,.032)
+    scroll('努力',-6.2,-d+.26)
+    scroll('友情',6.2,-d+.26)
     table(0,-4.65,2.91,1.25,1.1)
     for(const x of [-4.8,-1.68,1.68,4.8])for(const z of [-1.76,.39,2.51]){
       table(x,z,2.52,.84)
@@ -151,7 +196,22 @@ export function room(shared,a){
       box(0xfffcf0,x+side*1.4,1.34,z,.97,.23,1.59)
       box(0x539792,x+side*2.15,1.05,z,.16,1.59,2.18)
     }
+    for(const side of [-1,1])for(const z of [-2,2]){
+      b.beam(0x819697,[side*2.65,3.05,z],[side*7.4,3.05,z],.07,'metal')
+      for(let j=0;j<26;j++){
+        const x=side*(7.33-j*.134)
+        box(j%2?0xc5ebde:0x93cfc4,x,1.77,z,.18,2.39,.061,'plaster',j%2?.63:-.63)
+        if(j%2===0)drum(dark,x,3,z,.025,.136,'metal')
+      }
+      stop(side*5.62,z,3.69,.14)
+    }
     shelf(0,-5.93,4.3,false)
+    surface(0,3.54,-d+.25,5.1,.95,.1,0x387975,'plaster')
+    lettering(['木ノ葉病院　病室'],0,3.54,-d+.31,4.82,.76)
+    for(const side of [-1,1]){
+      table(side*2.52,-4.75,.69,.72,.81)
+      drum(0x8ac0b6,side*2.52,.99,-4.75,.142,.24)
+    }
   }else if(['office','police','tower','library'].includes(kind)){
     for(const s of [-1,1])shelf(s*(w-.57)*.61,-d+.59,w*.62)
     table(0,-d*.4,w*.83,1.71,1.08)
@@ -161,7 +221,13 @@ export function room(shared,a){
       part('pipe','plain',cream(),x,1.26,-d*.4+rng()*.82-.41,.168,.59,.168,0,1.57)
     }
     if(kind==='tower'){
-      for(let i=-3;i<=3;i++)box(0xf4d199,i*.57,2.9,-d+.24,.47,2.84,.13)
+      box(0x922e21,0,2.64,-d+.32,3.83,3.98,.13,'wood')
+      scroll('火の意志',0,-d+.47)
+      for(const s of [-1,1]){
+        for(let j=0;j<8;j++)box(cream(),s*2.48,1.18+j*.058,-d*.4,.86,.051,.61,'plain',rng()*.16)
+        drum(0x2c312e,s*2.01,1.28,-d*.4+.52,.1,.25)
+        for(let j=0;j<5;j++)b.beam(wood,[s*2.01,1.32,-d*.4+.52],[s*2.01+rng()*.18-.09,1.63+rng()*.1,-d*.4+.6],.018)
+      }
       for(const s of [-1,1])plant(s*6,-3,1.8)
     }
   }else if(['home','estate','inn','apartment'].includes(kind)){
@@ -178,7 +244,15 @@ export function room(shared,a){
     bowl(1,.49,.77)
     for(const s of [-1,1])box(0xa8462d,1,.133,.76+s*1.16,.91,.15,.73,'plaster')
     if(kind==='apartment'){
-      for(let i=0;i<6;i++)drum(0xcf6626,3.6,.32,1.5+i*.25,.129,.46)
+      scroll('一楽',-.37,-d+.31)
+      surface(3.85,1,1.72,1.09,1.93,2.49,0x829ea3,'metal')
+      stop(3.85,1.72,1.09,2.49)
+      for(let j=0;j<6;j++){
+        const x=3.71+(j%2)*.356,z=1.11+Math.floor(j/2)*.41
+        drum(paper,x,2.11,z,.126,.28)
+        drum(0xd86026,x,2.12,z,.129,.129)
+        drum(dark,x,2.25,z,.149,.023)
+      }
     }
   }else if(kind==='baths'){
     for(const side of [-1,1]){
@@ -216,12 +290,25 @@ export function room(shared,a){
     }
     if(kind==='ramen'){
       for(let i=-3;i<=3;i++){
-        box(red,i*.98,h-.69,-1.61,.952,1.21,.08,'plaster')
-        drum(dark,i*.98,1.32,-2.81,.38,.61,'metal')
+        const x=i*.98
+        box(red,x,h-.69,-1.61,.952,1.21,.08,'plaster')
+        lettering(['ラーメン　一楽'[i+3]],x,h-.73,-1.553,.83,.86)
+        drum(dark,x,1.32,-2.81,.38,.61,'metal')
+        drum(0x8b8273,x,1.66,-2.81,.39,.07,'metal')
+        drum(dark,x,1.74,-2.81,.067,.116)
+        box(straw,x,2.17,-2.88,.61,.76,.035)
+        lettering([['味噌','塩','醤油','一楽','焼豚','玉子','大盛'][i+3],(600+50*i)+'円'],x,2.17,-2.851,.57,.61,'#5c2e24')
+      }
+      table(0,-2.81,7.48,1.17,1)
+      for(const s of [-1,1]){
+        drum(red,s*2.96,1.21,-1.24,.087,.26)
+        drum(dark,s*2.96,1.38,-1.24,.064,.073)
+        drum(wood,s*2.73,1.23,-1.24,.11,.31)
+        for(let j=0;j<11;j++)b.beam(straw,[s*2.73,1.23,-1.24],[s*2.73+rng()*.2-.1,1.51+rng()*.08,-1.21+rng()*.11-.08],.016)
       }
     }
   }
   b.finish()
   return {scene,spawn:[0,d-1.25],free:(x,z)=>Math.abs(x)<w-.61&&Math.abs(z)<d-.69&&!obstacles.some(o=>Math.abs(x-o.x)<o.rx&&Math.abs(z-o.z)<o.rz),
-    dispose(){scene.traverse(obj=>{if(obj.isInstancedMesh)obj.dispose()});scene.clear()}}
+    dispose(){for(const item of owned)item.dispose();scene.traverse(obj=>{if(obj.isInstancedMesh)obj.dispose()});scene.clear()}}
 }

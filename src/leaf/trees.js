@@ -77,8 +77,8 @@ export function grove(b) {
       tree(side*(189+rng()*16),-103+rng()*186,12+rng()*18)
     }
     for(let i=0;i<75;i++){
-      const x=side*(8+rng()*170)
-      part('far','leaf',pick(green),x,76+rng()*3,-161+Math.max(0,Math.abs(x)-85)*.19,6,6,6,rng()*6)
+      const x=side*(rng()*182)
+      part('far','leaf',pick(green),x,78+rng()*4,-161+Math.max(0,Math.abs(x)-85)*.19,7,7,7,rng()*6)
     }
   }
   return tree
