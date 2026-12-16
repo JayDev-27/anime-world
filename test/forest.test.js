@@ -10,18 +10,18 @@ import { grove } from '../src/leaf/trees.js'
 import { walkers, along } from '../src/leaf/footpaths.js'
 import { stepAt, residents } from '../src/leaf/residents.js'
 
-test('one continuous gate approach, blocked trunks and a closed perimeter', () => {
+test('one continuous gate approach, blocked trunks and an accessible perimeter', () => {
   assert.equal(exam.gates, 44)
   for (let z = 66; z < 167; z += 0.25) assert.ok(free(trail(z), z), 'blocked at ' + z)
   const [x, z] = slide(133, 66, 0, 99)
   assert.equal(nearest(x, z).id, 'exam-tower')
   assert.ok(Math.abs(slide(x, z, 0, -99)[1] - 66) < 0.001)
   for (const t of trees) assert.ok(!free(t.x, t.z))
-  for (const side of [-1, 1]) assert.ok(!free(exam.x + side * exam.r, exam.z))
-  assert.ok(!free(133, 284))
+  for (const side of [-1, 1]) assert.ok(free(exam.x + side * exam.r, exam.z))
+  assert.ok(free(133, 284))
   assert.equal(grade(133, 79), groundLevel(133, 77))
 })
-test('stream crossing decks match walk height and stop shortcuts through water', () => {
+test('stream crossing decks match walk height and keep railings solid', () => {
   for (const x of crossings) {
     const z = stream(x)
     assert.ok(slide(x, z - 8, 0, 16)[1] > z + 7.99)

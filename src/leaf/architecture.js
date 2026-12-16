@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { color, geometry, tau } from './build.js'
 
-const roofs = [0x3e6571, 0x366463, 0xb5472a, 0xe39137, 0xb85032, 0x465d71, 0x628883, 0xbd7037, 0x486773]
+const roofs = [
+  0x3e6571, 0x366463, 0xb5472a, 0xe39137, 0xb85032, 0x465d71, 0x628883, 0xbd7037, 0x486773,
+]
 const walls = [0xffebc7, 0xffefda, 0xe3b991, 0xfbe1b1, 0xd3dedc, 0xeeb476, 0xd8cdb3]
 const timber = 0x69402c
 const eave = 0x593325
@@ -196,7 +198,15 @@ export function architecture(b) {
       [20, 9.8, 6.7],
       [26.7, 5.6, 3.4],
     ]) {
-      drum(0xc7472d, x, y + h / 2, z, r, h, 'plaster')
+      if (y === 0) {
+        const cut = Math.asin(4.06 / r)
+        const shell = new T.CylinderGeometry(r, r, h, 58, 1, true, cut, tau - 2 * cut)
+        const paint = b.mat.plaster.clone()
+        paint.color.setHex(0xc7472d)
+        b.mesh(shell, paint).position.set(0, h / 2, z)
+        box(0xc7472d, 0, 8.75, -51.34, 8.23, 4.56, 0.61, 'plaster')
+        box(0x906d4e, 0, 0.52, -48.8, 14, 1.012, 4.8, 'rock')
+      } else drum(0xc7472d, x, y + h / 2, z, r, h, 'plaster')
       drum(0xf3d7aa, x, y + h - 0.95, z, r + 0.07, 1.47)
       drum(0x703022, x, y + h - 1.84, z, r + 0.13, 0.24)
       const count = Math.ceil(r * 2.5)
@@ -204,15 +214,24 @@ export function architecture(b) {
         const a = (tau * i) / count,
           dx = Math.sin(a),
           dz = Math.cos(a)
-        box(0x663120, (r + 0.1) * dx, y + h / 2, z + (r + 0.1) * dz, 0.19, h, 0.2, 'wood', a)
+        if (y !== 0 || Math.abs(dx) > 0.28 || dz < 0)
+          box(0x663120, (r + 0.1) * dx, y + h / 2, z + (r + 0.1) * dz, 0.19, h, 0.2, 'wood', a)
         box(glass, (r + 0.16) * dx, y + h - 1.04, z + (r + 0.16) * dz, 1.28, 0.89, 0.16, 'plain', a)
-        box(0xdc9853, (r + 0.26) * dx, y + h - 1.04, z + (r + 0.26) * dz, 0.064, 0.9, 0.14, 'plain', a)
+        box(
+          0xdc9853,
+          (r + 0.26) * dx,
+          y + h - 1.04,
+          z + (r + 0.26) * dz,
+          0.064,
+          0.9,
+          0.14,
+          'plain',
+          a,
+        )
       }
       drumRoof(x, y + h, z, r + 2.05, r * 0.25 + 1, y === 11 ? 0xe69b35 : 0xc94221, true)
     }
     for (const side of [-1, 1]) {
-      box(0x62231a, side * 2.02, 3.9, -50.8, 4, 6, 0.7, 'wood')
-      box(0xd69248, side * 0.18, 4, -50.4, 0.17, 5.8, 0.16, 'metal')
       for (const x of [4.45, 6.5]) {
         drum(0xb2301c, x * side, 4, -49, 0.42, 7.1, 'wood')
         drum(0x45484a, x * side, 1.35, -49, 0.56, 0.8)
@@ -224,15 +243,19 @@ export function architecture(b) {
       if (j % 2 === 0) box(0xffce75, j * 0.54, 7.14, -47.07, 0.16, 0.21, 0.04)
     }
     for (const side of [-1, 1]) {
-      for (const y of [2, 5.8]) box(0x4e3226, side * 2.1, y, -50.36, 3.6, 0.23, 0.18, 'metal')
-      for (let j = 0; j < 6; j++) {
-        for (const y of [2, 5.8])
-          part('ball', 'metal', 0xedb94d, side * (0.61 + j * 0.58), y, -50.24, 0.125, 0.125, 0.125)
-      }
-      box(0xb69356, side * 0.69, 3.94, -50.22, 0.46, 0.46, 0.19, 'metal', 0, 0, 0.78)
       for (let j = 0; j < 7; j++) {
         const az = side * (0.42 + j * 0.153)
-        box(0x793623, Math.sin(az) * 15.1, 4.98, z + Math.cos(az) * 15.1, 1.65, 3.8, 0.22, 'wood', az)
+        box(
+          0x793623,
+          Math.sin(az) * 15.1,
+          4.98,
+          z + Math.cos(az) * 15.1,
+          1.65,
+          3.8,
+          0.22,
+          'wood',
+          az,
+        )
         box(
           0xe3ae63,
           Math.sin(az) * 15.24,
@@ -343,7 +366,17 @@ export function architecture(b) {
             const y = H * (j + 1),
               L = R + 0.77
             roofSeam(beam, color(roof, 0.78), x, y, z, dx * L, dz * L, 1.3 + r * 0.23, 0.056)
-            box(timber, x + dx * (L - 0.31), y - 0.3, z + dz * (L - 0.31), 0.11, 0.151, 0.58, 'wood', a)
+            box(
+              timber,
+              x + dx * (L - 0.31),
+              y - 0.3,
+              z + dz * (L - 0.31),
+              0.11,
+              0.151,
+              0.58,
+              'wood',
+              a,
+            )
           }
         }
       }
@@ -435,26 +468,6 @@ export function gate(b, { paint, lantern }) {
     }
     box(iron, x, 1, 54, 2.18, 2, 2.79, 'rock')
     for (const y of [2, 8.6, 10.7]) box(iron, x, y, 54, 2.04, 0.32, 2.66, 'metal')
-    for (let i = 0; i < 11; i++) {
-      const Z = 54 + i * 0.51
-      box(0x238479, side * 6.05, 4.87, Z, 0.54, 9.7, 0.496, 'wood')
-    }
-    for (const y of [0.32, 4.7, 9.41]) {
-      box(0x135047, side * 6, y, 56.6, 0.85, 0.34, 5.8)
-      for (let i = 0; i < 6; i++)
-        part('ball', 'metal', 0xc69959, side * 5.59, y, 54.26 + i * 0.88, 0.17, 0.17, 0.17)
-    }
-    paint(
-      side < 0 ? 'あ' : 'ん',
-      side * 5.72,
-      6.7,
-      56.8,
-      3,
-      3,
-      (-side * Math.PI) / 2,
-      '#ad3020',
-      '#286e62',
-    )
     beam(eave, [x, 8, 54], [x * 0.58, 10.6, 54], 0.45, 'wood')
     lantern(x, 8.1, 55.9, 2.32)
     lantern(x, 8.1, 52, 2.32)

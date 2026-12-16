@@ -11,17 +11,16 @@ import {
   trail,
   trees,
 } from './exam-ground.js'
-import { fbm, noise, groundFinish } from './surfaces.js'
+import { forestFloor, outskirts } from './outskirts.js'
 import { random } from './route.js'
 
 // Cross sections measured in local metres. The root flare and bark furrows
 // stay in the shared vertex buffer even when a grove has hundreds of trees.
-function trunk() {
+function trunk(n = 17) {
   const p = [],
     uv = [],
     c = [],
-    indices = [],
-    n = 17
+    indices = []
   for (const [j, [h, w]] of [
     [-0.09, 1.62],
     [0.017, 1.4],
@@ -44,76 +43,7 @@ function trunk() {
   }
   return geometry(p, indices, uv, c)
 }
-function floor(b) {
-  const earthen = b.mat.earth.clone()
-  earthen.onBeforeCompile = groundFinish()
-  earthen.vertexColors = true
-  earthen.bumpMap = earthen.map
-  earthen.bumpScale = 0.093
-  const p = [],
-    uv = [],
-    tint = [],
-    indices = []
-  const n = 212
-  for (let j = 0; j <= n; j++)
-    for (let i = 0; i <= n; i++) {
-      const x = 27 + i,
-        z = 79 + j,
-        k = p.length / 3,
-        d = Math.abs(z - stream(x))
-      const v = fbm(x * 0.17, z * 0.16)
-      const path = isPath(x, z) || radius(x, z) < 19
-      const y =
-        grade(x, z) - 0.017 - 1.13 * Math.min(1, Math.max(0, 4 - d)) + (v - 0.49) * (path ? 0.08 : 0.21)
-      p.push(x, y, z)
-      uv.push(x / 5, z / 5)
-      const green = color(0x668444, 0.37 + 0.81 * v)
-      const ochre = color(0xaa8756, 0.54 + 0.56 * v)
-      // Vary the edge of each footpath and leave a bare band above the water.
-      const mix = d < 5 ? 0.91 : path ? 0.72 + 0.27 * v : Math.max(0, (v - 0.5) * 1.52)
-      const dappling = 0.7 + 0.42 * noise(x * 0.53, z * 0.5)
-      tint.push(...green.lerp(ochre, mix).multiplyScalar(dappling).toArray())
-      if (i && j) indices.push(k - n - 2, k - 1, k, k - n - 2, k, k - n - 1)
-    }
-  b.mesh(geometry(p, indices, uv, tint), earthen, false)
-}
 function river(b) {
-  const p = [],
-    uv = [],
-    indices = []
-  for (let i = 0; i <= 184; i++) {
-    const x = 41 + i,
-      z = stream(x)
-    p.push(x, -0.025, z - 4.13, x, -0.025, z + 4.13)
-    uv.push(x, 0, x, 1)
-    const k = i * 2
-    if (i) indices.push(k - 2, k - 1, k, k, k - 1, k + 1)
-  }
-  const mat = new T.ShaderMaterial({
-    uniforms: { time: b.mat.breeze, grain: { value: b.mat.earth.map } },
-    vertexShader: `varying vec2 coord;varying vec3 sight;
-      void main(){coord=uv;sight=cameraPosition-position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 coord;varying vec3 sight;uniform float time;uniform sampler2D grain;
-    void main(){
-      vec2 uv=vec2(coord.x*.083,coord.y);
-      float n=texture2D(grain,uv+vec2(time*.039,0.)).r;
-      float m=texture2D(grain,uv*1.24+vec2(time*.026,time*.006)).r;
-      float bank=smoothstep(.24,.51,abs(uv.y-.5)+.1*(n-.5));
-      float chop=texture2D(grain,vec2(uv.x*1.09+time*.027,uv.y*5.26+n*.12)).g;
-      vec3 N=normalize(vec3((n-.47)*.15,1.,(chop-.46)*.25));
-      vec3 R=reflect(-normalize(sight),N);
-      float fresnel=.06+.79*pow(1.-clamp(dot(N,normalize(sight)),0.,1.),4.);
-      vec2 offset=R.xz/max(.16,R.y);
-      float grove=texture2D(grain,offset*vec2(.082,.061)+uv*.37).r;
-      vec3 sky=mix(vec3(.033,.08,.044),vec3(.46,.63,.72),smoothstep(.39,.77,grove+.12*m));
-      vec3 bed=mix(vec3(.007,.062,.061),vec3(.114,.112,.045),bank);
-      vec3 c=mix(bed*(.52+.86*m),sky,fresnel);
-      c+=vec3(.34,.41,.39)*smoothstep(1.46,1.82,chop+n);
-      gl_FragColor=vec4(c,1.);
-      #include <colorspace_fragment>
-    }`,
-  })
-  b.mesh(geometry(p, indices, uv), mat, false)
   const pebble = random(611)
   for (let j = 0; j < 480; j++) {
     const x = 52 + pebble() * 164,
@@ -160,10 +90,11 @@ function fence(b) {
   const wire = new T.MeshStandardMaterial({ side: T.DoubleSide, color: 0x5c655e, roughness: 0.63 })
   wire.onBeforeCompile = (s) => {
     s.fragmentShader =
-      'varying vec2 grid;\n' +
+      'varying vec2 grid;varying float sector;\n' +
       s.fragmentShader.replace(
         '#include <map_fragment>',
         `
+      if(abs(fract(sector+.5)-.5)<.172)discard;
       vec2 q=vec2(grid.x+grid.y,grid.x-grid.y);
       vec2 a=abs(fract(q)-.5)/max(fwidth(q),vec2(.001));
       float thickness=min(a.x,a.y);
@@ -171,10 +102,10 @@ function fence(b) {
     `,
       )
     s.vertexShader =
-      'varying vec2 grid;\n' +
+      'varying vec2 grid;varying float sector;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
-        'grid=uv*vec2(1960.,19.);\n#include <begin_vertex>',
+        'sector=(.053+uv.x*6.1771853)*7.0028175;grid=uv*vec2(1960.,19.);\n#include <begin_vertex>',
       )
   }
   const arc = new T.CylinderGeometry(r, r, 6.8, 264, 1, true, Math.PI + 0.053, tau - 0.106)
@@ -192,15 +123,22 @@ function fence(b) {
       for (const side of [-1, 1]) {
         post(side * 2.6, 3, 0.24, 7.6, 0.32, 0x813422)
         post(side * 2.62, 6.74, 0.45, 0.16, 0.51, 0x2d3736)
-        post(side * 1.36, 2.8, 2.46, 6.5, 0.21, 0x3b4e4c)
-        for (const v of [1.15, 4.73]) post(side * 1.36, v, 2.55, 0.23, 0.32, 0x293337)
       }
       post(0, 6.21, 6.02, 0.43, 0.64, 0x7e3324)
     }
     for (let j = 1; j < 5; j++) {
       if ((i === 0 && j === 1) || (i === gates - 1 && j === 4)) continue
       const theta = a + (j * strip) / 5
-      b.box(0x444745, x + r * Math.sin(theta), 3.58, z - r * Math.cos(theta), 0.133, 7.4, 0.133, 'metal')
+      b.box(
+        0x444745,
+        x + r * Math.sin(theta),
+        3.58,
+        z - r * Math.cos(theta),
+        0.133,
+        7.4,
+        0.133,
+        'metal',
+      )
     }
   }
 }
@@ -259,7 +197,11 @@ function tower(b, kit) {
         )
       }
     }
-    const roof = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.67, side: T.DoubleSide })
+    const roof = new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.67,
+      side: T.DoubleSide,
+    })
     b.mesh(geometry(p, indices, uv, c), roof)
     const bays = Math.max(4, 12 - 2 * level)
     for (let j = 0; j < bays; j++) {
@@ -309,6 +251,7 @@ function tower(b, kit) {
 function understory(b) {
   const rng = random(378)
   b.shapes.oldTrunk = trunk()
+  b.shapes.farTrunk = trunk(6)
   b.mat.bark = new T.MeshLambertMaterial({ map: b.mat.wood.map, vertexColors: true })
   for (const { x, z, r, h, y } of trees) {
     const offset = rng() * tau
@@ -419,7 +362,8 @@ function understory(b) {
           y + 0.021,
           (l + 0.094) * dz - s * w * dx,
         )
-        for (const value of [0.21, 0.66, 0.97]) tints.push(...color(0xb7d881, value + 0.3 * v).toArray())
+        for (const value of [0.21, 0.66, 0.97])
+          tints.push(...color(0xb7d881, value + 0.3 * v).toArray())
       }
     }
   }
@@ -437,16 +381,23 @@ export function woodland(shared, kit) {
   const forest = new T.Group()
   const b = workshop(forest, shared)
   shared.scene.add(forest)
-  floor(b)
+  forestFloor(b)
   river(b)
   fence(b)
   tower(b, kit)
   understory(b)
+  outskirts(b)
   b.finish()
+  const tiles = forest.children.filter(
+    (o) => o.isInstancedMesh && (o.geometry === b.shapes.pipe || o.geometry === b.shapes.rock),
+  )
   return (position, refreshShadows) => {
-    // Frustum culling handles individual groves. Skip their traversal when
-    // the entire forest is behind the village wall from street level.
-    forest.visible = refreshShadows || position.y > 9 || position.z > 25 || position.x > 72
-    if (forest.visible) b.refine(position)
+    // Retain the far silhouette across the whole road. Fine ground cover
+    // and twig batches have individual distance limits.
+    b.refine(position)
+    if (!refreshShadows)
+      for (const tile of tiles) {
+        tile.visible = position.y > 14 || tile.boundingSphere.distanceToPoint(position) < 105
+      }
   }
 }

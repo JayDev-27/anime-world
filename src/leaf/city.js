@@ -1,7 +1,9 @@
-import { examHeight, inGround, trees, stream } from './exam-ground.js'
+import { foyer, inOffice, stairHeight, hall } from './residence.js'
+import { examHeight, onForestFloor, trees, stream, roadside, forestGrade } from './exam-ground.js'
 // One source of truth for lots, approaches, travel, collision and the atlas.
 // Cell coordinates never depend on traversal order or rendering detail.
-export const bridges = [-55, -1, 35]
+import { bridges, bed, naka, floatDepth } from './waterline.js'
+export { bridges }
 export const bounds = { west: -186, east: 186, north: -100, south: 77 }
 export const marketNames = [
   'Apothecary',
@@ -93,9 +95,10 @@ outdoor('village-gate', 'Main gate', 0, 54, [0, 75])
 outdoor('arena', 'Chūnin Exam Arena', 150, 13, [150, 22])
 outdoor('field', 'Training Ground 3', -150, 17, [-150, 27])
 outdoor('memorial', 'Memorial Stone', -144, -18, [-144, -11])
-outdoor('river', 'Naka River', 100, -1, [100, 1])
+outdoor('river', 'Naka River', 100, -1, [91.7, 14])
 outdoor('clan', 'Uchiha district', 136, -29, [136, -23])
 outdoor('rock', 'Hokage Rock', 0, -140, [0, -94])
+outdoor('forest-road', 'Forest road', 0, 82, [0, 69])
 outdoor('forest', 'Forest trail', -90, 69, [-90, 70])
 outdoor('cemetery', 'Konoha Cemetery', -109, -21, [-109, -14])
 outdoor('woods', 'Forest of Death gate', 133, 77, [133, 66])
@@ -105,7 +108,10 @@ outdoor('swing', 'Academy swing', -62, -48, [-62, -43])
 lot('aviary', 'Konoha Aviary', -82, -82, 10, 10, 'aviary', { landmark: true, round: true })
 lot('intelligence', 'Intelligence Division', -64, -28, 11, 10, 'office', { landmark: true })
 lot('dojo', 'Training dojo', -100, 26, 13, 11, 'dojo', { landmark: true })
-lot('exam-tower', 'Central Exam Tower', 133, 181, 22, 22, 'exam', { landmark: true, door: [133, 165.5] })
+lot('exam-tower', 'Central Exam Tower', 133, 181, 22, 22, 'exam', {
+  landmark: true,
+  door: [133, 165.5],
+})
 outdoor('canopy', 'Forest of Death', 133, 113, [133, 100])
 outdoor('old-growth', 'Ancient grove', 102, 136, [107, 132])
 outdoor('ravine', 'Forest crossing', 133, stream(133), [133, stream(133)])
@@ -129,7 +135,11 @@ for (const side of [-1, 1])
         (x <= -118 && z >= -28)
       )
         continue
-      if (buildings.some((a) => Math.abs(a.x - x) < a.w / 2 + 8.5 && Math.abs(a.z - z) < a.d / 2 + 8.5))
+      if (
+        buildings.some(
+          (a) => Math.abs(a.x - x) < a.w / 2 + 8.5 && Math.abs(a.z - z) < a.d / 2 + 8.5,
+        )
+      )
         continue
       if ((z === -46 && (Math.abs(x) === 46 || x === -136)) || (x === 136 && z === -28)) continue
       if (hash(x, z) < 0.108 || (x === -64 && z === -46)) {
@@ -142,10 +152,22 @@ for (const side of [-1, 1])
         Math.floor(hash(x + 2, z) * 7)
       ]
       const district =
-        x >= 118 ? 'Uchiha' : x <= -118 ? 'West' : x >= 70 ? 'Riverside' : z < -25 ? 'Hill' : 'Market'
-      const label = { home: 'house', inn: 'inn', cafe: 'café', shop: 'store', library: 'reading room' }[
-        kind
-      ]
+        x >= 118
+          ? 'Uchiha'
+          : x <= -118
+            ? 'West'
+            : x >= 70
+              ? 'Riverside'
+              : z < -25
+                ? 'Hill'
+                : 'Market'
+      const label = {
+        home: 'house',
+        inn: 'inn',
+        cafe: 'café',
+        shop: 'store',
+        library: 'reading room',
+      }[kind]
       lot(
         'lot-' + side + '-' + i + '-' + j,
         district + ' ' + label + ' ' + (side < 0 ? 'W' : 'E') + (i + 1) + (j + 1),
@@ -171,7 +193,7 @@ block(-144, -18, 3, 2.5)
 for (let i = 0; i < 10; i++) block(-181, -23 + i * 6, 1.34, 1.34)
 for (let i = 0; i < 17; i++) block(-180 + i * 3.4, -2, 1.27, 2.94)
 for (let i = 0; i < 25; i++) block(-178 + i * 2.13, 46, 1.31, 1.31)
-for (const sign of [-1, 1]) for (let i = 0; i < 17; i++) block(sign * (14 + i * 10), 64, 1.31, 1.31)
+for (const t of roadside) block(t.x, t.z, t.r * 2, t.r * 2)
 block(-62, -48, 4, 0.7)
 block(-65, -49, 1.35, 1.35)
 for (const x of [132, 140]) block(x, -29, 0.65, 0.65)
@@ -192,20 +214,26 @@ for (const a of barriers) {
 }
 export function free(x, z) {
   if (z > bounds.south) {
-    if (!inGround(x, z)) return false
+    if (!onForestFloor(x, z)) return false
   } else if (x < bounds.west || x > bounds.east || z < bounds.north) return false
-  if (Math.abs(x - 100) < 6.25 && z < 53 && !bridges.some((v) => Math.abs(v - z) < 2.56)) return false
+  if (Math.abs(x - 100) < 7.25 && bridges.some((v) => Math.abs(Math.abs(z - v) - 2.91) < 0.42))
+    return false
+  if (foyer(x, z) || inOffice(x, z)) return true
   const arena = Math.hypot(x - 150, z - 13)
-  if (arena > 18.6 && arena < 24.7 && Math.min(Math.abs(x - 150), Math.abs(z - 13)) > 2.8) return false
+  if (arena > 18.6 && arena < 24.7 && Math.min(Math.abs(x - 150), Math.abs(z - 13)) > 2.8)
+    return false
   return !(cells.get(key(x, z)) || []).some(
     (a) => Math.abs(x - a.x) < a.w + 0.34 && Math.abs(z - a.z) < a.d + 0.34,
   )
 }
 export function groundLevel(x, z) {
   if (z > bounds.south) return examHeight(x, z)
+  if (z > 54) return forestGrade(x, z)
+  if (inOffice(x, z)) return hall.floor
+  if (foyer(x, z)) return stairHeight(z)
   if (Math.abs(x - 100) < 7 && bridges.some((v) => Math.abs(v - z) < 3))
     return 0.09 + 0.76 * Math.sin(((x - 93) * Math.PI) / 14)
-  return 0
+  return Math.max(naka - floatDepth, bed(x, z))
 }
 export function nearest(x, z, places = buildings, r = 2.2) {
   let found
@@ -237,7 +265,11 @@ export function approach(a) {
   if (a.id === 'tower') return [0, -23]
   const [x, z] = a.door
   let end = z
-  for (let offset = 0.25; offset <= (['academy', 'hospital'].includes(a.id) ? 19 : 9); offset += 0.25) {
+  for (
+    let offset = 0.25;
+    offset <= (['academy', 'hospital'].includes(a.id) ? 19 : 9);
+    offset += 0.25
+  ) {
     if (!free(x, z + offset)) break
     end = z + offset
   }

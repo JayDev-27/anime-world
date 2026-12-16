@@ -23,10 +23,10 @@ test('viewpoints are unique and all walking starts are inside the route', () => 
     if (y === eye) assert.deepEqual(move(x, z, 0, 0, 0, 1), [x, z])
 })
 
-test('a long move cannot cross the entrance, stalls or tower steps', () => {
-  assert.ok(move(0, 0, 0, 1, 0, 200)[1] > -45)
+test('the forest road continues past the old border and the stalls and rear office wall stay solid', () => {
+  assert.ok(move(0, 0, 0, 1, 0, 200)[1] > -64)
   assert.ok(move(0, 0, 0, 0, 1, 200)[0] < 4)
-  assert.ok(move(0, 0, 0, -1, 0, 200)[1] <= 77)
+  assert.ok(move(0, 0, 0, -1, 0, 119)[1] > 110)
   assert.ok(move(0, 9, 0, 0, 1, 20)[0] > 17)
   assert.deepEqual(move(0, 0, Math.PI, 0, 0, 200), [0, 0])
 })
@@ -102,8 +102,13 @@ test('walk from the main gate to every building door and map destination', () =>
     }
   }
 })
-test('river banks contain the player between the three arched crossings', () => {
-  assert.ok(slide(90, 4, 20, 0)[0] < 94)
+test('wade off the banks and keep both railings of every arched crossing solid', () => {
+  assert.ok(slide(90, 4, 20, 0)[0] > 109)
+  for (const z of bridges)
+    for (const sign of [-1, 1]) {
+      assert.ok(Math.abs(slide(100, z, 0, sign * 5)[1] - z) < 2.6)
+      assert.ok(Math.abs(slide(100, z + sign * 5, 0, -sign * 5)[1] - z) > 3)
+    }
   for (const z of bridges) {
     assert.ok(slide(90, z, 20, 0)[0] > 109)
     assert.ok(groundLevel(100, z) > 0.8)
@@ -134,7 +139,8 @@ test('all roofs have safe landings and a reversible route to the door', () => {
       }
       assert.ok(peak > Y + 4)
       assert.ok(
-        position.distanceTo(new Vector3(...(to ? target.at : [x, eye + groundLevel(x, z), z]))) < 1e-6,
+        position.distanceTo(new Vector3(...(to ? target.at : [x, eye + groundLevel(x, z), z]))) <
+          1e-6,
       )
     }
   }

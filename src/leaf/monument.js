@@ -17,10 +17,18 @@ export function monument(b) {
     uv = [],
     indices = []
   const scale = 0.094
-  const sandstone = 0xffcd8e
+  const sandstone = 0xf6c889
+  // The front study is registered at the eyes. Compensate the relief in
+  // the viewing plane while keeping the deeper anchor points on the cliff.
+  const focalPixels = 362 / Math.tan((24 * Math.PI) / 180)
   function vertex(x, y, d, shade) {
     const i = p.length / 3
-    p.push((x - 1120) * scale, 85 - y * scale, -151 + d * scale)
+    const factor = 1 - (Math.max(100, d) - 125) / focalPixels
+    p.push(
+      ((x - 1086) * factor - 34) * scale,
+      85 - (362 + (y - 362) * factor) * scale,
+      -151 + d * scale,
+    )
     uv.push((x + d * 0.35) / 202, (-y + d * 0.29) / 202)
     const rgb = color(sandstone, shade)
     c.push(rgb.r, rgb.g, rgb.b)
@@ -118,10 +126,10 @@ export function monument(b) {
     )
   }
   function portrait([x, y], i) {
-    const w = [91, 93, 92, 85, 101][i],
+    const w = [94, 93, 92, 86, 99][i],
       h = [177, 161, 150, 148, 155][i]
     const skew = [0, 10, 5, 12, 8][i]
-    const chin = [0.55, 0.45, 0.48, 0.38, 0.31][i]
+    const chin = [0.61, 0.49, 0.48, 0.4, 0.36][i]
     const local = (points) => points.map(([u, v, d]) => [x + u * w - v * skew, y + v * h, d])
     const patch = (pts, d, tint, back = 88) => panel(local(pts), d, tint, back)
     // Forehead, cheeks, tapered jaw, neck and brow planes.
@@ -184,19 +192,24 @@ export function monument(b) {
       [0.928, chin, 122],
       [0.985, 0.26, 116],
     ]
-    const nx = 24
+    const nx = 38
     for (let j = 0; j < rings.length; j++) {
       const [v, extent, d] = rings[j]
       for (let k = 0; k <= nx; k++) {
         const u = ((2 * k) / nx - 1) * extent
-        const idx = vertex(x + w * u - skew * v, y + h * v, d - 12 * u * u, 1.05 - 0.14 * Math.abs(u))
+        const idx = vertex(
+          x + w * u - skew * v,
+          y + h * v,
+          d - 12 * u * u,
+          1.05 - 0.14 * Math.abs(u),
+        )
         if (j && k) indices.push(idx - nx - 2, idx - 1, idx, idx - nx - 2, idx, idx - nx - 1)
       }
     }
     for (const side of [-1, 1]) {
       const mirror = (ps) => ps.map(([u, v, d]) => [side * u, v, d])
       const detail = (ps, d, s) => patch(mirror(ps), d, s, d - 9)
-      const slope = [-0.072, -0.046, 0.036, 0.03, 0.006][i]
+      const slope = [-0.046, -0.026, 0.036, 0.03, 0.006][i]
       detail(
         [
           [0.09, 0.01],
@@ -236,7 +249,7 @@ export function monument(b) {
           [0.41, 0.068],
         ],
         126,
-        0.68,
+        0.57,
       )
       detail(
         [
@@ -330,7 +343,7 @@ export function monument(b) {
         [-0.14, 0.277, 144],
       ],
       140,
-      1.1,
+      0.94,
     )
     patch(
       [
@@ -340,7 +353,7 @@ export function monument(b) {
         [-0.255, 0.298, 137],
       ],
       140,
-      0.56,
+      0.46,
     )
     for (const s of [-1, 1])
       patch(
@@ -926,13 +939,13 @@ export function monument(b) {
     vertexColors: true,
     roughness: 0.96,
     bumpMap: b.mat.rock.map,
-    bumpScale: 0.048,
+    bumpScale: 0.016,
   })
   // Retain the quarry grain at a lower contrast on dressed faces.
   stone.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
-      'diffuseColor.rgb*=.55+.54*texture2D(map,vMapUv).rgb;',
+      'diffuseColor.rgb*=.76+.235*texture2D(map,vMapUv).rgb;',
     )
   }
   b.mesh(geometry(p, indices, uv, c), stone)

@@ -72,7 +72,10 @@ export function courier(index) {
     cloth.onBeforeCompile = (shader) => {
       shader.vertexShader =
         'varying vec2 threadUv;\n' +
-        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nthreadUv=uv;')
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nthreadUv=uv;',
+        )
       shader.fragmentShader =
         'varying vec2 threadUv;\n' +
         shader.fragmentShader
@@ -330,7 +333,13 @@ export function courier(index) {
       // Tapered border stitching, with the line of the fold.
       for (let j = 0; j < 3; j++) {
         const x = (j - 1) * 0.027
-        line(arm, j === 1 ? sash : gold, [x, -0.098, sign * 0.105], [x, -0.228, sign * 0.118], 0.003)
+        line(
+          arm,
+          j === 1 ? sash : gold,
+          [x, -0.098, sign * 0.105],
+          [x, -0.228, sign * 0.118],
+          0.003,
+        )
         globe(thigh, j === 1 ? sash : gold, x, -0.211, sign * 0.154, 0.012, 0.018, 0.005)
       }
       line(thigh, gold, [s * 0.085, -0.264, sign * 0.122], [s * 0.086, -0.02, sign * 0.085], 0.005)
@@ -398,7 +407,21 @@ export function courier(index) {
     point.rotation.z = (tau * j) / 12
     globe(point, light, 0, 0.271, 0, 0.012, 0.032, 0.013)
   }
-  const animate = strideDriver({ hip, body, head, limbs, orbit })
+  const move = strideDriver({ hip, body, head, limbs, orbit })
+  const layers = [weave, sash, leather].map((mat) => ({
+    mat,
+    color: mat.color.clone(),
+    roughness: mat.roughness,
+  }))
+  function animate(dt, speed, jump, clip = -1, motion) {
+    move(dt, speed, jump, clip, motion)
+    const wet = motion?.water
+    const soak = wet ? wet.damp * Math.min(1, wet.line / 1.24) : 0
+    for (const { mat, color, roughness } of layers) {
+      mat.color.copy(color).multiplyScalar(1 - 0.39 * soak)
+      mat.roughness = roughness * (1 - 0.65 * soak)
+    }
+  }
   function dispose() {
     const resources = new Set()
     actor.removeFromParent()

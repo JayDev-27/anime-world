@@ -110,7 +110,7 @@ function eyes(s, head, hero, side) {
     disk(power, ink, 0, 1.05)
     disk(power, 0xffbb26, 0.001, 0.91)
     ball(power, ink, 0, 0, 0.002, 0.011, 0.0027, 0.0009)
-  } else if (!sakura) wheel(power, true)
+  } else if (!sakura && id !== 'resident') wheel(power, true)
   ball(eye, 0xffffff, -0.004, 0.005, 0.0089, 0.00265, 0.00265, 0.00087)
   power.visible = false
   const browY = sakura ? 0.144 : 0.136
@@ -259,7 +259,8 @@ function locks(s, head, { id, hair }) {
           dz = Math.cos(a)
         const radius = 0.098 - 0.031 * row
         const tip = 0.189 - 0.04 * row + 0.027 * Math.sin(i * 17 + row)
-        const y = 0.236 + 0.043 * row + 0.031 * Math.cos(7 * i) + lean * 0.6 - Math.max(0, -dz) * 0.057
+        const y =
+          0.236 + 0.043 * row + 0.031 * Math.cos(7 * i) + lean * 0.6 - Math.max(0, -dz) * 0.057
         lock(
           head,
           hair,
@@ -426,7 +427,15 @@ function locks(s, head, { id, hair }) {
         0.017,
       )
     ball(head, 0x402439, 0, 0.054, -0.152, 0.05, 0.028, 0.044)
-    lock(head, hair, [0, 0.071, -0.146], [0.015, -0.09, -0.215], [-0.045, -0.271, -0.197], 0.061, 0.044)
+    lock(
+      head,
+      hair,
+      [0, 0.071, -0.146],
+      [0.015, -0.09, -0.215],
+      [-0.045, -0.271, -0.197],
+      0.061,
+      0.044,
+    )
   }
   if (sakura) {
     for (let i = 0; i < 4; i++)
@@ -609,8 +618,8 @@ export function portrait(s, head, hero) {
       [0, 1, 0],
     )
   }
-  locks(s, head, hero)
-  const band = !sakura && id !== 'sasuke' ? plate(s, head, hero) : null
+  if (id !== 'resident') locks(s, head, hero)
+  const band = !sakura && id !== 'resident' && id !== 'sasuke' ? plate(s, head, hero) : null
   const ties = head.children.filter((o) => o.name === 'tie')
   return (time, active, speed) => {
     ties.forEach((o, j) => {

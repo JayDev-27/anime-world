@@ -4,8 +4,8 @@ import { random } from './route.js'
 
 // One room is resident at a time. Primitives and surface maps are the same
 // objects as outdoors. Only the room's instance buffers are disposable.
-export function room(shared, a) {
-  const scene = new T.Scene(),
+export function room(shared, a, attached = false) {
+  const scene = attached ? new T.Group() : new T.Scene(),
     b = workshop(scene, shared)
   const { part, box, drum } = b
   const seed = [...a.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 91)
@@ -34,7 +34,8 @@ export function room(shared, a) {
     pen.fillStyle = tint
     pen.textAlign = 'center'
     pen.textBaseline = 'middle'
-    pen.font = 'bold ' + Math.floor(lineHeight * 0.8) + 'px "Hiragino Mincho ProN", "Yu Mincho", serif'
+    pen.font =
+      'bold ' + Math.floor(lineHeight * 0.8) + 'px "Hiragino Mincho ProN", "Yu Mincho", serif'
     lines.forEach((text, i) =>
       pen.fillText(text, canvas.width / 2, lineHeight * (i + 0.54), canvas.width * 0.94),
     )
@@ -87,7 +88,9 @@ export function room(shared, a) {
       const count = books ? Math.floor(width * 6) : Math.floor(width * 3)
       for (let j = 0; j < count; j++) {
         const X = x - width / 2 + (width * (j + 0.5)) / count
-        const tint = [0x8c5a36, 0x2b544c, 0xc8a06a, 0xb43221, 0x47536b, paper][Math.floor(rng() * 6)]
+        const tint = [0x8c5a36, 0x2b544c, 0xc8a06a, 0xb43221, 0x47536b, paper][
+          Math.floor(rng() * 6)
+        ]
         const size = 0.28 + rng() * 0.25,
           y = 0.354 + i * 0.63
         if (books) {
@@ -142,26 +145,37 @@ export function room(shared, a) {
     for (const s of [-1, 1])
       b.beam(wood, [x + 0.06, y + 0.2, z], [x + 0.24, y + 0.51, z + s * 0.066], 0.017)
   }
-  const lamp = new T.PointLight(0xffd69d, large ? 73 : 43, 15, 1.7)
-  lamp.position.set(0, h - 0.98, 0)
-  scene.add(lamp, new T.HemisphereLight(0xfff5de, 0xcf945f, 1.57))
-  const windowLight = new T.DirectionalLight(0xffe0ba, 1.27)
-  windowLight.position.set(3, 4, 2)
-  scene.add(windowLight)
-  scene.background = new T.Color(0x331e17)
+  if (!attached) {
+    const lamp = new T.PointLight(0xffd69d, large ? 73 : 43, 15, 1.7)
+    lamp.position.set(0, h - 0.98, 0)
+    scene.add(lamp, new T.HemisphereLight(0xfff5de, 0xcf945f, 1.57))
+    const windowLight = new T.DirectionalLight(0xffe0ba, 1.27)
+    windowLight.position.set(3, 4, 2)
+    scene.add(windowLight)
+    scene.background = new T.Color(0x331e17)
+  } else {
+    for (const side of [-1, 1]) {
+      surface(side * 6, h / 2, d, 4, h, 0.21, straw, 'plaster')
+      surface(side * 4, h / 2, d - 0.1, 0.18, h, 0.3, dark)
+      surface(side * 6, 0.36, d - 0.14, 4, 0.3, 0.21, dark)
+    }
+    surface(0, h - 0.2, d, 8, 0.4, 0.25, dark)
+  }
   surface(0, -0.095, 0, 2 * w, 0.18, 2 * d, 0xc1935d)
   surface(0, h, 0, 2 * w, 0.21, 2 * d, dark)
   for (let x = -w + 1; x < w; x += 1.4) surface(x, h - 0.16, 0, 0.135, 0.24, 2 * d, wood)
   for (const side of [-1, 1]) {
-    surface(0, h / 2, side * d, w * 2, h, 0.21, kind === 'hospital' ? 0xe0eee9 : straw, 'plaster')
+    if (!attached || side < 0)
+      surface(0, h / 2, side * d, w * 2, h, 0.21, kind === 'hospital' ? 0xe0eee9 : straw, 'plaster')
     surface(w * side, h / 2, 0, 0.21, h, d * 2, paper, 'plaster')
     for (const y of [0.32, h - 0.47]) {
-      surface(0, y, side * (d - 0.14), w * 2, 0.36, 0.16, dark)
+      if (!attached || side < 0) surface(0, y, side * (d - 0.14), w * 2, 0.36, 0.16, dark)
       surface(side * (w - 0.14), y, 0, 0.16, 0.36, d * 2, dark)
     }
-    for (let z = -d + 0.21; z <= d; z += 2.1) surface(side * (w - 0.17), h * 0.5, z, 0.22, h, 0.15, dark)
+    for (let z = -d + 0.21; z <= d; z += 2.1)
+      surface(side * (w - 0.17), h * 0.5, z, 0.22, h, 0.15, dark)
     for (let j = -2; j <= 2; j++) {
-      surface(j * 1.68, h / 2, d - 0.14, 0.11, h, 0.19, dark)
+      if (!attached) surface(j * 1.68, h / 2, d - 0.14, 0.11, h, 0.19, dark)
       surface(j * 1.69, 1.85, -d + 0.14, 0.13, 3.73, 0.2, dark)
     }
     for (let j = -1; j <= 1; j++) {
@@ -173,10 +187,13 @@ export function room(shared, a) {
         surface(X - side * 0.113, 2.07 + k * 0.43, z, 0.09, 0.047, 2.09, dark)
       }
     }
-    surface(side * 0.61, 1.51, d - 0.19, 1.195, 3, 0.21, wood)
-    surface(side * 0.094, 1.36, d - 0.32, 0.09, 0.38, 0.066, 0xe6ba69, 'metal')
-    surface(side * 0.61, 2.12, d - 0.31, 1, 1.11, 0.05, 0xd6b97c, 'window')
-    for (let j = -1; j <= 1; j++) surface(side * 0.61 + j * 0.32, 2.12, d - 0.36, 0.05, 1.11, 0.04, dark)
+    if (!attached) {
+      surface(side * 0.61, 1.51, d - 0.19, 1.195, 3, 0.21, wood)
+      surface(side * 0.094, 1.36, d - 0.32, 0.09, 0.38, 0.066, 0xe6ba69, 'metal')
+      surface(side * 0.61, 2.12, d - 0.31, 1, 1.11, 0.05, 0xd6b97c, 'window')
+      for (let j = -1; j <= 1; j++)
+        surface(side * 0.61 + j * 0.32, 2.12, d - 0.36, 0.05, 1.11, 0.04, dark)
+    }
     plant(side * (w - 0.91), d - 0.92, 0.93)
     for (let j = -1; j <= 1; j++) {
       const X = side * (w * 0.49),
@@ -193,7 +210,8 @@ export function room(shared, a) {
       const X = side * 5.97
       surface(X, 3.03, 0, 3.83, 0.26, 12.9, dark)
       surface(side * 4.18, 4.07, 0, 0.1, 0.15, 12.91, red)
-      for (let i = -14; i <= 14; i++) surface(side * 4.18, 3.62, i * 0.444, 0.063, 0.91, 0.071, dark)
+      for (let i = -14; i <= 14; i++)
+        surface(side * 4.18, 3.62, i * 0.444, 0.063, 0.91, 0.071, dark)
       for (let j = -1; j <= 1; j++) {
         drum(red, X, 1.56, j * 4.3, 0.29, 3.04, 'wood')
         drum(dark, X, 0.29, j * 4.3, 0.39, 0.44)
@@ -268,7 +286,19 @@ export function room(shared, a) {
       for (let i = 0; i < 3; i++) {
         surface(x, 0.84 + i * 0.91, -3.84, 1.42, 0.9, 1.1, dark)
         surface(x, 0.84 + i * 0.91, -3.19, 1.33, 0.83, 0.22, wood)
-        part('drum', 'plain', 0x241e1c, x, 0.96 + i * 0.91, -3.064, 0.43, 0.068, 0.43, 0, Math.PI / 2)
+        part(
+          'drum',
+          'plain',
+          0x241e1c,
+          x,
+          0.96 + i * 0.91,
+          -3.064,
+          0.43,
+          0.068,
+          0.43,
+          0,
+          Math.PI / 2,
+        )
         surface(x, 0.56 + i * 0.91, -2.94, 0.12, 0.09, 0.57)
       }
       stop(x, -3.56, 1.5, 1.67)
@@ -380,7 +410,17 @@ export function room(shared, a) {
       scroll('火の意志', 0, -d + 0.47)
       for (const s of [-1, 1]) {
         for (let j = 0; j < 8; j++)
-          box(cream(), s * 2.48, 1.18 + j * 0.058, -d * 0.4, 0.86, 0.051, 0.61, 'plain', rng() * 0.16)
+          box(
+            cream(),
+            s * 2.48,
+            1.18 + j * 0.058,
+            -d * 0.4,
+            0.86,
+            0.051,
+            0.61,
+            'plain',
+            rng() * 0.16,
+          )
         drum(0x2c312e, s * 2.01, 1.28, -d * 0.4 + 0.52, 0.1, 0.25)
         for (let j = 0; j < 5; j++)
           b.beam(

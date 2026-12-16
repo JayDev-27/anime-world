@@ -1,4 +1,4 @@
-import { crossings, exam, stream, trail } from './exam-ground.js'
+import { southTrack, crossings, exam, stream, trail } from './exam-ground.js'
 import { buildings, sites, bridges } from './city.js'
 
 export function atlas(jump) {
@@ -34,8 +34,12 @@ export function atlas(jump) {
     ).join(' ')
   const water = line(88, (i) => [46 + 2 * i, stream(46 + 2 * i)])
   const road = line(40, (i) => [trail(79 + 2 * i), 79 + 2 * i])
+  const southernPath = line(100, (i) => [southTrack(64 + i * 2.4), 64 + i * 2.4])
   const land = `<rect x="-300" y="-235" width="700" height="640" fill="#425b45"/>
   <circle cx="${exam.x}" cy="${exam.z}" r="${exam.r}" fill="#73925a" stroke="#ceb47f" stroke-width="2.2" stroke-dasharray="2.3 1.34"/>
+  <polyline points="${southernPath}" fill="none" stroke="#c8b579" stroke-width="4"/>
+  <path d="M-186 69.5H186" stroke="#c8b579" stroke-width="4"/>
+  <circle cx="133" cy="181" r="111" fill="none" stroke="#c8b579" stroke-width="3"/>
   <circle cx="133" cy="181" r="51" fill="none" stroke="#dabc80" stroke-width="3"/>
   <circle cx="133" cy="181" r="20" fill="#c5a56c"/>
   <polyline points="${road}" fill="none" stroke="#edcc91" stroke-width="4"/>
@@ -65,7 +69,7 @@ export function atlas(jump) {
     const local = rows.filter((r) => r.outside === woods).map((r) => r.row)
     list.prepend(...local)
     list.scrollTop = 0
-    chart.ownerSVGElement.setAttribute('viewBox', woods ? '-62 71 390 220' : '-195 -120 390 210')
+    chart.ownerSVGElement.setAttribute('viewBox', woods ? '-204 49 474 269' : '-195 -120 390 210')
     forest.setAttribute('aria-pressed', String(woods))
     village.setAttribute('aria-pressed', String(!woods))
     document.querySelector('#atlas h2').textContent = woods ? 'Forest of Death' : 'Village map'
@@ -124,7 +128,9 @@ export function atlas(jump) {
     item(a).prepend(btn)
     chart.append(pin)
   }
-  for (const a of buildings.filter((a) => !a.landmark).sort((a, b) => a.name.localeCompare(b.name))) {
+  for (const a of buildings
+    .filter((a) => !a.landmark)
+    .sort((a, b) => a.name.localeCompare(b.name))) {
     const row = item(a)
     const btn = document.createElement('button')
     btn.textContent = a.name

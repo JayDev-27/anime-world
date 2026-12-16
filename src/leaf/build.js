@@ -29,7 +29,17 @@ export function workshop(scene, shared) {
     ball: new T.SphereGeometry(0.5, 12, 8),
     rock: new T.DodecahedronGeometry(0.5, 0),
   }
-  const cells = { near: 24, far: 48, canopy: 16, bush: 24, fern: 18, grass: 18 }
+  const cells = {
+    near: 24,
+    far: 48,
+    canopy: 16,
+    bush: 24,
+    fern: 18,
+    grass: 18,
+    bloom: 18,
+    tuft: 18,
+    oldTrunk: 34,
+  }
   const transform = new T.Object3D()
   function part(shape, material, tint, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0) {
     const cell = cells[shape]
@@ -63,7 +73,20 @@ export function workshop(scene, shared) {
       new T.Quaternion().setFromUnitVectors(up, dir.normalize()),
       'YXZ',
     )
-    part('pipe', m, t, mid.x, mid.y, mid.z, width, mid.distanceTo(a) * 2, width, rot.y, rot.x, rot.z)
+    part(
+      'pipe',
+      m,
+      t,
+      mid.x,
+      mid.y,
+      mid.z,
+      width,
+      mid.distanceTo(a) * 2,
+      width,
+      rot.y,
+      rot.x,
+      rot.z,
+    )
   }
   function mesh(g, m, cast = true) {
     const obj = new T.Mesh(g, m)
@@ -82,11 +105,17 @@ export function workshop(scene, shared) {
       obj.computeBoundingSphere()
       if (cells[shape]) {
         const bounds = new T.Box3().makeEmpty()
-        for (const [matrix] of items) bounds.expandByPoint(new T.Vector3().setFromMatrixPosition(matrix))
+        for (const [matrix] of items)
+          bounds.expandByPoint(new T.Vector3().setFromMatrixPosition(matrix))
         ranges.push({ obj, shape, bounds })
       }
       obj.castShadow =
-        material !== 'cedar' && material !== 'light' && shape !== 'grass' && shape !== 'fern'
+        material !== 'cedar' &&
+        material !== 'light' &&
+        shape !== 'grass' &&
+        shape !== 'fern' &&
+        shape !== 'bloom' &&
+        shape !== 'tuft'
       obj.receiveShadow = true
       scene.add(obj)
     }
@@ -97,16 +126,21 @@ export function workshop(scene, shared) {
   function refine(position) {
     for (const { obj, shape, bounds } of ranges) {
       const d = bounds.distanceToPoint(position)
-      if (shape === 'fern' || shape === 'grass') {
+      if (shape === 'oldTrunk') {
+        obj.geometry = d < 79 ? shapes.oldTrunk : shapes.farTrunk
+      } else if (shape === 'tuft') {
+        obj.visible = d < 32
+      } else if (shape === 'fern' || shape === 'grass' || shape === 'bloom') {
         obj.visible = d < (shape === 'grass' ? 33 : 45)
       } else if (shape === 'bush') {
         obj.visible = d < 85
         obj.geometry = d < 27 ? shapes.bush : shapes.twig
       } else if (shape === 'near') {
-        obj.geometry = d < 42 ? shapes.near : d < 83 ? shapes.middle : shapes.far
-      } else if (shape === 'canopy' && d < 32 && position.y > 11) {
+        obj.geometry =
+          d < 30 ? shapes.near : d < 64 ? shapes.middle : d < 105 ? shapes.far : shapes.sparse
+      } else if (shape === 'canopy' && d < 19) {
         obj.geometry = shapes.lookout
-      } else obj.geometry = d < 118 ? shapes.far : shapes.sparse
+      } else obj.geometry = d < 50 ? shapes.middle : d < 93 ? shapes.far : shapes.sparse
     }
   }
   return {

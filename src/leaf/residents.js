@@ -2,7 +2,9 @@ import * as T from 'three'
 import { walkers, along } from './footpaths.js'
 import { tau } from './build.js'
 
-const coats = [0x30505e, 0x95503d, 0xd38d46, 0x4a6860, 0x474664, 0x994855, 0x647748, 0x59869a, 0x65382c]
+const coats = [
+  0x30505e, 0x95503d, 0xd38d46, 0x4a6860, 0x474664, 0x994855, 0x647748, 0x59869a, 0x65382c,
+]
 const sashes = [0xc47833, 0xf1ce99, 0x294244, 0x94292a, 0x7c4832]
 const faces = [0xe9ae7f, 0xc18764, 0xedbd92, 0xb57553]
 const hair = [0x221a1b, 0x42312e, 0x3b2926, 0x262127, 0x887469]
@@ -23,7 +25,7 @@ export function stepAt(phase, stride, out) {
   return out
 }
 
-export function residents(scene) {
+export function residents(scene, detail) {
   const material = new T.MeshLambertMaterial()
   const blob = new T.MeshBasicMaterial({
     color: 0x23171a,
@@ -74,9 +76,11 @@ export function residents(scene) {
     local.quaternion.setFromUnitVectors(up, dir.normalize())
     emit(taper, tint, w, length + 0.028, w)
   }
-  function person(at, i, time, camera, speed) {
+  function person(at, i, time, camera, speed, speaker) {
+    if (speaker && speed && Math.hypot(at.x - speaker.x, at.z - speaker.z) < 1.9) return
     const dist = (camera.x - at.x) ** 2 + (camera.z - at.z) ** 2 + camera.y ** 2
-    if (dist > 48 ** 2 || (dist < 5 && (camera.x - at.x) ** 2 + (camera.z - at.z) ** 2 < 0.42)) return
+    if (dist > 48 ** 2 || (dist < 5 && (camera.x - at.x) ** 2 + (camera.z - at.z) ** 2 < 0.42))
+      return
     const near = dist < 16 ** 2
     const cook = !speed
     const cloth = cook ? 0xfff0cf : coats[i % coats.length],
@@ -96,6 +100,10 @@ export function residents(scene) {
     const lift = cook ? 0.012 * wave : Math.cos(phase * tau * 2) * -0.022
     const y = 0.89 + lift
     shape(shadow, 0xffffff, 0, 0.034, 0, 0.67, 0.1, 0.48)
+    if (detail && dist < 12 ** 2) {
+      detail.draw(at, i, time, speed, scale, { coat: cloth, skin, hair: ink, belt, cook })
+      return
+    }
     shape(taper, cloth, sway, y + 0.33, 0, 0.453, 0.48, 0.281, Math.PI, 0, -sway)
     shape(taper, cloth, sway, y - 0.042, -0.008, 0.49, 0.305, 0.34)
     shape(taper, belt, sway, y + 0.088, 0, 0.425, 0.12, 0.32)
@@ -132,8 +140,32 @@ export function residents(scene) {
       if (near) {
         shape(round, skin, sway + s * 0.133, y + 0.743, 0.02, 0.049, 0.084, 0.047)
         shape(round, 0x291b1c, sway + s * 0.052, y + 0.752, 0.161, 0.036, 0.017, 0.013)
-        shape(round, ink, sway + s * 0.055, y + 0.784, 0.155, 0.068, 0.012, 0.016, 0, s * 0.31, s * 0.12)
-        shape(round, ink, sway + s * 0.116, y + 0.835, 0.082, 0.057, 0.167, 0.076, -0.41, 0, 0.32 * s)
+        shape(
+          round,
+          ink,
+          sway + s * 0.055,
+          y + 0.784,
+          0.155,
+          0.068,
+          0.012,
+          0.016,
+          0,
+          s * 0.31,
+          s * 0.12,
+        )
+        shape(
+          round,
+          ink,
+          sway + s * 0.116,
+          y + 0.835,
+          0.082,
+          0.057,
+          0.167,
+          0.076,
+          -0.41,
+          0,
+          0.32 * s,
+        )
         bone(
           cook ? 0xbba586 : 0xffdcab,
           sway + s * 0.107,
@@ -191,11 +223,13 @@ export function residents(scene) {
       }
     }
   }
-  return (time, camera) => {
+  return (time, camera, speaker) => {
+    detail?.reset()
     for (const m of groups) m.count = 0
     for (let i = 0; i < walkers.length; i++) {
       const path = walkers[i]
-      if (Math.abs(camera.x - path.x) < 49) person(along(path, time, pos), i, time, camera, path.speed)
+      if (Math.abs(camera.x - path.x) < 49)
+        person(along(path, time, pos), i, time, camera, path.speed, speaker)
     }
     for (let i = 0; i < cooks.length; i++) person(cooks[i], i, time, camera, 0)
     for (const m of groups) {

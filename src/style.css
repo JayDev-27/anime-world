@@ -832,3 +832,25 @@ aside button {
     width: auto;
   }
 }
+
+#conversation {
+  position:absolute;
+  left:50%;
+  bottom:max(25%,158px);
+  transform:translateX(-50%);
+  width:min(32rem,78vw);
+  padding:1rem 1.6rem;
+  font: 500 clamp(1rem,1.35vw,1.25rem)/1.5 Georgia,serif;
+  text-align:center;
+  color:#fff5df;
+  border-block:1px solid #e4be76;
+  background:linear-gradient(90deg,transparent,#121f2bee 8% 92%,transparent);
+  text-shadow:0 1px 2px #0009;
+}
+#conversation::before {
+  content: attr(data-speaker);
+  display: block;
+  margin-bottom: .32rem;
+  color: var(--gold);
+  font: bold 1.09em Georgia, serif;
+}

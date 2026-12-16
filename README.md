@@ -14,16 +14,20 @@ Recover all ten rings to restore the boundaries. Use memories of the original st
 
 Start on Market Street as Naruto. Use the portraits at the right to switch between five playable characters. Each has a base outfit and one or two temporary special forms. See the [animation reel](docs/captures/motion/shinobi.mp4), [reference study](docs/shinobi-study.md) and [playtest results](docs/shinobi-review.md).
 
-[Explore the village on video](docs/captures/forest/route.mp4) · [Village map](docs/captures/forest/village-map.jpg) · [Hokage Rock](docs/captures/forest/panorama.jpg) · [Ichiraku](docs/captures/forest/ichiraku.jpg) · [Forest of Death](docs/captures/forest/forest-map.jpg)
+[Explore the village on video](docs/captures/forest/route.mp4) · [Village map](docs/captures/forest/village-map.jpg) · [Hokage Rock](docs/captures/river/panorama.jpg) · [Ichiraku](docs/captures/forest/ichiraku.jpg) · [Forest of Death](docs/captures/forest/forest-map.jpg)
 
-The village prototype has **40 marked destinations** and **93 buildings with enterable rooms**. Follow the market to the civic quarter, take a side street into the residential districts or cross the Naka River. Outside the wall, walk through the north gate of Training Ground 44. From there, you can reach the central tower, enter the exam hall and explore three stream crossings. The [district review](docs/leaf-district-review.md) and [forest review](docs/forest-review.md) cover the inferred street plan, the compressed forest, repeated rooms and remaining visual work.
+The village prototype has **41 marked destinations** and **93 buildings with enterable rooms**. Follow the market to the civic quarter, take a side street into the residential districts or cross the Naka River. Outside the wall, walk through the north gate of Training Ground 44. From there, you can reach the central tower, enter the exam hall and explore three stream crossings. The [district review](docs/leaf-district-review.md) and [forest review](docs/forest-review.md) cover the inferred street plan, the compressed forest, repeated rooms and remaining visual work.
+
+At the **Hokage Residence**, walk straight up the steps and through the sliding doors. E also guides you through the entrance. Use the map to try **Forest road** beyond the village wall or **Naka River** at the water’s edge. Walk into the current to wade and swim. Wet clothes dry over 22 seconds. See the [route, images and performance results](docs/river-review.md).
+
+To talk to a visitor, play as a different hero and walk up to them. Naruto is by Ichiraku, Sasuke by the Naka, Kakashi at the Academy, Sakura outside the hospital and Itachi at the Uchiha family home.
 
 | Controls | Action |
 | --- | --- |
 | WASD or arrows, Shift | Walk or run. Moving from a fixed elevated view starts at the market. |
 | Drag | Look around. Use the movement pad on touchscreens. |
 | M or map | Switch between Village and Ground 44 or search both. Choose the name for the approach or **Door** for the entrance. |
-| E or the doorway prompt | Enter or leave a room, or take the trail at Hokage Rock. |
+| E or the doorway prompt | Talk to a visitor, enter or leave a room, or take the trail at Hokage Rock. |
 | Space | Jump freely and steer in the air. Walk off a roof to drop to the street. |
 | Q, X | Leap to a roof in view or descend to its door. |
 | V or a portrait | Switch between Naruto, Sasuke, Kakashi, Sakura and Itachi. |
@@ -35,7 +39,7 @@ The village prototype has **40 marked destinations** and **93 buildings with ent
 | R or footsteps | Follow the avenue and backtrack. Move to take control. |
 | T, H, F | Toggle dusk, hide controls or toggle fullscreen. |
 
-Use `?site=woods`, `?site=exam-tower`, `?site=ichiraku&door`, `?site=river` or `?view=monument&clean` on the development URL to start at a specific location. The [village study](docs/hidden-leaf.md), [district plan](docs/leaf-districts.md), [forest study](docs/forest-study.md) and [motion study](docs/leaf-forms.md) distinguish observed features from original design. The five stone reliefs use geometric measurements from the owner's panorama. The [five shinobi](docs/shinobi-study.md) use new procedural geometry based on the supplied turnarounds. Try `?hero=itachi&form=2` or `?hero=sakura&portrait`. The original courier costumes remain available in C under Local character files. The two ordinary protagonists remain with the collaborator. The special forms are visual and time-limited. Campaign abilities, saved progression and quests remain planned.
+Use `?site=tower&hero=naruto`, `?site=forest-road&hero=naruto`, `?site=woods`, `?site=exam-tower`, `?site=ichiraku&door`, `?site=river` or `?view=monument&clean` on the development URL to start at a specific location. The [village study](docs/hidden-leaf.md), [district plan](docs/leaf-districts.md), [forest study](docs/forest-study.md) and [motion study](docs/leaf-forms.md) distinguish observed features from original design. The five stone reliefs use geometric measurements from the owner's panorama. The [five shinobi](docs/shinobi-study.md) use new procedural geometry based on the supplied turnarounds. Try `?hero=itachi&form=2` or `?hero=sakura&portrait`. The original courier costumes remain available in C under Local character files. The two ordinary protagonists remain with the collaborator. The special forms are visual and time-limited. Campaign abilities, saved progression and quests remain planned.
 
 The [campaign brief](docs/campaign.md) explains the story and open decisions. The [roadmap](docs/roadmap.md) connects the build sequence to GitHub acceptance checks. The first playable goal ends with ring one.
 
@@ -50,7 +54,7 @@ npm run dev
 
 Open the URL Vite prints. Run `npm run check` for lint, tests and a production build in `dist/`. Run `npm audit --audit-level=high` to reproduce the dependency check in CI.
 
-With Chrome installed, run `npm run verify:leaf` for the browser smoke test. Add `-- --movement --profile --capture` to measure three round trips as Naruto and refresh evidence in `docs/captures/motion/`. Use `npm run verify:motion -- --capture` for jumps, steering and touch. Run `npm run verify:cast -- --capture` for the five characters and eight special forms. Run `npm run verify:districts -- --movement --expansion --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. The browser tooling is a development dependency. Three.js is the only game library.
+With Chrome installed, run `npm run verify:leaf` for the browser smoke test. Add `-- --movement --profile --capture` to measure three round trips as Naruto and refresh evidence in `docs/captures/motion/`. Use `npm run verify:motion -- --capture` for jumps, steering and touch. Run `npm run verify:cast -- --capture` for the five characters and eight special forms. Run `npm run verify:districts -- --movement --expansion --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. Run `npm run verify:water -- --capture` for gate crossings, the office walk, the outer track, swimming, visitor dialogue and three 1440p routes. The browser tooling is a development dependency. Three.js is the only game library.
 
 ## Development guidelines for GPT 6.3 Astra
 

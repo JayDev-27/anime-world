@@ -1,10 +1,12 @@
+import { inOffice, foyer, hall, passage } from './residence.js'
 import { locomotion } from './locomotion.js'
 import { flight, nextRoof } from './roofs.js'
 import { atlas } from './atlas.js'
-import { sites, buildings, nearest, groundLevel, approach } from './city.js'
+import { immersion } from './waterline.js'
+import { free, sites, buildings, nearest, groundLevel, approach } from './city.js'
 import { views, eye, travel, clamp, summit, carvingCamera } from './route.js'
 
-export function controls(camera, canvas, changeLight, enter) {
+export function controls(camera, canvas, changeLight, enter, gates, visitors, office) {
   const get = (id) => document.getElementById(id)
   const keys = new Set()
   const params = new URLSearchParams(location.search)
@@ -26,11 +28,22 @@ export function controls(camera, canvas, changeLight, enter) {
   const trailhead = sites.find((a) => a.id === 'rock')
   const nearTrail = () =>
     Math.hypot(camera.position.x - trailhead.door[0], camera.position.z - trailhead.door[1]) < 3.5
-  const motor = locomotion()
+  let guidedWalk = null
+  const residence = buildings.find((a) => a.id === 'tower')
+  const inside = () =>
+    !interior && !rooftop && !elevated && inOffice(camera.position.x, camera.position.z)
+  const lens = (x, z) => free(x, z) && gates.clear(x, z)
+  const open = (x, z) =>
+    free(x, z) &&
+    gates.clear(x, z) &&
+    visitors.clear(x, z) &&
+    (!inOffice(x, z) || foyer(x, z) || office.free(x, z - hall.z))
+  const motor = locomotion(open)
+  const soak = immersion()
   const { motion } = motor
   let cut = 0
   function hop() {
-    if (soaring || map.modal.open || get('wardrobe').open) return
+    if (guidedWalk || soaring || map.modal.open || get('wardrobe').open) return
     if (auto) walk(false)
     if (elevated) show(2)
     motor.jump(!!interior)
@@ -42,7 +55,16 @@ export function controls(camera, canvas, changeLight, enter) {
       if (down) travelTo(trailhead)
       return
     }
-    if (interior || auto || soaring || elevated || (motion.air && !landing)) return
+    if (
+      guidedWalk ||
+      inside() ||
+      interior ||
+      auto ||
+      soaring ||
+      elevated ||
+      (motion.air && !landing)
+    )
+      return
     const to = down ? null : nextRoof(camera.position, camera.rotation.y, rooftop)
     if (down ? !rooftop : !to) return
     const step = flight(camera.position, rooftop, to, landing)
@@ -66,6 +88,7 @@ export function controls(camera, canvas, changeLight, enter) {
   get('leap').onclick = () => leap(false)
   get('drop').onclick = () => leap(true)
   function leave() {
+    guidedWalk = null
     cut++
     motor.reset()
     soaring = null
@@ -81,6 +104,8 @@ export function controls(camera, canvas, changeLight, enter) {
     elevated = false
     const [x, z] = returning ? a.door : approach(a)
     camera.position.set(x, eye + groundLevel(x, z), z)
+    // The atlas can reopen before the next animation frame.
+    map.move(x, z)
     camera.lookAt(
       a.x,
       a.kind === 'open' ? 2.23 : a.market ? 4.2 : ['academy', 'hospital'].includes(a.id) ? 9 : 6,
@@ -88,8 +113,9 @@ export function controls(camera, canvas, changeLight, enter) {
     )
     if (a.id === 'ichiraku') camera.lookAt(5.22, 2.92, a.z)
     if (returning) camera.lookAt(a.x, eye, a.z)
+    if (a.id === 'forest-road') camera.lookAt(0, 4.8, 92)
     if (a.id === 'forest') camera.lookAt(-155, 3, 69)
-    if (a.id === 'river') camera.lookAt(100, 1, -20)
+    if (a.id === 'river') camera.lookAt(103, 2.41, 6.5)
     if (a.id === 'rock') camera.lookAt(0, 64, -140)
     if (a.id === 'village-gate') camera.lookAt(0, 8, 54)
     if (a.kind === 'exam') camera.lookAt(a.x, returning ? 3.1 : 19, a.z)
@@ -97,11 +123,19 @@ export function controls(camera, canvas, changeLight, enter) {
     if (a.id === 'canopy') camera.lookAt(133, 4, 133)
     if (a.id === 'ravine') camera.lookAt(116, 0.71, 207)
     if (a.id === 'south-bank') camera.lookAt(133, 17, 181)
-    if (a.id === 'tower') camera.lookAt(0, 19, -66)
+    if (a.id === 'tower') camera.lookAt(0, returning ? 3.03 : 12, -66)
     get('place').value = a.name
   }
   function interact() {
-    if (motion.air || soaring) return
+    if (motion.air || soaring || guidedWalk) return
+    if (inside() && camera.position.z <= -56.85) return
+    if (inside() || (target === residence && !interior && !rooftop && !elevated && !auto)) {
+      motor.reset()
+      guidedWalk = passage(camera.position)
+      camera.rotation.y = guidedWalk.exit ? Math.PI : 0
+      camera.rotation.x = 0.04
+      return
+    }
     if (rooftop === summit) {
       travelTo(trailhead)
       return
@@ -114,6 +148,10 @@ export function controls(camera, canvas, changeLight, enter) {
       travelTo(lastDoor, true)
       camera.rotation.y += Math.PI
       camera.rotation.x = 0
+      return
+    }
+    if (!target && !rooftop && !auto && !elevated && visitors.prompt) {
+      visitors.talk()
       return
     }
     if (!target || rooftop || soaring || auto || elevated) return
@@ -233,7 +271,8 @@ export function controls(camera, canvas, changeLight, enter) {
     const len = Math.max(26, Math.hypot(dx, dy))
     stickX = dx / len
     stickY = -dy / len
-    pad.firstElementChild.style.transform = 'translate(' + stickX * 26 + 'px,' + -stickY * 26 + 'px)'
+    pad.firstElementChild.style.transform =
+      'translate(' + stickX * 26 + 'px,' + -stickY * 26 + 'px)'
   }
   pad.onpointerdown = (e) => {
     pad.setPointerCapture(e.pointerId)
@@ -250,8 +289,15 @@ export function controls(camera, canvas, changeLight, enter) {
     elevated,
     cut,
     motion,
+    lens,
   })
   const update = (dt) => {
+    gates.update(dt, interior || elevated ? null : camera.position)
+    for (const g of gates.gates) {
+      const k = g.residence ? 'residence' : g.sliding ? 'forestGate' : 'mainGate'
+      const label = g.open === 1 ? 'open' : g.open === 0 ? 'shut' : 'moving'
+      if (canvas.dataset[k] !== label) canvas.dataset[k] = label
+    }
     if (map.modal.open || get('wardrobe').open) {
       keys.clear()
       return state()
@@ -263,9 +309,13 @@ export function controls(camera, canvas, changeLight, enter) {
     get('jump').disabled = motion.air
     get('drop').hidden = !rooftop || rooftop === summit || !!soaring || motion.air
     get('leap').hidden =
-      !!(interior || auto || elevated || soaring || motion.air) ||
+      !!(interior || inside() || guidedWalk || auto || elevated || soaring || motion.air) ||
       !nextRoof(pos, camera.rotation.y, rooftop)
-    if (soaring) soaring(dt)
+    if (guidedWalk) {
+      if (guidedWalk.step(dt)) guidedWalk = null
+      pos.y = eye + groundLevel(pos.x, pos.z)
+      get('place').value = residence.name
+    } else if (soaring) soaring(dt)
     else if (forward || right || motion.air || motion.vx || motion.vz || motion.land > 0) {
       if (auto) walk(false)
       if (elevated) show(2)
@@ -285,7 +335,9 @@ export function controls(camera, canvas, changeLight, enter) {
         const a = nearest(x, z, sites, 10)
         const zone =
           z > 77
-            ? 'Forest of Death'
+            ? Math.hypot(x - 133, z - 181) < 102
+              ? 'Forest of Death'
+              : 'Forest road'
             : z > 54
               ? 'Forest road'
               : x > 113
@@ -299,7 +351,15 @@ export function controls(camera, canvas, changeLight, enter) {
                       : Math.abs(x) < 17
                         ? 'Market street'
                         : 'Residential lanes'
-        const label = a?.name || zone
+        if (Math.abs(x) < 5 && z < -32 && z > -51 && forward > 0 && camera.rotation.x > 0.12) {
+          camera.rotation.x += (0.046 - camera.rotation.x) * (1 - Math.exp(-dt * 4))
+        }
+        const label =
+          inside() || foyer(x, z)
+            ? residence.name
+            : z > 63 && a?.id === 'village-gate'
+              ? zone
+              : a?.name || zone
         if (get('place').value !== label) get('place').value = label
         if (Math.abs(x) < 4) index = z > 45 ? 1 : z < -21 ? 4 : 2
       }
@@ -308,20 +368,33 @@ export function controls(camera, canvas, changeLight, enter) {
       pos.set(0, eye + 0.018 * Math.sin(12 * elapsed), travel(elapsed))
     }
     target =
-      interior || auto || elevated || soaring || motion.air || rooftop ? null : nearest(pos.x, pos.z)
-    const label =
-      rooftop === summit
-        ? 'E  ·  Return to Hokage Rock'
-        : !interior && !rooftop && !elevated && !soaring && nearTrail()
-          ? 'E  ·  Take summit trail'
-          : interior
-            ? 'E  ·  Leave ' + lastDoor.name
-            : target
-              ? 'E  ·  Enter ' + target.name
-              : ''
+      interior || auto || elevated || soaring || motion.air || rooftop
+        ? null
+        : nearest(pos.x, pos.z)
+    if (!interior && !soaring && !elevated && !rooftop && foyer(pos.x, pos.z)) target = residence
+    const label = guidedWalk
+      ? ''
+      : inside()
+        ? pos.z > -56.85
+          ? 'E  ·  Leave ' + residence.name
+          : ''
+        : rooftop === summit
+          ? 'E  ·  Return to Hokage Rock'
+          : !interior && !rooftop && !elevated && !soaring && nearTrail()
+            ? 'E  ·  Take summit trail'
+            : interior
+              ? 'E  ·  Leave ' + lastDoor.name
+              : target
+                ? 'E  ·  Enter ' + target.name
+                : rooftop || auto || elevated || soaring
+                  ? ''
+                  : visitors.prompt
     if (action.textContent !== label) action.textContent = label
     action.hidden = !label || motion.air || !!soaring
     map.move(...(interior ? lastDoor.door : [pos.x, rooftop === summit ? -110 : pos.z]))
+    const water = soak(dt, pos.x, pos.y - eye, pos.z, !interior && !elevated && !rooftop)
+    motion.water = water
+    if (canvas.dataset.water !== water.mode) canvas.dataset.water = water.mode
     marker.setAttribute('transform', 'rotate(' + (-camera.rotation.y * 180) / Math.PI + ')')
     return state()
   }

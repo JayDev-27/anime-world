@@ -9,6 +9,8 @@ export function strideDriver({ hip, body, head, limbs, orbit, update }) {
     moving = 0,
     sprint = 0,
     air = 0,
+    swimming = 0,
+    stroke = 0,
     gesture = 0
   return function animate(dt, speed, jump, clip = -1, motion = {}) {
     const preview = clip >= 0
@@ -35,7 +37,9 @@ export function strideDriver({ hip, body, head, limbs, orbit, update }) {
       orbit.rotation.z = time * 1.9
       orbit.scale.setScalar(gesture * (1 + 0.1 * Math.sin(time * 4)))
     }
-    const stride = moving * (1 - air)
+    swimming += ((motion.water?.swim ?? 0) - swimming) * (1 - Math.exp(-dt * 20))
+    stroke += dt * (2.85 + v * 0.88)
+    const stride = moving * (1 - air) * (1 - swimming)
     const breath = Math.sin(time * 2.51)
     const stance = 0.493 - 0.258 * run
     const sway = Math.cos((phase - stance * 0.1) * tau)
@@ -62,6 +66,13 @@ export function strideDriver({ hip, body, head, limbs, orbit, update }) {
       0.089 * Math.sin(time * 1.29) * (1 - moving) - 0.076 * sway * stride,
       0.022 * breath,
     )
+    // Tread water at rest. Pitch the pelvis and counter-rotate the neck
+    // for a supported breaststroke, keeping the mouth clear of the surface.
+    const glide = 0.5 + 0.5 * Math.sin(stroke)
+    const lean = (0.37 + moving * (0.55 + 0.16 * glide)) * swimming
+    hip.rotation.x = lean
+    hip.position.y += swimming * (0.06 + 0.039 * glide + 0.027 * moving)
+    head.rotation.x -= lean * 0.88
     for (const { s, thigh, shin, foot, arm, elbow, tail } of limbs) {
       const t = (phase + (s === 1 ? 0.5 : 0)) % 1
       const u = clamp((t - stance) / (1 - stance), 0, 1)
@@ -95,6 +106,19 @@ export function strideDriver({ hip, body, head, limbs, orbit, update }) {
       )
       elbow.rotation.x =
         -0.246 - 0.37 * stride * (1 - sprint) - 0.19 * counter - 0.28 * air - 0.22 * gesture
+      if (swimming > 0) {
+        const pull = 0.5 + 0.5 * Math.cos(stroke)
+        const kick = (0.5 + 0.5 * Math.cos(stroke - 1.07)) ** 2
+        const mix = (a, b) => a + (b - a) * swimming
+        thigh.rotation.x = mix(thigh.rotation.x, -0.21 - 0.61 * kick)
+        shin.rotation.x = mix(shin.rotation.x, 0.22 + 1.16 * kick)
+        foot.rotation.x = mix(foot.rotation.x, 0.51 - 0.33 * kick)
+        arm.rotation.x = mix(arm.rotation.x, -0.78 - moving * (0.56 + 1.24 * glide))
+        arm.rotation.y = mix(arm.rotation.y, s * 0.24)
+        arm.rotation.z = mix(arm.rotation.z, s * (0.34 + 0.92 * pull))
+        elbow.rotation.x = mix(elbow.rotation.x, -0.24 - 1.07 * (1 - glide))
+      }
+      thigh.rotation.z = s * swimming * (0.14 + 0.23 * (1 - glide))
       for (let j = 0; j < tail.length; j++) {
         const wave = Math.sin(time * (3 + v * 0.56) - j * 0.92 + 0.53 * s)
         tail[j].rotation.set(

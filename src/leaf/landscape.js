@@ -93,7 +93,7 @@ function ground({ mesh, mat, rng, part, pick, box }) {
   mesh(
     grid(160, 260, (u, v) => {
       const x = (u - 0.5) * 20,
-        z = 85 - v * 145
+        z = 55 - v * 115
       const worn = fbm(x * 0.7, z * 0.7)
       const edge = clamp((Math.abs(x) - 3.2 + 1.1 * worn) / 2, 0, 1)
       const wheel = Math.exp(-((Math.abs(x) - 1.53 + 0.23 * Math.sin(z * 0.23)) ** 2) * 4)
@@ -103,9 +103,9 @@ function ground({ mesh, mat, rng, part, pick, box }) {
     m,
     false,
   )
-  box(0xbaa27c, -53, -0.26, 0, 294, 0.4, 300, 'earth')
-  box(0xbaa27c, 153, -0.26, 0, 94, 0.4, 300, 'earth')
-  box(0x958262, 100, -0.26, 102, 12, 0.4, 98, 'earth')
+  box(0xbaa27c, -53, -0.26, -48, 294, 0.4, 204, 'earth')
+  box(0xbaa27c, 153, -0.26, -48, 94, 0.4, 204, 'earth')
+  box(0x958262, 100, -0.26, 53.5, 12, 0.4, 1, 'earth')
   for (const side of [-1, 1]) {
     for (let k = 0; k < 91; k++) {
       const z = k - 45
@@ -142,7 +142,18 @@ export function landscape(b) {
   const rock = b.mat.rock.clone()
   rock.vertexColors = true
   rock.bumpMap = rock.map
-  rock.bumpScale = 0.27
+  rock.bumpScale = 0.083
+  rock.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `
+      vec3 mineral = texture2D(map,vMapUv).rgb;
+      float seam = abs(sin(6.9*vMapUv.x+sin(vMapUv.y*3.2)+.27*mineral.r));
+      float shadow = (1.-smoothstep(.023,.095,seam))*smoothstep(.34,.61,mineral.r);
+      diffuseColor.rgb*=(.71+.41*mineral)*(1.-.41*shadow);
+    `,
+    )
+  }
   const cliffPoint = (u, v) => {
     const x = 440 * u - 220
     const ridge = 74 + 6 * fbm(x * 0.07, 0) + 1.5 * Math.sin(0.046 * x) + noise(x * 0.36, 0) * 2
@@ -163,15 +174,44 @@ export function landscape(b) {
   const cliff = grid(550, 110, cliffPoint)
   b.mesh(cliff, rock)
   // The lower shelf buries the shoulders and joins the reliefs to the cliff.
+  const outline = [
+    [0, 515],
+    [160, 455],
+    [290, 445],
+    [351, 525],
+    [464, 489],
+    [612, 527],
+    [686, 428],
+    [824, 448],
+    [928, 498],
+    [1088, 482],
+    [1195, 568],
+    [1390, 486],
+    [1584, 523],
+    [1744, 546],
+    [1906, 574],
+    [1988, 561],
+    [2172, 525],
+  ]
+  function shelfHeight(x) {
+    const px = (x + 3.196) / 0.083 + 1086
+    const i = outline.findIndex(([u]) => u > px)
+    if (i < 1) return 37
+    const [a, y] = outline[i - 1],
+      [b, Y] = outline[i]
+    return 49.72 + (362 - y - ((Y - y) * (px - a)) / (b - a)) * 0.083
+  }
   const shelf = grid(530, 42, (u, v) => {
     const x = 380 * u - 190
-    const top = 32 + 10 * fbm(x * 0.051, 1) + 2.1 * Math.sin(0.19 * x) + 2 * noise(x * 0.41, 3)
+    const top = shelfHeight(x) - 2.6 + 4.2 * fbm(x * 0.14, 1) + 1.64 * noise(x * 0.43, 3)
     const strata = v + 0.09 * noise(0.094 * x, 7) + x * 0.0015
     const cut = clamp((strata - 0.57) * 33, 0, 1)
     const seam = clamp((strata - 0.88) * 33, 0, 1)
     const split = x * 0.235 + 0.29 * v + 0.8 * cut + 0.48 * seam
-    const crack = noise(split, 1 + v) + 0.33 * noise(x * 0.62 + v * 0.74 + cut, 4) - 0.21 * (cut + seam)
-    const z = -134 + 5 * crack + fbm(x * 0.13, v * 7) * 3 - 1.6 * v - 32 * Math.max(0, v - 0.91) * 10
+    const crack =
+      noise(split, 1 + v) + 0.33 * noise(x * 0.62 + v * 0.74 + cut, 4) - 0.21 * (cut + seam)
+    const z =
+      -134 + 5 * crack + fbm(x * 0.13, v * 7) * 3 - 1.6 * v - 32 * Math.max(0, v - 0.91) * 10
     const tint = color(0xeab071, (0.76 + 0.38 * crack) * (0.67 + 0.33 * v))
     return [x, Math.min(v * 1.1, 1) * top, z, tint, x / 13, (top * v + z * 0.54) / 14]
   })
@@ -180,7 +220,7 @@ export function landscape(b) {
   const ridge = grid(310, 8, (u, v) => {
     const x = 440 * u - 220,
       n = fbm(x * 0.13, v)
-    const y = 66 + v * (14 + n * 8) + 1.3 * Math.sin(0.14 * x)
+    const y = 66 + v * (17 + n * 6) + 1.3 * Math.sin(0.14 * x)
     return [
       x,
       y,
@@ -217,12 +257,30 @@ export function landscape(b) {
       'leaf',
       j % 2 ? 0x48692a : 0x314e31,
       x,
-      83.7 + n * 2,
+      85.5 + n * 2,
       -165.1,
       d,
       4 + n * 3,
       d,
       j * 0.48,
+    )
+  }
+  for (let i = -66; i <= 66; i++) {
+    const x = i * 1.85,
+      v = noise(x * 0.41, 17)
+    const h = 85.42 + 2.7 * v + 1.28 * Math.sin(x * 0.17)
+    b.part('rock', 'plain', i % 2 ? 0x538147 : 0x3b6436, x, h, -161, 6, 4.18 + v * 3, 5.17, x)
+    b.part(
+      'far',
+      'leaf',
+      i % 3 ? 0x527331 : 0x739447,
+      x,
+      h + 1.23,
+      -160,
+      4.1,
+      3.14 + v,
+      3.4,
+      x * 0.9,
     )
   }
   for (let i = -48; i <= 48; i++) {

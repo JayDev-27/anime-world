@@ -134,7 +134,12 @@ export function forms(onActivate, renderer) {
   for (let i = 0; i < 7; i++) fx.add(new T.Mesh(ring, energy))
   const shadow = new T.Mesh(
     new T.CircleGeometry(0.39, 24),
-    new T.MeshBasicMaterial({ color: 0x251b12, transparent: true, opacity: 0.46, depthWrite: false }),
+    new T.MeshBasicMaterial({
+      color: 0x251b12,
+      transparent: true,
+      opacity: 0.46,
+      depthWrite: false,
+    }),
   )
   shadow.rotation.x = -Math.PI / 2
   shadow.scale.y = 0.65
@@ -179,6 +184,7 @@ export function forms(onActivate, renderer) {
     active?.actor.removeFromParent()
     if (library[index]?.create) library[index] = library[index].create()
     active = library[index]
+    follow.hero = active?.id
     if (active) onActivate()
     else close = front = false
     showParty(index, library === defaults)
@@ -277,7 +283,8 @@ export function forms(onActivate, renderer) {
     clip = Number(motion.value)
   }
   addEventListener('keydown', (e) => {
-    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]'))
+      return
     if (e.code === 'KeyC') modal.showModal()
     if (e.code === 'KeyV') cycle()
     if (e.code === 'KeyB') inspect(false)
@@ -296,7 +303,7 @@ export function forms(onActivate, renderer) {
         meter.title = Math.ceil(progress.remaining / 1000) + ' seconds remaining'
       }
     }
-    if (!active || state?.elevated) {
+    if (!active || state?.elevated || state.talking) {
       active?.actor.removeFromParent()
       shadow.removeFromParent()
       fx.removeFromParent()
@@ -341,7 +348,7 @@ export function forms(onActivate, renderer) {
     active.animate(dt, speed, state.jump, gesture > 0 ? 4 : clip, state.motion)
     shadow.position.copy(actor.position)
     shadow.position.y += (state.interior ? 0.064 : 0.022) - state.motion.height
-    shadow.visible = !state.guided
+    shadow.visible = !state.guided && !state.motion.water?.depth
     shadow.material.opacity = 0.46 / (1 + state.motion.height * 1.3)
     shadow.scale.setScalar(1 + state.motion.height * 0.19)
     shadow.scale.y *= 0.65
@@ -360,7 +367,7 @@ export function forms(onActivate, renderer) {
     phase += dt * 6
     fx.visible = burst > 0
     camera.copy(view, false)
-    const open = state?.interior?.free || free
+    const open = state?.interior?.free || state.lens || free
     let distance = 0
     const giant = active.forms?.[special - 1] === 'Susanoo'
     const reach = close
@@ -382,7 +389,9 @@ export function forms(onActivate, renderer) {
     }
     // Contract immediately to keep walls in front of the lens. Only
     // smooth the recovery, or a narrow doorway can pull the lens through.
-    boom = reset ? distance : Math.min(distance, boom + (distance - boom) * (1 - Math.exp(-dt * 10)))
+    boom = reset
+      ? distance
+      : Math.min(distance, boom + (distance - boom) * (1 - Math.exp(-dt * 10)))
     distance = boom
     actor.visible = distance > 0.65
     if (!actor.visible) {
@@ -396,18 +405,26 @@ export function forms(onActivate, renderer) {
       camera.rotation.x = 0
       return camera
     }
-    camera.position.y += (front ? -0.15 : Math.min(0.78, distance * 0.22)) - state.motion.height * 0.27
+    camera.position.y += (state.motion.water?.depth ?? 0) * 0.46
+    camera.position.y +=
+      (front ? -0.15 : Math.min(0.78, distance * 0.22)) - state.motion.height * 0.27
     const framing = state.roof && !state.guided ? roofFraming(distance) : null
     if (framing) camera.position.y += framing.lift
     camera.rotation.x = clamp(
       Math.atan2(
-        (front ? (giant ? 1.32 : 0.9) : 0.97) - (camera.position.y - actor.position.y),
+        (front ? (giant ? 1.32 : 0.9) : 0.97 + (state.motion.water?.depth ?? 0) * 0.34) -
+          (camera.position.y - actor.position.y),
         distance,
       ) + (front ? 0 : clamp(view.rotation.x * 0.7, -0.6, 0.64) * (framing?.pitch ?? 1)),
       -1.28,
       0.98,
     )
     return camera
+  }
+  follow.companion = (id) => {
+    const i = defaults.findIndex((a) => a.id === id)
+    if (defaults[i].create) defaults[i] = defaults[i].create()
+    return defaults[i]
   }
   return follow
 }

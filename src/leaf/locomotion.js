@@ -1,6 +1,7 @@
 import { buildings, free, groundLevel, slide } from './city.js'
 import { eye, summit } from './route.js'
 
+import { travelSpeed } from './waterline.js'
 const gravity = 20
 // The deck edge and roof eave are different. Clear the eave before dropping
 // and reject a landing in an adjacent wall, river, trunk or locked yard.
@@ -35,7 +36,7 @@ function buildingInWay(x, z, from) {
 
 // Integrate in short steps so input, collision and landings do not depend
 // on how often the browser presents a frame.
-export function locomotion() {
+export function locomotion(openStreet = free) {
   const motion = { vx: 0, vz: 0, vy: 0, air: false, land: 0, height: 0 }
   let pressure = 0
   function reset() {
@@ -54,9 +55,17 @@ export function locomotion() {
     const amount = Math.hypot(right, forward)
     const dx = (right * Math.cos(yaw) - forward * Math.sin(yaw)) / Math.max(1, amount)
     const dz = (-forward * Math.cos(yaw) - right * Math.sin(yaw)) / Math.max(1, amount)
-    const speed = room ? (running ? 4 : 2.1) : running ? 8.5 : 2.45
-    const open = room?.free ?? roof?.free ?? free
+    const open = room?.free ?? roof?.free ?? openStreet
     for (let i = 0; i < n; i++) {
+      const speed = room
+        ? running
+          ? 4
+          : 2.1
+        : roof || motion.air
+          ? running
+            ? 8.5
+            : 2.45
+          : travelSpeed(pos.x, pos.z, running)
       const blend = 1 - Math.exp(-h * (motion.air ? 7 : amount ? 17 : 26))
       motion.vx += (dx * speed - motion.vx) * blend
       motion.vz += (dz * speed - motion.vz) * blend
@@ -64,7 +73,13 @@ export function locomotion() {
       const nextX = pos.x + motion.vx * h,
         nextZ = pos.z + motion.vz * h
       const [x, z] = slide(pos.x, pos.z, motion.vx * h, motion.vz * h, open)
-      if (!open(nextX, nextZ) && amount > 0.3 && roof && roof !== summit && roof.outside(nextX, nextZ)) {
+      if (
+        !open(nextX, nextZ) &&
+        amount > 0.3 &&
+        roof &&
+        roof !== summit &&
+        roof.outside(nextX, nextZ)
+      ) {
         pressure += h
         if (motion.air || pressure > 0.1) {
           pressure = 0

@@ -1,5 +1,5 @@
+import { bed } from './waterline.js'
 import { frontages } from './frontages.js'
-import * as T from 'three'
 import { buildings, bridges, gardenLots, groundLevel } from './city.js'
 import { tau } from './build.js'
 import { random } from './route.js'
@@ -63,7 +63,13 @@ function civicLot(b, kit, a) {
   const hospital = kind === 'hospital',
     school = kind === 'academy',
     shrine = kind === 'shrine'
-  const floors = hospital ? 4 : school || kind === 'police' ? 3 : kind === 'estate' || shrine ? 1 : 2
+  const floors = hospital
+    ? 4
+    : school || kind === 'police'
+      ? 3
+      : kind === 'estate' || shrine
+        ? 1
+        : 2
   const roof = hospital
     ? 0x629e96
     : school
@@ -96,7 +102,15 @@ function civicLot(b, kit, a) {
           'window',
         )
         for (const k of [-0.45, 0, 0.45])
-          box(hospital ? cream : wood, x + j * 1.87 + k, y + 2.36, Z + side * 0.17, 0.064, 2.17, 0.07)
+          box(
+            hospital ? cream : wood,
+            x + j * 1.87 + k,
+            y + 2.36,
+            Z + side * 0.17,
+            0.064,
+            2.17,
+            0.07,
+          )
         box(wood, x + j * 1.87, y + 1.25, Z + side * 0.15, 1.77, 0.14, 0.35)
       }
       for (let j = -Math.floor(d / 4); j <= Math.floor(d / 4); j++) {
@@ -111,25 +125,39 @@ function civicLot(b, kit, a) {
   }
   const h = H * floors
   if (hospital) {
-    box(0x484b47,x,h,z,w+.5,.223,d+.5,'rock')
-    const tiles=random(374)
+    box(0x484b47, x, h, z, w + 0.5, 0.223, d + 0.5, 'rock')
+    const tiles = random(374)
     // Cast each paver separately. Dark grout and raised edges give the
     // player a scale cue during sprint, takeoff and landing.
-    const pitchX=w/26,pitchZ=d/17
-    const concrete=[0xb2b3a5,0xabaca2,0xb3b5ab,0xa3acaa,0xb6b6ae]
-    for(let j=0;j<17;j++)for(let i=0;i<26;i++){
-      const X=x+(i-12.5)*pitchX,Z=z+(j-8)*pitchZ
-      const tint=concrete[Math.floor(tiles()*concrete.length)]
-      box(tint,X,h+.122,Z,pitchX-.015,.039,pitchZ-.015,'rock')
-      if(tiles()>.83){
-        const side=tiles()>.5?1:-1
-        box(0x70716c,X+side*.367,h+.142,Z+.401,.144,.003,.009,'plain',.47*side)
+    const pitchX = w / 26,
+      pitchZ = d / 17
+    const concrete = [0xb2b3a5, 0xabaca2, 0xb3b5ab, 0xa3acaa, 0xb6b6ae]
+    for (let j = 0; j < 17; j++)
+      for (let i = 0; i < 26; i++) {
+        const X = x + (i - 12.5) * pitchX,
+          Z = z + (j - 8) * pitchZ
+        const tint = concrete[Math.floor(tiles() * concrete.length)]
+        box(tint, X, h + 0.122, Z, pitchX - 0.015, 0.039, pitchZ - 0.015, 'rock')
+        if (tiles() > 0.83) {
+          const side = tiles() > 0.5 ? 1 : -1
+          box(
+            0x70716c,
+            X + side * 0.367,
+            h + 0.142,
+            Z + 0.401,
+            0.144,
+            0.003,
+            0.009,
+            'plain',
+            0.47 * side,
+          )
+        }
       }
-    }
-    for(const side of [-1,1]){
-      for(let j=-7;j<=7;j++){
-        box(0x58574b,x+side*11.94,h+.148,z+j,.256,.033,.956,'metal')
-        for(let i=-4;i<=4;i++)box(0x252830,x+side*11.94,h+.168,z+j+i*.103,.193,.013,.034)
+    for (const side of [-1, 1]) {
+      for (let j = -7; j <= 7; j++) {
+        box(0x58574b, x + side * 11.94, h + 0.148, z + j, 0.256, 0.033, 0.956, 'metal')
+        for (let i = -4; i <= 4; i++)
+          box(0x252830, x + side * 11.94, h + 0.168, z + j + i * 0.103, 0.193, 0.013, 0.034)
       }
     }
     for (const s of [-1, 1]) {
@@ -172,94 +200,42 @@ function civicLot(b, kit, a) {
 function river(b, tree) {
   const rng = random(9137)
   const { box, beam, part } = b
-  const water = new T.PlaneGeometry(12, 154, 1, 1)
-  const surface = b.mesh(
-    water,
-    new T.ShaderMaterial({
-      uniforms: {
-        clock: b.mat.breeze,
-        variation: { value: b.mat.earth.map },
-        light: { value: b.scene.getObjectByProperty('isDirectionalLight', true).color },
-      },
-      vertexShader: `varying vec3 world;
-      void main(){
-        world=(modelMatrix*vec4(position,1.)).xyz;
-        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-      }`,
-      fragmentShader: `varying vec3 world;
-    uniform float clock;
-    uniform vec3 light;
-    uniform sampler2D variation;
-    void main(){
-      vec2 p=world.xz;
-      vec3 eye=normalize(cameraPosition-world);
-      float t=clock*.5;
-      vec2 flow=vec2(.017*t,.037*t);
-      float a=texture2D(variation,p*.068+flow).r;
-      float b=texture2D(variation,p*.105-flow.yx).g;
-      float depth=6.-abs(p.x-100.);
-      float edge=smoothstep(.1,2.6,depth+.64*a);
-      float h=sin(p.y*12.+t*3.+sin(p.x*4.+t)+a*3.)+sin(p.y*7.+t*2.+cos(p.x*2.-t)+b*4.);
-      vec3 N=normalize(vec3(.17*(a-b),1.,.041*h));
-      float fresnel=pow(1.-abs(dot(N,eye)),4.);
-      float distanceToBridge=min(abs(p.y+55.),min(abs(p.y+1.),abs(p.y-35.)));
-      float lightMask=smoothstep(1.,4.7,distanceToBridge+.6*a);
-      vec3 base=mix(vec3(.117,.185,.107),vec3(.017,.117,.123),edge)*(.56+.68*a);
-      vec3 sky=vec3(.39,.61,.71)*(.36+.64*edge);
-      vec3 c=mix(base,sky,.57*fresnel)+vec3(.012,.021,.017)*h;
-      c+=smoothstep(1.74,2.,h)*vec3(.13,.2,.19);
-      c+=smoothstep(.91,1.,b)*.21*(1.-edge);
-      gl_FragColor=vec4(c*light*(.46+.54*lightMask),1.);
-      #include <colorspace_fragment>
-    }`,
-    }),
-    false,
-  )
-  surface.rotation.x = -Math.PI / 2
-  surface.position.set(100, -0.76, -24)
   for (const side of [-1, 1]) {
     const x = 100 + 6 * side
-    for (let i = 0; i < 77; i++) {
+    for (let i = 0; i < 76; i++) {
       const z = -99 + i * 2
-      box(0x8c8c7e, x, -0.41, z, 0.53, 1.43, 1.98, 'rock')
-      if (bridges.some((v) => Math.abs(z - v) < 3.8)) continue
-      for (let j = 0; j < 3; j++) {
-        const size = 0.31 + rng() * 0.64
+      if (bridges.some((k) => Math.abs(z - k) < 4)) continue
+      const entry = Math.abs(z - 14) < 4
+      if (!entry && i % 7 === 1) tree(x + side * 1.36, z, 8 + rng() * 4, true)
+      for (let j = 0; j < 14; j++) {
+        const r = 0.046 + rng() ** 3 * (entry ? 0.12 : 0.52),
+          d = rng() * 3.83
+        const X = x - side * d,
+          Z = z + rng() * 2
         part(
           'rock',
           'rock',
-          rng() > 0.5 ? 0x676048 : 0x6e7065,
-          x - side * (0.31 + rng() * 0.32),
-          -0.81,
-          z + rng() * 1.96,
-          size,
-          size * 0.86,
-          size * 1.3,
+          rng() > 0.5 ? 0x857965 : 0x5a6661,
+          X,
+          bed(X, Z) - 0.09,
+          Z,
+          r,
+          r * 0.74,
+          r * 1.24,
           rng() * 6,
         )
       }
-      if (i % 2)
-        for (let j = 0; j < 6; j++) {
-          const height = 0.31 + rng() * 0.68
-          part(
-            'pipe',
-            'plain',
-            rng() > 0.5 ? 0x72853d : 0xa19351,
-            x - side * 0.66,
-            -0.7 + height * 0.5,
-            z + rng() * 0.74,
-            0.016,
-            height,
-            0.016,
-            0,
-            rng() * 0.41,
-            (rng() - 0.5) * 0.52,
-          )
-        }
-      box(dark, x, 0.73, z, 0.155, 1.5, 0.156, 'wood')
-      for (const y of [0.69, 1.26]) box(red, x, y, z, 0.11, 0.1, 2.01, 'wood')
-      if (i % 7 === 1) tree(x + side * 0.38, z, 8 + rng() * 5, true)
-      if (i % 3 === 0) part('bush', 'leaf', 0x719331, x, 0.08, z, 0.68, 0.77, 0.77)
+      if (entry || rng() < 0.29) continue
+      part('bush', 'leaf', 0x769b38, x + side * 0.27, -0.016, z, 0.78, 0.59, 0.82)
+      for (let j = 0; j < 21; j++) {
+        const h = 0.32 + rng() * 0.89
+        const X = x - side * (0.48 + rng() * 0.69),
+          Z = z + rng() * 0.83
+        const Y = bed(X, Z)
+        const top = [X + (rng() - 0.5) * 0.43, Y + h, Z + (rng() - 0.5) * 0.26]
+        beam(j % 2 ? 0x789648 : 0x999734, [X, Y - 0.04, Z], top, 0.024, 'wood')
+        if (j % 4 === 0) part('ball', 'wood', 0x79462d, ...top, 0.073, 0.26, 0.068)
+      }
     }
   }
   for (const z of bridges) {
@@ -300,7 +276,8 @@ function arena(b, kit) {
     const a = (i / 80) * tau,
       s = Math.sin(a),
       c = Math.cos(a)
-    const step = (r, y, w, h, d, t, m = 'plain') => box(t, 150 + s * r, y, 13 + c * r, w, h, d, m, a)
+    const step = (r, y, w, h, d, t, m = 'plain') =>
+      box(t, 150 + s * r, y, 13 + c * r, w, h, d, m, a)
     step(23.8, 8.81, 1.96, 2.73, 0.96, 0xb1ae91, 'plaster')
     step(23.8, 10.29, 1.99, 0.28, 1.13, 0x5f634c)
     if (i % 20 < 2 || i % 20 > 18) {
@@ -324,7 +301,15 @@ function arena(b, kit) {
     for (let j = 0; j < 7; j++) {
       const h = 1.51 + j * 0.78
       step(19.24 + j * 0.61, h * 0.5, 1.6 + j * 0.05, h, 0.76, 0x907e68, 'rock')
-      step(19.24 + j * 0.61, h + 0.06, 1.6 + j * 0.05, 0.15, 0.48, j % 2 ? 0xb16a43 : 0xad8c62, 'wood')
+      step(
+        19.24 + j * 0.61,
+        h + 0.06,
+        1.6 + j * 0.05,
+        0.15,
+        0.48,
+        j % 2 ? 0xb16a43 : 0xad8c62,
+        'wood',
+      )
     }
     if (i % 4 === 2) {
       step(19.03, 5.3, 0.22, 10.63, 0.23, dark, 'wood')
@@ -344,8 +329,28 @@ export function districts(b, kit, tree) {
     if (a.id === 'aviary') {
       for (let i = 0; i < 22; i++) {
         const t = (i * tau) / 22
-        box(dark, a.x + 3.5 * Math.sin(t), 17.25, a.z + 3.5 * Math.cos(t), 0.081, 4.4, 0.081, 'wood', t)
-        box(cream, a.x + 3.54 * Math.sin(t), 16.14, a.z + 3.54 * Math.cos(t), 1.02, 0.13, 0.4, 'wood', t)
+        box(
+          dark,
+          a.x + 3.5 * Math.sin(t),
+          17.25,
+          a.z + 3.5 * Math.cos(t),
+          0.081,
+          4.4,
+          0.081,
+          'wood',
+          t,
+        )
+        box(
+          cream,
+          a.x + 3.54 * Math.sin(t),
+          16.14,
+          a.z + 3.54 * Math.cos(t),
+          1.02,
+          0.13,
+          0.4,
+          'wood',
+          t,
+        )
       }
       kit.drumRoof(a.x, 19.4, a.z, 4.55, 2.5, jade, true)
       drum(red, a.x, 21.8, a.z, 2.75, 0.36)
@@ -400,12 +405,6 @@ export function districts(b, kit, tree) {
       box(0x3e4d4a, 188 * s, 8.26, z, 2.41, 0.47, 13)
       box(wood, 186.98 * s, 4, z, 0.33, 8.14, 0.48)
     }
-    for (let i = 0; i < 17; i++) {
-      const x = s * (14 + i * 10)
-      tree(x, 64, 9 + rng() * 5)
-      const height = 10 + rng() * 5
-      if (Math.abs(x - 133) > 10) tree(x, 79, height)
-    }
   }
   for (const side of [-1, 1]) {
     for (let j = 0; j < 2; j++) {
@@ -418,11 +417,6 @@ export function districts(b, kit, tree) {
       part('bush', 'leaf', 0x608840, x + 0.57, 0.04, z, 0.46, 0.64, 0.42)
     }
     drum(red, 133 + side * 5.8, 4, 79, 0.66, 8, 'wood')
-    for (let j = 5; j < 30; j++) {
-      const x = 133 + side * j * 1.35
-      box(0x323c3b, x, 3.24, 79, 0.14, 6.51, 0.14, 'metal')
-      for (let i = 0; i < 8; i++) box(0x626d66, x, i * 0.81 + 0.54, 79, 1.36, 0.052, 0.046, 'metal')
-    }
   }
   box(dark, 133, 7.67, 79, 14, 0.79, 1.33, 'wood')
   box(cream, 133, 6.43, 78.55, 4.77, 1.94, 0.34)
@@ -430,7 +424,8 @@ export function districts(b, kit, tree) {
   kit.paint('木ノ葉隠れの里', 133, 6.43, 79.71, 4.65, 1.54, 0, '#ffe3a7', '#653820')
   for (const s of [-1, 1]) {
     kit.lantern(133 + s * 4.02, 6.38, 79.61, 1.55)
-    for (const y of [0.58, 1.06, 5.75, 7.18]) drum(0x373d38, 133 + s * 5.8, y, 79, 0.714, 0.184, 'metal')
+    for (const y of [0.58, 1.06, 5.75, 7.18])
+      drum(0x373d38, 133 + s * 5.8, y, 79, 0.714, 0.184, 'metal')
   }
   kit.paint('第四十四演習場', 133, 6.43, 78.362, 4.65, 1.55, Math.PI)
   for (let i = 0; i < 25; i++) tree(-178 + i * 2.13, 46, 12 + rng() * 9)

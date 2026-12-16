@@ -261,7 +261,9 @@ export function outfit(s, rig, hero) {
     kakashi = id === 'kakashi',
     itachi = id === 'itachi',
     sasuke = id === 'sasuke'
-  const upper = naruto ? black : sasuke ? 0xd1d2de : kakashi ? olive : sakura ? 0xa8203c : 0x242333
+  const upper =
+    hero.coat ??
+    (naruto ? black : sasuke ? 0xd1d2de : kakashi ? olive : sakura ? 0xa8203c : 0x242333)
   const lower = naruto ? 0xf17416 : kakashi ? navy : black
   const collar = itachi ? 0.615 : 0.547
   const width = sakura ? 0.157 : 0.195
@@ -271,7 +273,7 @@ export function outfit(s, rig, hero) {
     [0.478, 0.061],
     [0.623, 0.061],
   ])
-  const hem = kakashi ? null : skirt(s, hip, id)
+  const hem = kakashi || id === 'resident' ? null : skirt(s, hip, id)
   const back = joint(body, 0, 0, 0, 'sage coat')
   const jacket = [
     [sasuke || sakura ? -0.017 : -0.071, 0.193, 0.144],
@@ -511,7 +513,8 @@ export function outfit(s, rig, hero) {
         0.0022,
       )
   }
-  if (naruto || kakashi || sakura) pouch(s, hip, 0.106, 0.009, -0.149, 0.165, 0.136, 0.081, 0xb7987f)
+  if (naruto || kakashi || sakura)
+    pouch(s, hip, 0.106, 0.009, -0.149, 0.165, 0.136, 0.081, 0xb7987f)
   for (const { s: side, thigh, shin, foot, arm, elbow } of limbs) {
     const sandal = kakashi || naruto ? navy : 0x302936
     const wide = kakashi || naruto ? 0.094 : 0.087
@@ -641,7 +644,18 @@ export function outfit(s, rig, hero) {
         ])
       }
     }
-    const fore = sasuke ? black : sakura ? skin : itachi ? upper : kakashi ? navy : lower
+    const fore =
+      id === 'resident'
+        ? skin
+        : sasuke
+          ? black
+          : sakura
+            ? skin
+            : itachi
+              ? upper
+              : kakashi
+                ? navy
+                : lower
     ball(elbow, sasuke ? black : fore, 0, 0, 0, r * 0.78, r * 0.87, r * 0.78)
     rings(
       elbow,

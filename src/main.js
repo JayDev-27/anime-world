@@ -1,3 +1,10 @@
+import { hall } from './leaf/residence.js'
+import { buildings } from './leaf/city.js'
+import { closeResidents } from './leaf/cast/resident.js'
+import { banks } from './leaf/banks.js'
+import { waterways } from './leaf/water.js'
+import { encounters } from './leaf/visitors.js'
+import { entrances } from './leaf/gates.js'
 import { residents } from './leaf/residents.js'
 import { woodland } from './leaf/woodland.js'
 import { forms } from './leaf/forms.js'
@@ -29,9 +36,20 @@ const kit = architecture(b)
 gate(b, kit)
 market(b, kit)
 districts(b, kit, grove(b))
+banks(b)
 const forestVisibility = woodland(b, kit)
 b.finish()
-const crowd = residents(scene)
+const water = waterways(b, renderer)
+const office = room(
+  b,
+  buildings.find((a) => a.id === 'tower'),
+  true,
+)
+office.scene.position.set(0, hall.floor, hall.z)
+scene.add(office.scene)
+const gates = entrances(b, kit)
+const visitors = encounters(scene)
+const crowd = residents(scene, closeResidents(scene))
 const wind = air(scene)
 function resize() {
   camera.aspect = innerWidth / innerHeight
@@ -56,6 +74,9 @@ const update = controls(
     current = a ? room(b, a) : null
     return current
   },
+  gates,
+  visitors,
+  office,
 )
 const follow = forms(update.onActivate, renderer)
 const render = finish(renderer, camera)
@@ -63,16 +84,24 @@ let last = 0
 function draw(t) {
   const dt = Math.min((t - last) / 1000, 0.1)
   const state = update(dt)
+  visitors.update(
+    current || state.elevated || state.roof || state.guided ? null : camera.position,
+    dt,
+    follow,
+  )
+  state.talking = !!visitors.speaking
   last = t
   b.mat.breeze.value = t * 0.001
   wind(t * 0.001)
   if (!current) {
-    crowd(t * 0.001, camera.position)
+    crowd(t * 0.001, camera.position, visitors.speaking)
     forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
     b.refine(camera.position)
   }
   const world = current?.scene ?? scene
-  render(world, follow(world, camera, dt, state))
+  const view = visitors.frame(follow(world, camera, dt, state))
+  if (!current) water(dt, camera.position, state.motion, view, state.cut)
+  render(world, view)
   requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)

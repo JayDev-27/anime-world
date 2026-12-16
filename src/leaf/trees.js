@@ -78,12 +78,45 @@ export function grove(b) {
   shapes.sparse = crown(detail, 10, 10)
   shapes.canopy = shapes.far
   shapes.lookout = crown(detail, 21, 63, true)
+  const branchRng = random(625)
   const green = [0x98b842, 0x789732, 0x51843a, 0x416e36, 0x5b903c, 0x91a834, 0x3d7336]
   function tree(x, z, h, near = false, y = 0) {
     if (z >= 81 && radius(x, z) < 106) return
     const r = h * (0.23 + 0.14 * rng())
     const wood = pick([0x544236, 0x624434, 0x554136])
     beam(wood, [x, y, z], [x + 0.09 * h, y + h * 0.82, z], h * 0.068, 'wood')
+    if (near) {
+      // Battered root flares and the first secondary forks. A separate
+      // random stream keeps every distant silhouette in its original cell.
+      for (let j = 0; j < 8; j++) {
+        const a = j * 2.4 + x,
+          dx = Math.cos(a),
+          dz = Math.sin(a),
+          r = h * (0.053 + branchRng() * 0.047)
+        beam(
+          wood,
+          [x + dx * h * 0.016, y + h * 0.089, z + dz * h * 0.016],
+          [x + r * dx, y - 0.068, z + r * dz],
+          h * (0.014 + 0.012 * branchRng()),
+          'wood',
+        )
+        for (let k = 0; k < 3; k++) {
+          const t = k * 0.42 + 0.12
+          part(
+            'rock',
+            'rock',
+            k % 2 ? 0x5a6736 : 0x454f31,
+            x + r * dx * t,
+            y + 0.015,
+            z + r * dz * t,
+            h * 0.027,
+            h * 0.016,
+            h * 0.023,
+            a,
+          )
+        }
+      }
+    }
     const tint = pick(green)
     for (let k = 0; k < (near ? 6 : 2); k++) {
       const a = k * 2.4 + x,
@@ -92,6 +125,32 @@ export function grove(b) {
         Z = z + d * Math.sin(a),
         Y = y + h * (k === 0 ? 0.76 : 0.48 + 0.2 * rng())
       const size = r * (k === 0 ? 1 : 0.59 + 0.22 * rng())
+      if (near && k > 0) {
+        const start = [
+          x + (X - x) * 0.58 + h * 0.019,
+          y + h * 0.14 + (Y - y) * 0.58,
+          z + (Z - z) * 0.58,
+        ]
+        for (const dir of [-1, 1]) {
+          const angle = a + dir * 0.67
+          const tip = [
+            X + size * 0.55 * Math.cos(angle),
+            Y + size * (branchRng() - 0.53) * 0.51,
+            Z + size * 0.55 * Math.sin(angle),
+          ]
+          beam(wood, start, tip, h * 0.012, 'wood')
+          part(
+            'bush',
+            'leaf',
+            green[Math.floor(branchRng() * green.length)],
+            ...tip,
+            size * 0.58,
+            size * 0.44,
+            size * 0.61,
+            angle,
+          )
+        }
+      }
       if (near) beam(wood, [x + h * 0.04, y + h * 0.32, z], [X, Y + 0.15, Z], h * 0.031, 'wood')
       part(near ? 'near' : 'far', 'leaf', tint, X, Y, Z, size, size * 0.88, size, a)
     }
@@ -101,7 +160,6 @@ export function grove(b) {
     for (const z of [-32, -6, 25, 46]) tree(side * 18, z, 14 + rng() * 4, true)
     for (let i = 0; i < 100; i++) {
       tree(side * (16 + rng() * 170), -119 + rng() * 15, 9 + rng() * 14)
-      tree(side * (6 + rng() * 186), 81 + rng() * 37, 11 + rng() * 14)
       tree(side * (189 + rng() * 16), -103 + rng() * 186, 12 + rng() * 18)
     }
     for (let i = 0; i < 75; i++) {
@@ -119,13 +177,6 @@ export function grove(b) {
         rng() * 6,
       )
     }
-  }
-  const canopy = random(310)
-  for (let i = 0; i < 235; i++) {
-    const x = 380 * canopy() - 190,
-      z = 110 + canopy() * 67
-    if (radius(x, z) > 106)
-      part('far', 'leaf', green[i % green.length], x, 8 + canopy() * 6, z, 8, 8, 8, canopy() * 6)
   }
   return tree
 }

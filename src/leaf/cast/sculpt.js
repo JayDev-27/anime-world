@@ -13,18 +13,22 @@ export function joint(parent, x = 0, y = 0, z = 0, name = '') {
 
 // A rigid batch per animated joint. Details share vertex colours and do not
 // cost a separate draw for each strand, finger or stitch.
-export function studio() {
+export function studio(compact = false) {
   const cloth = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
   cloth.userData.chakra = { value: 0 }
+  cloth.userData.moisture = { value: new T.Vector3() }
   cloth.onBeforeCompile = (s) => {
+    s.uniforms.moisture = cloth.userData.moisture
     s.uniforms.chakra = cloth.userData.chakra
     s.vertexShader =
-      'varying vec3 garmentPoint;\n' +
+      'varying float altitude; varying vec3 garmentPoint;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\ngarmentPoint=position;',
+        '#include <begin_vertex>\ngarmentPoint=position;altitude=(modelMatrix*vec4(position,1.)).y;',
       )
-    s.fragmentShader = 'uniform float chakra; varying vec3 garmentPoint;\n' + s.fragmentShader
+    s.fragmentShader =
+      'uniform vec3 moisture; varying float altitude; uniform float chakra; varying vec3 garmentPoint;\n' +
+      s.fragmentShader
     s.fragmentShader = s.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
@@ -40,6 +44,16 @@ export function studio() {
     vec2 thread=(garmentPoint.xy+garmentPoint.zz*vec2(.58,-.69))*310.;
     float weave=1.-smoothstep(.22,.6,length(fwidth(thread)));
     outgoingLight*=1.+weave*.047*cos(thread.x*6.283)*sin(thread.y*6.283);
+    if(moisture.y>.001) {
+      vec2 fibre=garmentPoint.xy+garmentPoint.zz*vec2(.31,.59);
+      float edgeWet=moisture.x+.02*sin(fibre.x*87.)+.009*sin(fibre.x*153.);
+      float wet=moisture.y*(1.-smoothstep(edgeWet-.16,edgeWet+.04,altitude));
+      vec2 drop=fract(fibre*vec2(97.,34.)+vec2(0.,moisture.z))-.5;
+      float beads=(1.-smoothstep(.025,.135,length(drop)))*weave;
+      float sheen=pow(max(0.,dot(normal,normalize(V+vec3(.17,.79,.53)))),24.);
+      outgoingLight*=1.-wet*vec3(.58,.5,.42);
+      outgoingLight+=wet*vec3(.39,.59,.72)*(.71*sheen+.27*rim+beads);
+    }
     if(chakra>.5){
       vec3 c=diffuseColor.rgb;
       float ink=1.-smoothstep(.03,.122,max(c.r,max(c.g,c.b)));
@@ -93,7 +107,7 @@ export function studio() {
     add(
       parent,
       tint,
-      new T.SphereGeometry(1, 20, 12)
+      new T.SphereGeometry(1, compact ? 10 : 20, compact ? 7 : 12)
         .scale(w, h, d)
         .rotateX(rx)
         .rotateZ(rz)
@@ -123,7 +137,7 @@ export function studio() {
     panel(
       parent,
       tint,
-      40,
+      compact ? 18 : 40,
       levels.length - 1,
       (u, v, i, j) => {
         const [y, w, d = w, z = 0, x = 0] = levels[j]

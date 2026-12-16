@@ -58,7 +58,7 @@ export const cast = [
   },
 ]
 
-export function shinobi(hero) {
+export function skeleton(hero) {
   const actor = new T.Group()
   actor.name = hero.id
   actor.scale.setScalar(hero.size)
@@ -73,14 +73,24 @@ export function shinobi(hero) {
     const elbow = joint(arm, 0, -0.288)
     return { s, thigh, shin, foot, arm, elbow, tail: [] }
   })
-  const rig = { actor, hip, body, head, limbs }
+  return { actor, hip, body, head, limbs }
+}
+
+export function shinobi(hero) {
+  const rig = skeleton(hero)
+  const { actor, hip, body, head, limbs } = rig
   const s = studio()
   const face = portrait(s, head, hero)
   const dress = outfit(s, rig, hero)
   s.bake()
+  const damp = []
+  actor.traverse((o) => {
+    const wet = o.material?.userData.moisture
+    if (wet && !damp.includes(wet)) damp.push(wet)
+  })
   const effects = aura(hero, rig)
   let mode = 0
-  const animate = strideDriver({
+  const poseRig = strideDriver({
     ...rig,
     update(pose) {
       face(pose.time, mode > 0, pose.sprint * pose.stride)
@@ -95,6 +105,14 @@ export function shinobi(hero) {
       effects(pose, mode)
     },
   })
+  let clock = 0
+  function animate(dt, speed, jump, clip = -1, motion) {
+    const water = motion?.water
+    clock += dt
+    for (const uniform of damp)
+      uniform.value.set(actor.position.y + (water?.line ?? 0), water?.damp ?? 0, clock * 2.4)
+    poseRig(dt, speed, jump, clip, motion)
+  }
   const transform = (i) => {
     mode = i
   }
