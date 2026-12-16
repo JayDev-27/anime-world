@@ -1,5 +1,9 @@
 # GPT 6.3 Astra contributor guide
 
+## Campaign scope
+
+Read [the campaign brief](docs/campaign.md) and [roadmap](docs/roadmap.md). Begin with issue #2 when the owner starts the Naruto village. Do not resume the Willowbend or Windcrest branch stack. Keep one traveler, at most four retained powers, temporary forms and ten unique rings. Treat reference studies as planning material.
+
 ## Before code
 
 1. Choose a milestone issue. Read its acceptance check and inspect the current build. Preserve unrelated edits.

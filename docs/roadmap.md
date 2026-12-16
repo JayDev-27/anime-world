@@ -1,111 +1,100 @@
-# Release roadmap
+# From the village study to the first ring
 
-### [01 · Project foundation](https://github.com/JayDev-27/anime-world/milestone/1)
+[Campaign brief](campaign.md) · [Planning issue #43](https://github.com/JayDev-27/anime-world/issues/43) · [Live status](https://github.com/JayDev-27/anime-world/issues)
 
-Establish a reproducible browser build and a traceable reference workflow.
+Milestones group work by discipline. Their numbers do not specify realm order. GitHub issues carry the full task descriptions and track completion.
 
-### Tasks
-- [ ] Run the starter on a clean Node 24 checkout and record the browser and GPU.
-- [ ] Create a reference register for the first village with source links, scale estimates and unresolved details.
+**First route through the backlog** — Wait for the owner's instruction, then study the village (#2), plan its scale (#10), lock camera positions (#4) and build one street (#11). Profile that street (#5–6) and review it (#12) before adding districts. Terrain and movement work can proceed from the approved layout. No village production has started.
 
-### Acceptance
-- [ ] Confirm CI passes and another contributor can reproduce the build from the README.
+## [01 · Foundation and village research](https://github.com/JayDev-27/anime-world/milestone/1)
 
-### [02 · Rendering and profiling](https://github.com/JayDev-27/anime-world/milestone/2)
+Establish a reproducible build and an evidence-based brief for the Naruto realm.
 
-Set a baseline for realistic daylight and anime silhouettes on PC and Mac.
+- [#1 · Record the starter baseline](https://github.com/JayDev-27/anime-world/issues/1) — Document npm ci, check and audit results with the exact commit and any hardware gaps.
+- [#2 · Study the Hidden Leaf Village from multiple views](https://github.com/JayDev-27/anime-world/issues/2) — Publish a register under docs/ with URLs, authors, dates, viewpoints, confidence and conflicts. Separate observations, estimates and labeled concepts. Keep images in ignored references/. No implementation in this issue.
+- [#3 · Reproduce the WebGL build independently](https://github.com/JayDev-27/anime-world/issues/3) — A fresh checkout passes CI and shows terrain in portrait and landscape. Record browser and renderer. Verify a blank canvas fails.
 
-### Tasks
-- [ ] Build a fixed camera route with foliage, water, roofs and moving shadows.
-- [ ] Measure CPU and GPU frame times at 2560 × 1440 and compare material and shadow settings.
+## [02 · Lighting and performance](https://github.com/JayDev-27/anime-world/milestone/2)
 
-### Acceptance
-- [ ] Attach captures and frame-time percentiles from both platforms against the 16.67 ms budget.
+Establish a repeatable visual comparison for the first village.
 
-### [03 · Terrain and streaming](https://github.com/JayDev-27/anime-world/milestone/3)
+- [#4 · Define a matched village camera route](https://github.com/JayDev-27/anime-world/issues/4) — Repeat street, skyline, roof detail and moving views in identical light with a documented scale reference.
+- [#5 · Profile realistic daylight and surface detail](https://github.com/JayDev-27/anime-world/issues/5) — Attach matched images and CPU/GPU timings with settings. Explain which distant work can be reduced while preserving close detail.
+- [#6 · Verify the village frame budget on PC and Mac](https://github.com/JayDev-27/anime-world/issues/6) — Report browser, hardware, median and p95 versus 16.67 ms, stalls and memory after repeated trips. Flag missing runs and track regressions.
 
-Connect a river valley, forest and ridge without a loading screen.
+## [03 · Terrain and streaming](https://github.com/JayDev-27/anime-world/milestone/3)
 
-### Tasks
-- [ ] Draft a scale map using landmark positions and mark inferred distances.
-- [ ] Implement deterministic terrain tiles, shared edges, distance-based detail, prefetch and resource disposal.
+Keep the first village and its approaches continuous during travel.
 
-### Acceptance
-- [ ] Cross seams at sprint speed and repeat the route ten times to check cracks, stalls and memory growth.
+- [#7 · Map village elevations and tile boundaries](https://github.com/JayDev-27/anime-world/issues/7) — Show adjoining tile edges and landmark heights on one scale diagram with a repeatable travel path.
+- [#8 · Stream deterministic terrain around the player](https://github.com/JayDev-27/anime-world/issues/8) — Automate edge and seed checks. Confirm unload and reload preserve terrain and collision at several detail levels.
+- [#9 · Stress-test travel and backtracking](https://github.com/JayDev-27/anime-world/issues/9) — Record seams, missing collision, stalls and memory by lap. Investigate persistent growth and repeat after fixes.
 
-### [04 · First village](https://github.com/JayDev-27/anime-world/milestone/4)
+## [04 · Naruto realm · Hidden Leaf Village](https://github.com/JayDev-27/anime-world/milestone/4)
 
-Make a lived-in capital with recognizable districts and accessible interiors.
+Make one street and its skyline convincing before expanding the village.
 
-### Tasks
-- [ ] Plan sightlines between the market, training ground, river and residential rooftops.
-- [ ] Build modular tiled roofs, woodwork, paths, interiors and colliders with procedural variation.
+- [#10 · Plan the village layout and first camera views](https://github.com/JayDev-27/anime-world/issues/10) — Publish a scale diagram, landmark coordinates, material layers, collision boundaries, camera poses and tests. Label guesses and resolve conflicting viewpoints.
+- [#11 · Build one detailed village street in Three.js](https://github.com/JayDev-27/anime-world/issues/11) — Show human-scale close-ups and a moving approach with collision and shadows. No prebuilt models, sprites or generated imagery in runtime. Hold district expansion for #12.
+- [#12 · Review the first street against the study](https://github.com/JayDev-27/anime-world/issues/12) — Attach before and after captures, motion evidence, #6 timings and unresolved discrepancies. Require visual review before expanding.
 
-### Acceptance
-- [ ] Walk streets and rooftops at noon and dusk and review scale, collision and repeated patterns.
+## [05 · The traveler and transformations](https://github.com/JayDev-27/anime-world/milestone/5)
 
-### [05 · Original heroes](https://github.com/JayDev-27/anime-world/milestone/5)
+Keep one human identity through temporary changes of form.
 
-Give the player two distinct original heroes with a shared animation system.
+- [#13 · Design the human traveler and a temporary form](https://github.com/JayDev-27/anime-world/issues/13) — Publish front, profile and close studies with provenance and a rig plan covering shared and form-specific motion.
+- [#14 · Rig the traveler and implement timed transformation](https://github.com/JayDev-27/anime-world/issues/14) — Demonstrate automatic reversion to the traveler with the same progression, rings and up to four powers.
+- [#15 · Test form changes during movement and reload](https://github.com/JayDev-27/anime-world/issues/15) — Verify control, camera, collision and costume continuity. Repeated reloads cannot extend a timer or duplicate a reward.
 
-### Tasks
-- [ ] Define silhouettes, proportions, costume studies and stable hero IDs.
-- [ ] Build procedural meshes, rigs, facial controls and idle, run and landing transitions.
+## [06 · Traversal and discovery](https://github.com/JayDev-27/anime-world/milestone/6)
 
-### Acceptance
-- [ ] Compare front, side and close-up views and test both rigs for clipping during transitions.
+Let players investigate changes to familiar routes on foot and above the street.
 
-### [06 · Traversal and discovery](https://github.com/JayDev-27/anime-world/milestone/6)
+- [#16 · Implement third-person movement and camera](https://github.com/JayDev-27/anime-world/issues/16) — Test narrow alleys, walls and roof edges with both forms. Verify consistent movement across frame rates.
+- [#17 · Connect a street and rooftop investigation route](https://github.com/JayDev-27/anime-world/issues/17) — Both routes expose a usable clue without requiring anime knowledge. Document sightlines and recovery points.
+- [#18 · Verify exploration and checkpoint recovery](https://github.com/JayDev-27/anime-world/issues/18) — Return to safe ground with clue state intact and no soft locks or duplicate triggers.
 
-Make the trip from village to forest a playable exploration challenge.
+## [07 · Absorption and progression](https://github.com/JayDev-27/anime-world/milestone/7)
 
-### Tasks
-- [ ] Implement third-person camera, remappable movement, jumps and climbing.
-- [ ] Add a rooftop route, river crossing, hidden shrine and environmental puzzle.
+Turn enemy encounters into meaningful choices within a four-power limit.
 
-### Acceptance
-- [ ] Complete both ground and roof routes and test safe recovery from falls and reloads.
+- [#19 · Specify absorption and progression rules](https://github.com/JayDev-27/anime-world/issues/19) — Show a worked progression example from zero to four powers, including explicit replacement and cancellation. Define temporary form interactions.
+- [#20 · Build combat and the four-power selection flow](https://github.com/JayDev-27/anime-world/issues/20) — Win, absorb, replace and decline in a playable encounter. No fifth retained power or silent loss. Persist rank and cooldown state.
+- [#21 · Test reward integrity and power limits](https://github.com/JayDev-27/anime-world/issues/21) — Automated tests enforce zero to four distinct retained powers, one reward per eligible grant and consistent experience after reload.
 
-### [07 · Action RPG combat](https://github.com/JayDev-27/anime-world/milestone/7)
+## [08 · The Sage and the first ring](https://github.com/JayDev-27/anime-world/milestone/8)
 
-Turn a training encounter into a readable boss challenge.
+Make changed history discoverable during the first ring quest.
 
-### Tasks
-- [ ] Define ability costs, cooldowns, hit reactions and progression for both heroes.
-- [ ] Implement opponent states, telegraphed attacks, dodging and a multi-phase boss.
+- [#22 · Write the Sage encounter and timeline fork](https://github.com/JayDev-27/anime-world/issues/22) — Record quest states, clues and outcomes. A newcomer can detect the trap and a fan can recover from a wrong assumption.
+- [#23 · Implement the village investigation and first ring](https://github.com/JayDev-27/anime-world/issues/23) — Both investigation paths reach a recoverable confrontation. Award one unique ring, update the boundary and show progress from 0/10 to 1/10.
+- [#24 · Verify both histories and quest persistence](https://github.com/JayDev-27/anime-world/issues/24) — Verify coherent dialogue, clues and world changes. Replaying the encounter cannot grant the first ring or its experience twice.
 
-### Acceptance
-- [ ] Test victory, defeat, retry and reward rules with each hero and verify rewards cannot duplicate.
+## [09 · Realm continuity and sound](https://github.com/JayDev-27/anime-world/milestone/9)
 
-### [08 · Village life and quests](https://github.com/JayDev-27/anime-world/milestone/8)
+Carry progress across realm boundaries and define the ten-ring ending.
 
-Connect daily routines and relationships to the first hero unlock.
+- [#25 · Define ten realm slots and restoration rules](https://github.com/JayDev-27/anime-world/issues/25) — Simulate out-of-order collection, duplicate IDs and partial recovery. Only ten distinct valid rings restore all boundaries.
+- [#26 · Persist travel state and regional music](https://github.com/JayDev-27/anime-world/issues/26) — Return to the village with state intact. Test mute, transitions, missing audio and interrupted writes without blocking travel.
+- [#27 · Verify migration and the ten-ring ending](https://github.com/JayDev-27/anime-world/issues/27) — Verify 9/10 stays incomplete, 10/10 resolves once and a reload preserves the ending. Distinguish fixture coverage from playable worlds.
 
-### Tasks
-- [ ] Schedule residents, dialogue, training and relationship changes across a day.
-- [ ] Build a quest from a village request through exploration and combat to recruitment.
+## [10 · First playable release](https://github.com/JayDev-27/anime-world/milestone/10)
 
-### Acceptance
-- [ ] Save and reload at each quest step and verify the second hero unlocks exactly once.
+Validate the opening village and first ring as a single-player browser experience.
 
-### [09 · Nation and soundtrack](https://github.com/JayDev-27/anime-world/milestone/9)
+- [#28 · Rehearse the opening through ring one](https://github.com/JayDev-27/anime-world/issues/28) — Publish route captures, hardware, frame percentiles and memory alongside known gaps. Separate visual sign-off from CI results.
+- [#29 · Test staged delivery and rollback](https://github.com/JayDev-27/anime-world/issues/29) — Record deployed versions and prove the previous build can recover compatible saves. Document incompatible cases.
+- [#30 · Review first playable release evidence](https://github.com/JayDev-27/anime-world/issues/30) — Publish a go or hold decision with known issues and supported devices. Describe the playable scope accurately and leave future realms open.
 
-Complete the first forest nation and prepare a roster that can travel later.
+## Previous pull requests
 
-### Tasks
-- [ ] Inventory all planned settlements, routes and landmarks and close gaps in the regional map.
-- [ ] Connect villages with quests and integrate cleared Google Flow music with region transitions and a mute control.
+Reviewed against [#43](https://github.com/JayDev-27/anime-world/issues/43). The old scene branches remain available for historical comparison.
 
-### Acceptance
-- [ ] Travel end to end, switch heroes and reload offline save data to verify roster continuity and audio recovery.
-
-### [10 · Release and performance](https://github.com/JayDev-27/anime-world/milestone/10)
-
-Ship a stable single-player nation after a measured release rehearsal.
-
-### Tasks
-- [ ] Run the full quest path and profile dense districts and long journeys on high-end PC and Mac.
-- [ ] Verify the staged Cloudflare build, cold loads, cache refresh, save migration and rollback.
-
-### Acceptance
-- [ ] Publish benchmark results, known issues and release notes after visual review and a successful rollback drill.
+| PRs | Decision and reason |
+| --- | --- |
+| [#31](https://github.com/JayDev-27/anime-world/pull/31) | Keep open. The Windows terrain capture documents the unchanged starter. |
+| [#32](https://github.com/JayDev-27/anime-world/pull/32) | Closed. The Willowbend study uses a different town and an invented layout. |
+| [#33](https://github.com/JayDev-27/anime-world/pull/33) | Keep for review. Extract the Chrome test independently before integration. Its base is #32 and its README links to the retired study. |
+| [#34](https://github.com/JayDev-27/anime-world/pull/34), [#35](https://github.com/JayDev-27/anime-world/pull/35), [#36](https://github.com/JayDev-27/anime-world/pull/36) | Closed. The tour and measurements depend on Willowbend. Reuse profiling ideas and collect fresh evidence. |
+| [#37](https://github.com/JayDev-27/anime-world/pull/37), [#38](https://github.com/JayDev-27/anime-world/pull/38), [#39](https://github.com/JayDev-27/anime-world/pull/39) | Closed. The map, streaming route and sprint checks assume Windcrest terrain. |
+| [#40](https://github.com/JayDev-27/anime-world/pull/40), [#41](https://github.com/JayDev-27/anime-world/pull/41), [#42](https://github.com/JayDev-27/anime-world/pull/42) | Closed. The district design, shops, rooftops and review build on the retired scene. |

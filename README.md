@@ -2,9 +2,19 @@
 
 [![CI](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml/badge.svg)](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml) · [Milestones](https://github.com/JayDev-27/anime-world/milestones) · [Tasks](https://github.com/JayDev-27/anime-world/issues) · [MIT](LICENSE)
 
-A single-player browser RPG built with Three.js. The first release follows a player from a forest village into a nation of river valleys, mountain paths and hidden settlements. Train with villagers, cross rooftops, solve shrine puzzles and recruit original heroes through quests.
+An ordinary human wakes in a world they recognize. A familiar shortcut should lead to safety. This time, someone is waiting there.
 
-**Current build** — A procedural terrain study with a river, lighting and a seam test. Gameplay, music and explorable regions are planned. The first performance target is 60 FPS at 2560 × 1440 on high-end PCs and Macs.
+**Anime World** is a planned single-player, open-world isekai RPG for browsers, built in JavaScript and Three.js. The Sage who watches over the Ten Great Realms dropped his staff into the mortal world while he slept. The ten rings that held the realms apart scattered. As the worlds merge, villains who could never have met are working together.
+
+Recover all ten rings to restore the boundaries. Use memories of the original stories to find leads, then check them against the world in front of you. Absorb abilities, keep up to four powers, transform temporarily into characters and grow stronger through levels and ranks.
+
+## Where development stands
+
+**Playable today** — The starter renders a procedural river and hills. The repository has a terrain seam test. There is no playable village, quest or combat yet.
+
+**Next, on the owner's start signal** — [Study the Hidden Leaf Village in the Naruto realm](https://github.com/JayDev-27/anime-world/issues/2). Establish the era and viewpoints before drawing a map. The first visual target is a detailed street with a recognizable skyline, convincing daylight and materials that hold up at walking distance.
+
+The [campaign brief](docs/campaign.md) explains the story and open decisions. The [roadmap](docs/roadmap.md) connects the build sequence to GitHub acceptance checks. The first playable goal ends with ring one.
 
 ## Run locally
 
@@ -16,43 +26,6 @@ npm run dev
 ```
 
 Open the URL Vite prints. Run `npm run check` for lint, tests and a production build in `dist/`. Run `npm audit --audit-level=high` to reproduce the dependency check in CI.
-
-## First release
-
-Build one complete nation inspired by the Land of Fire during Naruto Shippuden. Start with a single village and a forest route to test traversal, visual quality and memory use before expanding. Let geography guide distances and document estimates when references disagree.
-
-A village request should lead to exploration, an encounter, a return visit and a new playable hero. Save the player's roster independently of the active region. Later worlds can unlock through quests and welcome previously recruited heroes. Multiplayer comes after the single-player release.
-
-## Development roadmap
-
-Each milestone has three [tracked issues](https://github.com/JayDev-27/anime-world/issues). The [detailed plan](docs/roadmap.md) records the initial tasks and acceptance checks. GitHub tracks live completion.
-
-- [01 · Project foundation](https://github.com/JayDev-27/anime-world/milestone/1) — Establish a reproducible browser build and a traceable reference workflow.
-- [02 · Rendering and profiling](https://github.com/JayDev-27/anime-world/milestone/2) — Set a baseline for realistic daylight and anime silhouettes on PC and Mac.
-- [03 · Terrain and streaming](https://github.com/JayDev-27/anime-world/milestone/3) — Connect a river valley, forest and ridge without a loading screen.
-- [04 · First village](https://github.com/JayDev-27/anime-world/milestone/4) — Make a lived-in capital with recognizable districts and accessible interiors.
-- [05 · Original heroes](https://github.com/JayDev-27/anime-world/milestone/5) — Give the player two distinct original heroes with a shared animation system.
-- [06 · Traversal and discovery](https://github.com/JayDev-27/anime-world/milestone/6) — Make the trip from village to forest a playable exploration challenge.
-- [07 · Action RPG combat](https://github.com/JayDev-27/anime-world/milestone/7) — Turn a training encounter into a readable boss challenge.
-- [08 · Village life and quests](https://github.com/JayDev-27/anime-world/milestone/8) — Connect daily routines and relationships to the first hero unlock.
-- [09 · Nation and soundtrack](https://github.com/JayDev-27/anime-world/milestone/9) — Complete the first forest nation and prepare a roster that can travel later.
-- [10 · Release and performance](https://github.com/JayDev-27/anime-world/milestone/10) — Ship a stable single-player nation after a measured release rehearsal.
-
-## World inspirations
-
-Only the first nation is planned for launch. The remaining entries are proposals for later expansions.
-
-| Order | Inspiration | Exploration concept |
-| --- | --- | --- |
-| 01 | Naruto Shippuden | Follow river paths between forest villages and rooftop training grounds. |
-| 02 | One Piece | Navigate island chains and dock at coastal settlements. |
-| 03 | Demon Slayer | Follow mountain trails into lantern-lit towns after sunset. |
-| 04 | Hunter × Hunter | Search remote ruins for clues that lead to an auction city. |
-| 05 | Jujutsu Kaisen | Investigate a rural village through local testimony and hidden paths. Confirm the intended village and scene before mapping. |
-| 06 | Dragon Ball | Travel from open valleys to floating sanctuaries. |
-| 07 | Bleach | Cross between traditional districts and spirit realms. |
-| 08 | Black Clover | Explore magical kingdoms through border villages and castles. |
-| 09 | Solo Leveling | Enter shifting dungeons through gates in a modern city. |
 
 ## Development guidelines for GPT 6.3 Astra
 
