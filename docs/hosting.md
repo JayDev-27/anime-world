@@ -1,11 +1,12 @@
-# Cloudflare release plan
+# Preview delivery
 
-The browser generates geometry and renders frames on the player's GPU. Hosting affects startup and streaming. Profile CPU and GPU separately from transfer time.
+[Play Anime World](https://jaydev-27.github.io/anime-world/) · [Workflow history](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml) · [Delivery checks #29](https://github.com/JayDev-27/anime-world/issues/29)
 
-1. Run npm ci and npm run check on the release commit. Deploy only dist/ to a staging project using [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/). Keep references, source studies and secrets out of the upload.
-2. Start with static hosting alone. When music or large region datasets arrive, upload cleared files to a dedicated [R2 custom domain](https://developers.cloudflare.com/r2/data-access/public-buckets/). Keep private studies separate. Allow GET and HEAD from the game origin via CORS. Verify audio range requests, MIME types and cache headers.
-3. Upload versioned content first. Cache content-hashed files long term and revalidate HTML and manifests. Fetch only the starting region, then prefetch neighboring data. Provide silent fallback if audio fails.
-4. Test a cold start, slow network, interrupted fetch, save restore and return trip on PC and Mac. Record transfer sizes and frame times. Initial starter JS measured about 132 KB gzip with Vite.
-5. Promote the same tested build after review. Keep the previous build and its matching objects available. Roll back by restoring that build and manifest together. Verify a saved game still loads.
+The game renders locally in WebGL 2. Its static HTML, CSS, JavaScript, fonts and icons fit a single [GitHub Pages workflow](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). This keeps repository access and publishing in one account. [Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/) and [Vercel](https://vercel.com/docs/git/vercel-for-github) also offer Git deployment. Revisit separate asset hosting when the project needs streaming media or custom caching.
 
-No automatic production publishing is enabled. Choose an account and domain before staging. Check [asset limits](https://developers.cloudflare.com/workers/platform/limits/) and [R2 pricing](https://developers.cloudflare.com/r2/pricing/) before release.
+1. Push a branch or open a PR. CI installs from the lockfile on Node 24, lints, runs unit tests, builds, audits dependencies and tests both entry paths in Chrome. Only the deployment job has Pages write access.
+2. Merge into main or push directly to main. After verification the job adds the optional gameplay recording to the tested dist folder. The game never preloads the recording. No source studies, character files, private references or repository history belong in the Pages artifact.
+3. Check the published URL with `LAUNCH_URL=https://jaydev-27.github.io/anime-world/ node scripts/verify-launch.mjs`. Confirm the title, both traveler slots, the world and map. Vite uses relative asset paths so the repository subdirectory and local preview use the same output.
+4. For a bad deployment, revert the offending commit through a PR. Verify the resulting build and published URL as above. To retry publishing unchanged main, run CI manually against main. A manual run on another branch only verifies.
+
+The project has no campaign save system. Rollback across save versions and interrupted offline saves remain open in #29. Do a staged rehearsal with compatible and incompatible test saves before advertising progress recovery. Continue to test startup separately from GPU frame time.

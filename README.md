@@ -1,14 +1,28 @@
 # Anime World
 
-[![CI](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml/badge.svg)](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml) · [Milestones](https://github.com/JayDev-27/anime-world/milestones) · [Tasks](https://github.com/JayDev-27/anime-world/issues) · [MIT](LICENSE)
+[![CI](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml) · [Roadmap](docs/roadmap.md) · [Open issues](https://github.com/JayDev-27/anime-world/issues) · [MIT](LICENSE)
 
-An ordinary human wakes in a world they recognize. A familiar shortcut should lead to safety. This time, someone is waiting there.
+[![Anime World at twilight. Watch the 43-second launch and gameplay recording.](docs/captures/launch/loading.jpg)](https://jaydev-27.github.io/anime-world/preview.mp4)
 
-**Anime World** is a planned single-player, open-world isekai RPG for browsers, built in JavaScript and Three.js. The Sage who watches over the Ten Great Realms dropped his staff into the mortal world while he slept. The ten rings that held the realms apart scattered. As the worlds merge, villains who could never have met are working together.
+**[Play the browser preview](https://jaydev-27.github.io/anime-world/)**  ·  [Watch the launch video · 0:43](https://jaydev-27.github.io/anime-world/preview.mp4)  ·  [Open directly on Market Street](https://jaydev-27.github.io/anime-world/?play)
 
-Recover all ten rings to restore the boundaries. Use memories of the original stories to find leads, then check them against the world in front of you. Absorb abilities, keep up to four powers, transform temporarily into characters and grow stronger through levels and ranks.
+An ordinary human wakes up in a story they know by heart. The Sage has lost ten rings, the realms are merging, and the villain waiting around the next corner belongs to a different world.
 
-## Where development stands
+Anime World is a single-player browser RPG built with Three.js. The **Hidden Leaf Village preview** lets you roam the streets, enter buildings, climb to the summit and swim across the Naka. Finding the rings, absorbing up to four powers and uncovering the altered timelines are [campaign goals](docs/campaign.md).
+
+## Start exploring
+
+Choose a traveler with the arrow keys or a tap, then select **Enter Village**. Both slots currently start as Naruto while the two original protagonists are in development. The choice is remembered in this tab. The video shows the actual interface and gameplay, with cuts between locations. The story cinematic is pending review.
+
+[![Male and female traveler slots](docs/captures/launch/selection.jpg)](docs/launch.md)
+
+| Start here | Try this |
+| --- | --- |
+| [Hokage Residence](https://jaydev-27.github.io/anime-world/?site=tower&hero=naruto) | Walk up the steps and through the sliding doors into the office. |
+| [Forest road](https://jaydev-27.github.io/anime-world/?site=forest-road&hero=naruto) | Follow the path beyond the wall toward Training Ground 44. |
+| [Naka River](https://jaydev-27.github.io/anime-world/?site=river&hero=sasuke) | Wade into the current, swim under the bridge and watch your clothes dry on the bank. |
+
+## Village and cast
 
 ![Naruto, Sasuke, Kakashi, Sakura and Itachi in the same camera and light](docs/captures/motion/lineup.jpg)
 
@@ -17,8 +31,6 @@ Start on Market Street as Naruto. Use the portraits at the right to switch betwe
 [Explore the village on video](docs/captures/forest/route.mp4) · [Village map](docs/captures/forest/village-map.jpg) · [Hokage Rock](docs/captures/river/panorama.jpg) · [Ichiraku](docs/captures/forest/ichiraku.jpg) · [Forest of Death](docs/captures/forest/forest-map.jpg)
 
 The village prototype has **41 marked destinations** and **93 buildings with enterable rooms**. Follow the market to the civic quarter, take a side street into the residential districts or cross the Naka River. Outside the wall, walk through the north gate of Training Ground 44. From there, you can reach the central tower, enter the exam hall and explore three stream crossings. The [district review](docs/leaf-district-review.md) and [forest review](docs/forest-review.md) cover the inferred street plan, the compressed forest, repeated rooms and remaining visual work.
-
-At the **Hokage Residence**, walk straight up the steps and through the sliding doors. E also guides you through the entrance. Use the map to try **Forest road** beyond the village wall or **Naka River** at the water’s edge. Walk into the current to wade and swim. Wet clothes dry over 22 seconds. See the [route, images and performance results](docs/river-review.md).
 
 To talk to a visitor, play as a different hero and walk up to them. Naruto is by Ichiraku, Sasuke by the Naka, Kakashi at the Academy, Sakura outside the hospital and Itachi at the Uchiha family home.
 
@@ -54,7 +66,7 @@ npm run dev
 
 Open the URL Vite prints. Run `npm run check` for lint, tests and a production build in `dist/`. Run `npm audit --audit-level=high` to reproduce the dependency check in CI.
 
-With Chrome installed, run `npm run verify:leaf` for the browser smoke test. Add `-- --movement --profile --capture` to measure three round trips as Naruto and refresh evidence in `docs/captures/motion/`. Use `npm run verify:motion -- --capture` for jumps, steering and touch. Run `npm run verify:cast -- --capture` for the five characters and eight special forms. Run `npm run verify:districts -- --movement --expansion --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. Run `npm run verify:water -- --capture` for gate crossings, the office walk, the outer track, swimming, visitor dialogue and three 1440p routes. The browser tooling is a development dependency. Three.js is the only game library.
+Use `npm run verify:launch` to test the loading screen, both traveler choices, WebGL output and retry behavior in Chrome. Run `npm run verify:leaf` for the browser smoke test. Add `-- --movement --profile --capture` to measure three round trips as Naruto and refresh evidence in `docs/captures/motion/`. Use `npm run verify:motion -- --capture` for jumps, steering and touch. Run `npm run verify:cast -- --capture` for the five characters and eight special forms. Run `npm run verify:districts -- --movement --expansion --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. Run `npm run verify:water -- --capture` for gate crossings, the office walk, the outer track, swimming, visitor dialogue and three 1440p routes. The browser tooling is a development dependency. Three.js is the only game library.
 
 ## Development guidelines for GPT 6.3 Astra
 
@@ -64,8 +76,8 @@ Use original heroes first. Later character adaptations require source material s
 
 ## Delivery
 
-Use [Cloudflare Workers Static Assets and R2](docs/hosting.md) for staged delivery once a build is ready for testing. CI validates changes without publishing them. Open a branch per issue and include test results in the pull request.
+CI checks pushes and pull requests. Successful builds of main publish to GitHub Pages. See the [deployment and rollback guide](docs/hosting.md) and [launch review](docs/launch.md).
 
 ## License
 
-[MIT](LICENSE) covers original project code. Third-party dependencies retain their licenses. Anime names identify creative references. No rights to external artwork, characters, brands or music are granted here.
+[MIT](LICENSE) covers original project code. Third-party dependencies retain their licenses. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) are served locally under the SIL Open Font License. Anime names identify creative references. No rights to external artwork, characters, brands or music are granted here.

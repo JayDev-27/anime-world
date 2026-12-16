@@ -1,4 +1,4 @@
-/* global document, location */
+/* global document, location, requestAnimationFrame */
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { argv, env } from 'node:process'
@@ -8,6 +8,34 @@ import { preview } from 'vite'
 const server = env.LAUNCH_URL ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = env.LAUNCH_URL || server.resolvedUrls.local[0]
 const errors = []
+// Sample the rendered world before the browser discards the drawing buffer.
+// Reading the game canvas directly prevents a working HUD hiding a blank frame.
+async function verifyFrame(page) {
+  const { colors, renderer } = await page.locator('body > canvas').evaluate((canvas) => {
+    const gl = canvas.getContext('webgl2')
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown renderer'
+    return new Promise((resolve) =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const pixels = new Uint8Array(64 * 64 * 4)
+          gl.readPixels(
+            (canvas.width - 64) / 2,
+            (canvas.height - 64) / 2,
+            64,
+            64,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            pixels,
+          )
+          resolve({ colors: new Set(new Uint32Array(pixels.buffer)).size, renderer })
+        }),
+      ),
+    )
+  })
+  console.log('Chrome', browser.version(), renderer, page.viewportSize(), colors, 'distinct colors')
+  assert.ok(colors > 16, 'Expected a detailed WebGL frame')
+}
 let browser
 try {
   browser = await chromium.launch({
@@ -15,7 +43,11 @@ try {
     args: env.CI ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--enable-gpu'],
   })
   for (const touch of [false, true]) {
-    const viewport = touch ? { width: 390, height: 844 } : { width: 1600, height: 900 }
+    const viewport = touch
+      ? { width: 390, height: 844 }
+      : env.CI
+        ? { width: 800, height: 450 }
+        : { width: 1600, height: 900 }
     const page = await browser.newPage({
       viewport,
       hasTouch: touch,
@@ -23,6 +55,9 @@ try {
     })
     page.setDefaultTimeout(90000)
     page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
     page.on('response', (r) => {
       if (r.status() >= 400) errors.push(r.url())
     })
@@ -71,7 +106,11 @@ try {
     const slot = touch ? 'female' : 'male'
     assert.equal(await page.getAttribute('body', 'data-traveler'), slot)
     assert.equal(await page.locator('#hud').evaluate((el) => el.inert), false)
-    await page.locator('body > canvas').waitFor()
+    await verifyFrame(page)
+    if (touch) {
+      await page.setViewportSize(viewport)
+      await verifyFrame(page)
+    }
     await page.keyboard.press('m')
     await page.locator('#atlas[open]').waitFor()
     if (touch && !env.CI) {
@@ -90,6 +129,9 @@ try {
     await page.locator('#retry').click()
     await page.locator('#enter').waitFor()
     console.log('Interrupted load recovered')
+    await page.goto('about:blank')
+    await page.setContent('<canvas width="160" height="120"></canvas>')
+    await assert.rejects(verifyFrame(page), /Expected a detailed WebGL frame/)
   }
 } finally {
   await browser?.close()

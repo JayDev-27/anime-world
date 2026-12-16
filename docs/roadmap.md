@@ -90,13 +90,13 @@ Validate the opening village and first ring as a single-player browser experienc
 
 ## Previous pull requests
 
-Reviewed against [#43](https://github.com/JayDev-27/anime-world/issues/43). The old scene branches remain available for historical comparison.
+Reviewed against [#43](https://github.com/JayDev-27/anime-world/issues/43). The [archive tag](https://github.com/JayDev-27/anime-world/tree/archive/willowbend-2026-12-16) preserves all twelve retired branch tips.
 
 | PRs | Decision and reason |
 | --- | --- |
-| [#31](https://github.com/JayDev-27/anime-world/pull/31) | Keep open. The Windows terrain capture documents the unchanged starter. |
+| [#31](https://github.com/JayDev-27/anime-world/pull/31) | Closed. The original starter capture is preserved in the archive. |
 | [#32](https://github.com/JayDev-27/anime-world/pull/32) | Closed. The Willowbend study uses a different town and an invented layout. |
-| [#33](https://github.com/JayDev-27/anime-world/pull/33) | Keep for review. Extract the Chrome test independently before integration. Its base is #32 and its README links to the retired study. |
+| [#33](https://github.com/JayDev-27/anime-world/pull/33) | Closed. The [launch test](../scripts/verify-launch.mjs) checks production Chrome rendering against the current game. |
 | [#34](https://github.com/JayDev-27/anime-world/pull/34), [#35](https://github.com/JayDev-27/anime-world/pull/35), [#36](https://github.com/JayDev-27/anime-world/pull/36) | Closed. The tour and measurements depend on Willowbend. Reuse profiling ideas and collect fresh evidence. |
 | [#37](https://github.com/JayDev-27/anime-world/pull/37), [#38](https://github.com/JayDev-27/anime-world/pull/38), [#39](https://github.com/JayDev-27/anime-world/pull/39) | Closed. The map, streaming route and sprint checks assume Windcrest terrain. |
 | [#40](https://github.com/JayDev-27/anime-world/pull/40), [#41](https://github.com/JayDev-27/anime-world/pull/41), [#42](https://github.com/JayDev-27/anime-world/pull/42) | Closed. The district design, shops, rooftops and review build on the retired scene. |
