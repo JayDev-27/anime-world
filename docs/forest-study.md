@@ -42,3 +42,7 @@ One metre per unit. North is −Z. Keep the first avenue at X 0. The additional 
 ```
 
 Recheck the market at eye level, the gate from both sides, forest floor, crossing, tower approach, tower roof and interior. Flood-fill both regions from the village gate. Exercise the map, tower door, roof return and forest backtracking in Chrome. Compare the cost of distant detail with a repeatable triangle count. Preserve past timings and label hardware and benchmark gaps.
+
+## Monument camera and ridge refinement
+
+Recheck the [supplied front view](leaf-districts.md) at the photograph's 3:1 ratio. The stone controls are in image coordinates. Centre the camera on pixel (1086,362) at the eye plane of the relief, 0.094 m per pixel, and aim horizontally. Use the full width on landscape screens and additional vertical clearance at street level. The flat summit edge and narrow, continuous vertical grooves in the first pass contrast with the broken shelf lines in the upload. Break the edge into foreground ledges below the walkable cap and cluster the vegetation behind it. The depth of the cuts and the reverse side remain inferred. Compare the aligned 3:1 view, the standard 16:9 view, the street and the summit return.
