@@ -80,7 +80,10 @@ try {
     })
     const record = { hero, browser: browser.version(), platform: platform(), ...display, ...result }
     console.log(record)
-    await writeFile(output + '/profile-' + platform() + '.json', JSON.stringify(record, null, 2) + '\n')
+    await writeFile(
+      output + '/profile-' + platform() + '.json',
+      JSON.stringify(record, null, 2) + '\n',
+    )
     await press('r')
     if (hero === 'Naruto') await press('0')
   }
@@ -88,11 +91,38 @@ try {
     await page.waitForTimeout(420)
     await page.screenshot({ path: output + '/' + name + '.jpg', quality: 90 })
   }
+  // Compare downsampled world pixels without text overlays. A changed
+  // location label alone should never pass a frozen-camera check.
+  const frames = new Map()
+  const sample = () =>
+    page.locator('body > canvas').evaluate(async (world) => {
+      const probe = document.createElement('canvas')
+      probe.width = 24
+      probe.height = 14
+      const ctx = probe.getContext('2d')
+      ctx.imageSmoothingQuality = 'high'
+      return new Promise((resolve) =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            ctx.drawImage(world, 0, 0, 24, 14)
+            resolve(Array.from(ctx.getImageData(0, 0, 24, 14).data))
+          }),
+        ),
+      )
+    })
   for (const [i, v] of views.entries()) {
-    await press(String(i + 1))
+    if (i < 8) await press(String(i + 1))
+    else await page.locator('#next').click()
     assert.equal(await place(), v.name)
+    const pixels = await sample()
+    for (const [name, previous] of frames) {
+      const delta = pixels.reduce((sum, value, j) => sum + Math.abs(value - previous[j]), 0)
+      assert.ok(delta / pixels.length > 4, 'Indistinguishable cameras: ' + name + ' and ' + v.id)
+    }
+    frames.set(v.id, pixels)
     if (argv.includes('--capture')) await shot(v.id)
   }
+  console.log('Distinct WebGL camera views', frames.size)
   await page.locator('#next').click()
   assert.equal(await place(), views[0].name)
   await page.keyboard.down('w')

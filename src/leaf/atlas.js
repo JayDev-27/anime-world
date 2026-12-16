@@ -1,5 +1,6 @@
+import { woods, streets, annotations, mapCamera } from './cartography.js'
 import { southTrack, crossings, exam, stream, trail } from './exam-ground.js'
-import { buildings, sites, bridges } from './city.js'
+import { buildings, sites, bridges, gardenLots } from './city.js'
 
 export function atlas(jump) {
   const modal = document.getElementById('atlas')
@@ -20,10 +21,11 @@ export function atlas(jump) {
   search.oninput = filter
   const icon = document.querySelector('.map')
   const mini = document.getElementById('mini')
+  const fit = mapCamera(chart.ownerSVGElement)
   const layer = buildings
     .map(
       (a) =>
-        `<rect data-lot="${a.id}" x="${a.x - a.w / 2}" y="${a.z - a.d / 2}" width="${a.w}" height="${a.d}" rx="${a.round ? a.w / 2 : 0.9}" fill="${a.landmark ? '#9a4733' : '#b39869'}" stroke="#775c43" stroke-width=".65"><title>${a.name}</title></rect>`,
+        `<rect data-lot="${a.id}" x="${a.x - a.w / 2}" y="${a.z - a.d / 2}" width="${a.w}" height="${a.d}" rx="${a.round ? a.w / 2 : 0.9}" fill="${a.landmark ? '#ad4b32' : a.round ? '#63837c' : '#ac7951'}" stroke="#604738" stroke-width=".65"><title>${a.name}</title></rect>`,
     )
     .join('')
   const line = (n, point) =>
@@ -35,10 +37,12 @@ export function atlas(jump) {
   const water = line(88, (i) => [46 + 2 * i, stream(46 + 2 * i)])
   const road = line(40, (i) => [trail(79 + 2 * i), 79 + 2 * i])
   const southernPath = line(100, (i) => [southTrack(64 + i * 2.4), 64 + i * 2.4])
-  const land = `<rect x="-300" y="-235" width="700" height="640" fill="#425b45"/>
+  const land = `<rect x="-600" y="-340" width="1200" height="940" fill="#50765b"/>
+  <path d="M-350-193H350V-118L286-128L244-116L186-135L110-126L50-151L-31-143L-144-129L-241-134L-350-109Z" fill="#ad845c" stroke="#d7b87b" stroke-width="4"/>
   <circle cx="${exam.x}" cy="${exam.z}" r="${exam.r}" fill="#73925a" stroke="#ceb47f" stroke-width="2.2" stroke-dasharray="2.3 1.34"/>
+  @TREES@
   <polyline points="${southernPath}" fill="none" stroke="#c8b579" stroke-width="4"/>
-  <path d="M-186 69.5H186" stroke="#c8b579" stroke-width="4"/>
+  <path d="M-286 69.5H286" stroke="#c8b579" stroke-width="4"/>
   <circle cx="133" cy="181" r="111" fill="none" stroke="#c8b579" stroke-width="3"/>
   <circle cx="133" cy="181" r="51" fill="none" stroke="#dabc80" stroke-width="3"/>
   <circle cx="133" cy="181" r="20" fill="#c5a56c"/>
@@ -47,15 +51,14 @@ export function atlas(jump) {
   <polyline points="${water}" fill="none" stroke="#589ca3" stroke-width="8"/>
   ${crossings.map((x) => `<path d="M${x} ${stream(x) - 6}v12" stroke="#864128" stroke-width="4"/>`).join('')}
   <path d="M133 69V86" stroke="#e8ca8c" stroke-width="7"/>
-  <path d="M-190-100H190V54H-190Z" fill="#e8c990" stroke="#805431" stroke-width="3"/>
-  <path d="M100-100V53" stroke="#45979d" stroke-width="12"/>
-  <path d="M0-44V87 M-185-40H92 M108-40H184 M-184 9H92 M109 9H186" stroke="#fae1ab" stroke-width="5"/>
+  ${streets()}
+  ${gardenLots.map(({ x, z }) => `<circle cx="${x}" cy="${z}" r="6.3" fill="#809757" stroke="#678650" stroke-width="1.2"/>`).join('')}
   ${bridges.map((z) => `<path d="M93 ${z}h14" stroke="#9e502f" stroke-width="5"/>`).join('')}
   <rect x="-180" y="-23" width="60" height="69" rx="14" fill="#889953"/>
   <circle cx="150" cy="13" r="21.4" fill="#bdbd79" stroke="#9c6a50" stroke-width="6"/>
   <rect x="-9" y="52" width="18" height="5" fill="#395e4c"/>${layer}`
-  mini.innerHTML = land
-  chart.innerHTML = land
+  mini.innerHTML = land.replace('@TREES@', '')
+  chart.innerHTML = land.replace('@TREES@', woods()) + annotations()
   for (const a of buildings) {
     chart.querySelector('[data-lot="' + a.id + '"]').onclick = () => {
       modal.close()
@@ -69,7 +72,7 @@ export function atlas(jump) {
     const local = rows.filter((r) => r.outside === woods).map((r) => r.row)
     list.prepend(...local)
     list.scrollTop = 0
-    chart.ownerSVGElement.setAttribute('viewBox', woods ? '-204 49 474 269' : '-195 -120 390 210')
+    fit(woods)
     forest.setAttribute('aria-pressed', String(woods))
     village.setAttribute('aria-pressed', String(!woods))
     document.querySelector('#atlas h2').textContent = woods ? 'Forest of Death' : 'Village map'
@@ -111,7 +114,7 @@ export function atlas(jump) {
     btn.dataset.site = a.id
     btn.innerHTML = '<small>' + number + '</small>' + a.name
     pin.innerHTML = `<circle r="6.25"/><text y="2.2" text-anchor="middle">${number}</text><title>${a.name}</title>`
-    pin.setAttribute('transform', `translate(${a.x} ${Math.max(-111, a.z)})`)
+    pin.setAttribute('transform', `translate(${a.x} ${a.z})`)
     btn.onclick = pin.onclick = () => {
       modal.close()
       jump(a)

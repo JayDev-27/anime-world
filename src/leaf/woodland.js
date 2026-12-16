@@ -1,3 +1,5 @@
+import { surface } from './surfaces.js'
+import { bough, treeHabit } from './species.js'
 import * as T from 'three'
 import { color, geometry, tau, workshop } from './build.js'
 import {
@@ -252,27 +254,29 @@ function understory(b) {
   const rng = random(378)
   b.shapes.oldTrunk = trunk()
   b.shapes.farTrunk = trunk(6)
-  b.mat.bark = new T.MeshLambertMaterial({ map: b.mat.wood.map, vertexColors: true })
+  b.mat.bark = new T.MeshLambertMaterial({ map: surface('bark'), vertexColors: true })
   for (const { x, z, r, h, y } of trees) {
-    const offset = rng() * tau
-    b.part('oldTrunk', 'bark', 0xa48a6c, x, y, z, r, h, r, offset)
+    const habit = treeHabit(x, z),
+      offset = habit.angle
+    const lean = habit.lean - 0.044
+    const dx = Math.sin(offset) * lean * h,
+      dz = Math.cos(offset) * lean * h
+    b.part('oldTrunk', 'bark', 0xa48a6c, x, y, z, r, h, r, offset, lean)
     for (let j = 0; j < 4; j++) {
-      const t = offset + j * 2.4
-      const X = x + Math.sin(t) * r * 2,
-        Z = z + Math.cos(t) * r * 2
-      b.beam(0x6f6146, [x, y + h * 0.44, z], [X, y + h * 0.71, Z], r * 0.41, 'wood')
-      b.part(
-        'canopy',
-        'leaf',
-        b.pick([0x527936, 0x2d654c, 0x749946, 0x366333]),
-        X,
-        y + h * (0.78 + rng() * 0.18),
-        Z,
-        r * 3.28 + 1.7,
-        4.7,
-        r * 3.32 + 1.7,
-        t,
-      )
+      const { angle: t, reach, scale, height } = bough(habit, j, 4)
+      const X = x + dx * height + Math.sin(t) * r * 3.1 * reach,
+        Z = z + dz * height + Math.cos(t) * r * 3.1 * reach
+      const Y = y + h * height,
+        w = (r * 3.28 + 1.7) * scale
+      if (j)
+        b.beam(
+          0x6f6146,
+          [x + dx * habit.base, y + h * habit.base, z + dz * habit.base],
+          [X, Y + 0.42, Z],
+          r * 0.52,
+          'wood',
+        )
+      b.part('canopy', 'leaf', habit.leaves[j % 3], X, Y, Z, w, w * habit.lift, w * 0.92, t)
       if (isPath(X, Z)) continue
       b.part('rock', 'rock', 0x586336, X, grade(X, Z) + 0.07, Z, r * 0.88, r * 0.57, r * 1.28, t)
       b.part('bush', 'leaf', 0x779347, X, grade(X, Z) + 0.31, Z, 0.68, 0.72, 0.7, t)
@@ -388,9 +392,7 @@ export function woodland(shared, kit) {
   understory(b)
   outskirts(b)
   b.finish()
-  const tiles = forest.children.filter(
-    (o) => o.isInstancedMesh && (o.geometry === b.shapes.pipe || o.geometry === b.shapes.rock),
-  )
+  const tiles = forest.children.filter((o) => o.isInstancedMesh && o.geometry === b.shapes.rock)
   return (position, refreshShadows) => {
     // Retain the far silhouette across the whole road. Fine ground cover
     // and twig batches have individual distance limits.

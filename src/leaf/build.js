@@ -96,13 +96,39 @@ export function workshop(scene, shared) {
     return obj
   }
   function finish() {
+    // InstancedMesh caches its sphere across geometry swaps. Enclose every
+    // possible replacement once, including the breeze displacement.
+    const variants = {
+      oldTrunk: ['farTrunk'],
+      bush: ['twig'],
+      near: ['middle', 'far', 'sparse'],
+      canopy: ['lookout', 'middle', 'sparse'],
+      far: ['middle', 'sparse'],
+    }
+    const spheres = {}
+
     for (const { items, shape, material } of batches.values()) {
       const obj = new T.InstancedMesh(shapes[shape], mat[material], items.length)
       for (let i = 0; i < items.length; i++) {
         obj.setMatrixAt(i, items[i][0])
         obj.setColorAt(i, items[i][1])
       }
-      obj.computeBoundingSphere()
+      if (variants[shape]) {
+        if (!spheres[shape]) {
+          const local = new T.Sphere()
+          for (const id of [shape, ...variants[shape]]) {
+            const g = shapes[id]
+            if (!g.boundingSphere) g.computeBoundingSphere()
+            local.union(g.boundingSphere)
+          }
+          spheres[shape] = local
+        }
+        obj.boundingSphere = new T.Sphere()
+        const temp = new T.Sphere()
+        for (const [matrix] of items)
+          obj.boundingSphere.union(temp.copy(spheres[shape]).applyMatrix4(matrix))
+        obj.boundingSphere.radius += 0.5
+      } else obj.computeBoundingSphere()
       if (cells[shape]) {
         const bounds = new T.Box3().makeEmpty()
         for (const [matrix] of items)

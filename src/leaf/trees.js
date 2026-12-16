@@ -1,20 +1,42 @@
+import { treeHabit } from './species.js'
 import { radius } from './exam-ground.js'
 import { random } from './route.js'
 import { gardenLots } from './city.js'
 import * as T from 'three'
 import { color, geometry, tau } from './build.js'
 
-function crown(rng, clusters, leaves, paired = false) {
+export function crown(rng, clusters, leaves, paired = false) {
   const p = [],
     c = [],
     n = []
+  // Closed irregular lobes stay in every LOD. The old sparse mesh consisted
+  // exclusively of disconnected leaf tips, exposing the branches through it.
+  const core = new T.IcosahedronGeometry(1, 0)
+  const pos = core.getAttribute('position')
+  for (let ring = 0; ring < 5; ring++) {
+    const a = ring * 2.4,
+      r = ring ? 0.39 : 0
+    for (let j = 0; j < pos.count; j++) {
+      const X = pos.getX(j),
+        Y = pos.getY(j),
+        Z = pos.getZ(j)
+      const v = 0.53 + 0.056 * Math.sin(X * 8 + Z * 3 + ring)
+      const y = Y * v * 0.79 + (ring ? 0.39 + 0.09 * Math.sin(a) : 0.655)
+      p.push(r * Math.cos(a) + X * v, y, r * Math.sin(a) + Z * v)
+      const shade = 0.16 + 0.39 * y + 0.058 * Math.sin(a + Y * 2 + X * 4)
+      c.push(shade * 0.92, shade, shade * 0.83)
+      n.push(X * 0.72, Y + 0.51, Z * 0.72)
+    }
+  }
+  core.dispose()
+  const centers = random(8073)
   for (let k = 0; k < clusters; k++) {
     const az = k * 2.4,
-      r = Math.sqrt(rng()) * 0.84
+      r = Math.sqrt(centers()) * 0.81
     const x = Math.cos(az) * r,
       z = Math.sin(az) * r
-    const y = (1 - r) * 0.68 + rng() * 0.47
-    const scale = 0.24 + rng() * 0.14
+    const y = (1 - r) * 0.68 + centers() * 0.47
+    const scale = 0.24 + centers() * 0.14
     for (let j = 0; j < leaves; j++) {
       const a = rng() * tau,
         h = rng() * 2 - 1,
@@ -24,7 +46,7 @@ function crown(rng, clusters, leaves, paired = false) {
       const xx = x + dx * scale,
         yy = y + h * scale * 0.78,
         zz = z + dz * scale
-      const w = (0.042 + rng() * 0.062) * (leaves < 30 ? 1.97 : 0.88)
+      const w = (0.042 + rng() * 0.062) * (leaves < 30 ? 1.35 : 0.81)
       const tint = color(0xffffff, (0.38 + 0.64 * rng()) * (0.38 + 0.8 * yy) * (0.76 + h * 0.41))
       const normal = new T.Vector3(dx + x * 0.42, h + 0.76, dz + z * 0.42).normalize()
       if (paired) {
@@ -68,23 +90,31 @@ function crown(rng, clusters, leaves, paired = false) {
   return g
 }
 export function grove(b) {
-  const { rng, shapes, part, pick, beam } = b
+  const { shapes, part, beam } = b
+  const rng = random(624)
+  const pick = (xs) => xs[Math.floor(rng() * xs.length)]
   shapes.far = crown(rng, 15, 15)
-  shapes.near = crown(rng, 36, 85)
+  shapes.near = crown(rng, 29, 48, true)
   shapes.bush = crown(rng, 12, 32)
   const detail = random(179)
   shapes.twig = crown(detail, 8, 8)
   shapes.middle = crown(detail, 25, 27)
-  shapes.sparse = crown(detail, 10, 10)
+  shapes.sparse = crown(detail, 9, 7)
   shapes.canopy = shapes.far
   shapes.lookout = crown(detail, 21, 63, true)
   const branchRng = random(625)
   const green = [0x98b842, 0x789732, 0x51843a, 0x416e36, 0x5b903c, 0x91a834, 0x3d7336]
-  function tree(x, z, h, near = false, y = 0) {
+  function tree(x, z, h, near = false, y = 0, flowering = false) {
     if (z >= 81 && radius(x, z) < 106) return
-    const r = h * (0.23 + 0.14 * rng())
+    const habit = treeHabit(x, z, flowering)
+    const r = h * (0.22 + 0.08 * rng()) * habit.breadth
+    const dx = Math.cos(habit.angle) * habit.lean * h,
+      dz = Math.sin(habit.angle) * habit.lean * h
+    const fork = [x + dx * 0.34, y + h * habit.base, z + dz * 0.34]
+    const top = [x + dx, y + h * habit.tip, z + dz]
     const wood = pick([0x544236, 0x624434, 0x554136])
-    beam(wood, [x, y, z], [x + 0.09 * h, y + h * 0.82, z], h * 0.068, 'wood')
+    beam(wood, [x, y - 0.08, z], fork, h * (0.048 + 0.019 * rng()), 'wood')
+    beam(wood, fork, top, h * 0.037, 'wood')
     if (near) {
       // Battered root flares and the first secondary forks. A separate
       // random stream keeps every distant silhouette in its original cell.
@@ -117,60 +147,66 @@ export function grove(b) {
         }
       }
     }
-    const tint = pick(green)
-    for (let k = 0; k < (near ? 6 : 2); k++) {
-      const a = k * 2.4 + x,
-        d = k === 0 ? 0 : r * 0.67
-      const X = x + d * Math.cos(a),
-        Z = z + d * Math.sin(a),
-        Y = y + h * (k === 0 ? 0.76 : 0.48 + 0.2 * rng())
-      const size = r * (k === 0 ? 1 : 0.59 + 0.22 * rng())
-      if (near && k > 0) {
-        const start = [
-          x + (X - x) * 0.58 + h * 0.019,
-          y + h * 0.14 + (Y - y) * 0.58,
-          z + (Z - z) * 0.58,
-        ]
-        for (const dir of [-1, 1]) {
-          const angle = a + dir * 0.67
-          const tip = [
-            X + size * 0.55 * Math.cos(angle),
-            Y + size * (branchRng() - 0.53) * 0.51,
-            Z + size * 0.55 * Math.sin(angle),
-          ]
-          beam(wood, start, tip, h * 0.012, 'wood')
-          part(
-            'bush',
-            'leaf',
-            green[Math.floor(branchRng() * green.length)],
-            ...tip,
-            size * 0.58,
-            size * 0.44,
-            size * 0.61,
-            angle,
-          )
-        }
+    const count = near ? habit.forks : habit.name === 'cedar' ? 4 : 3
+    for (let k = 0; k < count; k++) {
+      const a = k * 2.4 + habit.angle + (rng() - 0.5) * 0.62
+      const t = k / count
+      const conifer = habit.name === 'cedar'
+      const d = k ? r * (0.42 + rng() * 0.57) * (conifer ? 0.32 + 0.65 * t : 1) : 0
+      const X = top[0] + Math.cos(a) * d,
+        Z = top[2] + Math.sin(a) * d
+      const Y = top[1] - (k ? h * (0.07 + t * (conifer ? 0.49 : 0.27) + rng() * 0.054) : 0)
+      const size = r * (k ? 0.53 + rng() * 0.37 : conifer ? 0.81 : 1)
+      const height = size * habit.lift * (0.86 + rng() * 0.3)
+      const tint = habit.leaves[Math.floor(rng() * habit.leaves.length)]
+      if (k) {
+        const start = conifer ? [fork[0], Y - h * 0.085, fork[2]] : fork
+        const elbow = [start[0] * 0.39 + X * 0.61, Y - h * 0.096, start[2] * 0.39 + Z * 0.61]
+        beam(wood, start, elbow, h * 0.025, 'wood')
+        beam(wood, elbow, [X, Y + 0.1, Z], h * 0.015, 'wood')
+        if (near)
+          for (const dir of [-1, 1]) {
+            const angle = a + dir * 0.85
+            const tip = [
+              X + size * 0.65 * Math.cos(angle),
+              Y + height * (branchRng() - 0.24) * 0.52,
+              Z + size * 0.65 * Math.sin(angle),
+            ]
+            beam(wood, elbow, tip, h * 0.009, 'wood')
+            part('bush', 'leaf', tint, ...tip, size * 0.51, height * 0.57, size * 0.48, angle)
+          }
       }
-      if (near) beam(wood, [x + h * 0.04, y + h * 0.32, z], [X, Y + 0.15, Z], h * 0.031, 'wood')
-      part(near ? 'near' : 'far', 'leaf', tint, X, Y, Z, size, size * 0.88, size, a)
+      part(
+        near ? 'near' : 'far',
+        'leaf',
+        tint,
+        X,
+        Y,
+        Z,
+        size,
+        height,
+        size * (0.74 + 0.36 * rng()),
+        a,
+      )
     }
   }
-  for (const { x, z } of gardenLots) tree(x, z, 13 + rng() * 7, true)
+  for (const { x, z } of gardenLots)
+    tree(x, z, 10 + rng() * 9, true, 0, (Math.abs(x) < 94 && z > -50) || (x < -189 && z > 0))
   for (const side of [-1, 1]) {
     for (const z of [-32, -6, 25, 46]) tree(side * 18, z, 14 + rng() * 4, true)
     for (let i = 0; i < 100; i++) {
-      tree(side * (16 + rng() * 170), -119 + rng() * 15, 9 + rng() * 14)
-      tree(side * (189 + rng() * 16), -103 + rng() * 186, 12 + rng() * 18)
+      tree(side * (16 + rng() * 270), -119 + rng() * 15, 9 + rng() * 14)
+      tree(side * (290 + rng() * 19), -103 + rng() * 162, 12 + rng() * 18)
     }
-    for (let i = 0; i < 75; i++) {
-      const x = side * (rng() * 182)
+    for (let i = 0; i < 114; i++) {
+      const x = side * (rng() * 282)
       part(
         'far',
         'leaf',
         pick(green),
         x,
         78 + rng() * 4,
-        -161 + Math.max(0, Math.abs(x) - 85) * 0.19,
+        -161 + Math.min(146, Math.max(0, Math.abs(x) - 85)) * 0.19,
         7,
         7,
         7,

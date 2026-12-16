@@ -197,11 +197,30 @@ try {
     }
     travel.push(site.id)
   }
+  // Pick an explicit anchor. New village destinations can follow the forest.
+  await press('m')
+  await map.locator('[data-site="canopy"]').click()
   await press('m')
   assert.equal(await page.locator('#forest-view').getAttribute('aria-pressed'), 'true')
   await shot('forest-map')
   await page.locator('#village-view').click()
   await shot(expansion ? 'village-map' : 'map')
+  const chart = page.locator('#chart')
+  assert.equal(await chart.locator('[data-lot]').count(), buildings.length)
+  const svg = page.locator('#atlas svg')
+  const fit = await svg.getAttribute('viewBox')
+  await page.locator('#zoom-in').click()
+  const magnified = await svg.getAttribute('viewBox')
+  assert.notEqual(magnified, fit)
+  const { x, y, width, height } = await svg.boundingBox()
+  await page.mouse.move(x + width * 0.48, y + height * 0.5)
+  await page.mouse.down()
+  await page.mouse.move(x + width * 0.74, y + height * 0.5, { steps: 6 })
+  await page.mouse.up()
+  assert.notEqual(await svg.getAttribute('viewBox'), magnified)
+  assert.ok(await map.isVisible())
+  await page.locator('#map-reset').click()
+  assert.equal(await svg.getAttribute('viewBox'), fit)
   const house = buildings.find((a) => !a.market && !a.landmark)
   await map.locator('[data-lot="' + house.id + '"]').click()
   await enter.getByText('Enter ' + house.name).waitFor({ timeout: 3500 })
@@ -251,7 +270,10 @@ try {
   assert.equal(await slots.inputValue(), '1')
   assert.equal(await page.locator('#motion').inputValue(), '-1')
   await press('c')
-  await picker.setInputFiles({ ...fixture('Broken'), buffer: fixture('Broken').buffer.subarray(0, 10) })
+  await picker.setInputFiles({
+    ...fixture('Broken'),
+    buffer: fixture('Broken').buffer.subarray(0, 10),
+  })
   await page
     .locator('#form-status')
     .getByText(/Could not load/)

@@ -1,3 +1,4 @@
+import { terraces } from './leaf/terraces.js'
 import { hall } from './leaf/residence.js'
 import { buildings } from './leaf/city.js'
 import { closeResidents } from './leaf/cast/resident.js'
@@ -36,6 +37,7 @@ const kit = architecture(b)
 gate(b, kit)
 market(b, kit)
 districts(b, kit, grove(b))
+terraces(b)
 banks(b)
 const forestVisibility = woodland(b, kit)
 b.finish()

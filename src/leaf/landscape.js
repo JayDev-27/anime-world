@@ -24,9 +24,14 @@ export function atmosphere({ scene, mat }) {
       vec3 horizon=mix(vec3(.56,.805,.995),vec3(1.,.46,.23),dusk);
       vec3 sky=mix(horizon,top,1.-exp(-6.9*h));
       vec2 p=d.xz/(h+.075)*.164+vec2(.00062*clock,0.);
-      float n=texture2D(clouds,p).r+.18*texture2D(clouds,p*3.).r;
-      float a=smoothstep(.624,.827,n)*smoothstep(.01,.19,h);
-      vec3 white=mix(vec3(.67,.79,.96),vec3(1.04,1.,.98),smoothstep(.64,.81,n));
+      vec2 drift=vec2(.002,-.001)*clock;
+      float cloudBase=texture2D(clouds,p).r;
+      float wisps=texture2D(clouds,p*9.+drift).r;
+      float n=cloudBase+.18*texture2D(clouds,p*3.).r+.11*(wisps-.5);
+      float occlusion=texture2D(clouds,p-vec2(.021,.008)).r;
+      float rim=clamp(3.6*(cloudBase-occlusion),-.52,1.);
+      float a=smoothstep(.63,.744,n)*smoothstep(.01,.19,h);
+      vec3 white=mix(vec3(.47,.64,.79),vec3(1.15,1.10,1.04),smoothstep(.51,.83,n+rim*.23));
       white*=mix(vec3(1.),vec3(.95,.48,.35),dusk);
       vec3 c=mix(sky,white,a);
       float sun=max(0.,dot(d,normalize(vec3(-.82,.37,-.63))));
@@ -42,10 +47,10 @@ export function atmosphere({ scene, mat }) {
   const hemi = new T.HemisphereLight(0xfffaff, 0xeac0a1)
   light.castShadow = true
   Object.assign(light.shadow.camera, {
-    left: -226,
-    right: 226,
-    bottom: -220,
-    top: 220,
+    left: -278,
+    right: 278,
+    bottom: -258,
+    top: 258,
     near: 2,
     far: 800,
   })
@@ -103,8 +108,8 @@ function ground({ mesh, mat, rng, part, pick, box }) {
     m,
     false,
   )
-  box(0xbaa27c, -53, -0.26, -48, 294, 0.4, 204, 'earth')
-  box(0xbaa27c, 153, -0.26, -48, 94, 0.4, 204, 'earth')
+  box(0xbaa27c, -113, -0.26, -48, 414, 0.4, 204, 'earth')
+  box(0xbaa27c, 213, -0.26, -48, 214, 0.4, 204, 'earth')
   box(0x958262, 100, -0.26, 53.5, 12, 0.4, 1, 'earth')
   for (const side of [-1, 1]) {
     for (let k = 0; k < 91; k++) {
@@ -155,23 +160,27 @@ export function landscape(b) {
     )
   }
   const cliffPoint = (u, v) => {
-    const x = 440 * u - 220
+    const x = 656 * u - 328
     const ridge = 74 + 6 * fbm(x * 0.07, 0) + 1.5 * Math.sin(0.046 * x) + noise(x * 0.36, 0) * 2
     const y = v * ridge
     const n = fbm(x * 0.095, y * 0.041),
       crease = noise(x * 0.46 + v * 1.3, y * 0.012)
+    const beds = Math.sin(y * 0.77 + fbm(x * 0.048, y * 0.027) * 8 + 0.018 * x)
+    const outcrop = clamp((Math.abs(x) - 78) / 34, 0, 1)
+    const ledge = outcrop * clamp((beds + 0.38) * 1.36, 0, 1)
     const z =
       -152 +
-      Math.max(0, Math.abs(x) - 85) * 0.19 +
+      ledge * 2.18 +
+      Math.min(146, Math.max(0, Math.abs(x) - 85)) * 0.19 +
       10 * (n - 0.48) +
       4 * crease +
       fbm(x * 0.36, y * 0.31) * 2 -
       5 * v +
       clamp((v - 0.73) / 0.27, 0, 1) * (8 + 1.4 * crease)
-    const shade = (0.29 + 0.68 * crease + 0.67 * n) * (0.34 + 0.66 * v)
+    const shade = (0.29 + 0.68 * crease + 0.67 * n) * (0.34 + 0.66 * v) * (1 - 0.18 * ledge)
     return [x, y, z, color(0xeab573, shade), x / 13, y / 15]
   }
-  const cliff = grid(550, 110, cliffPoint)
+  const cliff = grid(820, 110, cliffPoint)
   b.mesh(cliff, rock)
   // The lower shelf buries the shoulders and joins the reliefs to the cliff.
   const outline = [
@@ -218,13 +227,13 @@ export function landscape(b) {
   b.mesh(shelf, rock)
   // A wooded ridge behind the carved cliff blocks daylight between crowns.
   const ridge = grid(310, 8, (u, v) => {
-    const x = 440 * u - 220,
+    const x = 656 * u - 328,
       n = fbm(x * 0.13, v)
     const y = 66 + v * (17 + n * 6) + 1.3 * Math.sin(0.14 * x)
     return [
       x,
       y,
-      -167 + Math.max(0, Math.abs(x) - 85) * 0.19 + n * 3,
+      -167 + Math.min(146, Math.max(0, Math.abs(x) - 85)) * 0.19 + n * 3,
       color(0x437339, 0.14 + n * v),
       x / 12,
       y / 12,

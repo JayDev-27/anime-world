@@ -186,3 +186,20 @@ test('all forty-four exam entrances open, clear their approaches and close witho
     assert.ok(!free(exam.x + exam.r * Math.sin(a), exam.z - exam.r * Math.cos(a)))
   }
 })
+
+test('wharf decks and hulls are solid without obstructing either ford or the channel', async () => {
+  const { berths, bridges, bridgeDeck } = await import('../src/leaf/waterline.js')
+  for (const { side, z } of berths) {
+    assert.equal(free(100 + side * 2.8, z), false)
+    assert.equal(free(100 + side * 5, z), false)
+    assert.equal(free(100, z), true)
+    assert.ok(bridges.every((v) => Math.abs(z - v) > 6))
+  }
+  for (const z of bridges) {
+    for (let i = 0; i <= 42; i++) {
+      const x = 93 + i / 3
+      assert.ok(Math.abs(groundLevel(x, z) - bridgeDeck(x)) < 0.06)
+      assert.ok(Math.abs(bridgeDeck(x) - bridgeDeck(200 - x)) < 1e-6)
+    }
+  }
+})

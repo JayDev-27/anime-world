@@ -285,12 +285,56 @@ export function architecture(b) {
     box(eave, 0, 7.5, -50, 16, 0.52, 6)
     part('hip', 'tile', 0x425663, 0, 7.74, -50, 16, 2.4, 6)
     part('drum', 'metal', 0x673321, 0, 19.6, -51.04, 9.6, 2.84, 9.6, 0, Math.PI / 2)
-    paint('火', 0, 19.6, -49.59, 9.2, 9.2, 0, '#34211a', '#ffedcf', true)
+    // A bolted metal rim stands proud of the painted enamel.
+    part('drum', 'metal', 0xb69b74, 0, 19.6, -49.63, 9.94, 0.21, 9.94, 0, Math.PI / 2)
+    paint('火', 0, 19.6, -49.51, 9.04, 9.04, 0, '#2e211e', '#d55b41', true)
+    for (let j = 0; j < 40; j++) {
+      const a = (tau * j) / 40
+      part(
+        'ball',
+        'metal',
+        0x534537,
+        4.73 * Math.sin(a),
+        19.6 + 4.73 * Math.cos(a),
+        -49.49,
+        0.177,
+        0.177,
+        0.145,
+      )
+    }
+    // Additional overlapping terracotta rolls on the two largest drums.
+    for (const [y, r, h] of [
+      [11, 17.05, 4.75],
+      [20, 14.75, 4.175],
+    ]) {
+      for (let i = 0; i < 144; i++) {
+        if (i % 3 === 0) continue
+        const a = (i * tau) / 144
+        roofSeam(
+          beam,
+          [0xbb532c, 0xd8713b, 0x994528, 0xbf6438][i % 4],
+          0,
+          y,
+          z,
+          r * Math.sin(a),
+          r * Math.cos(a),
+          h,
+          0.153,
+        )
+      }
+    }
     drum(0xdd943b, 0, 32, z, 1.8, 1.15, 'metal')
     for (const side of [-1, 1]) {
       const X = side * 6.3
-      drum(iron, X, 26, z, 0.38, 16, 'metal')
-      for (let k = 0; k < 5; k++) drum(0xbc8864, X, 29 + k, z, 0.48, 0.2)
+      for (const k of [0, 1]) {
+        const px = X + side * k * 2.11,
+          pz = z - 1.6 + k * 5.4,
+          top = 34 - 3.7 * k
+        drum(0xb1a496, px, top - 5, pz, 0.67, 10, 'metal')
+        for (let h = 0; h < 9; h += 2) drum(iron, px, top - h, pz, 0.71, 0.102, 'metal')
+        drum(0x352e29, px, top + 0.1, pz, 0.6, 0.18)
+        drum(iron, px, top + 0.24, pz, 0.801, 0.152, 'metal')
+      }
     }
   }
   function district({ x, z, round, height, w }) {
@@ -418,7 +462,7 @@ export function architecture(b) {
           box(timber, x + i * r * 0.17, h - 0.53, z + r * 0.925, 0.17, 0.23, 0.9, 'wood')
       }
       {
-        for (const y of [h - 1.49, h - 4.25].filter((y) => y > 3.5)) {
+        for (let y = h - 1.49; y > 3.5; y -= 2.76) {
           box(eave, x, y - 0.91, z, r * 2 + 0.3, 0.18, r * 1.85 + 0.31)
           for (let k = -1; k <= 1; k++) {
             if (y < h - 2) box(glass, x + k * r * 0.58, y, z + r * 0.93, 1.28, 1.28, 0.14)
@@ -442,7 +486,7 @@ export function architecture(b) {
         part('pipe', 'plain', 0x292735, X, H, z - 0.9, 0.49, 0.22, 0.49)
       }
   }
-  for (let j = -13; j <= 13; j++) {
+  for (let j = -20; j <= 20; j++) {
     if (!j) continue
     box(0xc69b73, j * 14, 4.1, 54, 14, 8.2, 1, 'plaster')
     box(0x454643, j * 14, 8.27, 54, 14, 0.5, 1.3)

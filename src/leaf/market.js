@@ -91,7 +91,8 @@ export function market(b, kit) {
         box(dark, xx, h - 2.46, z + dz * 1.048, 1.56, 0.16, 0.44)
         box(wood, xx, 2.05, z + dz * 1.034, 1.72, 2.83, 0.16, 'wood')
         box(0xaf763a, xx, 2.8, z + dz * 1.061, 1.43, 1.07, 0.08, 'window')
-        for (let l = -4; l <= 4; l++) box(dark, xx + l * 0.16, 2.8, z + dz * 1.077, 0.052, 1.17, 0.08)
+        for (let l = -4; l <= 4; l++)
+          box(dark, xx + l * 0.16, 2.8, z + dz * 1.077, 0.052, 1.17, 0.08)
       }
       box(dark, x, 3.75, z + dz * 1.07, 8.68, 0.32, 0.9, 'wood')
       box(roof, x, 4.06, z + dz * 1.07, 8.82, 0.215, 1.27, 'tile', 0, Math.sign(dz) * 0.36)
@@ -101,14 +102,17 @@ export function market(b, kit) {
       for (const dz of [-2.32, 0, 2.32]) {
         front(dark, 0.065, y, dz, 2.03, 1.77, 0.16, 'wood')
         front(0x4a5d60, 0.161, y, dz, 1.84, 1.62, 0.05, i + dz * side > 0 ? 'window' : 'metal')
-        for (let k = -2; k <= 2; k++) front(wood, 0.218, y, dz + k * 0.317, 0.048, 1.66, 0.085, 'wood')
-        for (const delta of [-0.5, 0.48]) front(wood, 0.21, y + delta, dz, 1.92, 0.069, 0.085, 'wood')
+        for (let k = -2; k <= 2; k++)
+          front(wood, 0.218, y, dz + k * 0.317, 0.048, 1.66, 0.085, 'wood')
+        for (const delta of [-0.5, 0.48])
+          front(wood, 0.21, y + delta, dz, 1.92, 0.069, 0.085, 'wood')
         front(0x815644, 0.21, y - 0.89, dz, 2.21, 0.12, 0.48, 'wood')
       }
       if (i % 3 !== 0 && y > 5.64) {
         front(wood, 0.44, y - 0.97, 0, 7.78, 0.11, 0.89, 'wood')
         front(dark, 0.85, y - 0.16, 0, 7.88, 0.092, 0.1, 'wood')
-        for (let k = -13; k <= 13; k++) front(wood, 0.85, y - 0.58, k * 0.29, 0.056, 0.85, 0.07, 'wood')
+        for (let k = -13; k <= 13; k++)
+          front(wood, 0.85, y - 0.58, k * 0.29, 0.056, 0.85, 0.07, 'wood')
       }
     }
     if (ramen) {
@@ -154,16 +158,23 @@ export function market(b, kit) {
           0.013,
         )
       }
-    } else for (let k = -5; k <= 5; k++) front(0x805037, 0.18, 1.26, k * 0.222, 0.16, 1.84, 0.08, 'wood')
+    } else
+      for (let k = -5; k <= 5; k++) front(0x805037, 0.18, 1.26, k * 0.222, 0.16, 1.84, 0.08, 'wood')
     box(roof, X - side * 0.72, 3.38, z, 1.87, 0.14, 8.95, 'tile', 0, 0, 0.38 * side)
     front(dark, 1.56, 3.03, 0, 9.04, 0.129, 0.21, 'wood')
     for (let k = -18; k <= 18; k++) {
-      beam(color(roof, 0.8), [X, 3.78, z + k * 0.243], [X - side * 1.55, 3.08, z + k * 0.243], 0.057)
+      beam(
+        color(roof, 0.8),
+        [X, 3.78, z + k * 0.243],
+        [X - side * 1.55, 3.08, z + k * 0.243],
+        0.057,
+      )
     }
     for (let k = -2; k <= 2; k++)
       front(accent, 0.55, 2.58 + rng() * 0.035, k * 0.547, 0.53, 0.78, 0.054, 'plaster')
     front(dark, 0.68, 3.94, 0, 3.31, 0.93, 0.18, 'wood')
-    if (dining) paint(name[0], X - side * 0.59, 2.57, z, 0.45, 0.45, angle, '#4e331a', '#ffdea4', true)
+    if (dining)
+      paint(name[0], X - side * 0.59, 2.57, z, 0.45, 0.45, angle, '#4e331a', '#ffdea4', true)
     paint(
       name === 'ラーメン' ? '一楽ラーメン' : name === '花屋' ? '山中花店' : name,
       X - side * 0.78,
@@ -240,7 +251,8 @@ export function market(b, kit) {
       beam(wood, [pole, 0.1, z + 1.37], [pole, 3.6, z + 1.37], 0.067)
       beam(wood, [pole, 3.53, z + 1.37], [pole - side * 0.73, 3.53, z + 1.37], 0.053)
       box(tint, pole - side * 0.38, 2.31, z + 1.37, 0.68, 2.37, 0.033, 'plaster')
-      for (const y of [1.29, 3.38]) box(0xeece88, pole - side * 0.38, y, z + 1.37, 0.68, 0.029, 0.052)
+      for (const y of [1.29, 3.38])
+        box(0xeece88, pole - side * 0.38, y, z + 1.37, 0.68, 0.029, 0.052)
       paint(
         name,
         pole - side * 0.38,
@@ -256,6 +268,13 @@ export function market(b, kit) {
   }
   for (const side of [-1, 1]) for (let i = -4; i <= 4; i++) if (i !== -2 && i !== 1) store(side, i)
 
+  // A dropped crate on the produce stall's verge.
+  for (let k = 0; k < 11; k++) {
+    const x = 3.89 + 0.29 * Math.sin(7.7 * k),
+      z = -2.3 + k * 0.18
+    part('ball', 'plain', k % 3 ? 0xdc7120 : 0xffae37, x, 0.077, z, 0.182, 0.146, 0.17)
+    part('ball', 'leaf', 0x4f7126, x, 0.15, z, 0.086, 0.015, 0.049, k)
+  }
   function wire(a, c, sag) {
     let prev = a
     for (let j = 1; j <= 14; j++) {
@@ -275,6 +294,34 @@ export function market(b, kit) {
         for (const i of [-0.78, 0, 0.78]) {
           part('pipe', 'plain', 0x504638, x + i, y + 0.17, z, 0.088, 0.29, 0.088)
           if (j < 2) wire([x + i, y + 0.3, z], [x + i, y + 0.3, z + 18], 0.46 + Math.abs(i) * 0.57)
+        }
+      }
+      if (side === 1 && (j === 1 || j === -1)) {
+        wire([-x, 6.7, z], [x, 6.7, z], 1.09)
+        wire([-x, 7.74, z], [x, 7.74, z], 0.52)
+        for (let n = 1; n < 14; n++) {
+          const t = n / 14,
+            u = x * (2 * t - 1),
+            drop = 4 * t * (1 - t)
+          const color = [0xc94126, 0xffdfaa, 0x365969][n % 3]
+          box(
+            color,
+            u,
+            7.51 - 0.52 * drop,
+            z,
+            0.352,
+            0.466,
+            0.024,
+            'plaster',
+            0,
+            0.13 * Math.sin(n),
+            0.16 * (1 - 2 * t),
+          )
+          if (n % 2) {
+            const y = 6.7 - 1.09 * drop
+            beam(dark, [u, y, z], [u, y - 0.28, z], 0.023)
+            kit.lantern(u, y - 0.45, z, 0.86)
+          }
         }
       }
       if (side === 1 && j % 2 === 0) {

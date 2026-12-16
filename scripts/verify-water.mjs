@@ -54,6 +54,7 @@ try {
     await page.keyboard.up('Shift')
   }
   await page.goto(server.resolvedUrls.local[0] + '?view=gate&hero=naruto')
+  await canvas.waitFor({ timeout: 30000 })
   await state('mainGate', 'shut')
   await wait(1450)
   await key('h')
@@ -264,6 +265,10 @@ try {
   console.log(result.browser, device, heap, result.steady)
   assert.deepEqual(errors, [])
   if (save) await writeFile(dir + '/checks.json', JSON.stringify(result, null, 2) + '\n')
+  if (argv.includes('--detail')) {
+    await mkdir('docs/captures/detail', { recursive: true })
+    await writeFile('docs/captures/detail/checks.json', JSON.stringify(result, null, 2) + '\n')
+  }
 } finally {
   await browser?.close()
   await server.close()

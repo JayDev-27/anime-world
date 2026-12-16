@@ -55,3 +55,15 @@ export function immersion() {
     return water
   }
 }
+
+// Deck, rails and walking surface follow the same 14 m arch.
+export function bridgeDeck(x) {
+  return 0.05 + 1.42 * Math.sin(((x - 93) * Math.PI) / 14)
+}
+export const berths = [
+  { side: -1, z: 6.83, covered: true },
+  { side: 1, z: 15, covered: false },
+  { side: 1, z: -10, covered: true },
+  { side: -1, z: -43, covered: false },
+  { side: -1, z: 25, covered: true },
+]
