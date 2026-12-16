@@ -2,7 +2,7 @@
 
 ## Campaign scope
 
-Read [the campaign brief](docs/campaign.md) and [roadmap](docs/roadmap.md). The owner started the Naruto village on 16 December 2026. Use the [study](docs/hidden-leaf.md), [plan](docs/leaf-plan.md) and [avenue review](docs/leaf-review.md) along with the [district study](docs/leaf-districts.md) and [expanded route checks](docs/leaf-district-review.md) when continuing this region. Do not resume the Willowbend or Windcrest branch stack. Keep one traveler, at most four retained powers, temporary forms and ten unique rings. Treat reference studies as planning material.
+Read [the campaign brief](docs/campaign.md) and [roadmap](docs/roadmap.md). The owner started the Naruto village on 16 December 2026. Use the [study](docs/hidden-leaf.md), [plan](docs/leaf-plan.md) and [avenue review](docs/leaf-review.md) along with the [district study](docs/leaf-districts.md), [expanded route checks](docs/leaf-district-review.md), [forest study](docs/forest-study.md) and [forest review](docs/forest-review.md) when continuing this region. Do not resume the Willowbend or Windcrest branch stack. Keep one traveler, at most four retained powers, temporary forms and ten unique rings. Treat reference studies as planning material.
 
 ## Environment ownership
 

@@ -1,0 +1,18 @@
+{
+  "browser": "159.0.8154.107",
+  "platform": "darwin",
+  "width": 2560,
+  "height": 1440,
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+  "frames": 5476,
+  "medianMs": 16.7,
+  "p95Ms": 33.4,
+  "worstMs": 50.1,
+  "over33ms": 568,
+  "jsHeapBytes": [
+    63648764,
+    41886862,
+    41849610,
+    42375074
+  ]
+}
