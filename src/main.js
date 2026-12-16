@@ -102,6 +102,15 @@ function draw(t) {
   const view = visitors.frame(follow(world, camera, dt, state))
   if (!current) water(dt, camera.position, state.motion, view, state.cut)
   render(world, view)
+  if (running) requestAnimationFrame(draw)
+}
+
+// Render the real first frame before the title clears, then sleep behind selection.
+let running = false
+draw(performance.now())
+export function play() {
+  if (running) return
+  running = true
+  last = performance.now()
   requestAnimationFrame(draw)
 }
-requestAnimationFrame(draw)

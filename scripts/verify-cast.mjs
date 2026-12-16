@@ -34,7 +34,7 @@ try {
   const slot = page.locator('#model-slot')
   const party = page.locator('#party button')
   const tested = []
-  await page.goto(url)
+  await page.goto(url + '?play')
   await page.waitForSelector('body > canvas')
   await page.waitForFunction(
     () =>

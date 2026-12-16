@@ -4,12 +4,32 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#202523" />
-    <link rel="icon" href="data:," />
-    <title>Hidden Leaf Village · Anime World</title>
+    <link rel="icon" href="/src/entry/crest.svg" />
+    <title>Anime World · Hidden Leaf Village</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main id="hud">
+    <div id="launch" role="main" aria-label="Anime World">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div id="petals" aria-hidden="true"></div>
+      <div id="brand">
+        <img src="/src/entry/crest.svg" alt="" />
+        <div><span>A</span>nime <span>W</span>orld</div>
+        <i aria-hidden="true"></i>
+      </div>
+      <div id="loading">
+        <div id="status" role="status">Opening the realms</div>
+        <div class="track"><div id="progress"></div></div>
+        <button id="retry" hidden>Try again</button>
+      </div>
+      <div id="choose" hidden>
+        <div id="heading">Choose Your Traveler</div>
+        <div id="slots" role="radiogroup" aria-labelledby="heading"></div>
+        <button id="enter">Enter Village</button>
+        <div id="preview-note">Both travelers use Naruto in this preview.</div>
+      </div>
+    </div>
+    <main id="hud" inert>
       <div
         class="map"
         role="button"
@@ -181,6 +201,6 @@
         </div>
       </div>
     </dialog>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/entry/launch.js"></script>
   </body>
 </html>

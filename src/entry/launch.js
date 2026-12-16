@@ -1,0 +1,143 @@
+import '@fontsource/cinzel/latin-600.css'
+import '@fontsource/manrope/latin-500.css'
+import './launch.css'
+import { twilight } from './sky.js'
+import { portrait, slots } from './portraits.js'
+
+const find = (id) => document.getElementById(id)
+const stage = find('launch')
+const hud = find('hud')
+const params = new URLSearchParams(location.search)
+const skip = ['view', 'site', 'hero', 'clean', 'play', 'walk', 'portrait', 'dusk', 'form'].some((key) => params.has(key))
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduced ? 0 : ms))
+const paint = () =>
+  new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+const events = new AbortController()
+const signal = events.signal
+
+function open(world, slot) {
+  if (slot) {
+    document.body.dataset.traveler = slot.id
+    try {
+      sessionStorage.setItem('anime-world:traveler', slot.id)
+    } catch {
+      /* Storage is optional. */
+    }
+  }
+  events.abort()
+  stage.onkeydown = null
+  stage.replaceChildren()
+  stage.remove()
+  hud.inert = false
+  world.play()
+}
+
+function choose(world) {
+  const group = find('slots')
+  group.innerHTML = slots
+    .map(
+      (slot) => `<button role="radio" class="slot ${slot.id}" aria-checked="false">
+    ${portrait(slot)}<span>${slot.name}</span><i aria-hidden="true"></i></button>`,
+    )
+    .join('')
+  const buttons = [...group.children]
+  let selected = 0
+  function select(i, focus = true) {
+    selected = i
+    buttons.forEach((b, j) => {
+      b.setAttribute('aria-checked', i === j)
+      b.tabIndex = i === j ? 0 : -1
+    })
+    if (focus) buttons[i].focus({ preventScroll: true })
+  }
+  let entering = false
+  async function enter() {
+    if (entering) return
+    entering = true
+    stage.inert = true
+    world.play()
+    stage.classList.add('leaving')
+    await wait(460)
+    open(world, slots[selected])
+  }
+  find('loading').hidden = true
+  find('choose').hidden = false
+  stage.classList.add('ready')
+  let previous
+  try {
+    previous = sessionStorage.getItem('anime-world:traveler')
+  } catch {
+    /* Private browsing */
+  }
+  select(
+    Math.max(
+      0,
+      slots.findIndex((s) => s.id === previous),
+    ),
+    false,
+  )
+  buttons.forEach((b, i) => (b.onclick = () => select(i)))
+  find('enter').onclick = enter
+  stage.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      enter()
+    }
+    if (e.key.startsWith('Arrow')) {
+      e.preventDefault()
+      select((selected + 1) % slots.length)
+    }
+  }
+}
+
+async function start() {
+  if (!skip) {
+    const sky = find('sky')
+    twilight(sky)
+    let pending
+    addEventListener(
+      'resize',
+      () => {
+        cancelAnimationFrame(pending)
+        pending = requestAnimationFrame(() => {
+          if (!signal.aborted) twilight(sky)
+        })
+      },
+      { signal },
+    )
+    for (let i = 0; i < 46; i++) {
+      const p = document.createElement('i')
+      p.style.cssText = `left:${(i * 73) % 115}%;animation-duration:${8 + (i % 9)}s;animation-delay:-${i * 3.7}s;scale:${0.35 + (i % 6) / 5}`
+      find('petals').append(p)
+    }
+    // Keep the game's global shortcuts out of the entry UI.
+    addEventListener(
+      'keydown',
+      (e) => {
+        if (e.target === document.body) stage.onkeydown?.(e)
+        e.stopImmediatePropagation()
+      },
+      { signal },
+    )
+    await paint()
+    find('progress').style.width = '38%'
+    await Promise.all([document.fonts.ready, wait(650)])
+    find('status').textContent = 'Preparing the Hidden Leaf'
+    find('progress').style.width = '72%'
+    await paint()
+  }
+  const world = await import('../main.js')
+  if (skip) return open(world)
+  find('progress').style.width = '100%'
+  find('status').textContent = 'Village ready'
+  await wait(800)
+  choose(world)
+}
+
+start().catch((error) => {
+  console.error(error)
+  find('status').textContent = 'Couldn’t open the village. Check your connection and WebGL support.'
+  find('retry').hidden = false
+  find('retry').onclick = () => location.reload()
+})
