@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560">
+<rect width="980" height="560" fill="#faf4e5"/>
+<g font-family="system-ui,sans-serif" fill="#233d38" font-size="15">
+<text x="35" y="38" font-weight="bold">01    Avenue • estimated plan   /   N ↑</text>
+<g transform="translate(270 359) scale(1.8)">
+<path fill="#d8dfbf" d="M-111 -148H111V54H-111Z"/>
+<path fill="#b5885b" d="M-120 -161H120V-151L60 -144L0 -149L-54 -141L-120 -149Z"/>
+<path stroke="#fff5d5" stroke-width="12" d="M0 75V-66"/>
+<path stroke="#936447" stroke-width="9" stroke-dasharray="9 2" d="M-12 -40V42M12 -40V42"/>
+<circle cy="-66" r="17" fill="#ad4233"/>
+<path stroke="#206359" stroke-width="5" d="M-111 54H-6M6 54H111"/>
+<path stroke="#233d38" stroke-width="2" d="M-110 74h50"/>
+</g>
+<text x="72" y="520">50 m</text><text x="283" y="71">Ridge</text><text x="316" y="245">Red hall</text><text x="312" y="362">Market</text><text x="310" y="481">Forest gate</text>
+<text x="535" y="38" font-weight="bold">02    Concept • gate seen from within</text>
+<path fill="#7c3d2f" d="M570 256V106H611V256ZM860 256V106H901V256Z"/>
+<path fill="#215f54" d="M611 256V124L674 162V256ZM860 256V124L797 162V256Z"/>
+<path fill="#394c46" d="M535 115L576 77H895L936 115Z"/>
+<path stroke="#322d26" d="M535 256H936M535 505H936"/>
+<text x="535" y="314" font-weight="bold">03    Concept • reverse shop cross section</text>
+<path fill="#e2c69c" d="M603 505V381H745V505ZM806 505V431H884V505Z"/>
+<path fill="#426866" d="M574 390L656 341L779 390ZM768 439L815 411H880L922 439Z"/>
+<path stroke="#835c45" stroke-width="8" d="M594 440H757M613 390V501M737 390V501M817 439V501M874 439V501"/>
+<text x="535" y="537">Elevations inferred • not to scale</text></g></svg>
