@@ -10,19 +10,26 @@ Recover all ten rings to restore the boundaries. Use memories of the original st
 
 ## Where development stands
 
-![Hidden Leaf Village from above](docs/captures/skyline.jpg)
+![Hidden Leaf Village from above](docs/captures/districts/skyline.jpg)
 
-Explore the first Hidden Leaf Village street, from the forest gate to the steps below the red tower. The outer districts are scenery. Interiors, rooftop traversal, characters, quests and combat are still in development.
+[Gameplay video](docs/captures/districts/walkthrough.mp4) · [Village map](docs/captures/districts/map.jpg) · [Monument](docs/captures/districts/monument.jpg) · [Summit](docs/captures/districts/summit.jpg)
+
+The village prototype now has 35 marked destinations and 92 buildings with enterable rooms. Follow the central market from the gate, explore the neighboring lanes or cross the Naka River. From the hospital roof, look back toward the five reliefs on Hokage Rock. Several locations and connecting streets are inferred from fragmentary views. The boundary, repeated room layouts and unfinished areas are described in the [district review](docs/leaf-district-review.md).
 
 | Controls | Action |
 | --- | --- |
-| 1–6 or the on-screen arrows | Jump between overlook, gate, market, tea house, tower and roof |
-| WASD or arrows, Shift to run | Walk the avenue. Moving from an elevated viewpoint returns to the market. |
+| WASD or arrows, Shift | Walk or run. Moving from a fixed elevated view starts at the market. |
 | Drag | Look around. Use the movement pad on touchscreens. |
-| R or footsteps | Follow the camera route and backtrack. Move to take control. |
-| T, H, F | Switch daylight and dusk, hide controls, toggle fullscreen |
+| M or map | Search buildings and landmarks. Choose the name for the approach or **Door** for the entrance. |
+| E or the doorway prompt | Enter or leave a room, or take the trail at Hokage Rock. |
+| Space, X | Leap to a nearby roof in view, then leap again or descend to its door. |
+| V, B, G, 0 | Cycle original forms, inspect from the front, perform the gesture or return to first person. |
+| C | Select a form or animation. Optionally open a self-contained local GLB pack. |
+| 1–8 or the on-screen arrows | Overlook, gate, market, tea house, square, terrace, monument panorama and summit trail |
+| R or footsteps | Follow the avenue and backtrack. Move to take control. |
+| T, H, F | Toggle dusk, hide controls or toggle fullscreen. |
 
-Read the [reference register](docs/hidden-leaf.md), [scale plan](docs/leaf-plan.md) and [comparison and performance notes](docs/leaf-review.md). The village uses original procedural geometry and anonymous stone carvings. No reference images load into the scene.
+Use `?site=ichiraku&door`, `?site=river` or `?view=monument&clean` on the development URL to start at a specific location. The [village study](docs/hidden-leaf.md), [district plan](docs/leaf-districts.md) and [motion study](docs/leaf-forms.md) distinguish observed features from original design. The five stone reliefs use geometric measurements from the owner's panorama. The playable courier forms are original designs. The two ordinary protagonists remain with the collaborator. Campaign powers, timed transformation, saves and quests are still planned.
 
 The [campaign brief](docs/campaign.md) explains the story and open decisions. The [roadmap](docs/roadmap.md) connects the build sequence to GitHub acceptance checks. The first playable goal ends with ring one.
 
@@ -37,13 +44,13 @@ npm run dev
 
 Open the URL Vite prints. Run `npm run check` for lint, tests and a production build in `dist/`. Run `npm audit --audit-level=high` to reproduce the dependency check in CI.
 
-With Chrome installed, run `npm run verify:leaf` for the browser smoke test. Add `-- --profile --capture` to measure three round trips and refresh evidence in `docs/captures/`. The browser tooling is a development dependency. Three.js is the only game library.
+With Chrome installed, run `npm run verify:leaf` for the browser smoke test. Add `-- --profile --capture` to measure three round trips and refresh evidence in `docs/captures/districts/`. Run `npm run verify:districts -- --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. The browser tooling is a development dependency. Three.js is the only game library.
 
 ## Development guidelines for GPT 6.3 Astra
 
 Read [AGENTS.md](AGENTS.md) before each task. Start with a sourced reference study and a written construction plan. Generate study images only to resolve missing views. Build the visible scene entirely in Three.js code. Compare fixed camera captures to the study, fix discrepancies and record remaining gaps.
 
-Use original heroes first. Later character adaptations require source material supplied by the user. Keep web and generated images outside runtime assets. Track rights and credits for music and any supplied material separately.
+Use original heroes first. Later character adaptations require source material supplied by the user. Keep web and generated images outside runtime assets. Local GLB previews stay in the current tab and clear on reload. Track rights and credits for music and any supplied material separately.
 
 ## Delivery
 

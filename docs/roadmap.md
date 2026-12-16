@@ -4,7 +4,7 @@
 
 Milestones group work by discipline. Their numbers do not specify realm order. GitHub issues carry the full task descriptions and track completion.
 
-**First route through the backlog** — Study the village (#2), plan its scale (#10), lock camera positions (#4) and build one street (#11). Profile that street (#5–6) and review it (#12) before adding districts. Terrain and movement work can proceed from the approved layout. The [first avenue](leaf-review.md) is under review. The collaborator owns both human protagonists.
+**First route through the backlog** — Study the village (#2), plan its scale (#10), lock camera positions (#4) and build one street (#11). Profile that street (#5–6) and review it (#12) before adding districts. Terrain and movement work can proceed from the approved layout. After the [avenue review](leaf-review.md), the owner requested the [district expansion](leaf-district-review.md) and a new monument based on their supplied panorama. The collaborator owns both human protagonists.
 
 ## [01 · Foundation and village research](https://github.com/JayDev-27/anime-world/milestone/1)
 
@@ -37,6 +37,8 @@ Make one street and its skyline convincing before expanding the village.
 - [#10 · Plan the village layout and first camera views](https://github.com/JayDev-27/anime-world/issues/10) — Publish a scale diagram, landmark coordinates, material layers, collision boundaries, camera poses and tests. Label guesses and resolve conflicting viewpoints.
 - [#11 · Build one detailed village street in Three.js](https://github.com/JayDev-27/anime-world/issues/11) — Show human-scale close-ups and a moving approach with collision and shadows. No prebuilt models, sprites or generated imagery in runtime. Hold district expansion for #12.
 - [#12 · Review the first street against the study](https://github.com/JayDev-27/anime-world/issues/12) — Attach before and after captures, motion evidence, #6 timings and unresolved discrepancies. Require visual review before expanding.
+
+- [#46 · Review village-wide traversal](https://github.com/JayDev-27/anime-world/issues/46) — Check the expanded streets, 92 doors, map, river, playable roofs and summit against the [district evidence](leaf-district-review.md).
 
 ## [05 · The traveler and transformations](https://github.com/JayDev-27/anime-world/milestone/5)
 
