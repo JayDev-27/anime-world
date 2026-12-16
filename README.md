@@ -10,7 +10,9 @@ Recover all ten rings to restore the boundaries. Use memories of the original st
 
 ## Where development stands
 
-![The market and the monument beyond the tower](docs/captures/forest/market.jpg)
+![Naruto, Sasuke, Kakashi, Sakura and Itachi in the same camera and light](docs/captures/motion/lineup.jpg)
+
+Start on Market Street as Naruto. Use the portraits at the right to switch between five playable characters. Each has a base outfit and one or two temporary special forms. See the [animation reel](docs/captures/motion/shinobi.mp4), [reference study](docs/shinobi-study.md) and [playtest results](docs/shinobi-review.md).
 
 [Explore the village on video](docs/captures/forest/route.mp4) · [Village map](docs/captures/forest/village-map.jpg) · [Hokage Rock](docs/captures/forest/panorama.jpg) · [Ichiraku](docs/captures/forest/ichiraku.jpg) · [Forest of Death](docs/captures/forest/forest-map.jpg)
 
@@ -22,14 +24,18 @@ The village prototype has **40 marked destinations** and **93 buildings with ent
 | Drag | Look around. Use the movement pad on touchscreens. |
 | M or map | Switch between Village and Ground 44 or search both. Choose the name for the approach or **Door** for the entrance. |
 | E or the doorway prompt | Enter or leave a room, or take the trail at Hokage Rock. |
-| Space, X | Leap to a nearby roof in view, then leap again or descend to its door. |
-| V, B, G, 0 | Cycle original forms, inspect from the front, perform the gesture or return to first person. |
+| Space | Jump freely and steer in the air. Walk off a roof to drop to the street. |
+| Q, X | Leap to a roof in view or descend to its door. |
+| V or a portrait | Switch between Naruto, Sasuke, Kakashi, Sakura and Itachi. |
+| Y or the special form button | Cycle through each character’s 30-second forms and return to base. |
+| G | Perform the character’s signature gesture while standing still. |
+| B, N, 0 | Show the front, inspect the face or return to first person. Movement cancels inspection. |
 | C | Select a form or animation. Optionally open a self-contained local GLB pack. |
 | 1–8 or the on-screen arrows | Overlook, gate, market, tea house, square, terrace, monument panorama and summit trail |
 | R or footsteps | Follow the avenue and backtrack. Move to take control. |
 | T, H, F | Toggle dusk, hide controls or toggle fullscreen. |
 
-Use `?site=woods`, `?site=exam-tower`, `?site=ichiraku&door`, `?site=river` or `?view=monument&clean` on the development URL to start at a specific location. The [village study](docs/hidden-leaf.md), [district plan](docs/leaf-districts.md), [forest study](docs/forest-study.md) and [motion study](docs/leaf-forms.md) distinguish observed features from original design. The five stone reliefs use geometric measurements from the owner's panorama. The playable courier forms are original designs. The two ordinary protagonists remain with the collaborator. Campaign powers, timed transformation, saves and quests are still planned.
+Use `?site=woods`, `?site=exam-tower`, `?site=ichiraku&door`, `?site=river` or `?view=monument&clean` on the development URL to start at a specific location. The [village study](docs/hidden-leaf.md), [district plan](docs/leaf-districts.md), [forest study](docs/forest-study.md) and [motion study](docs/leaf-forms.md) distinguish observed features from original design. The five stone reliefs use geometric measurements from the owner's panorama. The [five shinobi](docs/shinobi-study.md) use new procedural geometry based on the supplied turnarounds. Try `?hero=itachi&form=2` or `?hero=sakura&portrait`. The original courier costumes remain available in C under Local character files. The two ordinary protagonists remain with the collaborator. The special forms are visual and time-limited. Campaign abilities, saved progression and quests remain planned.
 
 The [campaign brief](docs/campaign.md) explains the story and open decisions. The [roadmap](docs/roadmap.md) connects the build sequence to GitHub acceptance checks. The first playable goal ends with ring one.
 
@@ -44,7 +50,7 @@ npm run dev
 
 Open the URL Vite prints. Run `npm run check` for lint, tests and a production build in `dist/`. Run `npm audit --audit-level=high` to reproduce the dependency check in CI.
 
-With Chrome installed, run `npm run verify:leaf` for the browser smoke test. Add `-- --expansion --profile --capture` to measure three round trips and refresh evidence in `docs/captures/forest/`. Run `npm run verify:districts -- --expansion --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. The browser tooling is a development dependency. Three.js is the only game library.
+With Chrome installed, run `npm run verify:leaf` for the browser smoke test. Add `-- --movement --profile --capture` to measure three round trips as Naruto and refresh evidence in `docs/captures/motion/`. Use `npm run verify:motion -- --capture` for jumps, steering and touch. Run `npm run verify:cast -- --capture` for the five characters and eight special forms. Run `npm run verify:districts -- --movement --expansion --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. The browser tooling is a development dependency. Three.js is the only game library.
 
 ## Development guidelines for GPT 6.3 Astra
 

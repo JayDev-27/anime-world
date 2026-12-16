@@ -1,0 +1,19 @@
+{
+  "hero": "Naruto",
+  "browser": "159.0.8154.107",
+  "platform": "darwin",
+  "width": 2560,
+  "height": 1440,
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+  "frames": 3511,
+  "medianMs": 33.3,
+  "p95Ms": 33.4,
+  "worstMs": 33.5,
+  "over33ms": 1279,
+  "jsHeapBytes": [
+    134475553,
+    70241928,
+    70816292,
+    70961380
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "browser": "159.0.8154.107",
+  "tested": [
+    [
+      "Naruto",
+      "Sage Mode"
+    ],
+    [
+      "Naruto",
+      "Kurama Chakra Mode"
+    ],
+    [
+      "Sasuke",
+      "Eternal Mangekyō Sharingan"
+    ],
+    [
+      "Sasuke",
+      "Susanoo"
+    ],
+    [
+      "Kakashi",
+      "Dual Mangekyō Sharingan"
+    ],
+    [
+      "Sakura",
+      "Strength of a Hundred"
+    ],
+    [
+      "Itachi",
+      "Mangekyō Sharingan"
+    ],
+    [
+      "Itachi",
+      "Susanoo"
+    ]
+  ],
+  "airSwitch": true,
+  "roofExpiry": true,
+  "reload": true,
+  "touch": true,
+  "errors": []
+}
