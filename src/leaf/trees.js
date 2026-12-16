@@ -105,7 +105,7 @@ export function grove(b) {
     }
     for (let i = 0; i < 75; i++) {
       const x = side * (8 + rng() * 130)
-      part('far', 'leaf', pick(green), x, 66 + rng() * 5, -155 + 0.27 * Math.abs(x), 6, 6, 6, rng() * 6)
+      part('far', 'leaf', pick(green), x, 75 + rng() * 3, -161 + Math.max(0,Math.abs(x)-85)*.19, 6, 6, 6, rng() * 6)
     }
   }
 }

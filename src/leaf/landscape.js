@@ -1,3 +1,4 @@
+import {monument} from './monument.js'
 import * as T from 'three'
 import { color, geometry, tau } from './build.js'
 import { fbm, noise, surface } from './surfaces.js'
@@ -39,7 +40,7 @@ export function atmosphere({ scene, mat }) {
   const light = new T.DirectionalLight()
   const hemi = new T.HemisphereLight(0xfffaff, 0xeac0a1)
   light.castShadow = true
-  Object.assign(light.shadow.camera, { left: -112, right: 112, bottom: -95, top: 95, near: 2, far: 500 })
+  Object.assign(light.shadow.camera, { left: -226, right: 226, bottom: -220, top: 220, near: 2, far: 800 })
   light.shadow.mapSize.set(4096, 4096)
   light.shadow.normalBias = 0.068
   light.shadow.bias = -0.00013
@@ -49,7 +50,7 @@ export function atmosphere({ scene, mat }) {
   return (dusk) => {
     scene.fog = new T.FogExp2(dusk ? 0xd09287 : 0xb9d5e5, dusk ? 0.0032 : 0.00302)
     light.color.set(dusk ? 0xff9858 : 0xffe5c1)
-    light.position.set(-155, dusk ? 65 : 185, dusk ? 57 : 116)
+    light.position.set(-259, dusk ? 109 : 309, dusk ? 118 : 217)
     light.intensity = dusk ? 3.35 : 3.45
     hemi.color.set(dusk ? 0xb3baff : 0xcde3ff)
     hemi.groundColor.set(dusk ? 0x9c6864 : 0xf2c69a)
@@ -125,67 +126,6 @@ function ground({ mesh, mat, rng, part, pick, box }) {
   }
 }
 
-// Carve anonymous guardian masks as continuous reliefs. Gaussian ridges model
-// the cheekbones, brow, nose and lips. The outer border dissolves into rock.
-function guardian(b, x, y, z, w, h, style, rock) {
-  const g = grid(92, 114, (s, t) => {
-    const u = (s - 0.5) * 2.6 + (style - 2) * 0.046 * (t - 0.5),
-      v = (t - 0.5) * 2.68
-    const a = Math.abs(u),
-      q = (cx, cy, rx, ry) => Math.exp(-(((a - cx) / rx) ** 2 + ((v - cy) / ry) ** 2))
-    const jaw = [0.16, 0.19, 0.09, 0.25, 0.31][style]
-    const r = Math.hypot(u * (1 - jaw * v), v)
-    const inside = clamp((1.09 - r) * 6, 0, 1)
-    const eye = q(0.41, 0.07 + 0.04 * a, 0.253, 0.105)
-    const nose =
-      q(0, -0.125, 0.118 + 0.009 * style, 0.37) * (0.32 + 0.13 * Math.cos(style * 3)) +
-      q(0.152, -0.21, 0.091, 0.073) * 0.1
-    const brow = q(0.42, 0.185 + [0.06, 0.15, 0.096, -0.02, 0.11][style] * a, 0.36, 0.074) * 0.186
-    const mouth = q(0, -0.513 + 0.068 * a * Math.sin(style), 0.32, 0.036)
-    const lip = q(0, -0.488, 0.28, 0.075) * 0.106 + q(0, -0.577, 0.225, 0.062) * 0.071
-    const lid = q(0.395, 0.046 + 0.03 * a, 0.222, 0.059)
-    const crown = clamp(
-      (v - 0.51 + 0.115 * a + 0.048 * Math.cos(style * 1.8) * Math.cos(a * 7)) * 10,
-      0,
-      1,
-    )
-    const texture = fbm(s * 14, t * 12) - 0.5
-    let d = 0.88 * Math.sqrt(Math.max(0, 1 - r * r)) + 0.29 * inside
-    d +=
-      nose +
-      brow -
-      eye * 0.213 +
-      lid * 0.16 +
-      lip -
-      mouth * 0.075 +
-      q(0.49, -0.19, 0.23, 0.18) * 0.085 +
-      q(0, -0.799, 0.32, 0.14) * 0.17
-    const fold = [u, v, u * v, v + 0.22 * a, u + 0.4 * v][style]
-    d += crown * (0.155 + 0.058 * Math.sin(fold * 34) + 0.17 * q(0, 0.76, 0.16, 0.19))
-    d += 0.105 * q(0.86, 0, 0.11, 0.24) + 0.04 * q(0.72, 0.39, 0.17, 0.24)
-    d -= 0.05 * q(0.395, 0.04 + 0.028 * a, 0.21, 0.013)
-    // Different ceremonial headdresses around the five unpainted faces.
-    if (style === 0) d += 0.19 * q(0.81, 0.2, 0.16, 0.79) + 0.17 * q(0, 0.55, 0.47, 0.079)
-    if (style === 1) d += 0.24 * q(0.1, 0.71, 0.43, 0.28) + 0.14 * q(0.71, -0.13, 0.2, 0.21)
-    if (style === 2) d += 0.21 * q(0, 0.73, 0.17, 0.39) + 0.19 * q(0.5, 0.66, 0.089, 0.34)
-    if (style === 3) d += 0.18 * q(0.48, -0.48, 0.126, 0.435) + 0.14 * q(0, -0.79, 0.38, 0.23)
-    if (style === 4) d += 0.22 * q(0.78, 0.27, 0.15, 0.56) + 0.14 * q(0.45, 0.59, 0.205, 0.14)
-    d -= Math.max(0, r - 0.91) * 3.9
-    d += texture * (0.04 + 0.57 * (1 - inside) + crown * 0.13)
-    const shade =
-      0.75 +
-      0.25 * inside -
-      0.72 * eye +
-      0.6 * lid -
-      0.48 * mouth -
-      0.42 * q(0.126, -0.258, 0.054, 0.033) -
-      0.165 * crown +
-      0.29 * texture
-    return [x + w * u, y + h * v, z + w * d, color(0xe8b17c, shade), s * 2, t * 3]
-  })
-  b.mesh(g, rock)
-}
-
 export function landscape(b) {
   ground(b)
   const rock = b.mat.rock.clone()
@@ -194,29 +134,27 @@ export function landscape(b) {
   rock.bumpScale = 0.27
   const cliff = grid(550, 110, (u, v) => {
     const x = 440 * u - 220
-    const ridge = 61 + 24 * fbm(x * 0.07, 0) + 11 * Math.sin(0.046 * x) ** 8 + noise(x * 0.36, 0) * 3
+    const ridge = 73 + 6 * fbm(x * 0.07, 0) + 1.5 * Math.sin(0.046 * x) + noise(x * 0.36, 0) * 2
     const y = v * ridge
     const n = fbm(x * 0.095, y * 0.041),
       crease = noise(x * 0.46 + v * 1.3, y * 0.012)
     const z =
-      -150 + Math.abs(x) * 0.27 + 19 * (n - 0.48) + 7 * crease + fbm(x * 0.36, y * 0.31) * 4 - 8 * v
+      -152 + Math.max(0,Math.abs(x)-85) * 0.19 + 10 * (n - 0.48) + 4 * crease + fbm(x * 0.36, y * 0.31) * 2 - 5 * v
     const shade = (0.29 + 0.68 * crease + 0.67 * n) * (0.34 + 0.66 * v)
     return [x, y, z, color(0xe39969, shade), x / 13, y / 15]
   })
   b.mesh(cliff, rock)
-  for (let i = 0; i < 5; i++) {
-    const x = (i - 2) * 24
-    guardian(
-      b,
-      x,
-      [56, 48, 58, 48, 55][i],
-      -141 + Math.abs(x) * 0.22,
-      [11.7, 10.8, 12.4, 12.1, 10.8][i],
-      14.5 + (i % 3),
-      i,
-      rock,
-    )
-  }
+  // The lower shelf buries the shoulders and joins the reliefs to the cliff.
+  const shelf=grid(530,42,(u,v)=>{
+    const x=380*u-190
+    const top=36+10*fbm(x*.051,1)+4*Math.sin(.19*x)+2*noise(x*.41,3)
+    const crack=noise(x*.21+.3*v,1+v)
+    const z=-134+5*crack+fbm(x*.13,v*7)*3-1.6*v-32*Math.max(0,v-.91)*10
+    const tint=color(0xe6a76c,(.62+.41*crack)*(.52+.48*v))
+    return [x,Math.min(v*1.1,1)*top,z,tint,x/13,top*v/14]
+  })
+  b.mesh(shelf,rock)
+  monument(b)
   for (let i = 0; i < 165; i++) {
     const x = b.rng() * 404 - 202,
       h = 6 + b.rng() ** 2 * 22
