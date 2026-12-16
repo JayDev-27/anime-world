@@ -12,7 +12,14 @@ Anime World is a single-player browser RPG built with Three.js. The **Hidden Lea
 
 ## Start exploring
 
-Choose a traveler with the arrow keys or a tap, then select **Enter Village**. Both slots currently start as Naruto while the two original protagonists are in development. The choice is remembered in this tab. The video shows the actual interface and gameplay, with cuts between locations. The story cinematic is pending review.
+Choose a traveler and press **Play Story** to start [the three playable opening missions](docs/arrival.md). Your browser saves a checkpoint for each traveler. Both use a first-person view while their models are in development. The older preview recording shows free roam. The separate story cinematic is still in production.
+
+- Press **E** to speak, **W** to follow the objective and **Space** to jump into the rescue. On touchscreens use the action below the dialogue.
+- Channel three pulses with the Sage. In the interrogation, use **A**, **W** and **D** or choose the speaker by name.
+- After the title, press **P** for Chakra Step or **J** for Bookmark. Find Naruto at Ichiraku, walk close enough to talk, then press **E** to start and finish the conversation. Two affinity points let you borrow his appearance and movement for 30 seconds. Three points grant his first special form for 45 seconds. Bookmark cools down for ten seconds.
+- Choose [Free roam](https://jaydev-27.github.io/anime-world/?play) for unrestricted character selection, with no changes to campaign progress.
+
+[![The ruined avenue](docs/captures/arrival/wake.jpg)](docs/arrival.md)
 
 [![Male and female traveler slots](docs/captures/launch/selection.jpg)](docs/launch.md)
 
@@ -30,7 +37,7 @@ Choose a traveler with the arrow keys or a tap, then select **Enter Village**. B
 
 ![Naruto, Sasuke, Kakashi, Sakura and Itachi in the same camera and light](docs/captures/motion/lineup.jpg)
 
-Start on Market Street as Naruto. Use the portraits at the right to switch between five playable characters. Each has a base outfit and one or two temporary special forms. See the [animation reel](docs/captures/motion/shinobi.mp4), [reference study](docs/shinobi-study.md) and [playtest results](docs/shinobi-review.md).
+In free roam you start on Market Street as Naruto. Use the portraits at the right to switch between five playable characters. Each has a base outfit and one or two temporary special forms. See the [animation reel](docs/captures/motion/shinobi.mp4), [reference study](docs/shinobi-study.md) and [playtest results](docs/shinobi-review.md).
 
 [Explore the village on video](docs/captures/forest/route.mp4) · [Village map](docs/captures/detail/atlas.jpg) · [Hokage Rock](docs/captures/river/panorama.jpg) · [Ichiraku](docs/captures/detail/counter.jpg) · [Forest of Death](docs/captures/forest/forest-map.jpg)
 
@@ -55,7 +62,7 @@ To talk to a visitor, play as a different hero and walk up to them. Naruto is by
 | R or footsteps | Follow the avenue and backtrack. Move to take control. |
 | T, H, F | Toggle dusk, hide controls or toggle fullscreen. |
 
-Use `?site=tower&hero=naruto`, `?site=forest-road&hero=naruto`, `?site=woods`, `?site=exam-tower`, `?site=ichiraku&door`, `?site=river` or `?view=monument&clean` on the development URL to start at a specific location. The [village study](docs/hidden-leaf.md), [district plan](docs/leaf-districts.md), [forest study](docs/forest-study.md) and [motion study](docs/leaf-forms.md) distinguish observed features from original design. The five stone reliefs use geometric measurements from the owner's panorama. The [five shinobi](docs/shinobi-study.md) use new procedural geometry based on the supplied turnarounds. Try `?hero=itachi&form=2` or `?hero=sakura&portrait`. The original courier costumes remain available in C under Local character files. The two ordinary protagonists remain with the collaborator. The special forms are visual and time-limited. Campaign abilities, saved progression and quests remain planned.
+Use `?site=tower&hero=naruto`, `?site=forest-road&hero=naruto`, `?site=woods`, `?site=exam-tower`, `?site=ichiraku&door`, `?site=river` or `?view=monument&clean` on the development URL to start at a specific location. The [village study](docs/hidden-leaf.md), [district plan](docs/leaf-districts.md), [forest study](docs/forest-study.md) and [motion study](docs/leaf-forms.md) distinguish observed features from original design. The five stone reliefs use geometric measurements from the owner's panorama. The [five shinobi](docs/shinobi-study.md) use new procedural geometry based on the supplied turnarounds. Try `?hero=itachi&form=2` or `?hero=sakura&portrait`. The original courier costumes remain available in C under Local character files. The two ordinary protagonists remain with the collaborator. The special forms are visual and time-limited. The prologue saves dialogue progress, affinity and Bookmark expiry. Later quests and ring collection remain planned.
 
 The [campaign brief](docs/campaign.md) explains the story and open decisions. The [roadmap](docs/roadmap.md) connects the build sequence to GitHub acceptance checks. The first playable goal ends with ring one.
 

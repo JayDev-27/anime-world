@@ -1,0 +1,90 @@
+{
+  "browser": "159.0.8154.107",
+  "size": [
+    2560,
+    1440
+  ],
+  "samples": [
+    {
+      "step": "wake",
+      "trip": 1,
+      "medianMs": 33.3,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "heap": 134233963,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "step": "sage-0",
+      "trip": 1,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "heap": 239319961,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "step": "question-0",
+      "trip": 1,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 33.4,
+      "heap": 422162499,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "step": "wake",
+      "trip": 2,
+      "medianMs": 16.7,
+      "p95Ms": 33.3,
+      "maxMs": 33.4,
+      "heap": 133575308,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "step": "sage-0",
+      "trip": 2,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "heap": 137114959,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "step": "question-0",
+      "trip": 2,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "heap": 141253884,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "step": "wake",
+      "trip": 3,
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 33.4,
+      "heap": 152124189,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "step": "sage-0",
+      "trip": 3,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "heap": 145144041,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "step": "question-0",
+      "trip": 3,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "heap": 128782897,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    }
+  ]
+}

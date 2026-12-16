@@ -1,3 +1,4 @@
+import { campaign } from './story/play.js'
 import { terraces } from './leaf/terraces.js'
 import { hall } from './leaf/residence.js'
 import { buildings } from './leaf/city.js'
@@ -51,7 +52,9 @@ office.scene.position.set(0, hall.floor, hall.z)
 scene.add(office.scene)
 const gates = entrances(b, kit)
 const visitors = encounters(scene)
-const crowd = residents(scene, closeResidents(scene))
+const population = new T.Group()
+scene.add(population)
+const crowd = residents(population, closeResidents(population))
 const wind = air(scene)
 function resize() {
   camera.aspect = innerWidth / innerHeight
@@ -82,9 +85,23 @@ const update = controls(
 )
 const follow = forms(update.onActivate, renderer)
 const render = finish(renderer, camera)
+let prologue
 let last = 0
 function draw(t) {
   const dt = Math.min((t - last) / 1000, 0.1)
+  const stage = prologue?.(dt, t * 0.001)
+  population.visible = !stage
+  if (stage) {
+    last = t
+    b.mat.breeze.value = t * 0.001
+    if (stage === scene) {
+      b.refine(camera.position)
+      forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
+    }
+    render(stage, camera)
+    requestAnimationFrame(draw)
+    return
+  }
   const state = update(dt)
   visitors.update(
     current || state.elevated || state.roof || state.guided ? null : camera.position,
@@ -110,8 +127,18 @@ function draw(t) {
 // Render the real first frame before the title clears, then sleep behind selection.
 let running = false
 draw(performance.now())
-export function play() {
+export function play(slot) {
   if (running) return
+  if (slot)
+    prologue = campaign(slot, {
+      world: scene,
+      camera,
+      follow,
+      visitors,
+      update,
+      lighting,
+      renderer,
+    })
   running = true
   last = performance.now()
   requestAnimationFrame(draw)

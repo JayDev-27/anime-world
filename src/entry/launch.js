@@ -1,6 +1,7 @@
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/manrope/latin-500.css'
 import './launch.css'
+import '../story/story.css'
 import { twilight } from './sky.js'
 import { portrait, slots } from './portraits.js'
 
@@ -30,7 +31,7 @@ function open(world, slot) {
   stage.replaceChildren()
   stage.remove()
   hud.inert = false
-  world.play()
+  world.play(slot?.id)
 }
 
 function choose(world) {
@@ -56,7 +57,6 @@ function choose(world) {
     if (entering) return
     entering = true
     stage.inert = true
-    world.play()
     stage.classList.add('leaving')
     await wait(460)
     open(world, slots[selected])

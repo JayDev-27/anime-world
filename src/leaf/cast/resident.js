@@ -223,7 +223,7 @@ function dress(s, rig, style, hero) {
   }
 }
 
-function create(style, colors) {
+export function resident(style, colors) {
   const hero = { ...colors, id: 'resident', size: 1, iris: style === 1 ? 0x446451 : 0x633931 }
   const rig = skeleton(hero)
   const s = studio(true)
@@ -272,7 +272,7 @@ export function closeResidents(scene) {
       const list = pool.get(key)
       let model = list.find((m) => !m.actor.visible)
       if (!model) {
-        model = create(key % 3, colors)
+        model = resident(key % 3, colors)
         scene.add(model.actor)
         list.push(model)
       }

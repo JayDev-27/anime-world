@@ -401,5 +401,7 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
   update.onActivate = () => {
     if (elevated) jump(2)
   }
+  update.startStreet = () => show(2)
+  update.empower = (hero, mastered) => motor.empower(hero, mastered)
   return update
 }
