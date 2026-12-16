@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { views } from '../src/leaf/route.js'
 
-const output = 'docs/captures'
+const output = 'docs/captures/districts'
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 let browser
 try {

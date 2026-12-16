@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "check": "eslint . && npm test && npm run build",
-    "verify:leaf": "npm run build && node scripts/verify-leaf.mjs"
+    "verify:leaf": "npm run build && node scripts/verify-leaf.mjs",
+    "verify:districts": "npm run build && node scripts/districts.mjs"
   },
   "repository": {
     "type": "git",

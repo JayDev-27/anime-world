@@ -1,5 +1,5 @@
 import { roofSeam } from '../src/leaf/architecture.js'
-import {buildings,sites,free,slide,nearest,bridges,groundLevel} from '../src/leaf/city.js'
+import { buildings, sites, free, slide, nearest, bridges, groundLevel } from '../src/leaf/city.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { eye, move, random, travel, views } from '../src/leaf/route.js'
@@ -14,10 +14,10 @@ test('viewpoints are unique and all walking starts are inside the route', () => 
 })
 
 test('a long move cannot cross the entrance, stalls or tower steps', () => {
-  assert.ok(move(0,0,0,1,0,200)[1]>-45)
-  assert.ok(move(0,0,0,0,1,200)[0]<4)
-  assert.ok(move(0,0,0,-1,0,200)[1]<=77)
-  assert.ok(move(0,9,0,0,1,20)[0]>17)
+  assert.ok(move(0, 0, 0, 1, 0, 200)[1] > -45)
+  assert.ok(move(0, 0, 0, 0, 1, 200)[0] < 4)
+  assert.ok(move(0, 0, 0, -1, 0, 200)[1] <= 77)
+  assert.ok(move(0, 9, 0, 0, 1, 20)[0] > 17)
   assert.deepEqual(move(0, 0, Math.PI, 0, 0, 200), [0, 0])
 })
 
@@ -58,34 +58,81 @@ test('hip ribs follow each bend of the eave and meet the raised cap', () => {
   assert.deepEqual(segments[2][1], [3, 8.022, -3])
 })
 
-test('walk from the main gate to every building door and map destination',()=>{
-  const seen=new Set(), queue=[[0,75]]
-  const key=(x,z)=>x*1024+z
-  seen.add(key(0,75))
-  for(const [x,z] of queue){
-    for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){
-      const X=x+i,Z=z+j,k=key(X,Z)
-      if(seen.has(k)||!free(X,Z)||!free(x+i*.5,z+j*.5))continue
-      queue.push([X,Z]);seen.add(k)
+test('walk from the main gate to every building door and map destination', () => {
+  const seen = new Set(),
+    queue = [[0, 75]]
+  const key = (x, z) => x * 1024 + z
+  seen.add(key(0, 75))
+  for (const [x, z] of queue) {
+    for (const [i, j] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const X = x + i,
+        Z = z + j,
+        k = key(X, Z)
+      if (seen.has(k) || !free(X, Z) || !free(x + i * 0.5, z + j * 0.5)) continue
+      queue.push([X, Z])
+      seen.add(k)
     }
   }
-  assert.ok(seen.size>40000)
-  assert.ok(buildings.length>=92)
-  assert.equal(new Set(buildings.map(a=>a.id)).size,buildings.length)
-  for(const a of [...buildings,...sites]){
-    const [x,z]=a.door
-    assert.ok(free(x,z),a.id+' blocked')
-    assert.ok(seen.has(key(Math.round(x),Math.round(z))),a.id+' isolated')
-    if(a.kind!=='open'){
-      assert.equal(nearest(x,z),a)
-      assert.equal(free(a.x,a.z),false,a.id)
+  assert.ok(seen.size > 40000)
+  assert.ok(buildings.length >= 92)
+  assert.equal(new Set(buildings.map((a) => a.id)).size, buildings.length)
+  for (const a of [...buildings, ...sites]) {
+    const [x, z] = a.door
+    assert.ok(free(x, z), a.id + ' blocked')
+    assert.ok(seen.has(key(Math.round(x), Math.round(z))), a.id + ' isolated')
+    if (a.kind !== 'open') {
+      assert.equal(nearest(x, z), a)
+      assert.equal(free(a.x, a.z), false, a.id)
     }
   }
 })
-test('river banks contain the player between the three arched crossings',()=>{
-  assert.ok(slide(90,4,20,0)[0]<94)
-  for(const z of bridges){
-    assert.ok(slide(90,z,20,0)[0]>109)
-    assert.ok(groundLevel(100,z)>.8)
+test('river banks contain the player between the three arched crossings', () => {
+  assert.ok(slide(90, 4, 20, 0)[0] < 94)
+  for (const z of bridges) {
+    assert.ok(slide(90, z, 20, 0)[0] > 109)
+    assert.ok(groundLevel(100, z) > 0.8)
   }
+})
+
+import { Vector3 } from 'three'
+import { roof, flight, nextRoof } from '../src/leaf/roofs.js'
+test('all roofs have safe landings and a reversible route to the door', () => {
+  for (const a of buildings) {
+    const [x, z] = a.door
+    const position = new Vector3(x, eye, z)
+    const target = nextRoof(position, Math.atan2(x - a.x, z - a.z))
+    assert.equal(target?.a.id, a.id, 'from the doorway of ' + a.id)
+    const [X, Y, Z] = target.at
+    assert.ok(Number.isFinite(Y) && target.free(X, Z), a.id)
+    assert.ok(!target.free(X + 18, Z), a.id)
+    for (const [from, to] of [
+      [null, target],
+      [target, null],
+    ]) {
+      const step = flight(position, from, to)
+      let frames = 0,
+        peak = 0
+      while (!step(1 / 60)) {
+        peak = Math.max(peak, position.y)
+        assert.ok(++frames < 150)
+      }
+      assert.ok(peak > Y + 4)
+      assert.ok(position.distanceTo(new Vector3(...(to ? target.at : [x, eye, z]))) < 1e-6)
+    }
+  }
+})
+test('rooftop runs respect the tanks and the ridge line', () => {
+  const at = (id) => roof(buildings.find((a) => a.id === id))
+  const hospital = at('hospital')
+  assert.ok(!hospital.free(39, -67))
+  assert.ok(!hospital.free(53, -67))
+  assert.ok(!at('ichiraku').free(10.3, 18.8))
+  assert.ok(!at('shrine').free(164, -78))
+  const from = at('post')
+  assert.ok(nextRoof(new Vector3(...from.at), 0, from).a !== from.a)
 })

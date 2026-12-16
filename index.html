@@ -10,7 +10,13 @@
   </head>
   <body>
     <main id="hud">
-      <div class="map" role="button" tabindex="0" title="Open village map (M)" aria-label="Open village map">
+      <div
+        class="map"
+        role="button"
+        tabindex="0"
+        title="Open village map (M)"
+        aria-label="Open village map"
+      >
         <svg viewBox="-92 -92 184 184" aria-hidden="true">
           <defs>
             <clipPath id="disc"><circle r="83" /></clipPath>
@@ -28,10 +34,16 @@
         <span>N</span>
       </div>
       <nav aria-label="Scene controls">
+        <button id="forms" title="Character forms (C)" aria-label="Character forms">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21v-2a8 6 0 0 1 16 0v2M2 8h3M19 8h3" />
+          </svg>
+        </button>
         <button id="map-button" title="Map and fast travel (M)" aria-label="Map and fast travel">
-        <svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
-      </button>
-      <button id="time" title="Toggle daylight (T)" aria-label="Toggle daylight" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17" /></svg>
+        </button>
+        <button id="time" title="Toggle daylight (T)" aria-label="Toggle daylight" aria-pressed="false">
           <svg viewBox="0 0 24 24">
             <g class="sun">
               <circle cx="12" cy="12" r="5" />
@@ -74,17 +86,75 @@
             <path d="M12 5v5" /></svg
           >Drag to look</span
         >
-        <span><kbd>H</kbd> Hide UI</span>
+        <span><kbd>M</kbd> Map</span><span><kbd>V</kbd> Transform</span><span><kbd>H</kbd> Hide UI</span>
       </footer>
+      <aside>
+        <button id="leap" hidden title="Leap to the roof ahead">Space · Leap</button
+        ><button id="drop" hidden>X · Descend</button>
+      </aside>
       <button id="action" hidden>Enter</button>
       <div id="pad" aria-label="Touch movement"><b></b></div>
     </main>
+    <dialog id="wardrobe">
+      <header>
+        <div>
+          <small>TRAVELER</small>
+          <h2>Character forms</h2>
+        </div>
+        <button id="close-forms" aria-label="Close character forms">×</button>
+      </header>
+      <p>Press V to cycle forms, G to perform a gesture and 0 for first person.</p>
+      <label
+        >Form<select id="model-slot">
+          <option value="-1">First person</option>
+        </select></label
+      >
+      <label
+        >Animation<select disabled id="motion">
+          <option value="-1">Automatic movement</option>
+        </select></label
+      >
+      <label>Front view (B)<input id="front" type="checkbox" /></label>
+      <output id="form-status">First-person exploration</output>
+      <details>
+        <summary>Local character files</summary>
+        <p>
+          Select self-contained GLB files to replace the current forms in this tab. Movement uses the
+          files’ animation clips when available.
+        </p>
+        <input id="model-files" aria-label="Local character files" type="file" multiple accept=".glb" />
+        <button id="clear-forms">Restore original forms</button>
+      </details>
+    </dialog>
     <dialog id="atlas">
-      <header><div><small>LAND OF FIRE</small><h2>Village map</h2></div><button id="close-map" aria-label="Close map">×</button></header>
+      <header>
+        <div>
+          <small>LAND OF FIRE</small>
+          <h2>Village map</h2>
+        </div>
+        <button id="close-map" aria-label="Close map">×</button>
+      </header>
       <div class="atlas-body">
-        <div><svg viewBox="-195 -120 390 210"><g id="chart"></g><g id="here"><circle r="4" fill="#ffc440" stroke="white" stroke-width="1.5"/></g></svg>
-        <p>Select a pin for a landmark or a building for its doorway. Press E to enter or leave.</p></div>
-        <div id="destinations"></div>
+        <div>
+          <svg viewBox="-195 -120 390 210">
+            <g id="chart"></g>
+            <g id="here"><circle r="4" fill="#ffc440" stroke="white" stroke-width="1.5" /></g>
+          </svg>
+          <p>
+            Choose a pin to see the landmark or Door to arrive at its entrance. Press E to enter or
+            leave.
+          </p>
+        </div>
+        <div>
+          <input
+            id="find-site"
+            type="search"
+            aria-label="Find a location or building"
+            placeholder="Search village…"
+          />
+          <div id="destinations"></div>
+          <p id="no-match" hidden>No matching locations.</p>
+        </div>
       </div>
     </dialog>
     <script type="module" src="/src/main.js"></script>

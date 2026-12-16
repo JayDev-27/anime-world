@@ -1,4 +1,4 @@
-import {gardenLots} from './city.js'
+import { gardenLots } from './city.js'
 import * as T from 'three'
 import { color, geometry, tau } from './build.js'
 
@@ -68,17 +68,28 @@ export function grove(b) {
       part(near ? 'near' : 'far', 'leaf', tint, X, Y, Z, size, size * 0.88, size, a)
     }
   }
-  for(const {x,z} of gardenLots)tree(x,z,13+rng()*7,true)
-  for(const side of [-1,1]){
-    for(const z of [-32,-6,25,46])tree(side*18,z,14+rng()*4,true)
-    for(let i=0;i<100;i++){
-      tree(side*(16+rng()*170),-119+rng()*15,9+rng()*14)
-      tree(side*(6+rng()*186),81+rng()*37,11+rng()*14)
-      tree(side*(189+rng()*16),-103+rng()*186,12+rng()*18)
+  for (const { x, z } of gardenLots) tree(x, z, 13 + rng() * 7, true)
+  for (const side of [-1, 1]) {
+    for (const z of [-32, -6, 25, 46]) tree(side * 18, z, 14 + rng() * 4, true)
+    for (let i = 0; i < 100; i++) {
+      tree(side * (16 + rng() * 170), -119 + rng() * 15, 9 + rng() * 14)
+      tree(side * (6 + rng() * 186), 81 + rng() * 37, 11 + rng() * 14)
+      tree(side * (189 + rng() * 16), -103 + rng() * 186, 12 + rng() * 18)
     }
-    for(let i=0;i<75;i++){
-      const x=side*(rng()*182)
-      part('far','leaf',pick(green),x,78+rng()*4,-161+Math.max(0,Math.abs(x)-85)*.19,7,7,7,rng()*6)
+    for (let i = 0; i < 75; i++) {
+      const x = side * (rng() * 182)
+      part(
+        'far',
+        'leaf',
+        pick(green),
+        x,
+        78 + rng() * 4,
+        -161 + Math.max(0, Math.abs(x) - 85) * 0.19,
+        7,
+        7,
+        7,
+        rng() * 6,
+      )
     }
   }
   return tree

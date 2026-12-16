@@ -285,26 +285,265 @@ footer svg {
     margin: 6px 0 9px;
   }
 }
-[hidden]{display:none!important}
-.map{pointer-events:auto;cursor:pointer}
-#action{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;border-radius:22px;padding:0 20px;color:#ffedcc;background:#161e22dd;border:1px solid #efcc88a6}
-#action:hover{background:#644634}
-dialog{color:#fff2d4;background:#172022f7;border:1px solid #a18659;box-shadow:0 14px 64px #0007;width:min(1100px,94vw);max-height:92vh;padding:25px;border-radius:7px}
-dialog::backdrop{background:#101720a3;backdrop-filter:blur(8px)}
-dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-dialog h2{font:normal 34px Georgia;margin:4px 0}
-dialog small{letter-spacing:.18em;color:#e0bf82}
-#close-map{font-size:24px}
-.atlas-body{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:18px;align-items:center}
-.atlas-body p{line-height:1.5;margin-bottom:0}
-.atlas-body svg{width:100%;display:block;border:1px solid #967e50}
-#destinations{max-height:min(440px,59vh);overflow:auto;scrollbar-width:thin}
-#destinations button{width:100%;border:none;border-radius:0;border-bottom:1px solid #fff2;display:flex;gap:14px;justify-content:start;padding:10px;box-shadow:none;background:transparent;backdrop-filter:none;text-align:left}
-#destinations button:hover,#destinations button.active,#destinations button:focus-visible{background:#63492e;color:#ffedcc}
-#chart g{cursor:pointer;font:bold 6px system-ui;fill:#ffedbe}
-#chart g circle{fill:#2b312b;stroke:#ffe1a9;stroke-width:.7}
-#chart g:hover circle,#chart g.active circle{fill:#b63e28;stroke-width:1.4}
-#here{pointer-events:none}
-@media(max-width:760px){dialog{padding:16px}.atlas-body{display:block}#destinations{max-height:34vh;margin-top:13px}.atlas-body p{font-size:12px}#action{bottom:25%}}
-#chart [data-lot]{cursor:pointer}
-#chart [data-lot]:hover{stroke:white;fill:#cb683e}
+[hidden] {
+  display: none !important;
+}
+.map {
+  pointer-events: auto;
+  cursor: pointer;
+}
+#action {
+  position: absolute;
+  bottom: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  border-radius: 22px;
+  padding: 0 20px;
+  color: #ffedcc;
+  background: #161e22dd;
+  border: 1px solid #efcc88a6;
+}
+#action:hover {
+  background: #644634;
+}
+dialog {
+  color: #fff2d4;
+  background: #172022f7;
+  border: 1px solid #a18659;
+  box-shadow: 0 14px 64px #0007;
+  width: min(1100px, 94vw);
+  max-height: 92vh;
+  padding: 25px;
+  border-radius: 7px;
+}
+dialog::backdrop {
+  background: #101720a3;
+  backdrop-filter: blur(8px);
+}
+dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+dialog h2 {
+  font: normal 34px Georgia;
+  margin: 4px 0;
+}
+dialog small {
+  letter-spacing: 0.18em;
+  color: #e0bf82;
+}
+#close-map {
+  font-size: 24px;
+}
+.atlas-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 283px;
+  gap: 18px;
+  align-items: center;
+}
+.atlas-body p {
+  line-height: 1.5;
+  margin-bottom: 0;
+}
+.atlas-body svg {
+  width: 100%;
+  display: block;
+  border: 1px solid #967e50;
+}
+#destinations {
+  max-height: min(440px, 59vh);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#destinations button {
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid #fff2;
+  display: flex;
+  gap: 14px;
+  justify-content: start;
+  padding: 10px;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+  text-align: left;
+}
+#destinations button:hover,
+#destinations button.active,
+#destinations button:focus-visible {
+  background: #63492e;
+  color: #ffedcc;
+}
+#chart g {
+  cursor: pointer;
+  font: bold 6px system-ui;
+  fill: #ffedbe;
+}
+#chart g circle {
+  fill: #2b312b;
+  stroke: #ffe1a9;
+  stroke-width: 0.7;
+}
+#chart g:hover circle,
+#chart g.active circle {
+  fill: #b63e28;
+  stroke-width: 1.4;
+}
+#here {
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  dialog {
+    padding: 16px;
+  }
+  .atlas-body {
+    display: block;
+  }
+  #destinations {
+    max-height: 34vh;
+    margin-top: 13px;
+  }
+  .atlas-body p {
+    font-size: 12px;
+  }
+  #action {
+    bottom: 25%;
+  }
+}
+#chart [data-lot] {
+  cursor: pointer;
+}
+#chart [data-lot]:hover {
+  stroke: white;
+  fill: #cb683e;
+}
+aside {
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(var(--edge) + 44px);
+  display: flex;
+  gap: 9px;
+}
+aside button {
+  font: inherit;
+  font-size: 12px;
+  border-radius: 24px;
+  padding: 0 15px;
+  width: max-content;
+  height: 35px;
+  background: #162024a6;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  aside {
+    bottom: auto;
+    top: 130px;
+    flex-direction: column;
+  }
+  aside button {
+    height: 32px;
+  }
+}
+#wardrobe {
+  width: min(440px, 94vw);
+  line-height: 1.6;
+}
+#wardrobe label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+}
+#wardrobe select,
+#wardrobe input {
+  background: #363935;
+  border: 1px solid #baa479;
+  color: #fff6e2;
+  padding: 9px;
+  border-radius: 6px;
+}
+#wardrobe input {
+  width: 100%;
+}
+#wardrobe select {
+  width: 65%;
+}
+#wardrobe output {
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+#clear-forms {
+  width: auto;
+  border-radius: 24px;
+  padding: 0 18px;
+}
+@media (max-width: 400px) {
+  nav {
+    gap: 4px;
+  }
+  nav button {
+    width: 33px;
+    height: 33px;
+  }
+  .map {
+    width: 90px;
+  }
+}
+#wardrobe summary {
+  cursor: pointer;
+  color: #ffe1ad;
+}
+#wardrobe details {
+  margin-top: 14px;
+}
+#wardrobe #front {
+  width: 20px;
+  height: 20px;
+  accent-color: #dfac65;
+}
+#clear-forms {
+  margin-top: 14px;
+}
+#clear-forms:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+@media (max-width: 1040px) {
+  footer span:last-child {
+    display: none;
+  }
+}
+#find-site {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  color: #ffedc7;
+  background: #101a1c;
+  border: 1px solid #967e50;
+  padding: 10px;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+#find-site::placeholder {
+  color: #e9decead;
+}
+#destinations > div {
+  display: flex;
+  align-items: stretch;
+}
+#destinations button[data-door] {
+  color: var(--gold);
+  width: 58px;
+  flex: none;
+  justify-content: center;
+  font-size: 12px;
+  border-left: 1px solid #fff2;
+}
+#destinations button {
+  height: auto;
+  min-height: 42px;
+}

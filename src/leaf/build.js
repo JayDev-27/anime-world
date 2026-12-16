@@ -31,7 +31,7 @@ export function workshop(scene, shared) {
   const transform = new T.Object3D()
   function part(shape, material, tint, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0) {
     const chunk =
-      material === 'leaf' || Math.abs(x)>25
+      material === 'leaf' || Math.abs(x) > 25
         ? Math.floor(x / 72) + 'x' + Math.floor(z / 72)
         : Math.abs(x) < 30
           ? Math.floor(z / 40)

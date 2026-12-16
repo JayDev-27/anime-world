@@ -1,0 +1,198 @@
+import { fixture } from './form-fixture.mjs'
+import { buildings, sites } from '../src/leaf/city.js'
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { argv } from 'node:process'
+import console from 'node:console'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const dir = 'docs/captures/districts'
+const save = argv.includes('--capture')
+let browser
+try {
+  await mkdir(dir, { recursive: true })
+  browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text())
+  })
+  const press = (k) => page.keyboard.press(k)
+  const enter = page.locator('#action')
+  const map = page.locator('#atlas')
+  const shot = async (name) => {
+    if (!save) return
+    await page.waitForTimeout(220)
+    await page.screenshot({ path: dir + '/' + name + '.jpg', quality: 91 })
+  }
+  await page.goto(server.resolvedUrls.local[0])
+  await page.waitForSelector('canvas')
+  await page.waitForTimeout(1400)
+  await press('v')
+  await page.getByText('Market street', { exact: true }).waitFor()
+  await press('b')
+  await press('h')
+  const costumes = ['Reed', 'Ember', 'Tide', 'Gale', 'Eclipse']
+  for (const [i, name] of costumes.entries()) {
+    if (i) await press('v')
+    assert.equal(await page.locator('#model-slot').inputValue(), String(i))
+    if (save) {
+      await page.waitForTimeout(980)
+      await shot('form-' + name.toLowerCase())
+    }
+  }
+  await press('c')
+  await page.locator('#motion').selectOption({ label: 'Invocation' })
+  await press('Escape')
+  await shot('gesture')
+  await press('b')
+  await press('v')
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('w')
+  await page.waitForTimeout(960)
+  await shot('sprint')
+  await page.keyboard.up('w')
+  await page.keyboard.up('Shift')
+  await press('h')
+  await press('m')
+  await page.locator('#find-site').pressSequentially('ramen')
+  await map.locator('[data-door="ichiraku"]').click()
+  await enter.getByText('Enter Ichiraku Ramen').waitFor()
+  await press('e')
+  await enter.getByText('Leave Ichiraku Ramen').waitFor()
+  await press('v')
+  await press('e')
+  await enter.getByText('Enter Ichiraku Ramen').waitFor()
+  await page.mouse.move(300, 300)
+  await page.mouse.down()
+  await page.mouse.move(1126, 300)
+  await page.mouse.up()
+  await press('Space')
+  await page.locator('#drop').waitFor({ timeout: 5500 })
+  await press('v')
+  await shot('form-on-roof')
+  await press('0')
+  assert.equal(await page.locator('#model-slot').inputValue(), '-1')
+  console.log('Tested original form switching on the street, in a room and on a rooftop')
+  const tested = []
+  for (const a of buildings) {
+    await press('m')
+    await map.waitFor()
+    await map.locator('[data-door="' + a.id + '"]').click()
+    await enter.getByText('Enter ' + a.name).waitFor({ timeout: 3500 })
+    await press('e')
+    await enter.getByText('Leave ' + a.name).waitFor({ timeout: 3500 })
+    if (
+      [
+        'tower',
+        'ichiraku',
+        'academy',
+        'hospital',
+        'apartment',
+        'yamanaka',
+        'aviary',
+        'shrine',
+        'dojo',
+      ].includes(a.id)
+    ) {
+      await shot('inside-' + a.id)
+      await page.keyboard.down('w')
+      await page.waitForTimeout(200)
+      await page.keyboard.up('w')
+    }
+    await press('e')
+    await enter.getByText('Enter ' + a.name).waitFor({ timeout: 3500 })
+    tested.push(a.id)
+  }
+  console.log('Doorway round trips', tested.length)
+  const roofs = []
+  for (const id of ['hospital', 'academy', 'ichiraku', 'tower', 'apartment']) {
+    const a = buildings.find((a) => a.id === id)
+    await press('m')
+    await map.locator('[data-door="' + id + '"]').click()
+    await page.locator('#leap').waitFor({ timeout: 3500 })
+    await press('Space')
+    await page.locator('#drop').waitFor({ timeout: 5500 })
+    assert.equal(await page.locator('#place').textContent(), a.name + ' · Roof')
+    await shot('roof-' + id)
+    await press('x')
+    await enter.getByText('Enter ' + a.name).waitFor({ timeout: 5500 })
+    roofs.push(id)
+  }
+  console.log('Roof and door returns', roofs)
+  const travel = []
+  for (const site of sites) {
+    await press('m')
+    await map.waitFor()
+    await map.locator('[data-site="' + site.id + '"]').click()
+    assert.equal(await page.locator('#place').textContent(), site.name)
+    if (
+      [
+        'rock',
+        'clan',
+        'shrine',
+        'river',
+        'field',
+        'academy',
+        'hospital',
+        'ichiraku',
+        'arena',
+        'apartment',
+        'memorial',
+        'woods',
+      ].includes(site.id)
+    )
+      await shot(site.id)
+    travel.push(site.id)
+  }
+  await press('m')
+  await shot('map')
+  const house = buildings.find((a) => !a.market && !a.landmark)
+  await map.locator('[data-lot="' + house.id + '"]').click()
+  await enter.getByText('Enter ' + house.name).waitFor({ timeout: 3500 })
+  await press('3')
+  await press('c')
+  await page.locator('#wardrobe summary').click()
+  const picker = page.locator('#model-files')
+  const slots = page.locator('#model-slot')
+  await picker.setInputFiles([fixture('Amber'), fixture('Indigo')])
+  await page.locator('#motion option[value="1"]').waitFor({ state: 'attached', timeout: 5000 })
+  assert.equal(await slots.inputValue(), '0')
+  await page.locator('#motion').selectOption({ label: 'Run' })
+  await press('Escape')
+  await press('v')
+  assert.equal(await slots.inputValue(), '1')
+  assert.equal(await page.locator('#motion').inputValue(), '-1')
+  await press('c')
+  await picker.setInputFiles({ ...fixture('Broken'), buffer: fixture('Broken').buffer.subarray(0, 10) })
+  await page
+    .locator('#form-status')
+    .getByText(/Could not load/)
+    .waitFor({ timeout: 3500 })
+  assert.equal(await slots.inputValue(), '1')
+  await page.locator('#clear-forms').click()
+  assert.equal(await slots.inputValue(), '-1')
+  await press('Escape')
+  console.log('Local form import, animation menu, switching, error recovery and release passed')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('.map').click()
+  await map.locator('[data-site="river"]').click()
+  assert.equal(await page.locator('#place').textContent(), 'Naka River')
+  assert.deepEqual(errors, [])
+  console.log('Visited all destinations and checked portrait navigation', travel.length)
+  if (save)
+    await writeFile(
+      dir + '/checks.json',
+      JSON.stringify(
+        { browser: browser.version(), tested, travel, roofs, costumes, formFixture: true, errors },
+        null,
+        2,
+      ) + '\n',
+    )
+} finally {
+  await browser?.close()
+  await server.close()
+}

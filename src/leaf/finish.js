@@ -59,11 +59,11 @@ export function finish(renderer, camera) {
     }`,
     }),
   )
-  return (scene) => {
+  return (scene, view = camera) => {
     renderer.getDrawingBufferSize(size)
     target.setSize(size.x, size.y)
     renderer.setRenderTarget(target)
-    renderer.render(scene, camera)
+    renderer.render(scene, view)
     renderer.setRenderTarget(null)
     pass.render(renderer)
   }

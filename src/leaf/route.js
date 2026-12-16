@@ -1,4 +1,4 @@
-import {slide} from './city.js'
+import { slide } from './city.js'
 export const regionId = 'leaf.village'
 export const eye = 1.65
 export const views = [
@@ -8,13 +8,14 @@ export const views = [
   { id: 'shop', name: 'Tea house', at: [-1.6, eye, 24], to: [-6, 2.3, 19] },
   { id: 'plaza', name: 'Tower square', at: [0, eye, -25], to: [0, 19, -66] },
   { id: 'roof', name: 'Rooftop terrace', at: [1.9, 13.8, 41], to: [-9, 9.4, 24] },
+  { id: 'monument', name: 'Hokage Rock', at: [0, 57, 1], to: [0, 53, -140] },
 ]
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export function move(x, z, yaw, forward, right, distance, free) {
   const step = distance / Math.max(1, Math.hypot(forward, right))
   const dx = right * Math.cos(yaw) - forward * Math.sin(yaw)
   const dz = -forward * Math.cos(yaw) - right * Math.sin(yaw)
-  return slide(x,z,dx*step,dz*step,free)
+  return slide(x, z, dx * step, dz * step, free)
 }
 export function travel(seconds) {
   const distance = (seconds * 4) % 156

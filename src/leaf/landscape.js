@@ -1,4 +1,4 @@
-import {monument} from './monument.js'
+import { monument } from './monument.js'
 import * as T from 'three'
 import { color, geometry, tau } from './build.js'
 import { fbm, noise, surface } from './surfaces.js'
@@ -40,7 +40,14 @@ export function atmosphere({ scene, mat }) {
   const light = new T.DirectionalLight()
   const hemi = new T.HemisphereLight(0xfffaff, 0xeac0a1)
   light.castShadow = true
-  Object.assign(light.shadow.camera, { left: -226, right: 226, bottom: -220, top: 220, near: 2, far: 800 })
+  Object.assign(light.shadow.camera, {
+    left: -226,
+    right: 226,
+    bottom: -220,
+    top: 220,
+    near: 2,
+    far: 800,
+  })
   light.shadow.mapSize.set(4096, 4096)
   light.shadow.normalBias = 0.068
   light.shadow.bias = -0.00013
@@ -94,9 +101,9 @@ function ground({ mesh, mat, rng, part, pick, box }) {
     m,
     false,
   )
-  box(0xbaa27c,-53,-.26,0,294,.4,300,'earth')
-  box(0xbaa27c,153,-.26,0,94,.4,300,'earth')
-  box(0x958262,100,-.26,102,12,.4,98,'earth')
+  box(0xbaa27c, -53, -0.26, 0, 294, 0.4, 300, 'earth')
+  box(0xbaa27c, 153, -0.26, 0, 94, 0.4, 300, 'earth')
+  box(0x958262, 100, -0.26, 102, 12, 0.4, 98, 'earth')
   for (const side of [-1, 1]) {
     for (let k = 0; k < 91; k++) {
       const z = k - 45
@@ -141,28 +148,41 @@ export function landscape(b) {
     const n = fbm(x * 0.095, y * 0.041),
       crease = noise(x * 0.46 + v * 1.3, y * 0.012)
     const z =
-      -152 + Math.max(0,Math.abs(x)-85) * 0.19 + 10 * (n - 0.48) + 4 * crease + fbm(x * 0.36, y * 0.31) * 2 - 5 * v
+      -152 +
+      Math.max(0, Math.abs(x) - 85) * 0.19 +
+      10 * (n - 0.48) +
+      4 * crease +
+      fbm(x * 0.36, y * 0.31) * 2 -
+      5 * v
     const shade = (0.29 + 0.68 * crease + 0.67 * n) * (0.34 + 0.66 * v)
     return [x, y, z, color(0xeab573, shade), x / 13, y / 15]
   })
   b.mesh(cliff, rock)
   // The lower shelf buries the shoulders and joins the reliefs to the cliff.
-  const shelf=grid(530,42,(u,v)=>{
-    const x=380*u-190
-    const top=32+10*fbm(x*.051,1)+2.1*Math.sin(.19*x)+2*noise(x*.41,3)
-    const crack=noise(x*.42+.3*v,1+v)+.45*noise(x*.9+v*.74,4)
-    const z=-134+5*crack+fbm(x*.13,v*7)*3-1.6*v-32*Math.max(0,v-.91)*10
-    const tint=color(0xe6a76c,(.62+.41*crack)*(.52+.48*v))
-    return [x,Math.min(v*1.1,1)*top,z,tint,x/13,(top*v+z*.54)/14]
+  const shelf = grid(530, 42, (u, v) => {
+    const x = 380 * u - 190
+    const top = 32 + 10 * fbm(x * 0.051, 1) + 2.1 * Math.sin(0.19 * x) + 2 * noise(x * 0.41, 3)
+    const crack = noise(x * 0.42 + 0.3 * v, 1 + v) + 0.45 * noise(x * 0.9 + v * 0.74, 4)
+    const z = -134 + 5 * crack + fbm(x * 0.13, v * 7) * 3 - 1.6 * v - 32 * Math.max(0, v - 0.91) * 10
+    const tint = color(0xe6a76c, (0.62 + 0.41 * crack) * (0.52 + 0.48 * v))
+    return [x, Math.min(v * 1.1, 1) * top, z, tint, x / 13, (top * v + z * 0.54) / 14]
   })
-  b.mesh(shelf,rock)
+  b.mesh(shelf, rock)
   // A wooded ridge behind the carved cliff blocks daylight between crowns.
-  const ridge = grid(310,8,(u,v)=>{
-    const x=440*u-220, n=fbm(x*.13,v)
-    const y=66+v*(14+n*8)+1.3*Math.sin(.14*x)
-    return [x,y,-167+Math.max(0,Math.abs(x)-85)*.19+n*3,color(0x437339,.14+n*v),x/12,y/12]
+  const ridge = grid(310, 8, (u, v) => {
+    const x = 440 * u - 220,
+      n = fbm(x * 0.13, v)
+    const y = 66 + v * (14 + n * 8) + 1.3 * Math.sin(0.14 * x)
+    return [
+      x,
+      y,
+      -167 + Math.max(0, Math.abs(x) - 85) * 0.19 + n * 3,
+      color(0x437339, 0.14 + n * v),
+      x / 12,
+      y / 12,
+    ]
   })
-  b.mesh(ridge,new T.MeshLambertMaterial({vertexColors:true}))
+  b.mesh(ridge, new T.MeshLambertMaterial({ vertexColors: true }))
   monument(b)
   for (let i = 0; i < 165; i++) {
     const x = b.rng() * 404 - 202,

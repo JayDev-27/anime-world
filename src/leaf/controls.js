@@ -1,5 +1,6 @@
-import {atlas} from './atlas.js'
-import {sites,buildings,nearest,groundLevel,approach} from './city.js'
+import { flight, nextRoof } from './roofs.js'
+import { atlas } from './atlas.js'
+import { sites, buildings, nearest, groundLevel, approach } from './city.js'
 import { views, eye, move, travel, clamp } from './route.js'
 
 export function controls(camera, canvas, changeLight, enter) {
@@ -15,59 +16,92 @@ export function controls(camera, canvas, changeLight, enter) {
     stickX = 0,
     stickY = 0
   camera.rotation.order = 'YXZ'
-  let interior=null, lastDoor=null, target=null, elevated=false
-  const action=get('action')
-  const map=atlas(travelTo)
-  function leave(){
-    if(!interior)return
-    enter(null)
-    interior=null
+  let interior = null,
+    lastDoor = null,
+    target = null,
+    elevated = false
+  const action = get('action')
+  const map = atlas(travelTo)
+  let rooftop = null,
+    soaring = null
+  function leap(down = false) {
+    if (interior || auto || soaring || elevated) return
+    const to = down ? null : nextRoof(camera.position, camera.rotation.y, rooftop)
+    if (down ? !rooftop : !to) return
+    const step = flight(camera.position, rooftop, to)
+    soaring = (dt) => {
+      if (step(dt)) {
+        rooftop = to
+        if (to) get('place').value = to.a.name + ' · Roof'
+        else get('place').value = 'Street'
+        camera.rotation.x = to ? -0.18 : 0
+        soaring = null
+      }
+    }
   }
-  function travelTo(a,returning=false){
+  get('leap').onclick = () => leap(false)
+  get('drop').onclick = () => leap(true)
+  function leave() {
+    soaring = null
+    rooftop = null
+    if (!interior) return
+    enter(null)
+    interior = null
+  }
+  function travelTo(a, returning = false) {
     leave()
     walk(false)
-    index=2
-    elevated=false
-    const [x,z]=returning?a.door:approach(a)
-    camera.position.set(x,eye+groundLevel(x,z),z)
-    camera.lookAt(a.x,a.kind==='open'?2.23:a.market?4.2:['academy','hospital'].includes(a.id)?9:6,a.z)
-    if(returning)camera.lookAt(a.x,eye,a.z)
-    if(a.id==='forest')camera.lookAt(-155,3,69)
-    if(a.id==='river')camera.lookAt(100,1,-20)
-    if(a.id==='rock')camera.lookAt(0,64,-140)
-    if(a.id==='village-gate')camera.lookAt(0,8,54)
-    if(a.id==='tower')camera.lookAt(0,19,-66)
-    get('place').value=a.name
+    index = 2
+    elevated = false
+    const [x, z] = returning ? a.door : approach(a)
+    camera.position.set(x, eye + groundLevel(x, z), z)
+    camera.lookAt(
+      a.x,
+      a.kind === 'open' ? 2.23 : a.market ? 4.2 : ['academy', 'hospital'].includes(a.id) ? 9 : 6,
+      a.z,
+    )
+    if (returning) camera.lookAt(a.x, eye, a.z)
+    if (a.id === 'forest') camera.lookAt(-155, 3, 69)
+    if (a.id === 'river') camera.lookAt(100, 1, -20)
+    if (a.id === 'rock') camera.lookAt(0, 64, -140)
+    if (a.id === 'village-gate') camera.lookAt(0, 8, 54)
+    if (a.id === 'tower') camera.lookAt(0, 19, -66)
+    get('place').value = a.name
   }
-  function interact(){
-    if(interior){travelTo(lastDoor,true);camera.rotation.y+=Math.PI;camera.rotation.x=0;return}
-    if(!target)return
+  function interact() {
+    if (interior) {
+      travelTo(lastDoor, true)
+      camera.rotation.y += Math.PI
+      camera.rotation.x = 0
+      return
+    }
+    if (!target || rooftop || soaring || auto || elevated) return
     walk(false)
-    lastDoor=target
-    interior=enter(target)
-    camera.position.set(interior.spawn[0],eye,interior.spawn[1])
-    camera.lookAt(0,1.35,-2)
-    get('place').value=target.name
+    lastDoor = target
+    interior = enter(target)
+    camera.position.set(interior.spawn[0], eye, interior.spawn[1])
+    camera.lookAt(0, 1.35, -2)
+    get('place').value = target.name
   }
-  action.onclick=interact
+  action.onclick = interact
   function show(i) {
     leave()
     index = (i + views.length) % views.length
     const v = views[index]
-    elevated=v.at[1]>eye+1
+    elevated = v.at[1] > eye + 1
     camera.position.set(...v.at)
     camera.lookAt(...v.to)
     get('place').value = v.name
   }
   function walk(value) {
-    const wasAuto=auto
+    const wasAuto = auto
     auto = value
     get('walk').setAttribute('aria-pressed', String(value))
     if (auto) {
       show(2)
       elapsed = 0
       get('place').value = 'Village walk'
-    } else if(wasAuto)get('place').value = views[index].name
+    } else if (wasAuto) get('place').value = views[index].name
   }
   function jump(i) {
     walk(false)
@@ -94,18 +128,28 @@ export function controls(camera, canvas, changeLight, enter) {
       views.findIndex((v) => v.id === params.get('view')),
     ),
   )
-  const arrival=[...sites,...buildings].find(a=>a.id===params.get('site'))
-  if(arrival)travelTo(arrival,params.has('door'))
+  const arrival = [...sites, ...buildings].find((a) => a.id === params.get('site'))
+  if (arrival) travelTo(arrival, params.has('door'))
   if (params.has('dusk')) time()
   if (params.has('walk')) walk(true)
   if (params.has('clean')) get('hud').classList.add('hidden')
   addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return
-    if(e.code==='KeyM'&&!e.repeat){map.open();keys.clear();return}
-    if(map.modal.open)return
+    if (get('wardrobe').open || (map.modal.open && e.target.tagName === 'INPUT')) return
+    if (e.code === 'KeyM' && !e.repeat) {
+      map.open()
+      keys.clear()
+      return
+    }
+    if (map.modal.open) return
     keys.add(e.code)
     if (e.repeat) return
-    if(e.code==='KeyE')interact()
+    if (e.code === 'Space' && !map.modal.open) {
+      e.preventDefault()
+      leap()
+    }
+    if (e.code === 'KeyX') leap(true)
+    if (e.code === 'KeyE' && !soaring) interact()
     if (views[e.key - 1]) jump(e.key - 1)
     if (e.code === 'KeyT') time()
     if (e.code === 'KeyF' && document.fullscreenEnabled) full()
@@ -155,33 +199,66 @@ export function controls(camera, canvas, changeLight, enter) {
   pad.onpointermove = steer
   pad.onlostpointercapture = reset
   const pressed = (a, b) => Number(keys.has(a) || keys.has(b))
-  return (dt) => {
-    if(map.modal.open)return
+  const update = (dt) => {
+    if (map.modal.open || get('wardrobe').open) {
+      keys.clear()
+      return { interior, roof: rooftop, jump: soaring, elevated }
+    }
     const pos = camera.position
     const forward = stickY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
     const right = stickX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft')
-    if (forward || right) {
+    get('drop').hidden = !rooftop || !!soaring
+    get('leap').hidden =
+      !!(interior || auto || elevated || soaring) || !nextRoof(pos, camera.rotation.y, rooftop)
+    if (soaring) soaring(dt)
+    else if (forward || right) {
       if (auto) walk(false)
-      if(elevated)show(2)
+      if (elevated) show(2)
       const speed = pressed('ShiftLeft', 'ShiftRight') ? 9 : 4
-      const [x, z] = move(pos.x, pos.z, camera.rotation.y, forward, right, dt * speed,interior?.free)
-      pos.set(x,eye+(interior?0:groundLevel(x,z)),z)
-      if(!interior){
-        const a=nearest(x,z,sites,10)
-        const zone=z>54?'Forest road':x>113?'East district':x< -104?'West district':Math.abs(x-100)<9?'River walk':z< -40?'Civic quarter':Math.abs(x)<17?'Market street':'Residential lanes'
-        const label=a?.name||zone
-        if(get('place').value!==label)get('place').value=label
-        if(Math.abs(x)<4)index=z>45?1:z< -21?4:2
+      const [x, z] = move(
+        pos.x,
+        pos.z,
+        camera.rotation.y,
+        forward,
+        right,
+        dt * speed,
+        interior?.free ?? rooftop?.free,
+      )
+      pos.set(x, eye + (interior ? 0 : (rooftop?.y ?? groundLevel(x, z))), z)
+      if (!interior && !rooftop) {
+        const a = nearest(x, z, sites, 10)
+        const zone =
+          z > 54
+            ? 'Forest road'
+            : x > 113
+              ? 'East district'
+              : x < -104
+                ? 'West district'
+                : Math.abs(x - 100) < 9
+                  ? 'River walk'
+                  : z < -40
+                    ? 'Civic quarter'
+                    : Math.abs(x) < 17
+                      ? 'Market street'
+                      : 'Residential lanes'
+        const label = a?.name || zone
+        if (get('place').value !== label) get('place').value = label
+        if (Math.abs(x) < 4) index = z > 45 ? 1 : z < -21 ? 4 : 2
       }
     } else if (auto) {
       elapsed += dt
       pos.set(0, eye + 0.018 * Math.sin(12 * elapsed), travel(elapsed))
     }
-    target=interior||auto||elevated?null:nearest(pos.x,pos.z)
-    const label=interior?'E  ·  Leave '+lastDoor.name:target?'E  ·  Enter '+target.name:''
-    if(action.textContent!==label)action.textContent=label
-    action.hidden=!label
-    map.move(...(interior?lastDoor.door:[pos.x,pos.z]))
-    marker.setAttribute('transform','rotate('+(-camera.rotation.y*180)/Math.PI+')')
+    target = interior || auto || elevated || soaring || rooftop ? null : nearest(pos.x, pos.z)
+    const label = interior ? 'E  ·  Leave ' + lastDoor.name : target ? 'E  ·  Enter ' + target.name : ''
+    if (action.textContent !== label) action.textContent = label
+    action.hidden = !label
+    map.move(...(interior ? lastDoor.door : [pos.x, pos.z]))
+    marker.setAttribute('transform', 'rotate(' + (-camera.rotation.y * 180) / Math.PI + ')')
+    return { interior, roof: rooftop, jump: soaring, elevated }
   }
+  update.onActivate = () => {
+    if (elevated) jump(2)
+  }
+  return update
 }

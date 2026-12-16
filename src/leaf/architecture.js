@@ -244,9 +244,10 @@ export function architecture(b) {
       for (let k = 0; k < 5; k++) drum(0xbc8864, X, 29 + k, z, 0.48, 0.2)
     }
   }
-  function district({x,z,round,height,w}) {
-    const close=Math.abs(x)<68 || height>12
-    const h = height, r=w/2
+  function district({ x, z, round, height, w }) {
+    const close = Math.abs(x) < 68 || height > 12
+    const h = height,
+      r = w / 2
     const roof = pick(roofs),
       wall = pick(walls)
     const layers = close ? 3 : 2
@@ -325,17 +326,18 @@ export function architecture(b) {
       box(eave, x, h - 0.24, z, r * 2 + 0.98, 0.53, r * 1.85 + 1.1)
       part('hip', 'tile', roof, x, h, z, r * 2 + 1.3, r * 0.54, r * 1.85 + 1.35)
       box(color(roof, 0.84), x, h + r * 0.54, z, r * 1.27, 0.26, r * 1.21, 'tile')
-      for(const sign of [-1,1]){
-        for(let j=-1;j<=1;j++){
-          box(glass,x+r*.56*j,h-1.67,z-sign*r*.927,1.27,1.38,.13)
-          box(glass,x+sign*r,h-1.49,z+j*r*.56,.16,1.22,1.34)
-          box(timber,x+sign*r,h-2.2,z+j*r*.56,.39,.157,1.57)
-          box(timber,x+sign*(r+.11),h-1.48,z+j*r*.56,.05,1.19,.078)
-          box(timber,x+r*.56*j,h-1.68,z-sign*(r*.927+.107),.078,1.35,.06)
+      for (const sign of [-1, 1]) {
+        for (let j = -1; j <= 1; j++) {
+          box(glass, x + r * 0.56 * j, h - 1.67, z - sign * r * 0.927, 1.27, 1.38, 0.13)
+          box(glass, x + sign * r, h - 1.49, z + j * r * 0.56, 0.16, 1.22, 1.34)
+          box(timber, x + sign * r, h - 2.2, z + j * r * 0.56, 0.39, 0.157, 1.57)
+          box(timber, x + sign * (r + 0.11), h - 1.48, z + j * r * 0.56, 0.05, 1.19, 0.078)
+          box(timber, x + r * 0.56 * j, h - 1.68, z - sign * (r * 0.927 + 0.107), 0.078, 1.35, 0.06)
         }
-        box(timber,x+sign*r,1.7,z,.204,3.5,r*1.871,'wood')
-        box(wall,x+sign*(r+.116),2.16,z,.09,1.7,r*1.76,'plaster')
-        for(let j=-3;j<=3;j++)box(eave,x+sign*(r+.175),2,z+j*r*.262,.154,3.95,.15,'wood')
+        box(timber, x + sign * r, 1.7, z, 0.204, 3.5, r * 1.871, 'wood')
+        box(wall, x + sign * (r + 0.116), 2.16, z, 0.09, 1.7, r * 1.76, 'plaster')
+        for (let j = -3; j <= 3; j++)
+          box(eave, x + sign * (r + 0.175), 2, z + j * r * 0.262, 0.154, 3.95, 0.15, 'wood')
       }
       if (close) {
         for (const dx of [-1, 1])
@@ -357,12 +359,13 @@ export function architecture(b) {
           box(timber, x + i * r * 0.17, h - 0.53, z + r * 0.925, 0.17, 0.23, 0.9, 'wood')
       }
       {
-        for (const y of [h - 1.49, h - 4.25].filter(y=>y>3.5)) {
+        for (const y of [h - 1.49, h - 4.25].filter((y) => y > 3.5)) {
           box(eave, x, y - 0.91, z, r * 2 + 0.3, 0.18, r * 1.85 + 0.31)
           for (let k = -1; k <= 1; k++) {
-            if(y<h-2)box(glass, x + k * r * 0.58, y, z + r * 0.93, 1.28, 1.28, 0.14)
+            if (y < h - 2) box(glass, x + k * r * 0.58, y, z + r * 0.93, 1.28, 1.28, 0.14)
             if (close) {
-              if(y<h-2&&y>4.8)box(glass, x - Math.sign(x) * r, y, z + k * r * 0.56, 0.16, 1.25, 1.32)
+              if (y < h - 2 && y > 4.8)
+                box(glass, x - Math.sign(x) * r, y, z + k * r * 0.56, 0.16, 1.25, 1.32)
               box(timber, x + k * r * 0.58, y - 0.68, z + r * 0.93, 1.7, 0.16, 0.54)
               for (const u of [-0.45, 0, 0.45])
                 box(0xaf8155, x + k * r * 0.58 + u, y, z + r * 0.93 + 0.09, 0.065, 1.25, 0.059)
