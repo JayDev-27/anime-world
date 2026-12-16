@@ -38,3 +38,60 @@ export function along(path, t, out) {
   out.yaw = angle + (returning ? Math.PI : 0)
   return out
 }
+
+// Both the motor and the renderer consume these same world-space bodies.
+// An obstructed walker pauses its path clock instead of catching up later.
+export function traffic(paths = walkers) {
+  const bodies = paths.map((path) => ({
+    ...along(path, 0, {}),
+    clock: 0,
+    shift: 0,
+    speed: path.speed,
+  }))
+  const next = {}
+  const near = []
+  const distance = (x, z, p) => (x - p.x) ** 2 + (z - p.z) ** 2
+  function step(dt, player, free) {
+    near.length = 0
+    for (let i = 0; i < paths.length; i++) {
+      const path = paths[i],
+        a = bodies[i]
+      const h = Math.min(dt, 0.1)
+      along(path, a.clock + h, next)
+      const side = Math.sign(next.x - path.x) || 1
+      const avoid =
+        player && Math.abs(next.z - player.z) < 2.05 && Math.abs(next.x - player.x) < 0.8
+      const shift = a.shift + Math.max(-h, Math.min(h, (avoid ? side * 0.86 : 0) - a.shift))
+      if (Math.abs(shift) > 0.001 && !free(next.x + shift, next.z)) {
+        // Keep the lane clock still while withdrawing from a wall.
+        a.shift -= Math.sign(a.shift) * Math.min(h, Math.abs(a.shift))
+        a.x = along(path, a.clock, next).x + a.shift
+        a.speed = 0
+        if (player && distance(a.x, a.z, player) < 25) near.push(a)
+        continue
+      }
+      next.x += shift
+      const blocked = player && distance(next.x, next.z, player) < 0.7 ** 2
+      // Allow a walker to move out of a fast-travel overlap, never further in.
+      if (blocked && distance(next.x, next.z, player) <= distance(a.x, a.z, player)) {
+        a.speed = 0
+      } else {
+        a.speed = h ? Math.hypot(next.x - a.x, next.z - a.z) / h : 0
+        a.clock += h
+        a.shift = shift
+        a.x = next.x
+        a.z = next.z
+        a.yaw = next.yaw
+      }
+      if (player && distance(a.x, a.z, player) < 25) near.push(a)
+    }
+  }
+  function clear(x, z, from) {
+    for (const a of near) {
+      const d = distance(x, z, a)
+      if (d < 0.68 ** 2 && d <= distance(from.x, from.z, a)) return false
+    }
+    return true
+  }
+  return { bodies, step, clear }
+}

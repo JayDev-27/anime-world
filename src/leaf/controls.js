@@ -1,3 +1,4 @@
+import { preferences } from '../entry/settings.js'
 import { inOffice, foyer, hall, passage } from './residence.js'
 import { locomotion } from './locomotion.js'
 import { flight, nextRoof } from './roofs.js'
@@ -6,7 +7,7 @@ import { immersion } from './waterline.js'
 import { free, sites, buildings, nearest, groundLevel, approach } from './city.js'
 import { views, eye, travel, clamp, summit, carvingCamera } from './route.js'
 
-export function controls(camera, canvas, changeLight, enter, gates, visitors, office) {
+export function controls(camera, canvas, changeLight, enter, gates, visitors, office, traffic) {
   const get = (id) => document.getElementById(id)
   const keys = new Set()
   const params = new URLSearchParams(location.search)
@@ -37,6 +38,7 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
     free(x, z) &&
     gates.clear(x, z) &&
     visitors.clear(x, z) &&
+    traffic.clear(x, z, camera.position) &&
     (!inOffice(x, z) || foyer(x, z) || office.free(x, z - hall.z))
   const motor = locomotion(open)
   const soak = immersion()
@@ -251,8 +253,13 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
   })
   canvas.addEventListener('pointermove', (e) => {
     if (!drag || drag.pointerId !== e.pointerId) return
-    camera.rotation.y -= (e.clientX - drag.clientX) * 0.0038
-    camera.rotation.x = clamp(camera.rotation.x - (e.clientY - drag.clientY) * 0.0038, -1.38, 1.38)
+    const rate = 0.000038 * preferences.sensitivity
+    camera.rotation.y -= (e.clientX - drag.clientX) * rate
+    camera.rotation.x = clamp(
+      camera.rotation.x - (e.clientY - drag.clientY) * rate * (preferences.invert ? -1 : 1),
+      -1.38,
+      1.38,
+    )
     drag = e
   })
   canvas.addEventListener('lostpointercapture', () => {

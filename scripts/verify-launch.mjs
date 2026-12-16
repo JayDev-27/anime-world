@@ -82,9 +82,10 @@ try {
       await shot('loading')
       release()
     } else await page.goto(url)
+    await page.locator('#film-skip').click()
     await page.locator('#enter').waitFor()
     const selected = page.locator('[role=radio][aria-checked=true]')
-    assert.equal(await selected.innerText().then((s) => s.toLowerCase()), 'male')
+    assert.equal(await selected.innerText().then((s) => s.toLowerCase()), 'alex')
     await page.keyboard.press('m')
     assert.equal(await page.locator('dialog[open]').count(), 0)
     if (touch) {
@@ -106,6 +107,7 @@ try {
     const slot = touch ? 'female' : 'male'
     assert.equal(await page.getAttribute('body', 'data-traveler'), slot)
     assert.equal(await page.locator('#hud').evaluate((el) => el.inert), false)
+    assert.equal(await page.locator('#mission strong').textContent(), touch ? 'Anya' : 'Alex')
     await verifyFrame(page)
     if (touch) {
       await page.setViewportSize(viewport)
@@ -128,6 +130,7 @@ try {
     await page.route('**/assets/main-*.js', (route) => route.abort(), { times: 1 })
     await page.goto(url)
     await page.locator('#retry').click()
+    await page.locator('#film-skip').click()
     await page.locator('#enter').waitFor()
     console.log('Interrupted load recovered')
     await page.goto('about:blank')

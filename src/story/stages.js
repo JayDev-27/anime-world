@@ -1,3 +1,4 @@
+import { rescue } from './rescue.js'
 import * as T from 'three'
 import { random } from '../leaf/route.js'
 import { resident } from '../leaf/cast/resident.js'
@@ -36,8 +37,23 @@ export function stage(chapter, world, follow) {
   }
   const oldFog = scene.fog
   let update
+  const distant = []
   if (!chapter) {
     scene.fog = new T.FogExp2(0x915546, 0.029)
+    // During this short corridor only, skip instance cells beyond the
+    // smoke. Keep the terrain backdrop. Layers survive LOD updates.
+    const center = new T.Vector3(0, 2, 24)
+    scene.traverse((o) => {
+      if (
+        o.isInstancedMesh &&
+        o.boundingSphere &&
+        o.parent === world &&
+        o.boundingSphere.distanceToPoint(center) > 114
+      ) {
+        distant.push([o, o.layers.mask])
+        o.layers.disable(0)
+      }
+    })
     const embers = glow(0xffb34c),
       flame = glow(0xff691b)
     const tongue = new T.ConeGeometry(0.91, 2, 9, 5)
@@ -117,6 +133,26 @@ export function stage(chapter, world, follow) {
       )
       o.rotation.y = rng() * 6
     }
+    // Freeze parent transforms (including the tiles on tilted roof sections)
+    // before replacing loose rubble with one instance batch per material.
+    root.updateMatrixWorld(true)
+    const batches = new Map()
+    root.traverse((o) => {
+      if (!o.isMesh || (o.geometry !== cube && o.geometry !== stone) || o.material === ash) return
+      const key = o.geometry.id + '-' + o.material.id
+      if (!batches.has(key)) batches.set(key, [])
+      batches.get(key).push(o)
+    })
+    for (const list of batches.values()) {
+      const batch = new T.InstancedMesh(list[0].geometry, list[0].material, list.length)
+      list.forEach((o, i) => {
+        batch.setMatrixAt(i, o.matrixWorld)
+        o.removeFromParent()
+      })
+      root.add(batch)
+    }
+    batches.clear()
+    const animateRescue = rescue(root, mesh, box, stone)
     const collapse = new T.Group()
     root.add(collapse)
     collapse.position.set(-4, 0, 10)
@@ -136,12 +172,19 @@ export function stage(chapter, world, follow) {
       sparks.push(
         mesh(stone, embers, rng() * 11 - 5.5, rng() * 7, 6 + rng() * 29, 0.014, 0.042, 0.018),
       )
+    const swarm = new T.InstancedMesh(stone, embers, sparks.length)
+    swarm.frustumCulled = false
+    swarm.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    root.add(swarm)
+    for (const spark of sparks) spark.removeFromParent()
     const light = lit(0xff641d, 2.8, 1.6, 22, 37, 9)
     const gold = glow(0xffdd89)
     const mark = ring(0, 0.14, 23, 0.88, gold)
     const target = mesh(new T.OctahedronGeometry(0.17), gold, 0, 1.55, 23, 0.63, 1.51, 0.63)
     mark.rotation.x = -Math.PI / 2
-    update = (t, { beat, age }) => {
+    update = (t, state) => {
+      const { beat, age } = state
+      animateRescue(t, state)
       const falling = beat.id !== 'wake'
       collapse.rotation.z = falling
         ? -1.42 * (beat.id === 'investigate' ? Math.min(1, age * 1.5) ** 2 : 1)
@@ -168,7 +211,10 @@ export function stage(chapter, world, follow) {
       sparks.forEach((o, i) => {
         o.position.y = (i * 0.74 + t * (1 + (i % 3) * 0.48)) % 9
         o.rotation.z = Math.sin(i + t * 4)
+        o.updateMatrix()
+        swarm.setMatrixAt(i, o.matrix)
       })
+      swarm.instanceMatrix.needsUpdate = true
     }
   } else if (chapter === 1) {
     scene.background = new T.Color(0xfffdfa)
@@ -279,6 +325,7 @@ export function stage(chapter, world, follow) {
     update,
     dispose() {
       scene.fog = oldFog
+      for (const [o, mask] of distant) o.layers.mask = mask
       for (const actor of borrowed) actor.removeFromParent()
       root.removeFromParent()
       const owned = new Set([cube, stone, sphere])

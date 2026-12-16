@@ -42,6 +42,62 @@ export function market(b, kit) {
     const angle = (-side * Math.PI) / 2
     const front = (tint, d, y, offset, w, height, depth, m = 'plain') =>
       box(tint, X - side * d, y, z + offset, depth, height, w, m)
+    // Recessed water channels under the eaves. Keep the raised lip inside
+    // the existing shop footprint, away from the door interaction line.
+    const edge = side * 4.31
+    box(0x494039, edge, 0.036, z, 0.28, 0.044, 8.98, 'rock')
+    for (let k = -7; k <= 7; k++) {
+      const tone = [0x847263, 0x927d66, 0x998472, 0x7c7368][(k + 11 + i + 4) % 4]
+      box(tone, side * 4.1, 0.055, z + k * 0.6, 0.18, 0.102, 0.583, 'rock')
+      if (Math.abs(k) <= 1 || k === 6)
+        for (const a of [-0.17, 0, 0.17])
+          box(metal, edge, 0.09, z + k * 0.6 + a, 0.31, 0.043, 0.088)
+    }
+    // Individually bracketed downpipes and a copper rain collector.
+    const end = z + 3.84
+    part('pipe', 'plain', metal, side * 5.77, h * 0.52, end, 0.119, h - 0.37, 0.119)
+    for (let y = 0.64; y < h; y += 1.7) {
+      part('pipe', 'plain', 0x9c7754, side * 5.77, y, end, 0.16, 0.091, 0.16)
+      box(dark, side * 5.94, y, end, 0.33, 0.065, 0.064, 'wood')
+    }
+    beam(metal, [side * 5.77, 0.38, end], [side * 5.46, 0.16, end], 0.121)
+    for (const dz of [-3.52, 3.47]) {
+      const xx = side * 4.65,
+        zz = z + dz
+      box(wood, xx, 0.28, zz, 0.51, 0.51, 0.94, 'wood')
+      for (const y of [0.11, 0.48]) box(dark, xx, y, zz, 0.54, 0.056, 0.97, 'wood')
+      box(0x352929, xx, 0.55, zz, 0.45, 0.035, 0.86, 'earth')
+      for (let j = -2; j <= 2; j++) {
+        const y = 0.57 + 0.06 * Math.cos(j + z)
+        part(
+          'bush',
+          'leaf',
+          j % 2 ? 0x789749 : 0x49683d,
+          xx,
+          y,
+          zz + j * 0.17,
+          0.21,
+          0.33,
+          0.24,
+          j + z,
+        )
+        for (const a of [-1, 1]) {
+          const tint = [0xf8b650, 0xf19186, 0xffe1ca][(i + 5) % 3]
+          part(
+            'rock',
+            'plain',
+            tint,
+            xx + 0.13 * a,
+            y + 0.29 + 0.042 * Math.sin(j * a),
+            zz + j * 0.17,
+            0.101,
+            0.073,
+            0.098,
+            j,
+          )
+        }
+      }
+    }
     const ramen = name === 'ラーメン'
     if (ramen) {
       box(wall, x, (h + 3.18) / 2, z, 8.4, h - 3.18, 8.7, 'plaster')

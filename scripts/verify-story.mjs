@@ -30,8 +30,11 @@ try {
     await mkdir(dir, { recursive: true })
     await p.screenshot({ path: dir + '/' + id + '.jpg', quality: 90 })
   }
+  let first = true
   async function open() {
     await p.goto(url)
+    if (first) await p.click('#film-skip')
+    first = false
     await p.click('#enter')
     await p.waitForSelector('#launch', { state: 'detached' })
   }
@@ -61,7 +64,10 @@ try {
       }
     if (b.face) await p.locator('#focus-row button').filter({ hasText: b.face }).click()
     else if (b.to) await p.click('#proceed')
-    else await press(b.id === 'leap' ? 'Space' : 'e')
+    else if (b.id === 'leap') {
+      await press('Space')
+      await p.locator('#mission.impact').waitFor({ timeout: 2200 })
+    } else await press('e')
   }
   await p.waitForSelector('#book-toggle')
   await press('m')

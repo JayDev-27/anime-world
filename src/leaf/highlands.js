@@ -63,6 +63,25 @@ export function highlands(b) {
   b.box(0x435d34, 0, -3, 55, 1050, 0.35, 1050, 'earth')
   b.shapes.cedar = spire()
   b.mat.cedar = forest
+  // Cluster the tallest leaders on the lip, leaving saddles between stands.
+  const ridge = random(137)
+  for (let i = 0; i < 338; i++) {
+    const x = ridge() * 492 - 246
+    const cluster = noise(x * 0.044, 19)
+    const h = 4 + cluster * cluster * 17 + ridge() * 4
+    b.part(
+      'cedar',
+      'cedar',
+      i % 3 ? 0x294e3c : 0x557535,
+      x,
+      83 + ridge() * 3,
+      -167 - ridge() * 6 + Math.max(0, Math.abs(x) - 85) * 0.19,
+      h * (0.31 + ridge() * 0.32),
+      h,
+      h * 0.51,
+      i * 2.41,
+    )
+  }
   const rng = random(827)
   // The sector bounds let Three.js skip the mountains behind the camera.
   for (let sector = 0; sector < 16; sector++) {
@@ -85,7 +104,9 @@ export function highlands(b) {
             color(k === 2 ? 0xbba88b : 0xa98452),
             rock,
           )
-          const s = 0.62 + 0.68 * spur + 0.58 * broken + 0.16 * Math.sin(y * 0.8 + spur)
+          const ledge = Math.max(0, Math.cos(y * 0.51 + spur * 7 + crease * 3)) ** 4
+          const s =
+            0.64 + 0.68 * spur + 0.58 * broken + 0.16 * Math.sin(y * 0.8 + spur) - 0.22 * ledge
           c.push(tint.r * s, tint.g * s, tint.b * s)
           const t = p.length / 3 - 1
           if (i && j) ix.push(t - n - 2, t - 1, t, t - n - 2, t, t - n - 1)

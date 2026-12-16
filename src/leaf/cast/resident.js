@@ -236,6 +236,7 @@ export function resident(style, colors) {
   let prev = 0
   return {
     actor,
+    rig,
     pose(at, t, speed, size) {
       const dt = Math.min(0.1, t - prev)
       prev = t

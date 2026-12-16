@@ -142,6 +142,9 @@ export function workshop(scene, shared) {
         shape !== 'fern' &&
         shape !== 'bloom' &&
         shape !== 'tuft'
+      // Fixed instances live in world coordinates. Their parent still
+      // propagates transforms when an interior or sector moves.
+      obj.matrixAutoUpdate = false
       obj.receiveShadow = true
       scene.add(obj)
     }
@@ -155,15 +158,15 @@ export function workshop(scene, shared) {
       if (shape === 'oldTrunk') {
         obj.geometry = d < 79 ? shapes.oldTrunk : shapes.farTrunk
       } else if (shape === 'tuft') {
-        obj.visible = d < 32
+        obj.visible = d < 45
       } else if (shape === 'fern' || shape === 'grass' || shape === 'bloom') {
-        obj.visible = d < (shape === 'grass' ? 33 : 45)
+        obj.visible = d < (shape === 'grass' ? 47 : 62)
       } else if (shape === 'bush') {
-        obj.visible = d < 85
+        obj.visible = d < 103
         obj.geometry = d < 27 ? shapes.bush : shapes.twig
       } else if (shape === 'near') {
         obj.geometry =
-          d < 30 ? shapes.near : d < 64 ? shapes.middle : d < 105 ? shapes.far : shapes.sparse
+          d < 34 ? shapes.near : d < 70 ? shapes.middle : d < 125 ? shapes.far : shapes.sparse
       } else if (shape === 'canopy' && d < 19) {
         obj.geometry = shapes.lookout
       } else obj.geometry = d < 50 ? shapes.middle : d < 93 ? shapes.far : shapes.sparse

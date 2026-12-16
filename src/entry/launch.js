@@ -1,3 +1,5 @@
+import './settings.js'
+import { showOpening } from './opening.js'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/manrope/latin-500.css'
 import './launch.css'
@@ -9,7 +11,9 @@ const find = (id) => document.getElementById(id)
 const stage = find('launch')
 const hud = find('hud')
 const params = new URLSearchParams(location.search)
-const skip = ['view', 'site', 'hero', 'clean', 'play', 'walk', 'portrait', 'dusk', 'form'].some((key) => params.has(key))
+const skip = ['view', 'site', 'hero', 'clean', 'play', 'walk', 'portrait', 'dusk', 'form'].some(
+  (key) => params.has(key),
+)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduced ? 0 : ms))
 const paint = () =>
@@ -79,7 +83,14 @@ function choose(world) {
   )
   buttons.forEach((b, i) => (b.onclick = () => select(i)))
   find('enter').onclick = enter
+  const replay = find('replay')
+  replay.hidden = false
+  replay.onclick = async () => {
+    await showOpening()
+    buttons[selected].focus({ preventScroll: true })
+  }
   stage.onkeydown = (e) => {
+    if (find('opening').open || e.target === replay || e.target.tagName === 'A') return
     if (e.key === 'Enter') {
       e.preventDefault()
       enter()
@@ -132,6 +143,20 @@ async function start() {
   find('progress').style.width = '100%'
   find('status').textContent = 'Village ready'
   await wait(800)
+  let seen = false
+  try {
+    seen = sessionStorage.getItem('aw:opening') === '1'
+  } catch {
+    /* Storage is optional */
+  }
+  if (!seen && !params.has('rehearse')) {
+    await showOpening()
+    try {
+      sessionStorage.setItem('aw:opening', '1')
+    } catch {
+      /* Replay stays available */
+    }
+  }
   choose(world)
 }
 

@@ -221,7 +221,11 @@ export function landscape(b) {
       noise(split, 1 + v) + 0.33 * noise(x * 0.62 + v * 0.74 + cut, 4) - 0.21 * (cut + seam)
     const z =
       -134 + 5 * crack + fbm(x * 0.13, v * 7) * 3 - 1.6 * v - 32 * Math.max(0, v - 0.91) * 10
-    const tint = color(0xeab071, (0.76 + 0.38 * crack) * (0.67 + 0.33 * v))
+    // Sedimentary bands follow the cut face rather than the UV seam.
+    const banding = Math.sin(v * top * 1.67 + fbm(x * 0.085, v * 5) * 4.5)
+    const lip = Math.max(0, banding) ** 7
+    const tint = color(0xeab071, (0.76 + 0.38 * crack) * (0.67 + 0.33 * v) * (1 - 0.145 * lip))
+    tint.lerp(color(0x865336), 0.12 * noise(x * 0.54, v * 12) + 0.08 * lip)
     return [x, Math.min(v * 1.1, 1) * top, z, tint, x / 13, (top * v + z * 0.54) / 14]
   })
   b.mesh(shelf, rock)
@@ -266,10 +270,10 @@ export function landscape(b) {
       'leaf',
       j % 2 ? 0x48692a : 0x314e31,
       x,
-      85.5 + n * 2,
+      84.7 + n * 3,
       -165.1,
       d,
-      4 + n * 3,
+      4 + n * 6,
       d,
       j * 0.48,
     )

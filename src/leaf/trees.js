@@ -36,7 +36,7 @@ export function crown(rng, clusters, leaves, paired = false) {
     const x = Math.cos(az) * r,
       z = Math.sin(az) * r
     const y = (1 - r) * 0.68 + centers() * 0.47
-    const scale = 0.24 + centers() * 0.14
+    const scale = 0.24 + centers() * (paired ? 0.22 : 0.14)
     for (let j = 0; j < leaves; j++) {
       const a = rng() * tau,
         h = rng() * 2 - 1,
@@ -185,8 +185,10 @@ export function grove(b) {
         Z,
         size,
         height,
-        size * (0.74 + 0.36 * rng()),
+        size * (0.68 + 0.47 * rng()),
         a,
+        0.17 * Math.sin(a * 2.1),
+        0.14 * Math.cos(a * 3),
       )
     }
   }

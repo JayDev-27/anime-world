@@ -1,7 +1,8 @@
+import { traffic } from './leaf/footpaths.js'
 import { campaign } from './story/play.js'
 import { terraces } from './leaf/terraces.js'
 import { hall } from './leaf/residence.js'
-import { buildings } from './leaf/city.js'
+import { buildings, free } from './leaf/city.js'
 import { closeResidents } from './leaf/cast/resident.js'
 import { banks } from './leaf/banks.js'
 import { waterways } from './leaf/water.js'
@@ -54,7 +55,8 @@ const gates = entrances(b, kit)
 const visitors = encounters(scene)
 const population = new T.Group()
 scene.add(population)
-const crowd = residents(population, closeResidents(population))
+const pedestrians = traffic()
+const crowd = residents(population, closeResidents(population), pedestrians.bodies)
 const wind = air(scene)
 function resize() {
   camera.aspect = innerWidth / innerHeight
@@ -82,12 +84,19 @@ const update = controls(
   gates,
   visitors,
   office,
+  pedestrians,
 )
 const follow = forms(update.onActivate, renderer)
 const render = finish(renderer, camera)
 let prologue
+const settings = document.getElementById('preferences')
 let last = 0
 function draw(t) {
+  if (settings.open) {
+    last = t
+    requestAnimationFrame(draw)
+    return
+  }
   const dt = Math.min((t - last) / 1000, 0.1)
   const stage = prologue?.(dt, t * 0.001)
   population.visible = !stage
@@ -102,6 +111,7 @@ function draw(t) {
     requestAnimationFrame(draw)
     return
   }
+  prologue = null
   const state = update(dt)
   visitors.update(
     current || state.elevated || state.roof || state.guided ? null : camera.position,
@@ -113,6 +123,11 @@ function draw(t) {
   b.mat.breeze.value = t * 0.001
   wind(t * 0.001)
   if (!current) {
+    pedestrians.step(
+      dt,
+      state.elevated || state.roof || state.guided ? null : camera.position,
+      free,
+    )
     crowd(t * 0.001, camera.position, visitors.speaking)
     forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
     b.refine(camera.position)

@@ -22,6 +22,28 @@
         <div class="track"><div id="progress"></div></div>
         <button id="retry" hidden>Try again</button>
       </div>
+      <dialog id="opening" aria-label="Anime World opening">
+        <video playsinline muted preload="none" aria-label="The traveler's dream"></video>
+        <div id="film-status" role="status">Loading opening…</div>
+        <div class="film-controls">
+          <button id="film-play" aria-label="Pause" title="Pause">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="pause" d="M8 5v14M16 5v14" />
+              <path class="resume" d="M7 4l12 8-12 8Z" />
+            </svg>
+          </button>
+          <button id="film-sound" aria-label="Unmute" title="Unmute">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9h4l5-5v16l-5-5H3Z" />
+              <path class="silent" d="m16 10 5 5m-5 0 5-5" />
+              <path class="audible" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
+            </svg>
+          </button>
+          <button id="film-skip">Skip <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 7 7-7 7m8-14 7 7-7 7" /></svg></button>
+        </div>
+        <progress id="film-progress" aria-label="Opening progress" value="0" max="1"></progress>
+      </dialog>
+      <button id="replay" hidden>Replay intro</button>
       <div id="choose" hidden>
         <div id="heading">Choose Your Traveler</div>
         <div id="slots" role="radiogroup" aria-labelledby="heading"></div>
@@ -202,6 +224,23 @@
           <p id="no-match" hidden>No matching locations.</p>
         </div>
       </div>
+    </dialog>
+    <button id="preferences-toggle" title="Settings (Esc)" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>
+    </button>
+    <dialog id="preferences" aria-labelledby="preferences-title">
+      <form method="dialog">
+        <header><div><small>Anime World</small><h2 id="preferences-title">Settings</h2></div><button aria-label="Close settings">×</button></header>
+        <label>Camera sensitivity<input name="sensitivity" type="range" min="25" max="200" step="5"><output></output></label>
+        <label>Story effects<input name="volume" type="range" min="0" max="100" step="5"><output></output></label>
+        <label>Invert vertical look<input name="invert" type="checkbox"></label>
+        <label>Reduce camera motion<input name="steady" type="checkbox"></label>
+        <label>Compact exploration HUD<input name="compact" type="checkbox"></label>
+        <p><b>W A S D</b> Move　 <b>Shift</b> Sprint　 <b>Drag</b> Look<br>
+        <b>E</b> Interact　 <b>Space</b> Jump　 <b>Q</b> Roof　 <b>X</b> Descend<br>
+        <b>M</b> Map　 <b>H</b> Hide HUD　 <b>T</b> Day or dusk</p>
+        <button class="done">Resume</button>
+      </form>
     </dialog>
     <script type="module" src="/src/entry/launch.js"></script>
   </body>

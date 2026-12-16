@@ -4,7 +4,7 @@
 
 ## Concept and build plan
 
-One unit is one metre. Keep the first-person traveler while the collaborator owns the final mesh. Face north on the existing street. Layer fractured masonry, collapsed timber, ember light, drifting smoke and moving dust over the original road. Keep the threat and rescue target behind the collapse, outside the visible cast. Use the script's recognition as the contradiction to the mistaken invasion memory.
+One unit is one metre. Keep the first-person traveler while the collaborator owns the final mesh. Face north on the existing street. Layer fractured masonry, collapsed timber, ember light, drifting smoke and moving dust over the original road. Use the [updated rescue blocking](street-rescue.md) for the visible cast. Use the script's recognition as the contradiction to the mistaken invasion memory.
 
     z +32 wake → +23 inspect debris → +15 rescue → wall impact
     void +10 → +3 Sage → gather chakra → receive Bookmark
@@ -22,7 +22,7 @@ The initial interrogation angle put Sakura on the edge during her line. Reversed
 
 Bookmarked forms borrow movement modifiers. Chakra Step boosts speed and jump height for four seconds with a twelve-second activation interval. Affinity starts at one for the three interrogators and zero for the other two visitors. Finishing a conversation adds one point up to three, including repeat conversations. A single borrowed form lasts 30 seconds at two points or 45 at three with greater movement boosts and a special appearance. A ten-second cooldown follows. This is a traversal implementation. No combat moves or retained power inventory are awarded.
 
-The protagonist remains first-person, with a seated view of the restraints. The attack is off-camera. Smoke, a falling frame, a rumble and the impact arc carry the rescue. Dialogue is text. There is no recorded speech or separate movie in this change.
+The protagonist remains first-person, with a seated view of the restraints. The rescue cuts to a wide shot with the supplied film’s Female Titan, a civilian and a stunt double. The film plays before selection. Quest dialogue remains text.
 
 ## Chrome measurements
 

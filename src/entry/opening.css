@@ -1,0 +1,141 @@
+#launch #opening {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  color: #fff3d6;
+  background: #03060b;
+  overflow: hidden;
+  animation: film-in 0.45s both;
+  color-scheme: dark;
+}
+@keyframes film-in {
+  from {
+    opacity: 0;
+  }
+}
+#opening::backdrop {
+  background: #03060b;
+  backdrop-filter: none;
+}
+#opening video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: pointer;
+}
+#film-status {
+  position: absolute;
+  inset: 50% 0 auto;
+  font:
+    600 clamp(14px, 1.6vw, 22px) Cinzel,
+    serif;
+  letter-spacing: 0.1em;
+  text-shadow: 0 2px 6px black;
+  pointer-events: none;
+}
+#opening .film-controls {
+  position: absolute;
+  inset: auto 0 0;
+  padding: clamp(32px, 8vh, 90px) max(20px, 3vw, env(safe-area-inset-right))
+    max(18px, 4dvh, env(safe-area-inset-bottom)) max(20px, 3vw, env(safe-area-inset-left));
+  background: linear-gradient(transparent, #03081687);
+  display: flex;
+  gap: 12px;
+  pointer-events: none;
+}
+#launch #opening button,
+#launch #replay {
+  height: 44px;
+  width: 44px;
+  border: 1px solid #ffdf9f8a;
+  border-radius: 30px;
+  background: #09102294;
+  box-shadow: 0 3px 10px #0002;
+  color: #fff3d6;
+  font:
+    600 14px Cinzel,
+    serif;
+  letter-spacing: 0.05em;
+  pointer-events: auto;
+}
+#launch #opening button:is(:hover, :focus-visible),
+#launch #replay:is(:hover, :focus-visible) {
+  border-color: #ffe0a1;
+  background: #172443;
+}
+#launch #opening svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#opening.paused .pause,
+#opening:not(.paused) .resume,
+#opening.muted .audible,
+#opening:not(.muted) .silent {
+  display: none;
+}
+#launch #opening #film-skip {
+  width: auto;
+  padding: 0 16px 0 21px;
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+#film-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  border: 0;
+  appearance: none;
+  background: #ffffff26;
+  accent-color: #f3d08d;
+}
+#film-progress::-webkit-progress-bar {
+  background: transparent;
+}
+#film-progress::-webkit-progress-value {
+  background: #f3d08d;
+}
+#launch #replay {
+  position: fixed;
+  right: 3vw;
+  bottom: 3dvh;
+  width: auto;
+  font-size: 12px;
+  padding: 0 18px;
+}
+@media (max-aspect-ratio: 4/5), (max-width: 630px) {
+  #launch #replay {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: 2dvh;
+    height: 38px;
+  }
+}
+@media (max-height: 550px) and (min-aspect-ratio: 1/1) {
+  #launch #replay {
+    right: 2vw;
+    bottom: auto;
+    top: 1dvh;
+    transform: none;
+    font-size: 10px;
+    height: 32px;
+  }
+}
+#launch #replay {
+  z-index: 2;
+}
