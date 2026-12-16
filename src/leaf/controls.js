@@ -180,7 +180,6 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
   function walk(value) {
     const wasAuto = auto
     auto = value
-    get('walk').setAttribute('aria-pressed', String(value))
     if (auto) {
       show(2)
       elapsed = 0
@@ -194,7 +193,7 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
   function time() {
     dusk = !dusk
     changeLight(dusk)
-    get('time').setAttribute('aria-pressed', String(dusk))
+    document.body.dataset.light = dusk ? 'dusk' : 'day'
   }
   async function full() {
     if (document.fullscreenElement) await document.exitFullscreen()
@@ -203,9 +202,7 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
   if (!document.fullscreenEnabled) get('full').style.display = 'none'
   get('prev').onclick = () => jump(index - 1)
   get('next').onclick = () => jump(index + 1)
-  get('time').onclick = time
   get('full').onclick = full
-  get('walk').onclick = () => walk(!auto)
   show(
     Math.max(
       0,

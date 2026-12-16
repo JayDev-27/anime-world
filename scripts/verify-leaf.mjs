@@ -139,7 +139,7 @@ try {
   assert.notEqual(await marker(), before)
   await press('3')
   await press('t')
-  assert.equal(await page.locator('#time').getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('body').getAttribute('data-light'), 'dusk')
   if (argv.includes('--capture')) await shot('dusk')
   await press('t')
   await press('h')

@@ -2,6 +2,7 @@ import { ramenCounter } from './ramen.js'
 import { buildings } from './city.js'
 import { roofSeam } from './architecture.js'
 import { color } from './build.js'
+import { random } from './route.js'
 
 const wood = 0x704129,
   dark = 0x432c24,
@@ -324,12 +325,50 @@ export function market(b, kit) {
   }
   for (const side of [-1, 1]) for (let i = -4; i <= 4; i++) if (i !== -2 && i !== 1) store(side, i)
 
-  // A dropped crate on the produce stall's verge.
-  for (let k = 0; k < 11; k++) {
-    const x = 3.89 + 0.29 * Math.sin(7.7 * k),
-      z = -2.3 + k * 0.18
-    part('ball', 'plain', k % 3 ? 0xdc7120 : 0xffae37, x, 0.077, z, 0.182, 0.146, 0.17)
-    part('ball', 'leaf', 0x4f7126, x, 0.15, z, 0.086, 0.015, 0.049, k)
+  // A crate tipped off the produce stall's verge: persimmons fan out over the
+  // paving with a few split ones, loose slats, splinters and stone grit.
+  const spill = random(5117)
+  box(0xa27548, 4.52, 0.27, -2.75, 0.54, 0.5, 0.62, 'wood', 0.3, 0, 1.33)
+  for (const e of [-1, 1])
+    box(0x6f4e33, 4.52 + e * 0.02, 0.27, -2.75 + e * 0.28, 0.6, 0.06, 0.07, 'wood', 0.3, 0, 1.33)
+  for (let k = 0; k < 5; k++) {
+    const a = spill() * 1.4 - 0.2,
+      r = 0.6 + spill() * 0.9
+    box(
+      k % 2 ? 0xa27548 : 0x8a6440,
+      4.1 - r * Math.cos(a),
+      0.018 + k * 0.004,
+      -2.6 + r * Math.sin(a),
+      0.09,
+      0.025,
+      0.5 + spill() * 0.15,
+      'wood',
+      spill() * 3,
+    )
+  }
+  for (let k = 0; k < 26; k++) {
+    const a = spill() * 1.9 - 0.45,
+      r = 0.25 + spill() ** 0.7 * 1.9
+    const x = Math.min(4.2, 4.25 - r * Math.cos(a)),
+      z = -2.7 + r * Math.sin(a),
+      turn = spill() * 6.3
+    if (k % 6 === 5) {
+      // Split fruit: a flattened shell with its flesh showing.
+      part('ball', 'plain', 0xd8681c, x, 0.03, z, 0.19, 0.07, 0.17, turn)
+      part('drum', 'plain', 0xf3a347, x, 0.066, z, 0.156, 0.012, 0.156)
+      continue
+    }
+    const tint = [0xdc7120, 0xe8822a, 0xffae37, 0xc85f1a][k % 4]
+    part('ball', 'plain', tint, x, 0.077, z, 0.182, 0.146, 0.17, turn)
+    part('ball', 'leaf', 0x4f7126, x, 0.15, z, 0.086, 0.015, 0.049, turn)
+  }
+  for (let k = 0; k < 30; k++) {
+    const x = 3.1 + spill() * 1.15,
+      z = -3.6 + spill() * 3.4,
+      s = 0.03 + spill() ** 2 * 0.09
+    if (k % 3)
+      part('rock', 'rock', spill() > 0.5 ? 0x8a8378 : 0x6f6a62, x, 0.01, z, s, s * 0.6, s, k)
+    else box(0xb48a5c, x, 0.012, z, 0.018, 0.014, 0.08 + spill() * 0.1, 'wood', spill() * 6)
   }
   function wire(a, c, sag) {
     let prev = a

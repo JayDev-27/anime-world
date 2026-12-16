@@ -4,6 +4,7 @@ import { terraces } from './leaf/terraces.js'
 import { hall } from './leaf/residence.js'
 import { buildings, free } from './leaf/city.js'
 import { closeResidents } from './leaf/cast/resident.js'
+import { wharfFront } from './leaf/wharf.js'
 import { banks } from './leaf/banks.js'
 import { waterways } from './leaf/water.js'
 import { encounters } from './leaf/visitors.js'
@@ -22,17 +23,28 @@ import { landscape, atmosphere } from './leaf/landscape.js'
 import { grove } from './leaf/trees.js'
 import { architecture, gate } from './leaf/architecture.js'
 import { market } from './leaf/market.js'
+import { onPreferences } from './entry/settings.js'
+import { resolve } from './entry/options.js'
+import { heads } from './entry/hud.js'
 
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(48, 1, 0.075, 1100)
-const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+const renderer = new T.WebGLRenderer({
+  antialias: false,
+  powerPreference: 'high-performance',
+})
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFShadowMap
 renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.needsUpdate = true
 document.body.append(renderer.domElement)
 const b = workshop(scene)
-const lighting = atmosphere(b)
+const daylight = atmosphere(b)
+const lighting = (dusk) => {
+  daylight(dusk)
+  const sun = scene.getObjectByProperty('isDirectionalLight', true)
+  b.mat.sunDir.value.copy(sun.position).sub(sun.target.position).normalize()
+}
 lighting(false)
 landscape(b)
 const kit = architecture(b)
@@ -41,6 +53,7 @@ market(b, kit)
 districts(b, kit, grove(b))
 terraces(b)
 banks(b)
+wharfFront(b, kit)
 const forestVisibility = woodland(b, kit)
 b.finish()
 const water = waterways(b, renderer)
@@ -58,14 +71,18 @@ scene.add(population)
 const pedestrians = traffic()
 const crowd = residents(population, closeResidents(population), pedestrians.bodies)
 const wind = air(scene)
+let quality = null
 function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
-  renderer.setPixelRatio(displayScale(innerWidth, innerHeight, devicePixelRatio))
+  renderer.setPixelRatio(
+    displayScale(innerWidth, innerHeight, devicePixelRatio, quality?.scale ?? 1),
+  )
   renderer.setSize(innerWidth, innerHeight, false)
 }
 resize()
 addEventListener('resize', resize)
+const sun = scene.getObjectByProperty('isDirectionalLight', true)
 let current = null
 const update = controls(
   camera,
@@ -88,12 +105,43 @@ const update = controls(
 )
 const follow = forms(update.onActivate, renderer)
 const render = finish(renderer, camera)
+const hud = heads()
+// Graphics preferences apply live; shadow maps and buffers are reallocated
+// only when their own option changes.
+onPreferences((values) => {
+  const q = resolve(values)
+  const previous = quality
+  quality = q
+  render.configure(q)
+  if (previous?.scale !== q.scale) resize()
+  if (camera.fov !== q.fov) {
+    camera.fov = q.fov
+    camera.updateProjectionMatrix()
+  }
+  crowd.detail = q.crowd
+  b.ranges.view = q.view
+  b.ranges.foliage = q.foliage
+  if (previous?.shadowSize !== q.shadowSize || previous?.softShadows !== q.softShadows) {
+    renderer.shadowMap.enabled = q.shadowSize > 0
+    if (q.shadowSize) {
+      sun.shadow.mapSize.set(q.shadowSize, q.shadowSize)
+      sun.shadow.radius = q.softShadows ? 2.6 : 1.6
+      sun.shadow.map?.dispose()
+      sun.shadow.map = null
+    }
+    renderer.shadowMap.needsUpdate = true
+  }
+})
 let prologue
 const settings = document.getElementById('preferences')
 let last = 0
+let shown = null
 function draw(t) {
+  hud.tick(t, shown?.view ?? camera)
   if (settings.open) {
+    // Hold the simulation but keep presenting, so graphics changes preview live.
     last = t
+    if (shown) render(shown.world, shown.view)
     requestAnimationFrame(draw)
     return
   }
@@ -136,6 +184,7 @@ function draw(t) {
   const view = visitors.frame(follow(world, camera, dt, state))
   if (!current) water(dt, camera.position, state.motion, view, state.cut)
   render(world, view)
+  shown = { world, view }
   if (running) requestAnimationFrame(draw)
 }
 

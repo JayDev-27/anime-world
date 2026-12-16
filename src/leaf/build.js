@@ -21,11 +21,14 @@ export function workshop(scene, shared) {
   const mat = shared?.mat ?? materials(),
     rng = random(83),
     batches = new Map()
-  const ranges = []
+  const lods = []
   const shapes = shared?.shapes ?? {
     box: new T.BoxGeometry(),
     drum: new T.CylinderGeometry(0.5, 0.5, 1, 32),
     pipe: new T.CylinderGeometry(0.5, 0.5, 1, 8),
+    // Tree limbs: round, slightly tapered and split along their length so
+    // the bark shader has vertices to bend light across.
+    stem: new T.CylinderGeometry(0.42, 0.5, 1, 16, 3),
     ball: new T.SphereGeometry(0.5, 12, 8),
     rock: new T.DodecahedronGeometry(0.5, 0),
   }
@@ -74,7 +77,7 @@ export function workshop(scene, shared) {
       'YXZ',
     )
     part(
-      'pipe',
+      m === 'trunk' ? 'stem' : 'pipe',
       m,
       t,
       mid.x,
@@ -108,7 +111,16 @@ export function workshop(scene, shared) {
     const spheres = {}
 
     for (const { items, shape, material } of batches.values()) {
-      const obj = new T.InstancedMesh(shapes[shape], mat[material], items.length)
+      // Every geometry drawn with the leaf material needs blade coordinates;
+      // zeros mark solid parts that the leaf shader leaves uncut.
+      const g = shapes[shape]
+      if (material === 'leaf' && !g.getAttribute('blade'))
+        g.setAttribute(
+          'blade',
+          new T.Float32BufferAttribute(g.getAttribute('position').count * 3, 3),
+        )
+      const obj = new T.InstancedMesh(g, mat[material], items.length)
+      if (material === 'leaf' && mat.leafDepth) obj.customDepthMaterial = mat.leafDepth
       for (let i = 0; i < items.length; i++) {
         obj.setMatrixAt(i, items[i][0])
         obj.setColorAt(i, items[i][1])
@@ -133,7 +145,7 @@ export function workshop(scene, shared) {
         const bounds = new T.Box3().makeEmpty()
         for (const [matrix] of items)
           bounds.expandByPoint(new T.Vector3().setFromMatrixPosition(matrix))
-        ranges.push({ obj, shape, bounds })
+        lods.push({ obj, shape, bounds })
       }
       obj.castShadow =
         material !== 'cedar' &&
@@ -152,28 +164,38 @@ export function workshop(scene, shared) {
   }
   // Change the shared geometry pointer only. Avoid user-visible allocation
   // churn when fast travel crosses several cells in a single frame.
+  const ranges = shared?.ranges ?? { view: 1, foliage: 1 }
   function refine(position) {
-    for (const { obj, shape, bounds } of ranges) {
+    const v = ranges.view,
+      f = ranges.foliage
+    for (const { obj, shape, bounds } of lods) {
       const d = bounds.distanceToPoint(position)
       if (shape === 'oldTrunk') {
-        obj.geometry = d < 79 ? shapes.oldTrunk : shapes.farTrunk
+        obj.geometry = d < 79 * f ? shapes.oldTrunk : shapes.farTrunk
       } else if (shape === 'tuft') {
-        obj.visible = d < 45
+        obj.visible = d < 45 * v
       } else if (shape === 'fern' || shape === 'grass' || shape === 'bloom') {
-        obj.visible = d < (shape === 'grass' ? 47 : 62)
+        obj.visible = d < (shape === 'grass' ? 47 : 62) * v
       } else if (shape === 'bush') {
-        obj.visible = d < 103
-        obj.geometry = d < 27 ? shapes.bush : shapes.twig
+        obj.visible = d < 103 * v
+        obj.geometry = d < 27 * f ? shapes.bush : shapes.twig
       } else if (shape === 'near') {
         obj.geometry =
-          d < 34 ? shapes.near : d < 70 ? shapes.middle : d < 125 ? shapes.far : shapes.sparse
-      } else if (shape === 'canopy' && d < 19) {
+          d < 34 * f
+            ? shapes.near
+            : d < 70 * f
+              ? shapes.middle
+              : d < 125 * f
+                ? shapes.far
+                : shapes.sparse
+      } else if (shape === 'canopy' && d < 19 * f) {
         obj.geometry = shapes.lookout
-      } else obj.geometry = d < 50 ? shapes.middle : d < 93 ? shapes.far : shapes.sparse
+      } else obj.geometry = d < 50 * f ? shapes.middle : d < 93 * f ? shapes.far : shapes.sparse
     }
   }
   return {
     refine,
+    ranges,
     scene,
     mat,
     shapes,

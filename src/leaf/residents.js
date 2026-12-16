@@ -25,8 +25,41 @@ export function stepAt(phase, stride, out) {
   return out
 }
 
+// Screen-door cross-fade. The simple and detailed bodies use complementary
+// thresholds of one pattern, so together they cover each pixel exactly once.
+export const dither = `float ditherAt(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n`
+
+// Ease each walker's detail toward its target: inside the full-detail
+// radius (with a soft band) and within the nearest-first budget.
+export function detailTargets(distances, { full, budget }, out = []) {
+  const band = Math.max(3, full * 0.2)
+  const order = distances
+    .map((d, i) => [d, i])
+    .filter(([d]) => d < full)
+    .sort((a, b) => a[0] - b[0])
+  out.length = distances.length
+  out.fill(0)
+  for (let k = 0; k < Math.min(budget, order.length); k++) {
+    const [d, i] = order[k]
+    out[i] = Math.min(1, (full - d) / band)
+  }
+  return out
+}
+
 export function residents(scene, detail, bodies = traffic().bodies) {
   const material = new T.MeshLambertMaterial()
+  material.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'attribute float fade; varying float vFade;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade=fade;')
+    s.fragmentShader =
+      'varying float vFade;\n' +
+      dither +
+      s.fragmentShader.replace(
+        '#include <clipping_planes_fragment>',
+        '#include <clipping_planes_fragment>\nif(vFade<.999&&ditherAt(gl_FragCoord.xy)>=vFade)discard;',
+      )
+  }
   const blob = new T.MeshBasicMaterial({
     color: 0x23171a,
     transparent: true,
@@ -37,6 +70,13 @@ export function residents(scene, detail, bodies = traffic().bodies) {
   const groups = []
   function batch(geometry, n, mat = material) {
     const mesh = new T.InstancedMesh(geometry, mat, capacity * n)
+    if (mat === material) {
+      mesh.fades = new T.InstancedBufferAttribute(new Float32Array(capacity * n).fill(1), 1)
+      mesh.fades.setUsage(T.DynamicDrawUsage)
+      mesh.geometry = geometry.clone()
+      mesh.geometry.setAttribute('fade', mesh.fades)
+      geometry.dispose()
+    }
     mesh.frustumCulled = false
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.receiveShadow = mat === material
@@ -56,11 +96,13 @@ export function residents(scene, detail, bodies = traffic().bodies) {
     dir = new T.Vector3(),
     color = new T.Color()
   const foot = {}
+  let fade = 1
   function emit(m, tint, w, h, d) {
     local.scale.set(w, h, d)
     local.updateMatrix()
     world.multiplyMatrices(root.matrix, local.matrix)
     m.setMatrixAt(m.count, world)
+    if (m.fades) m.fades.array[m.count] = fade
     m.setColorAt(m.count++, color.setHex(tint))
   }
   function shape(m, tint, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
@@ -75,12 +117,13 @@ export function residents(scene, detail, bodies = traffic().bodies) {
     local.quaternion.setFromUnitVectors(up, dir.normalize())
     emit(taper, tint, w, length + 0.028, w)
   }
-  function person(at, i, time, camera, speed, speaker) {
+  function person(at, i, time, camera, speed, speaker, reveal, id) {
     if (speaker && at.clock !== undefined && Math.hypot(at.x - speaker.x, at.z - speaker.z) < 1.9)
       return
     const dist = (camera.x - at.x) ** 2 + (camera.z - at.z) ** 2 + camera.y ** 2
-    if (dist > 72 ** 2) return
-    const near = dist < 16 ** 2
+    const { range, features } = step.detail
+    if (dist > range ** 2) return
+    const near = dist < features ** 2
     const cook = at.clock === undefined
     const cloth = cook ? 0xfff0cf : coats[i % coats.length],
       belt = sashes[i % 5]
@@ -98,10 +141,21 @@ export function residents(scene, detail, bodies = traffic().bodies) {
     const sway = cook ? wave * 0.028 : Math.sin(phase * tau) * 0.022
     const lift = cook ? 0.012 * wave : Math.cos(phase * tau * 2) * -0.022
     const y = 0.89 + lift
+    fade = 1
     shape(shadow, 0xffffff, 0, 0.034, 0, 0.67, 0.1, 0.48)
-    if (detail && dist < 12 ** 2) {
-      detail.draw(at, i, time, speed, scale, { coat: cloth, skin, hair: ink, belt, cook })
-      return
+    if (detail && reveal > 0.004) {
+      detail.draw(
+        at,
+        i,
+        time,
+        speed,
+        scale,
+        { coat: cloth, skin, hair: ink, belt, cook },
+        reveal,
+        id,
+      )
+      if (reveal > 0.996) return
+      fade = 1 - reveal
     }
     shape(taper, cloth, sway, y + 0.33, 0, 0.453, 0.48, 0.281, Math.PI, 0, -sway)
     shape(taper, cloth, sway, y - 0.042, -0.008, 0.49, 0.305, 0.34)
@@ -222,20 +276,46 @@ export function residents(scene, detail, bodies = traffic().bodies) {
       }
     }
   }
-  return (time, camera, speaker) => {
+  const blend = new Float32Array(walkers.length + cooks.length)
+  const distances = []
+  const targets = []
+  let previous = 0
+  function step(time, camera, speaker) {
+    const dt = Math.min(0.1, Math.max(0, time - previous))
+    previous = time
     detail?.reset()
     for (const m of groups) m.count = 0
+    const all = walkers.length + cooks.length
+    distances.length = all
+    for (let i = 0; i < all; i++) {
+      const at = i < walkers.length ? bodies[i] : cooks[i - walkers.length]
+      distances[i] = Math.hypot(camera.x - at.x, camera.z - at.z, camera.y)
+    }
+    detailTargets(distances, step.detail, targets)
+    // Ease over roughly half a second so budget swaps never snap.
+    const ease = 1 - Math.exp(-dt * 7)
+    for (let i = 0; i < all; i++) {
+      blend[i] += (targets[i] - blend[i]) * ease
+      if (Math.abs(targets[i] - blend[i]) < 0.004) blend[i] = targets[i]
+    }
     for (let i = 0; i < walkers.length; i++) {
       const path = walkers[i]
-      if (Math.abs(camera.x - path.x) < 74)
-        person(bodies[i], i, time, camera, bodies[i].speed, speaker)
+      if (Math.abs(camera.x - path.x) < step.detail.range + 2)
+        person(bodies[i], i, time, camera, bodies[i].speed, speaker, blend[i], i)
     }
-    for (let i = 0; i < cooks.length; i++) person(cooks[i], i, time, camera, 0)
+    for (let i = 0; i < cooks.length; i++) {
+      const k = walkers.length + i
+      person(cooks[i], i, time, camera, 0, speaker, blend[k], k)
+    }
+    detail?.release()
     for (const m of groups) {
       m.visible = m.count > 0
       if (!m.visible) continue
       m.instanceMatrix.needsUpdate = true
       m.instanceColor.needsUpdate = true
+      if (m.fades) m.fades.needsUpdate = true
     }
   }
+  step.detail = { full: 32, budget: 16, features: 48, range: 90 }
+  return step
 }

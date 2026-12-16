@@ -4,6 +4,7 @@ import { examHeight, onForestFloor, trees, stream, roadside, forestGrade } from 
 // One source of truth for lots, approaches, travel, collision and the atlas.
 // Cell coordinates never depend on traversal order or rendering detail.
 import { bridges, bed, naka, floatDepth, bridgeDeck, berths } from './waterline.js'
+import { andons, cargo, face, mooringPosts, poles, quayRuns, skiffs } from './quay.js'
 export { bridges }
 export const bounds = { west: -wallX, east: wallX, north: -100, south: 77 }
 export const marketNames = [
@@ -229,6 +230,15 @@ for (const { side, z } of berths) {
   block(100 + side * 2.8, z, 1.69, 4.86)
   block(100 + side * 4.99, z, 2.52, 4.8)
 }
+// The quay is kerb height, so it stays open for wading; props on the apron,
+// mooring posts and boats in the water are solid.
+for (const side of [-1, 1])
+  for (const [z0, z1] of quayRuns(side))
+    for (const z of mooringPosts(z0, z1)) block(100 + side * (face + 0.2), z, 0.22, 0.22)
+for (const { x, z } of cargo) block(x, z, 1.4, 2.2)
+for (const { x, z, length } of skiffs) block(x, z, 1.3, 4.6 * length)
+for (const { x, z } of andons) block(x, z, 0.56, 0.56)
+for (const { x, z } of poles) block(x, z, 0.3, 0.3)
 const cells = new Map()
 function key(x, z) {
   return Math.floor(x / 8) * 1024 + Math.floor(z / 8)

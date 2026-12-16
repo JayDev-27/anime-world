@@ -1,0 +1,115 @@
+{
+  "browser": "159.0.8154.107",
+  "results": [
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 1,
+      "step": "skyline",
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "heapMB": 176.6,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 1,
+      "step": "market",
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "heapMB": 204.2,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 1,
+      "step": "shop",
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "heapMB": 375.6,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 1,
+      "step": "plaza",
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "heapMB": 406.8,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 1,
+      "step": "gate",
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "heapMB": 585.5,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 2,
+      "step": "skyline",
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "heapMB": 750,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 2,
+      "step": "market",
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "heapMB": 297.2,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 2,
+      "step": "shop",
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "heapMB": 470.5,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 2,
+      "step": "plaza",
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "heapMB": 126.5,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    },
+    {
+      "label": "before-rerun",
+      "quality": "high",
+      "trip": 2,
+      "step": "gate",
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "heapMB": 134.8,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+    }
+  ]
+}

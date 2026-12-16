@@ -5,6 +5,7 @@ import { frontages } from './frontages.js'
 import { buildings, bridges, gardenLots, groundLevel } from './city.js'
 import { tau } from './build.js'
 import { random } from './route.js'
+import { onQuay } from './wharf.js'
 
 const dark = 0x4a2d23,
   wood = 0x965431,
@@ -215,6 +216,7 @@ function river(b, tree) {
           d = rng() * 3.83
         const X = x - side * d,
           Z = z + rng() * 2
+        if (onQuay(X, Z)) continue
         part(
           'rock',
           'rock',
@@ -228,7 +230,7 @@ function river(b, tree) {
           rng() * 6,
         )
       }
-      if (entry || rng() < 0.29) continue
+      if (entry || onQuay(x, z) || rng() < 0.29) continue
       part('bush', 'leaf', 0x769b38, x + side * 0.27, -0.016, z, 0.78, 0.59, 0.82)
       for (let j = 0; j < 21; j++) {
         const h = 0.32 + rng() * 0.89
