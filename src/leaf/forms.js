@@ -421,6 +421,12 @@ export function forms(onActivate, renderer) {
     )
     return camera
   }
+  follow.assume = (id, mastered = false) => {
+    active?.transform?.(0)
+    choose(defaults.findIndex((hero) => hero.id === id))
+    // The campaign timer in the journal owns both appearance and ability.
+    if (mastered) active?.transform?.(1)
+  }
   follow.companion = (id) => {
     const i = defaults.findIndex((a) => a.id === id)
     if (defaults[i].create) defaults[i] = defaults[i].create()

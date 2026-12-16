@@ -38,6 +38,21 @@ function buildingInWay(x, z, from) {
 // on how often the browser presents a frame.
 export function locomotion(openStreet = free) {
   const motion = { vx: 0, vz: 0, vy: 0, air: false, land: 0, height: 0 }
+  let speedBonus = 1,
+    jumpBonus = 1
+  function empower(hero, mastered) {
+    const scale = mastered ? 1.5 : 1
+    const [speed, lift] = {
+      basic: [0.18, 0.11],
+      naruto: [0.38, 0.04],
+      sakura: [0, 0.4],
+      kakashi: [0.23, 0.19],
+      sasuke: [0.09, 0.31],
+      itachi: [0.31, 0.1],
+    }[hero] ?? [0, 0]
+    speedBonus = 1 + speed * scale
+    jumpBonus = 1 + lift * scale
+  }
   let pressure = 0
   function reset() {
     motion.vx = motion.vz = motion.vy = motion.land = motion.height = pressure = 0
@@ -45,7 +60,7 @@ export function locomotion(openStreet = free) {
   }
   function jump(indoors = false) {
     if (motion.air) return
-    motion.vy = indoors ? 4.3 : 7.1
+    motion.vy = indoors ? 4.3 : 7.1 * jumpBonus
     motion.air = true
     motion.land = 0
   }
@@ -57,7 +72,7 @@ export function locomotion(openStreet = free) {
     const dz = (-forward * Math.cos(yaw) - right * Math.sin(yaw)) / Math.max(1, amount)
     const open = room?.free ?? roof?.free ?? openStreet
     for (let i = 0; i < n; i++) {
-      const speed = room
+      let speed = room
         ? running
           ? 4
           : 2.1
@@ -66,6 +81,7 @@ export function locomotion(openStreet = free) {
             ? 8.5
             : 2.45
           : travelSpeed(pos.x, pos.z, running)
+      if (!room) speed *= speedBonus
       const blend = 1 - Math.exp(-h * (motion.air ? 7 : amount ? 17 : 26))
       motion.vx += (dx * speed - motion.vx) * blend
       motion.vz += (dz * speed - motion.vz) * blend
@@ -103,5 +119,5 @@ export function locomotion(openStreet = free) {
       motion.height = pos.y - eye - ground
     }
   }
-  return { reset, jump, step, motion }
+  return { reset, jump, step, motion, empower }
 }

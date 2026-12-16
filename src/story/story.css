@@ -1,0 +1,219 @@
+#mission {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  color: #fff6da;
+  font-family: Manrope, sans-serif;
+  background: linear-gradient(#140f19aa, transparent 26%, transparent 56%, #0a0710a8);
+  pointer-events: none;
+}
+.quest-heading {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  text-shadow: 0 2px 8px #151120;
+}
+#mission small,
+#mission strong {
+  display: block;
+  letter-spacing: 0.22em;
+  color: #fcce82;
+  text-transform: uppercase;
+  font:
+    600 13px Manrope,
+    sans-serif;
+}
+.quest-heading h2 {
+  font:
+    600 clamp(19px, 3vw, 35px) Cinzel,
+    serif;
+  margin: 6px 0;
+}
+#mission[data-region='1'] .quest-heading {
+  color: #37233a;
+  text-shadow: none;
+}
+#mission[data-region='1'] .quest-heading small {
+  color: #693c24;
+}
+#mission[data-region='1'] {
+  background: linear-gradient(transparent 60%, #93734b40);
+}
+.quest-dialogue {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, 92%);
+  padding: 19px clamp(18px, 3vw, 38px);
+  background: linear-gradient(110deg, #111322f7, #211927ef);
+  border: 1px solid #bfa175;
+  border-radius: 4px;
+  box-shadow: 0 10px 36px #110e1747;
+}
+.quest-dialogue p {
+  font:
+    500 clamp(16px, 1.55vw, 22px)/1.5 Manrope,
+    sans-serif;
+  margin: 7px 0 13px;
+}
+#proceed,
+#bookmarks button {
+  pointer-events: auto;
+  touch-action: none;
+  display: block;
+  width: auto;
+  height: auto;
+  min-height: 41px;
+  border: 1px solid #dfbb80;
+  border-radius: 3px;
+  padding: 9px 18px;
+  background: #f6d599;
+  color: #241b25;
+  font:
+    600 14px Manrope,
+    sans-serif;
+  margin-left: auto;
+}
+#proceed:hover,
+#bookmarks button:hover {
+  background: #ffedbe;
+}
+#mission[data-step='silence'] .quest-dialogue,
+#mission[data-step='title'] .quest-heading,
+#mission[data-step='title'] .quest-dialogue :is(strong, p),
+#chapter-title {
+  display: none;
+}
+#mission[data-step='title'] {
+  background: radial-gradient(ellipse, #28223a, #060813);
+}
+#mission[data-step='title'] #chapter-title {
+  display: block;
+  position: absolute;
+  top: 40%;
+  width: 100%;
+  text-align: center;
+  font:
+    600 9vw Cinzel,
+    serif;
+  letter-spacing: 0.06em;
+  color: #ffe3a6;
+  animation: reveal 1.3s ease-out;
+}
+#mission[data-step='title'] .quest-dialogue {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+#mission[data-step='title'] button {
+  margin: auto;
+}
+#blackout {
+  position: absolute;
+  inset: 0;
+  background: black;
+  opacity: 0;
+}
+#save-warning {
+  position: absolute;
+  top: 1%;
+  right: 3%;
+  background: #351d26;
+  padding: 5px;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    letter-spacing: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.bound :is(#forms, #party, #special-actions, footer) {
+  display: none !important;
+}
+#bookmarks {
+  position: fixed;
+  z-index: 3;
+  right: 3vw;
+  top: 21vh;
+  font-family: Manrope, sans-serif;
+}
+#bookmarks #book-toggle {
+  background: #131a29e6;
+  color: #ffe2a6;
+}
+#bond-list {
+  background: #121826f7;
+  border: 1px solid #c79f68;
+  padding: 17px;
+  width: min(90vw, 328px);
+  max-height: 64vh;
+  overflow: auto;
+}
+#bond-list b {
+  font:
+    600 23px Cinzel,
+    serif;
+}
+#bookmarks #bond-list button {
+  width: 100%;
+  margin-top: 6px;
+}
+#bookmarks button:disabled {
+  opacity: 0.55;
+}
+@media (max-height: 500px) {
+  .quest-dialogue {
+    padding: 9px 16px;
+    bottom: 2%;
+  }
+  .quest-dialogue p {
+    font-size: 14px;
+    margin: 4px 0;
+  }
+  .quest-heading {
+    top: 2%;
+  }
+  .quest-heading h2 {
+    font-size: 18px;
+  }
+}
+
+#focus-row:not([hidden]) {
+  display: flex;
+  gap: 6px;
+}
+#focus-row button {
+  flex: 1;
+  pointer-events: auto;
+  border-radius: 4px;
+  font:
+    500 clamp(11px, 1.2vw, 16px) Manrope,
+    sans-serif;
+  padding: 6px;
+  min-height: 40px;
+  width: auto;
+}
+#focus-row button:hover {
+  background: #795637;
+}
+#proceed[hidden] {
+  display: none;
+}
+#mission[data-region='1'] .quest-heading small {
+  color: #65391d;
+}
+@media (max-width: 530px) {
+  .quest-dialogue {
+    bottom: 3%;
+  }
+  .quest-heading {
+    top: 4%;
+  }
+  #bookmarks {
+    top: 29vh;
+  }
+}

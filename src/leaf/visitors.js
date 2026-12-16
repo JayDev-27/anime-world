@@ -69,6 +69,7 @@ export function encounters(scene) {
   }
   function talk() {
     if (!near) return
+    if (speaking === near) api.onBond?.(near.id)
     speaking = speaking === near ? null : near
     caption.hidden = !speaking
     if (speaking) {
@@ -117,7 +118,7 @@ export function encounters(scene) {
     const ids = visible.join(' ')
     if (caption.dataset.nearby !== ids) caption.dataset.nearby = ids
   }
-  return {
+  const api = {
     update,
     clear,
     talk,
@@ -129,4 +130,5 @@ export function encounters(scene) {
       return near ? 'E  ·  ' + (speaking ? 'Finish talking' : 'Talk to ' + near.model.name) : ''
     },
   }
+  return api
 }

@@ -111,8 +111,9 @@ try {
       await page.setViewportSize(viewport)
       await verifyFrame(page)
     }
+    await page.locator('#mission[data-step="wake"]').waitFor()
     await page.keyboard.press('m')
-    await page.locator('#atlas[open]').waitFor()
+    assert.equal(await page.locator('#atlas[open]').count(), 0)
     if (touch && !env.CI) {
       await page.reload()
       await page.locator('#enter').waitFor()
