@@ -1,0 +1,70 @@
+import * as T from 'three'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+
+// Depth-aware contact shadows. Compare opposite samples so that a sloping
+// flat surface does not darken itself. Work in view metres, not buffer Z.
+export function finish(renderer, camera) {
+  const target = new T.WebGLRenderTarget(1, 1, {
+    depthTexture: new T.DepthTexture(1, 1),
+    colorSpace: T.SRGBColorSpace,
+    samples: 4,
+  })
+  const size = new T.Vector2()
+  const pass = new FullScreenQuad(
+    new T.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        frame: { value: target.texture },
+        depth: { value: target.depthTexture },
+        size: { value: size },
+        planes: { value: new T.Vector2(camera.near, camera.far) },
+      },
+      vertexShader: `varying vec2 tex;
+    void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader: `varying vec2 tex;
+    uniform sampler2D frame,depth;
+    uniform vec2 size,planes;
+    float meters(vec2 st){
+      return planes.x*planes.y/(planes.y-texture2D(depth,st).r*(planes.y-planes.x));
+    }
+    float shadow(vec2 du,float center,float radius){
+      float dz=(center-meters(tex+du))/radius;
+      return clamp(dz*6.,-1.,1.)*(1.-smoothstep(.25,1.6,abs(dz)));
+    }
+    void main(){
+      float d=meters(tex);
+      vec3 c=texture2D(frame,tex).rgb;
+      float ao=0.;
+      float hash=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+      float a=hash*3.14159;
+      vec2 dir=vec2(cos(a),sin(a));
+      vec3 bloom=vec3(0.);
+      for(int i=0;i<9;i++){
+        float t=(float(i)+hash)/9.;
+        float radius=.03+.75*t*t+min(d*.017,1.8)*t;
+        vec2 du=dir*clamp(size.y*radius*.55/d,1.,46.)/size;
+        ao+=max(0.,shadow(du,d,radius)+shadow(-du,d,radius)-.08);
+        dir=mat2(.362,.932,-.932,.362)*dir;
+        bloom+=max(texture2D(frame,tex+dir*(.024*t*t)).rgb-.68,0.);
+      }
+      c*=1.-min(.54,ao*.064);
+      c+=bloom*.045;
+      c=pow(max(c,0.),vec3(1.085,1.072,1.06))*vec3(1.12,1.085,1.04);
+      c+=vec3(.002,.005,.01)*(1.-min(1.,c.r*5.));
+      vec2 q=tex*2.-1.;
+      c*=1.-.115*dot(q,q);
+      gl_FragColor=vec4(c+(hash-.5)*.003,1.);
+      #include <colorspace_fragment>
+    }`,
+    }),
+  )
+  return (scene) => {
+    renderer.getDrawingBufferSize(size)
+    target.setSize(size.x, size.y)
+    renderer.setRenderTarget(target)
+    renderer.render(scene, camera)
+    renderer.setRenderTarget(null)
+    pass.render(renderer)
+  }
+}

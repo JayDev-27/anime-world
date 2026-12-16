@@ -1,27 +1,52 @@
+import { air } from './leaf/air.js'
+import { finish } from './leaf/finish.js'
 import * as T from 'three'
-import { tile } from './terrain.js'
+import { controls } from './leaf/controls.js'
+import { workshop } from './leaf/build.js'
+import { landscape, atmosphere } from './leaf/landscape.js'
+import { grove } from './leaf/trees.js'
+import { architecture, gate } from './leaf/architecture.js'
+import { market } from './leaf/market.js'
 
 const scene = new T.Scene()
-scene.background = new T.Color(0xffd5ac)
-scene.fog = new T.FogExp2(0xffd5ac, 0.033)
-const camera = new T.PerspectiveCamera(48, 1, 0.1, 120)
-camera.position.set(6, 12, 23)
-camera.lookAt(0, 4, -6)
-const sun = new T.DirectionalLight(0xffdc9b, 3)
-sun.position.set(-8, 5, -3)
-scene.add(sun, new T.HemisphereLight(0xfff8dd, 0x314568, 1.5))
-scene.add(new T.Mesh(tile(), new T.MeshStandardMaterial({ color: 0x215547, flatShading: true })))
-const water = new T.Mesh(new T.PlaneGeometry(64, 64), new T.MeshBasicMaterial({ color: 0x599ea3 }))
-water.rotation.x = -Math.PI / 2
-water.position.y = 0.65
-scene.add(water)
-const renderer = new T.WebGLRenderer({ antialias: true })
+const camera = new T.PerspectiveCamera(48, 1, 0.075, 1100)
+const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = T.PCFShadowMap
+renderer.shadowMap.autoUpdate = false
+renderer.shadowMap.needsUpdate = true
 document.body.append(renderer.domElement)
-function render() {
+const b = workshop(scene)
+const lighting = atmosphere(b)
+lighting(false)
+landscape(b)
+const kit = architecture(b)
+gate(b, kit)
+market(b, kit)
+grove(b)
+b.finish()
+const wind = air(scene)
+function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
   renderer.setSize(innerWidth, innerHeight)
-  renderer.render(scene, camera)
 }
-addEventListener('resize', render)
-render()
+resize()
+addEventListener('resize', resize)
+const update = controls(camera, renderer.domElement, (dusk) => {
+  lighting(dusk)
+  b.mat.window.emissiveIntensity = dusk ? 0.83 : 0
+  b.mat.paper.emissiveIntensity = dusk ? 1.7 : 0.62
+  renderer.shadowMap.needsUpdate = true
+})
+const render = finish(renderer, camera)
+let last = 0
+function draw(t) {
+  update(Math.min((t - last) / 1000, 0.1))
+  last = t
+  b.mat.breeze.value = t * 0.001
+  wind(t * 0.001)
+  render(scene)
+  requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)

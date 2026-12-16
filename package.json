@@ -6,7 +6,8 @@
     "test": "node --test",
     "dev": "vite",
     "build": "vite build",
-    "check": "eslint . && npm test && npm run build"
+    "check": "eslint . && npm test && npm run build",
+    "verify:leaf": "npm run build && node scripts/verify-leaf.mjs"
   },
   "repository": {
     "type": "git",
@@ -28,6 +29,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
+    "playwright-core": "^1.66.0",
     "vite": "^8.4.2"
   },
   "engines": {

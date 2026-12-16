@@ -1,0 +1,97 @@
+import * as T from 'three'
+import { random } from './route.js'
+import { materials } from './surfaces.js'
+
+export const tau = Math.PI * 2
+const up = new T.Vector3(0, 1, 0)
+export const color = (hex, s = 1) => new T.Color(hex).multiplyScalar(s)
+export function geometry(points, indices, uv, colors) {
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  if (indices) g.setIndex(indices)
+  if (uv) g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  if (colors) g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  g.computeVertexNormals()
+  return g
+}
+
+// Batch repeated parts by material and geometry. Split longer streets into
+// chunks so that walls behind the player do not consume vertex work.
+export function workshop(scene) {
+  const mat = materials(),
+    rng = random(83),
+    batches = new Map()
+  const shapes = {
+    box: new T.BoxGeometry(),
+    drum: new T.CylinderGeometry(0.5, 0.5, 1, 32),
+    pipe: new T.CylinderGeometry(0.5, 0.5, 1, 8),
+    ball: new T.SphereGeometry(0.5, 12, 8),
+    rock: new T.DodecahedronGeometry(0.5, 0),
+  }
+  const transform = new T.Object3D()
+  function part(shape, material, tint, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0) {
+    const chunk =
+      material === 'leaf'
+        ? Math.floor(x / 46) + 'x' + Math.floor(z / 46)
+        : Math.abs(x) < 30
+          ? Math.floor(z / 40)
+          : 'outer'
+    const key = shape + '-' + material + '-' + chunk
+    if (!batches.has(key)) batches.set(key, { shape, material, items: [] })
+    transform.position.set(x, y, z)
+    transform.rotation.set(rx, ry, rz, 'YXZ')
+    transform.scale.set(w, h, d)
+    transform.updateMatrix()
+    batches.get(key).items.push([transform.matrix.clone(), color(tint)])
+  }
+  function box(t, x, y, z, w, h, d, m = 'plain', ry = 0, rx = 0, rz = 0) {
+    part('box', m, t, x, y, z, w, h, d, ry, rx, rz)
+  }
+  function drum(t, x, y, z, r, h, m = 'plain') {
+    part('drum', m, t, x, y, z, r * 2, h, r * 2)
+  }
+  function beam(t, from, to, width, m = 'plain') {
+    const a = new T.Vector3(...from),
+      b = new T.Vector3(...to)
+    const mid = a.clone().lerp(b, 0.5),
+      dir = b.sub(a)
+    const rot = new T.Euler().setFromQuaternion(
+      new T.Quaternion().setFromUnitVectors(up, dir.normalize()),
+      'YXZ',
+    )
+    part('pipe', m, t, mid.x, mid.y, mid.z, width, mid.distanceTo(a) * 2, width, rot.y, rot.x, rot.z)
+  }
+  function mesh(g, m, cast = true) {
+    const obj = new T.Mesh(g, m)
+    obj.castShadow = cast
+    obj.receiveShadow = true
+    scene.add(obj)
+    return obj
+  }
+  function finish() {
+    for (const { items, shape, material } of batches.values()) {
+      const obj = new T.InstancedMesh(shapes[shape], mat[material], items.length)
+      for (let i = 0; i < items.length; i++) {
+        obj.setMatrixAt(i, items[i][0])
+        obj.setColorAt(i, items[i][1])
+      }
+      obj.castShadow = material !== 'light'
+      obj.receiveShadow = true
+      scene.add(obj)
+    }
+    batches.clear()
+  }
+  return {
+    scene,
+    mat,
+    shapes,
+    rng,
+    mesh,
+    part,
+    box,
+    drum,
+    beam,
+    finish,
+    pick: (xs) => xs[Math.floor(rng() * xs.length)],
+  }
+}
