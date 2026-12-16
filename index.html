@@ -10,34 +10,15 @@
   </head>
   <body>
     <main id="hud">
-      <div class="map" aria-label="Village map, north up">
+      <div class="map" role="button" tabindex="0" title="Open village map (M)" aria-label="Open village map">
         <svg viewBox="-92 -92 184 184" aria-hidden="true">
           <defs>
             <clipPath id="disc"><circle r="83" /></clipPath>
-            <pattern id="blocks" width="18" height="16" patternUnits="userSpaceOnUse">
-              <path
-                fill="#a48e67"
-                stroke="#6f684b"
-                stroke-width=".7"
-                d="M1 1h10v7H1z M1 10h8v4H1z M13 2h4v11h-4z"
-              />
-            </pattern>
           </defs>
           <circle r="88" fill="#243332" stroke="#fff0c4" stroke-width="1.3" />
           <g clip-path="url(#disc)">
             <rect x="-90" y="-90" width="180" height="180" fill="#546c4f" />
-            <path
-              fill="#45593d"
-              d="M-90 72L-27 52L-5 80L50 46L75 61L90 90H-90M-80-63L0-40L82-71L40-90H-75"
-            />
-            <path fill="#e0c99a" stroke="#99855c" stroke-width="3" d="M-75 44V-36L-40-60H40L72-30V44Z" />
-            <path fill="url(#blocks)" d="M-73 42V-35L-36-59H38L70-29V42Z" />
-            <path fill="none" stroke="#405f49" stroke-width="6" d="M-85 20Q-21 8 34 15T88 25" />
-            <path fill="none" stroke="#e0c99a" stroke-width="7" d="M0-58V87M-70-34H70M-85 32H78" />
-            <path fill="none" stroke="#bb9566" stroke-width="1" d="M-4-48V80M4-48V80" />
-            <circle cy="-51" r="13" fill="#962f25" stroke="#f2d49e" stroke-width="2" />
-            <text text-anchor="middle" y="-46" fill="white" font-size="14">火</text>
-            <path d="M-10 40h20v7h-20z" fill="#29615e" stroke="#f1cd8f" />
+            <g id="mini"></g>
             <g id="marker">
               <path fill="#fff4c9" stroke="#283330" stroke-width="1.6" d="M0-11L8 8L0 4L-8 8Z" />
             </g>
@@ -47,7 +28,10 @@
         <span>N</span>
       </div>
       <nav aria-label="Scene controls">
-        <button id="time" title="Toggle daylight (T)" aria-label="Toggle daylight" aria-pressed="false">
+        <button id="map-button" title="Map and fast travel (M)" aria-label="Map and fast travel">
+        <svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
+      </button>
+      <button id="time" title="Toggle daylight (T)" aria-label="Toggle daylight" aria-pressed="false">
           <svg viewBox="0 0 24 24">
             <g class="sun">
               <circle cx="12" cy="12" r="5" />
@@ -92,8 +76,17 @@
         >
         <span><kbd>H</kbd> Hide UI</span>
       </footer>
+      <button id="action" hidden>Enter</button>
       <div id="pad" aria-label="Touch movement"><b></b></div>
     </main>
+    <dialog id="atlas">
+      <header><div><small>LAND OF FIRE</small><h2>Village map</h2></div><button id="close-map" aria-label="Close map">×</button></header>
+      <div class="atlas-body">
+        <div><svg viewBox="-195 -120 390 210"><g id="chart"></g><g id="here"><circle r="4" fill="#ffc440" stroke="white" stroke-width="1.5"/></g></svg>
+        <p>Select a pin for a landmark or a building for its doorway. Press E to enter or leave.</p></div>
+        <div id="destinations"></div>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

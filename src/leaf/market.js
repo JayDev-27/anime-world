@@ -154,7 +154,7 @@ export function market(b, kit) {
       front(accent, 0.55, 2.58 + rng() * 0.035, k * 0.547, 0.53, 0.78, 0.054, 'plaster')
     front(dark, 0.68, 3.94, 0, 3.31, 0.93, 0.18, 'wood')
     if (dining) paint(name[0], X - side * 0.59, 2.57, z, 0.45, 0.45, angle, '#4e331a', '#ffdea4', true)
-    paint(name, X - side * 0.78, 3.94, z, 3.11, 0.76, angle)
+    paint(name==="ラーメン"?"一楽ラーメン":name==="花屋"?"山中花店":name, X - side * 0.78, 3.94, z, 3.11, 0.76, angle)
     if (i % 2 === 0 || i === -1) {
       front(wood, 1.02, 5.7, 3.8, 0.14, 0.15, 2.1, 'wood')
       front(dark, 1.34, 4.38, 3.8, 0.19, 2.52, 0.98, 'wood')
@@ -236,7 +236,7 @@ export function market(b, kit) {
       )
     }
   }
-  for (const side of [-1, 1]) for (let i = -4; i <= 4; i++) store(side, i)
+  for (const side of [-1, 1]) for (let i = -4; i <= 4; i++) if(i!==-2&&i!==1)store(side, i)
 
   function wire(a, c, sag) {
     let prev = a

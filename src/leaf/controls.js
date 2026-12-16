@@ -1,6 +1,8 @@
+import {atlas} from './atlas.js'
+import {sites,buildings,nearest,groundLevel,approach} from './city.js'
 import { views, eye, move, travel, clamp } from './route.js'
 
-export function controls(camera, canvas, changeLight) {
+export function controls(camera, canvas, changeLight, enter) {
   const get = (id) => document.getElementById(id)
   const keys = new Set()
   const params = new URLSearchParams(location.search)
@@ -13,21 +15,59 @@ export function controls(camera, canvas, changeLight) {
     stickX = 0,
     stickY = 0
   camera.rotation.order = 'YXZ'
+  let interior=null, lastDoor=null, target=null, elevated=false
+  const action=get('action')
+  const map=atlas(travelTo)
+  function leave(){
+    if(!interior)return
+    enter(null)
+    interior=null
+  }
+  function travelTo(a,returning=false){
+    leave()
+    walk(false)
+    index=2
+    elevated=false
+    const [x,z]=returning?a.door:approach(a)
+    camera.position.set(x,eye+groundLevel(x,z),z)
+    camera.lookAt(a.x,a.kind==='open'?2.23:a.market?4.2:['academy','hospital'].includes(a.id)?9:6,a.z)
+    if(returning)camera.lookAt(a.x,eye,a.z)
+    if(a.id==='forest')camera.lookAt(-155,3,69)
+    if(a.id==='river')camera.lookAt(100,1,-20)
+    if(a.id==='rock')camera.lookAt(0,64,-140)
+    if(a.id==='village-gate')camera.lookAt(0,8,54)
+    if(a.id==='tower')camera.lookAt(0,19,-66)
+    get('place').value=a.name
+  }
+  function interact(){
+    if(interior){travelTo(lastDoor,true);camera.rotation.y+=Math.PI;camera.rotation.x=0;return}
+    if(!target)return
+    walk(false)
+    lastDoor=target
+    interior=enter(target)
+    camera.position.set(interior.spawn[0],eye,interior.spawn[1])
+    camera.lookAt(0,1.35,-2)
+    get('place').value=target.name
+  }
+  action.onclick=interact
   function show(i) {
+    leave()
     index = (i + views.length) % views.length
     const v = views[index]
+    elevated=v.at[1]>eye+1
     camera.position.set(...v.at)
     camera.lookAt(...v.to)
     get('place').value = v.name
   }
   function walk(value) {
+    const wasAuto=auto
     auto = value
     get('walk').setAttribute('aria-pressed', String(value))
     if (auto) {
       show(2)
       elapsed = 0
       get('place').value = 'Village walk'
-    } else get('place').value = views[index].name
+    } else if(wasAuto)get('place').value = views[index].name
   }
   function jump(i) {
     walk(false)
@@ -54,13 +94,18 @@ export function controls(camera, canvas, changeLight) {
       views.findIndex((v) => v.id === params.get('view')),
     ),
   )
+  const arrival=[...sites,...buildings].find(a=>a.id===params.get('site'))
+  if(arrival)travelTo(arrival,params.has('door'))
   if (params.has('dusk')) time()
   if (params.has('walk')) walk(true)
   if (params.has('clean')) get('hud').classList.add('hidden')
   addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return
+    if(e.code==='KeyM'&&!e.repeat){map.open();keys.clear();return}
+    if(map.modal.open)return
     keys.add(e.code)
     if (e.repeat) return
+    if(e.code==='KeyE')interact()
     if (views[e.key - 1]) jump(e.key - 1)
     if (e.code === 'KeyT') time()
     if (e.code === 'KeyF' && document.fullscreenEnabled) full()
@@ -111,33 +156,32 @@ export function controls(camera, canvas, changeLight) {
   pad.onlostpointercapture = reset
   const pressed = (a, b) => Number(keys.has(a) || keys.has(b))
   return (dt) => {
+    if(map.modal.open)return
     const pos = camera.position
     const forward = stickY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
     const right = stickX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft')
     if (forward || right) {
       if (auto) walk(false)
-      if (pos.y > eye + 1) show(2)
+      if(elevated)show(2)
       const speed = pressed('ShiftLeft', 'ShiftRight') ? 9 : 4
-      const [x, z] = move(pos.x, pos.z, camera.rotation.y, forward, right, dt * speed)
-      pos.set(x, eye, z)
-      const location = z > 45 ? 1 : z < -21 ? 4 : index === 3 && Math.abs(z - 24) < 3 ? 3 : 2
-      if (index !== location) {
-        index = location
-        get('place').value = views[index].name
+      const [x, z] = move(pos.x, pos.z, camera.rotation.y, forward, right, dt * speed,interior?.free)
+      pos.set(x,eye+(interior?0:groundLevel(x,z)),z)
+      if(!interior){
+        const a=nearest(x,z,sites,10)
+        const zone=z>54?'Forest road':x>113?'East district':x< -104?'West district':Math.abs(x-100)<9?'River walk':z< -40?'Civic quarter':Math.abs(x)<17?'Market street':'Residential lanes'
+        const label=a?.name||zone
+        if(get('place').value!==label)get('place').value=label
+        if(Math.abs(x)<4)index=z>45?1:z< -21?4:2
       }
     } else if (auto) {
       elapsed += dt
       pos.set(0, eye + 0.018 * Math.sin(12 * elapsed), travel(elapsed))
     }
-    marker.setAttribute(
-      'transform',
-      'translate(' +
-        pos.x * 0.79 +
-        ' ' +
-        pos.z * 0.79 +
-        ') rotate(' +
-        (-camera.rotation.y * 180) / Math.PI +
-        ')',
-    )
+    target=interior||auto||elevated?null:nearest(pos.x,pos.z)
+    const label=interior?'E  ·  Leave '+lastDoor.name:target?'E  ·  Enter '+target.name:''
+    if(action.textContent!==label)action.textContent=label
+    action.hidden=!label
+    map.move(...(interior?lastDoor.door:[pos.x,pos.z]))
+    marker.setAttribute('transform','rotate('+(-camera.rotation.y*180)/Math.PI+')')
   }
 }

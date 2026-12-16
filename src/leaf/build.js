@@ -17,11 +17,11 @@ export function geometry(points, indices, uv, colors) {
 
 // Batch repeated parts by material and geometry. Split longer streets into
 // chunks so that walls behind the player do not consume vertex work.
-export function workshop(scene) {
-  const mat = materials(),
+export function workshop(scene, shared) {
+  const mat = shared?.mat ?? materials(),
     rng = random(83),
     batches = new Map()
-  const shapes = {
+  const shapes = shared?.shapes ?? {
     box: new T.BoxGeometry(),
     drum: new T.CylinderGeometry(0.5, 0.5, 1, 32),
     pipe: new T.CylinderGeometry(0.5, 0.5, 1, 8),
@@ -31,8 +31,8 @@ export function workshop(scene) {
   const transform = new T.Object3D()
   function part(shape, material, tint, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0) {
     const chunk =
-      material === 'leaf'
-        ? Math.floor(x / 46) + 'x' + Math.floor(z / 46)
+      material === 'leaf' || Math.abs(x)>25
+        ? Math.floor(x / 72) + 'x' + Math.floor(z / 72)
         : Math.abs(x) < 30
           ? Math.floor(z / 40)
           : 'outer'
@@ -75,6 +75,7 @@ export function workshop(scene) {
         obj.setMatrixAt(i, items[i][0])
         obj.setColorAt(i, items[i][1])
       }
+      obj.computeBoundingSphere()
       obj.castShadow = material !== 'light'
       obj.receiveShadow = true
       scene.add(obj)

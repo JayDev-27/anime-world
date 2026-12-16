@@ -94,7 +94,9 @@ function ground({ mesh, mat, rng, part, pick, box }) {
     m,
     false,
   )
-  box(0x857651, 0, -0.26, 0, 395, 0.4, 300, 'earth')
+  box(0xbaa27c,-53,-.26,0,294,.4,300,'earth')
+  box(0xbaa27c,153,-.26,0,94,.4,300,'earth')
+  box(0x958262,100,-.26,102,12,.4,98,'earth')
   for (const side of [-1, 1]) {
     for (let k = 0; k < 91; k++) {
       const z = k - 45
@@ -147,8 +149,8 @@ export function landscape(b) {
   // The lower shelf buries the shoulders and joins the reliefs to the cliff.
   const shelf=grid(530,42,(u,v)=>{
     const x=380*u-190
-    const top=36+10*fbm(x*.051,1)+4*Math.sin(.19*x)+2*noise(x*.41,3)
-    const crack=noise(x*.21+.3*v,1+v)
+    const top=33+10*fbm(x*.051,1)+2.1*Math.sin(.19*x)+2*noise(x*.41,3)
+    const crack=noise(x*.42+.3*v,1+v)+.45*noise(x*.9+v*.74,4)
     const z=-134+5*crack+fbm(x*.13,v*7)*3-1.6*v-32*Math.max(0,v-.91)*10
     const tint=color(0xe6a76c,(.62+.41*crack)*(.52+.48*v))
     return [x,Math.min(v*1.1,1)*top,z,tint,x/13,top*v/14]
@@ -164,7 +166,7 @@ export function landscape(b) {
       b.pick([0xbe845a, 0xb77950, 0xdb9663]),
       x,
       h * 0.28,
-      -130 + Math.abs(x) * 0.26,
+      -132 + Math.abs(x) * 0.075,
       12 + b.rng() * 15,
       h,
       14,

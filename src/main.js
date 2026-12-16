@@ -1,3 +1,5 @@
+import {room} from './leaf/interior.js'
+import { districts } from './leaf/districts.js'
 import { air } from './leaf/air.js'
 import { finish } from './leaf/finish.js'
 import * as T from 'three'
@@ -23,7 +25,7 @@ landscape(b)
 const kit = architecture(b)
 gate(b, kit)
 market(b, kit)
-grove(b)
+districts(b,kit,grove(b))
 b.finish()
 const wind = air(scene)
 function resize() {
@@ -33,11 +35,16 @@ function resize() {
 }
 resize()
 addEventListener('resize', resize)
+let current=null
 const update = controls(camera, renderer.domElement, (dusk) => {
   lighting(dusk)
   b.mat.window.emissiveIntensity = dusk ? 0.83 : 0
   b.mat.paper.emissiveIntensity = dusk ? 1.7 : 0.62
   renderer.shadowMap.needsUpdate = true
+},a=>{
+  current?.dispose()
+  current=a?room(b,a):null
+  return current
 })
 const render = finish(renderer, camera)
 let last = 0
@@ -46,7 +53,7 @@ function draw(t) {
   last = t
   b.mat.breeze.value = t * 0.001
   wind(t * 0.001)
-  render(scene)
+  render(current?.scene??scene)
   requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)

@@ -1,3 +1,4 @@
+import {gardenLots} from './city.js'
 import * as T from 'three'
 import { color, geometry, tau } from './build.js'
 
@@ -67,45 +68,18 @@ export function grove(b) {
       part(near ? 'near' : 'far', 'leaf', tint, X, Y, Z, size, size * 0.88, size, a)
     }
   }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 38; i++) tree(side * (6 + rng() * 58), -96 + rng() * 16, 15 + rng() * 15)
-    for (const z of [-28, -5, 26, 47]) tree(side * (18 + rng() * 5), z, 14 + rng() * 6, true)
-  }
-  for (let i = 0; i < 155; i++) {
-    const x = rng() * 342 - 171,
-      z = -116 + 0.29 * Math.abs(x) + rng() * 18
-    tree(x, z, rng() * 10 + 8)
-  }
-  for (let i = 0; i < 110; i++) {
-    const x = (8 + rng() * 152) * (rng() > 0.5 ? 1 : -1),
-      z = 60 + rng() * 69
-    tree(x, z, rng() * 12 + 8, Math.abs(x) < 22 && z < 90)
-  }
-  for (let i = 0; i < 180; i++) {
-    const x = (19 + 128 * rng()) * (rng() > 0.5 ? 1 : -1)
-    tree(x, rng() * 143 - 94, 8 + rng() * 8)
-  }
-  for (const side of [-1, 1]) {
-    for (const z of [-44, -18, 9, 44]) tree(side * (8.7 + rng() * 2), z, 9 + rng() * 6, true)
-    for (let i = 0; i < 54; i++) {
-      const z = rng() * 123 - 46,
-        s = 0.1 + rng() ** 3 * 0.63
-      part(
-        'bush',
-        'leaf',
-        pick(green),
-        side * (z < 45 ? 4.94 : 5.7 + rng() * 2),
-        0.09,
-        z,
-        s,
-        s * 1.13,
-        s,
-        rng() * 6,
-      )
+  for(const {x,z} of gardenLots)tree(x,z,13+rng()*7,true)
+  for(const side of [-1,1]){
+    for(const z of [-32,-6,25,46])tree(side*18,z,14+rng()*4,true)
+    for(let i=0;i<100;i++){
+      tree(side*(16+rng()*170),-119+rng()*15,9+rng()*14)
+      tree(side*(6+rng()*186),81+rng()*37,11+rng()*14)
+      tree(side*(189+rng()*16),-103+rng()*186,12+rng()*18)
     }
-    for (let i = 0; i < 75; i++) {
-      const x = side * (8 + rng() * 130)
-      part('far', 'leaf', pick(green), x, 75 + rng() * 3, -161 + Math.max(0,Math.abs(x)-85)*.19, 6, 6, 6, rng() * 6)
+    for(let i=0;i<75;i++){
+      const x=side*(8+rng()*170)
+      part('far','leaf',pick(green),x,76+rng()*3,-161+Math.max(0,Math.abs(x)-85)*.19,6,6,6,rng()*6)
     }
   }
+  return tree
 }
