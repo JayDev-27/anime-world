@@ -10,9 +10,19 @@ Recover all ten rings to restore the boundaries. Use memories of the original st
 
 ## Where development stands
 
-**Playable today** — The starter renders a procedural river and hills. The repository has a terrain seam test. There is no playable village, quest or combat yet.
+![Hidden Leaf Village from above](docs/captures/skyline.jpg)
 
-**Next, on the owner's start signal** — [Study the Hidden Leaf Village in the Naruto realm](https://github.com/JayDev-27/anime-world/issues/2). Establish the era and viewpoints before drawing a map. The first visual target is a detailed street with a recognizable skyline, convincing daylight and materials that hold up at walking distance.
+Explore the first Hidden Leaf Village street, from the forest gate to the steps below the red tower. The outer districts are scenery. Interiors, rooftop traversal, characters, quests and combat are still in development.
+
+| Controls | Action |
+| --- | --- |
+| 1–6 or the on-screen arrows | Jump between overlook, gate, market, tea house, tower and roof |
+| WASD or arrows, Shift to run | Walk the avenue. Moving from an elevated viewpoint returns to the market. |
+| Drag | Look around. Use the movement pad on touchscreens. |
+| R or footsteps | Follow the camera route and backtrack. Move to take control. |
+| T, H, F | Switch daylight and dusk, hide controls, toggle fullscreen |
+
+Read the [reference register](docs/hidden-leaf.md), [scale plan](docs/leaf-plan.md) and [comparison and performance notes](docs/leaf-review.md). The village uses original procedural geometry and anonymous stone carvings. No reference images load into the scene.
 
 The [campaign brief](docs/campaign.md) explains the story and open decisions. The [roadmap](docs/roadmap.md) connects the build sequence to GitHub acceptance checks. The first playable goal ends with ring one.
 
@@ -26,6 +36,8 @@ npm run dev
 ```
 
 Open the URL Vite prints. Run `npm run check` for lint, tests and a production build in `dist/`. Run `npm audit --audit-level=high` to reproduce the dependency check in CI.
+
+With Chrome installed, run `npm run verify:leaf` for the browser smoke test. Add `-- --profile --capture` to measure three round trips and refresh evidence in `docs/captures/`. The browser tooling is a development dependency. Three.js is the only game library.
 
 ## Development guidelines for GPT 6.3 Astra
 

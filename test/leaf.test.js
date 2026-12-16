@@ -1,3 +1,4 @@
+import { roofSeam } from '../src/leaf/architecture.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { eye, limits, move, random, travel, views } from '../src/leaf/route.js'
@@ -41,4 +42,15 @@ test('seeded placements and wrapping noise reproduce across reloads', () => {
     b = random(48)
   for (let i = 0; i < 80; i++) assert.equal(a(), b())
   assert.equal(noise(-0.375, 1, 8), noise(7.625, 1, 8))
+})
+
+test('hip ribs follow each bend of the eave and meet the raised cap', () => {
+  const segments = []
+  roofSeam((_, a, b) => segments.push([a, b]), 0, 0, 6, 0, 5, -5, 2, 0.1)
+  assert.equal(segments.length, 3)
+  assert.deepEqual(segments[0][0], [5, 6.022, -5])
+  assert.deepEqual(segments[0][1], segments[1][0])
+  assert.deepEqual(segments[1][1], segments[2][0])
+  assert.ok(segments[0][1][1] < 6.3)
+  assert.deepEqual(segments[2][1], [3, 8.022, -3])
 })

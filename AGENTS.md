@@ -2,7 +2,11 @@
 
 ## Campaign scope
 
-Read [the campaign brief](docs/campaign.md) and [roadmap](docs/roadmap.md). Begin with issue #2 when the owner starts the Naruto village. Do not resume the Willowbend or Windcrest branch stack. Keep one traveler, at most four retained powers, temporary forms and ten unique rings. Treat reference studies as planning material.
+Read [the campaign brief](docs/campaign.md) and [roadmap](docs/roadmap.md). The owner started the Naruto village on 16 December 2026. Use the [study](docs/hidden-leaf.md), [plan](docs/leaf-plan.md) and [review](docs/leaf-review.md) when continuing this region. Do not resume the Willowbend or Windcrest branch stack. Keep one traveler, at most four retained powers, temporary forms and ten unique rings. Treat reference studies as planning material.
+
+## Environment ownership
+
+The collaborator owns both ordinary human protagonists, one male and one female. Leave their meshes, rigs and character work to them unless the owner reassigns it. Focus here on large, detailed environments for each realm. Preserve recognizable landmark relationships and close material detail when extending the maps. Inspect the existing scene before changing scale. Do not treat the first avenue as a finished village.
 
 ## Before code
 

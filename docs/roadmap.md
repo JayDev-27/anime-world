@@ -4,7 +4,7 @@
 
 Milestones group work by discipline. Their numbers do not specify realm order. GitHub issues carry the full task descriptions and track completion.
 
-**First route through the backlog** — Wait for the owner's instruction, then study the village (#2), plan its scale (#10), lock camera positions (#4) and build one street (#11). Profile that street (#5–6) and review it (#12) before adding districts. Terrain and movement work can proceed from the approved layout. No village production has started.
+**First route through the backlog** — Study the village (#2), plan its scale (#10), lock camera positions (#4) and build one street (#11). Profile that street (#5–6) and review it (#12) before adding districts. Terrain and movement work can proceed from the approved layout. The [first avenue](leaf-review.md) is under review. The collaborator owns both human protagonists.
 
 ## [01 · Foundation and village research](https://github.com/JayDev-27/anime-world/milestone/1)
 
