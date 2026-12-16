@@ -1,5 +1,14 @@
 import { roofSeam } from '../src/leaf/architecture.js'
-import { buildings, sites, free, slide, nearest, bridges, groundLevel } from '../src/leaf/city.js'
+import {
+  buildings,
+  sites,
+  free,
+  slide,
+  nearest,
+  bridges,
+  groundLevel,
+  approach,
+} from '../src/leaf/city.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { eye, move, random, travel, views } from '../src/leaf/route.js'
@@ -151,4 +160,13 @@ test('the summit trail has a continuous route above all five carvings', () => {
   const restaurant = roof(buildings.find((a) => a.id === 'ichiraku'))
   assert.ok(restaurant.obstructed(10.3, 18.8))
   assert.ok(!restaurant.obstructed(10.3, 16.46))
+})
+
+test('each public approach is walkable and never prompts for another building', () => {
+  for (const a of new Set([...buildings, ...sites])) {
+    const [x, z] = approach(a)
+    assert.ok(free(x, z), a.name + ' is blocked')
+    const prompt = nearest(x, z)
+    assert.ok(!prompt || prompt === a, a.name + ' faces the wrong entrance')
+  }
 })

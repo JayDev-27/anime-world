@@ -221,7 +221,7 @@ export function slide(x, z, dx, dz, canMove = free) {
 // inside a neighboring lot just to frame a taller building.
 export function approach(a) {
   if (a.kind === 'open') return a.door
-  if (a.market) return [-Math.sign(a.x) * 2.35, a.z]
+  if (a.market) return [-Math.sign(a.x) * 0.52, a.z]
   if (a.id === 'tower') return [0, -23]
   const [x, z] = a.door
   let end = z

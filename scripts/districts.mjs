@@ -135,6 +135,7 @@ try {
     await map.waitFor()
     await map.locator('[data-site="' + site.id + '"]').click()
     assert.equal(await page.locator('#place').textContent(), site.name)
+    if (site.market) await enter.waitFor({ state: 'hidden', timeout: 3200 })
     if (
       [
         'rock',
