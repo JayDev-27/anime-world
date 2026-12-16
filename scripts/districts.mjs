@@ -9,7 +9,11 @@ import { preview } from 'vite'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const expansion = argv.includes('--expansion')
-const dir = expansion ? 'docs/captures/forest' : 'docs/captures/districts'
+const dir = argv.includes('--movement')
+  ? 'docs/captures/motion'
+  : expansion
+    ? 'docs/captures/forest'
+    : 'docs/captures/districts'
 const additions = new Set([
   'ichiraku',
   'counter',
@@ -91,7 +95,7 @@ try {
   await page.mouse.down()
   await page.mouse.move(1126, 300)
   await page.mouse.up()
-  await press('Space')
+  await press('q')
   await page.locator('#drop').waitFor({ timeout: 5500 })
   await press('v')
   await page.waitForTimeout(900)
@@ -142,7 +146,7 @@ try {
     await press('m')
     await map.locator('[data-door="' + id + '"]').click()
     await page.locator('#leap').waitFor({ timeout: 3500 })
-    await press('Space')
+    await press('q')
     await page.locator('#drop').waitFor({ timeout: 5500 })
     assert.equal(await page.locator('#place').textContent(), a.name + ' · Roof')
     await shot('roof-' + id)

@@ -1,3 +1,4 @@
+import { frontages } from './frontages.js'
 import * as T from 'three'
 import { buildings, bridges, gardenLots, groundLevel } from './city.js'
 import { tau } from './build.js'
@@ -110,7 +111,27 @@ function civicLot(b, kit, a) {
   }
   const h = H * floors
   if (hospital) {
-    box(0xb9bdb0, x, h, z, w + 0.5, 0.23, d + 0.5, 'rock')
+    box(0x484b47,x,h,z,w+.5,.223,d+.5,'rock')
+    const tiles=random(374)
+    // Cast each paver separately. Dark grout and raised edges give the
+    // player a scale cue during sprint, takeoff and landing.
+    const pitchX=w/26,pitchZ=d/17
+    const concrete=[0xb2b3a5,0xabaca2,0xb3b5ab,0xa3acaa,0xb6b6ae]
+    for(let j=0;j<17;j++)for(let i=0;i<26;i++){
+      const X=x+(i-12.5)*pitchX,Z=z+(j-8)*pitchZ
+      const tint=concrete[Math.floor(tiles()*concrete.length)]
+      box(tint,X,h+.122,Z,pitchX-.015,.039,pitchZ-.015,'rock')
+      if(tiles()>.83){
+        const side=tiles()>.5?1:-1
+        box(0x70716c,X+side*.367,h+.142,Z+.401,.144,.003,.009,'plain',.47*side)
+      }
+    }
+    for(const side of [-1,1]){
+      for(let j=-7;j<=7;j++){
+        box(0x58574b,x+side*11.94,h+.148,z+j,.256,.033,.956,'metal')
+        for(let i=-4;i<=4;i++)box(0x252830,x+side*11.94,h+.168,z+j+i*.103,.193,.013,.034)
+      }
+    }
     for (const s of [-1, 1]) {
       kit.tank(x + s * 7, h, z - 3, 2.31)
       for (let i = -12; i <= 12; i++) box(jade, x + i, h + 1, z + s * 7.96, 0.052, 2, 0.052)
@@ -483,6 +504,7 @@ export function districts(b, kit, tree) {
   }
   river(b, tree)
   streets(b, kit)
+  frontages(b, buildings)
   arena(b, kit)
 }
 

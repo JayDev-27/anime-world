@@ -85,7 +85,8 @@ export function workshop(scene, shared) {
         for (const [matrix] of items) bounds.expandByPoint(new T.Vector3().setFromMatrixPosition(matrix))
         ranges.push({ obj, shape, bounds })
       }
-      obj.castShadow = material !== 'light' && shape !== 'grass' && shape !== 'fern'
+      obj.castShadow =
+        material !== 'cedar' && material !== 'light' && shape !== 'grass' && shape !== 'fern'
       obj.receiveShadow = true
       scene.add(obj)
     }

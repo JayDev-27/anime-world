@@ -1,6 +1,12 @@
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
+// Preserve the native density on Retina laptops and phones. Keep the
+// four-sample color and depth buffers within a 4K pixel budget for scaling.
+export function displayScale(width, height, dpr) {
+  return Math.max(1, Math.min(dpr, 3, Math.sqrt((3840 * 2160) / (width * height))))
+}
+
 // Depth-aware contact shadows. Compare opposite samples so that a sloping
 // flat surface does not darken itself. Work in view metres, not buffer Z.
 export function finish(renderer, camera) {
@@ -42,9 +48,9 @@ export function finish(renderer, camera) {
       vec3 bloom=vec3(0.);
       // Keep nine opposite pairs on nearby surfaces. Distant contacts
       // project to only a few pixels and need fewer independent samples.
-      int samples=d<14.?9:(d<47.?6:3);
+      int samples=d<14.?9:(d<47.?6:4);
       float weight=9./float(samples);
-      for(int i=0;i<samples;i++){
+      if(d<145.)for(int i=0;i<samples;i++){
         float t=(float(i)+hash)/float(samples);
         float radius=.03+.75*t*t+min(d*.017,1.8)*t;
         vec2 du=dir*clamp(size.y*radius*.55/d,1.,46.)/size;
@@ -52,8 +58,8 @@ export function finish(renderer, camera) {
         dir=mat2(.362,.932,-.932,.362)*dir;
         bloom+=max(texture2D(frame,tex+dir*(.024*t*t)).rgb-.68,0.);
       }
-      c*=1.-min(.54,ao*.064*weight);
-      c+=bloom*.045*weight;
+      c*=1.-min(.54,ao*.064*weight*(1.-smoothstep(40.,145.,d)));
+      c+=bloom*.037*weight*(1.-smoothstep(75.,145.,d));
       c=pow(max(c,0.),vec3(1.085,1.072,1.06))*vec3(1.12,1.085,1.04);
       c+=vec3(.002,.005,.01)*(1.-min(1.,c.r*5.));
       vec2 q=tex*2.-1.;

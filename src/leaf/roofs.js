@@ -9,7 +9,14 @@ export function roof(a) {
   const surface = (y, rx, rz, avoid = () => false, dx = 0, dz = 0) => {
     const free = (X, Z) => Math.abs(X - x) < rx && Math.abs(Z - z) < rz && !avoid(X - x, Z - z)
     const obstructed = (X, Z) => Math.abs(X - x) < rx && Math.abs(Z - z) < rz && avoid(X - x, Z - z)
-    return { a, free, obstructed, y, at: [x + dx, y + eye, z + dz] }
+    const outside = (X, Z) => {
+      const u = X - x,
+        v = Z - z
+      if (a.id === 'hospital') return Math.abs(u) >= rx || Math.abs(v) >= 6.7
+      if ((a.round && a.id !== 'aviary') || a.kind === 'exam') return Math.hypot(u, v) >= rx
+      return Math.abs(u) >= rx || Math.abs(v) >= rz
+    }
+    return { a, free, obstructed, outside, y, at: [x + dx, y + eye, z + dz] }
   }
   if (a.kind === 'exam')
     return surface(
@@ -87,21 +94,34 @@ export function nextRoof(pos, yaw, current) {
   }
   return best
 }
-export function flight(pos, from, to) {
+export function flight(pos, from, to, landing) {
   const start = [pos.x, pos.y, pos.z]
-  const [x, z] = (from || to).a.door
+  const [x, z] = landing ?? (from || to).a.door
   const end = to ? to.at : [x, eye + groundLevel(x, z), z]
-  const duration = 0.92 + Math.hypot(end[0] - start[0], end[2] - start[2]) * 0.019
+  const span = Math.hypot(end[0] - start[0], end[2] - start[2])
+  // The guided move only serves explicit roof travel or an eave crossing.
+  // Rise rapidly on ascent, clear the roof horizontally on descent.
+  const hospital=(from??to).a.id==='hospital'
+  const peak = Math.max(start[1], end[1]) + (hospital?5.75:landing ? 1.32 : 4.35)
+  const up = Math.sqrt((2 * (peak - start[1])) / 40)
+  const down = Math.sqrt((2 * (peak - end[1])) / 40)
+  const duration = Math.max(up + down, 0.78 + span * 0.026)
   let elapsed = 0
   return (dt) => {
-    elapsed += dt
-    const t = clamp(elapsed / duration, 0, 1)
-    const peak = Math.max(start[1], end[1]) + 5
+    elapsed = Math.min(duration, elapsed + dt)
+    const t = elapsed / duration
+    const pivot = up / (up + down)
     const height =
-      t < 0.5 ? peak - (peak - start[1]) * (1 - 2 * t) ** 2 : peak - (peak - end[1]) * (2 * t - 1) ** 2
-    const phase = clamp((t - (from ? 0.15 : 0.39)) / (from && to ? 0.7 : 0.46), 0, 1)
-    const f = phase * phase * (3 - 2 * phase)
+      t < pivot
+        ? peak - (peak - start[1]) * (1 - t / pivot) ** 2
+        : peak - (peak - end[1]) * ((t - pivot) / (1 - pivot)) ** 2
+    // A delayed crossing keeps the player's boots above the hospital
+    // sign and rails. Keep the guided arc tangent to both end points.
+    const startTravel=!from?pivot*.67:hospital&&!to?pivot*.35:0
+    const endTravel=!to?pivot+(1-pivot)*.31:1
+    const u=clamp((t-startTravel)/(endTravel-startTravel),0,1)
+    const f=u*u*(3-2*u)
     pos.set(start[0] + (end[0] - start[0]) * f, height, start[2] + (end[2] - start[2]) * f)
-    return t === 1
+    return elapsed === duration
   }
 }

@@ -11,7 +11,7 @@ import {
   trail,
   trees,
 } from './exam-ground.js'
-import { fbm, noise } from './surfaces.js'
+import { fbm, noise, groundFinish } from './surfaces.js'
 import { random } from './route.js'
 
 // Cross sections measured in local metres. The root flare and bark furrows
@@ -46,6 +46,7 @@ function trunk() {
 }
 function floor(b) {
   const earthen = b.mat.earth.clone()
+  earthen.onBeforeCompile = groundFinish()
   earthen.vertexColors = true
   earthen.bumpMap = earthen.map
   earthen.bumpScale = 0.093

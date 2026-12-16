@@ -82,7 +82,9 @@ export function forms(onActivate) {
     motion = get('motion'),
     status = get('form-status')
   const defaults = costumes.map((name, i) => ({ name, create: () => courier(i) }))
-  let heading = 0,
+  let cut = -1,
+    boom = 0,
+    heading = 0,
     library = [],
     active,
     index = -1,
@@ -114,6 +116,7 @@ export function forms(onActivate) {
   shadow.rotation.x = -Math.PI / 2
   shadow.scale.y = 0.65
   function choose(next) {
+    cut = -1
     index = next
     active?.actor.removeFromParent()
     if (library[index]?.create) library[index] = library[index].create()
@@ -200,23 +203,39 @@ export function forms(onActivate) {
     }
     const pos = view.position,
       yaw = view.rotation.y
-    const velocity = previous.distanceTo(pos) / Math.max(0.001, dt)
-    const speed = velocity > 14 ? 0 : velocity
-    const desired =
-      speed > 0.18 && !front ? Math.atan2(pos.x - previous.x, pos.z - previous.z) - yaw - Math.PI : 0
-    const turn = desired - heading
-    heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 14))
+    const reset = state.cut !== cut || active.actor.parent !== scene
+    cut = state.cut
+    const dx = pos.x - previous.x,
+      dz = pos.z - previous.z
+    const speed = reset || state.guided ? 0 : Math.hypot(dx, dz) / Math.max(0.001, dt)
+    // Inspection should never force a moving player to run backwards.
+    if (speed > 0.12 || state.jump) {
+      if (front) get('front').checked = front = false
+      if (clip >= 0) {
+        clip = -1
+        motion.value = '-1'
+      }
+      gesture = 0
+    }
+    if (reset) heading = yaw + Math.PI
+    if (!reset && Math.hypot(dx, dz) > 0.001) {
+      const turn = Math.atan2(dx, dz) - heading
+      heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 22))
+    }
     previous.copy(pos)
     const actor = active.actor
     if (actor.parent !== scene) scene.add(actor, shadow, fx)
     actor.position.copy(pos)
     actor.position.y -= eye
-    actor.rotation.y = yaw + (front ? 0 : Math.PI + heading)
+    actor.rotation.y = front ? yaw : heading
     gesture = Math.max(0, gesture - dt)
-    active.animate(dt, speed, state?.jump, gesture > 0 ? 4 : clip)
+    active.animate(dt, speed, state.jump, gesture > 0 ? 4 : clip, state.motion)
     shadow.position.copy(actor.position)
-    shadow.position.y += state?.interior ? 0.064 : 0.022
-    shadow.visible = !state?.jump
+    shadow.position.y += (state.interior ? 0.064 : 0.022) - state.motion.height
+    shadow.visible = !state.guided
+    shadow.material.opacity = 0.46 / (1 + state.motion.height * 1.3)
+    shadow.scale.setScalar(1 + state.motion.height * 0.19)
+    shadow.scale.y *= 0.65
     if (burst > 0) {
       burst = Math.max(0, burst - dt)
       const progress = 1 - burst / 0.86
@@ -238,17 +257,21 @@ export function forms(onActivate) {
     for (let d = 0.14; d < (front ? 2.94 : 4.2); d += 0.14) {
       const x = pos.x + sx * d,
         z = pos.z + sz * d
-      if (!state?.jump && (state?.roof ? state.roof.obstructed?.(x, z) : !open(x, z))) break
+      if (!state.guided && (state?.roof ? state.roof.obstructed?.(x, z) : !open(x, z))) break
       distance = d
     }
-    actor.visible = distance > 1.65
+    // Contract immediately to keep walls in front of the lens. Only
+    // smooth the recovery, or a narrow doorway can pull the lens through.
+    boom = reset ? distance : Math.min(distance, boom + (distance - boom) * (1 - Math.exp(-dt * 10)))
+    distance = boom
+    actor.visible = distance > 0.65
     if (!actor.visible) {
       shadow.visible = fx.visible = false
       return view
     }
     camera.position.x += sx * distance
     camera.position.z += sz * distance
-    camera.position.y += front ? -0.15 : Math.min(0.78, distance * 0.22)
+    camera.position.y += (front ? -0.15 : Math.min(0.78, distance * 0.22)) - state.motion.height * 0.27
     camera.rotation.x = clamp(
       Math.atan2((front ? 1 : 0.97) - (camera.position.y - actor.position.y), distance) +
         (front ? 0 : clamp(view.rotation.x * 0.7, -0.6, 0.64)),

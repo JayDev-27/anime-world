@@ -28,7 +28,7 @@ export function fbm(x, y) {
 // All surface signals are generated locally in linear space. The asymmetric
 // tile profile puts a highlight on the lip and a shadow under the next course.
 export function surface(kind) {
-  const size = kind === 'earth' ? 1024 : 512
+  const size = ['earth', 'wood', 'rock', 'tile'].includes(kind) ? 1024 : 512
   const data = new Uint8Array(size * size * 4)
   for (let y = 0, i = 0; y < size; y++)
     for (let x = 0; x < size; x++, i += 4) {
@@ -41,7 +41,7 @@ export function surface(kind) {
       if (kind === 'wood') {
         const grainX = u * 128 + noise(u * 4, v * 4, 4) * 3
         f = 0.22 + stain * 0.48 + noise(grainX, v * 8, 128) * 0.31 + grain * 0.14
-        if (x % 64 < 2) f *= 0.45
+        if (x % (size / 8) < size / 256) f *= 0.45
       } else if (kind === 'tile') {
         const a = (u * 16) % 1,
           b = (v * 8) % 1
@@ -66,7 +66,7 @@ export function surface(kind) {
   texture.magFilter = T.LinearFilter
   texture.minFilter = T.LinearMipmapLinearFilter
   texture.generateMipmaps = true
-  texture.anisotropy = 4
+  texture.anisotropy = 16
   texture.needsUpdate = true
   return texture
 }
@@ -91,6 +91,7 @@ export function materials() {
     mat.customProgramCacheKey = () => key
     result[key] = mat
   }
+  result.earth.onBeforeCompile = groundFinish(result.earth.onBeforeCompile)
   result.plaster.onBeforeCompile = extend(result.plaster.onBeforeCompile)
   result.wood.onBeforeCompile = extend(result.wood.onBeforeCompile)
   function extend(previous) {
@@ -123,4 +124,38 @@ export function materials() {
   }
   result.breeze = { value: 0 }
   return result
+}
+
+// Preserve grain on grazing surfaces. Mix macro wear with smaller aggregate
+// in world units so adjacent street sections agree at their boundaries.
+export function groundFinish(previous) {
+  return (shader) => {
+    previous?.(shader)
+    shader.vertexShader =
+      'varying vec2 terrainXZ;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `
+      vec4 surfacePoint=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        surfacePoint=instanceMatrix*surfacePoint;
+      #endif
+      terrainXZ=(modelMatrix*surfacePoint).xz;
+      #include <project_vertex>
+    `,
+      )
+    shader.fragmentShader =
+      'varying vec2 terrainXZ;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+      #include <map_fragment>
+      vec2 fine=mat2(.774,.633,-.633,.774)*terrainXZ;
+      float grains=texture2D(map,fine*.61).r;
+      float wear=texture2D(map,terrainXZ*.058).r;
+      diffuseColor.rgb*=clamp(.26+grains*.81+wear*.41,.56,1.36);
+      diffuseColor.rgb*=mix(vec3(.97,.95,.86),vec3(1.09,1.04,1.),smoothstep(.45,.83,wear));
+    `,
+      )
+  }
 }

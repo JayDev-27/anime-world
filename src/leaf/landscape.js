@@ -1,7 +1,8 @@
+import { highlands } from './highlands.js'
 import { monument } from './monument.js'
 import * as T from 'three'
-import { color, geometry, tau } from './build.js'
-import { fbm, noise, surface } from './surfaces.js'
+import { color, geometry } from './build.js'
+import { fbm, noise, surface, groundFinish } from './surfaces.js'
 import { clamp, summit } from './route.js'
 
 export function atmosphere({ scene, mat }) {
@@ -19,13 +20,13 @@ export function atmosphere({ scene, mat }) {
     void main(){
       vec3 d=normalize(ray);
       float h=max(0.,d.y);
-      vec3 top=mix(vec3(.022,.23,.58),vec3(.058,.09,.24),dusk);
-      vec3 horizon=mix(vec3(.88,.945,1.),vec3(1.,.46,.23),dusk);
+      vec3 top=mix(vec3(.029,.213,.54),vec3(.058,.09,.24),dusk);
+      vec3 horizon=mix(vec3(.56,.805,.995),vec3(1.,.46,.23),dusk);
       vec3 sky=mix(horizon,top,1.-exp(-6.9*h));
       vec2 p=d.xz/(h+.075)*.164+vec2(.00062*clock,0.);
       float n=texture2D(clouds,p).r+.18*texture2D(clouds,p*3.).r;
-      float a=smoothstep(.62,.775,n)*smoothstep(.01,.19,h);
-      vec3 white=mix(vec3(.67,.79,.96),vec3(1.25,1.22,1.12),smoothstep(.64,.81,n));
+      float a=smoothstep(.624,.827,n)*smoothstep(.01,.19,h);
+      vec3 white=mix(vec3(.67,.79,.96),vec3(1.04,1.,.98),smoothstep(.64,.81,n));
       white*=mix(vec3(1.),vec3(.95,.48,.35),dusk);
       vec3 c=mix(sky,white,a);
       float sun=max(0.,dot(d,normalize(vec3(-.82,.37,-.63))));
@@ -55,7 +56,7 @@ export function atmosphere({ scene, mat }) {
   light.target.position.z = -34
   scene.add(hemi, light, light.target)
   return (dusk) => {
-    scene.fog = new T.FogExp2(dusk ? 0xd09287 : 0xb9d5e5, dusk ? 0.0032 : 0.00302)
+    scene.fog = new T.Fog(dusk ? 0xcc8a70 : 0x93b7cd, dusk ? 19 : 38, dusk ? 510 : 615)
     light.color.set(dusk ? 0xff9858 : 0xffe5c1)
     light.position.set(-259, dusk ? 109 : 309, dusk ? 118 : 217)
     light.intensity = dusk ? 3.35 : 3.45
@@ -86,8 +87,9 @@ function grid(nx, ny, sample) {
 function ground({ mesh, mat, rng, part, pick, box }) {
   const m = mat.earth.clone()
   m.vertexColors = true
+  m.onBeforeCompile = groundFinish()
   m.bumpMap = m.map
-  m.bumpScale = 0.038
+  m.bumpScale = 0.062
   mesh(
     grid(160, 260, (u, v) => {
       const x = (u - 0.5) * 20,
@@ -247,30 +249,5 @@ export function landscape(b) {
       b.rng() * 6,
     )
   }
-  for (let k = 0; k < 3; k++) {
-    const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-    b.mesh(
-      grid(400, 21, (u, v) => {
-        const angle = tau * u,
-          dx = Math.sin(angle),
-          dz = Math.cos(angle),
-          distance =
-            220 +
-            k * 72 +
-            30 * noise(dx * 2.4, dz * 2.4 + k) +
-            133 * Math.max(0, Math.cos(angle - 0.64)) ** 3
-        const height = 18 + 27 * k + 55 * fbm(dx * 4.6, dz * 4.6 + k) + 12 * noise(dx * 22, dz * 22 + k)
-        return [
-          Math.sin(angle) * distance,
-          height * v - 8,
-          Math.cos(angle) * distance,
-          color(0x526d6b, 0.63 + v * 0.37),
-          0,
-          0,
-        ]
-      }),
-      m,
-      false,
-    )
-  }
+  highlands(b)
 }

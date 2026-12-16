@@ -387,6 +387,7 @@ export function courier(index) {
     globe(elbow, black, 0, -0.315, 0, 0.052, 0.077, 0.047)
     for (let j = 0; j < 4; j++)
       globe(elbow, leather, s * 0.019, -0.344, -0.032 + j * 0.021, 0.037, 0.035, 0.013)
+    foot.name = s === 1 ? 'foot-l' : 'foot-r'
     limbs.push({ s, thigh, shin, foot, arm, elbow, tail })
   }
   let time = 0,
@@ -404,63 +405,92 @@ export function courier(index) {
     globe(point, light, 0, 0.271, 0, 0.012, 0.032, 0.013)
   }
   const clips = ['Idle', 'Walk', 'Sprint', 'Leap', 'Invocation', 'Turn']
-  function animate(dt, speed, jump, clip = -1) {
+  function animate(dt, speed, jump, clip = -1, motion = {}) {
     const preview = clip >= 0
-    const v = preview ? ([0, 3, 8, 0, 0, 0][clip] ?? 0) : Math.min(9, speed)
-    const ease = 1 - Math.exp(-dt * 13)
+    const v = preview ? ([0, 2.45, 8.5, 0, 0, 0][clip] ?? 0) : clamp(speed, 0, 9)
+    const ease = 1 - Math.exp(-dt * 16)
     time += dt
-    const cadence = 1.94 + 0.63 * clamp((v - 4) / 5, 0, 1)
-    phase = (phase + dt * cadence * clamp(v / 2, 0.18, 1)) % 1
-    moving += ((v > 0.18 ? 1 : 0) - moving) * ease
-    sprint += (clamp((v - 4) / 4, 0, 1) - sprint) * ease
-    air += ((preview ? Number(clip === 3) : Number(Boolean(jump))) - air) * ease
+    const run = clamp((v - 2.65) / 4.45, 0, 1)
+    // Stride lengths are metres per complete left/right cycle. Freeze
+    // phase at rest and during flight to resume on a consistent leg.
+    const length = 1.57 + run * 1.97
+    const airborne = preview ? clip === 3 : !!jump
+    if (!airborne) phase = (phase + (v * dt) / length) % 1
+    moving += (clamp(v / 0.85, 0, 1) - moving) * ease
+    sprint += (run - sprint) * ease
+    air += (Number(airborne) - air) * (1 - Math.exp(-dt * (airborne ? 18 : 32)))
+    const rise = preview ? 0.6 : clamp(0.5 + (motion.vy ?? 0) * 0.085, 0, 1)
+    const impact = preview ? 0 : Math.sin(Math.PI * clamp((motion.land ?? 0) / 0.27, 0, 1))
     gesture += ((clip === 4 ? 1 : 0) - gesture) * ease
     orbit.visible = gesture > 0.02
     orbit.rotation.z = time * 1.9
     orbit.scale.setScalar(gesture * (1 + 0.1 * Math.sin(time * 4)))
-    const sway = Math.sin(phase * tau),
-      stride = moving * (1 - air)
+    const stride = moving * (1 - air)
     const breath = Math.sin(time * 2.51)
+    const stance = 0.493 - 0.258 * run
+    const sway = Math.cos((phase - stance * 0.1) * tau)
+    const bob = Math.cos((phase - stance * 0.5) * tau * 2)
     hip.position.y =
-      0.953 + 0.007 * breath - (0.052 + 0.021 * Math.cos(phase * tau * 2)) * stride - 0.042 * sprint
-    hip.rotation.y = -0.126 * sway * stride + (clip === 5 ? time * 1.28 : 0)
+      0.957 +
+      0.005 * breath +
+      (-0.039 - 0.059 * sprint + (0.032 - 0.076 * sprint) * bob) * stride -
+      0.114 * impact
+    hip.position.x = 0.022 * Math.sin(phase * tau) * stride
+    hip.rotation.y = -0.08 * sway * stride + (clip === 5 ? time * 1.28 : 0)
     body.rotation.set(
-      0.033 + 0.26 * sprint + 0.13 * air - 0.075 * gesture,
-      0.245 * sway * stride,
-      0.042 * stride * sway,
+      0.025 +
+        0.063 * stride +
+        0.46 * sprint * stride +
+        air * (0.23 + 0.1 * rise) +
+        0.23 * impact -
+        0.065 * gesture,
+      0.171 * sway * stride + 0.094 * air,
+      0.031 * stride * Math.sin(phase * tau),
     )
     head.rotation.set(
-      0.022 * breath - body.rotation.x * 0.77,
-      0.12 * Math.sin(time * 1.29) * (1 - moving) - 0.11 * sway * stride,
-      0.036 * breath,
+      0.015 * breath - body.rotation.x * 0.89,
+      0.089 * Math.sin(time * 1.29) * (1 - moving) - 0.076 * sway * stride,
+      0.022 * breath,
     )
     for (const { s, thigh, shin, foot, arm, elbow, tail } of limbs) {
       const t = (phase + (s === 1 ? 0.5 : 0)) % 1
-      // Linear stance, sinusoidal recovery, two-link knee solve.
-      const stance = 0.338 - 0.089 * sprint,
-        q = (t - stance) / (1 - stance)
-      const lift = Math.max(0, Math.sin(Math.PI * q))
-      const swing = t < stance ? 1 - (2 * t) / stance : -Math.cos(Math.PI * q)
+      const u = clamp((t - stance) / (1 - stance), 0, 1)
+      // The heel travels backwards at the measured horizontal velocity
+      // during contact. Match its derivative at lift-off and touchdown.
+      const recovery = u * u * (3 - 2 * u)
+      const lift = Math.sin(Math.PI * u) ** 1.5
+      const extension = length * (stance * 0.5 - t + recovery)
       const reach =
-        Math.min(0.44, (v * stance) / (2 * cadence)) * swing * stride + air * (s === 1 ? 0.34 : -0.25)
-      const down =
-        hip.position.y - 0.103 - (0.16 + 0.23 * sprint) * lift * stride - air * (s === 1 ? 0.4 : 0.23)
+        clamp(extension, -0.53, 0.476) * stride +
+        air * (s === 1 ? 0.18 + 0.198 * rise : -0.209 - 0.11 * rise)
+      const roll = (0.26 + 0.62 * sprint) * lift * stride * (1.5 - u) + 0.39 * air
+      const ankle =
+        0.103 +
+        (0.112 + 0.245 * sprint) * lift * stride +
+        air * (s === 1 ? 0.134 + 0.248 * rise : 0.155 + 0.056 * rise)
+      const down = hip.position.y - ankle
       const bend = Math.acos(clamp(Math.hypot(down, reach) / 0.887, 0.04, 1))
       thigh.rotation.x = -Math.atan2(reach, down) - bend
       shin.rotation.x = bend * 2
-      foot.rotation.x = -thigh.rotation.x - shin.rotation.x + 0.55 * lift * stride + 0.78 * air
+      foot.rotation.x = -thigh.rotation.x - shin.rotation.x + roll
+      const counter = Math.cos(t * tau) * stride
       arm.rotation.set(
-        0.19 + 0.85 * swing * stride + 0.63 * air - 1.56 * gesture,
-        0,
-        s * (0.21 + 0.052 * breath + 0.55 * air + 0.18 * gesture),
+        0.133 +
+          0.41 * counter * (1 - 0.68 * sprint) +
+          0.77 * sprint * stride +
+          air * (0.55 + s * 0.33 * rise) -
+          1.56 * gesture,
+        0.13 * s * stride,
+        s * (0.153 + 0.019 * breath + 0.24 * sprint * stride + 0.619 * air + 0.18 * gesture),
       )
-      elbow.rotation.x = -0.32 - 1.02 * stride - 0.34 * air - 0.22 * gesture
-      for (const [j, segment] of tail.entries()) {
+      elbow.rotation.x =
+        -0.246 - 0.37 * stride * (1 - sprint) - 0.19 * counter - 0.28 * air - 0.22 * gesture
+      for (let j = 0; j < tail.length; j++) {
         const wave = Math.sin(time * (3 + v * 0.56) - j * 0.92 + 0.53 * s)
-        segment.rotation.set(
-          (j === 0 ? 0.41 + stride * 0.42 + 0.66 * air : 0) + wave * 0.089,
-          0,
-          (j === 0 ? s * 0.33 : 0) + 0.06 * Math.sin(time * 3.3 - j * 0.51),
+        tail[j].rotation.set(
+          (j === 0 ? 0.38 + stride * 0.44 + 0.44 * air : 0) + wave * 0.06,
+          -0.03 * sway * stride,
+          (j === 0 ? s * 0.29 : 0) + 0.038 * Math.sin(time * 3.3 - j * 0.51),
         )
       }
     }

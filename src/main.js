@@ -4,7 +4,7 @@ import { forms } from './leaf/forms.js'
 import { room } from './leaf/interior.js'
 import { districts } from './leaf/districts.js'
 import { air } from './leaf/air.js'
-import { finish } from './leaf/finish.js'
+import { finish, displayScale } from './leaf/finish.js'
 import * as T from 'three'
 import { controls } from './leaf/controls.js'
 import { workshop } from './leaf/build.js'
@@ -36,6 +36,7 @@ const wind = air(scene)
 function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
+  renderer.setPixelRatio(displayScale(innerWidth, innerHeight, devicePixelRatio))
   renderer.setSize(innerWidth, innerHeight)
 }
 resize()

@@ -1,7 +1,8 @@
+import { locomotion } from './locomotion.js'
 import { flight, nextRoof } from './roofs.js'
 import { atlas } from './atlas.js'
 import { sites, buildings, nearest, groundLevel, approach } from './city.js'
-import { views, eye, move, travel, clamp, summit, carvingCamera } from './route.js'
+import { views, eye, travel, clamp, summit, carvingCamera } from './route.js'
 
 export function controls(camera, canvas, changeLight, enter) {
   const get = (id) => document.getElementById(id)
@@ -25,30 +26,48 @@ export function controls(camera, canvas, changeLight, enter) {
   const trailhead = sites.find((a) => a.id === 'rock')
   const nearTrail = () =>
     Math.hypot(camera.position.x - trailhead.door[0], camera.position.z - trailhead.door[1]) < 3.5
+  const motor = locomotion()
+  const { motion } = motor
+  let cut = 0
+  function hop() {
+    if (soaring || map.modal.open || get('wardrobe').open) return
+    if (auto) walk(false)
+    if (elevated) show(2)
+    motor.jump(!!interior)
+  }
   let rooftop = null,
     soaring = null
-  function leap(down = false) {
+  function leap(down = false, landing = null) {
     if (rooftop === summit) {
       if (down) travelTo(trailhead)
       return
     }
-    if (interior || auto || soaring || elevated) return
+    if (interior || auto || soaring || elevated || (motion.air && !landing)) return
     const to = down ? null : nextRoof(camera.position, camera.rotation.y, rooftop)
     if (down ? !rooftop : !to) return
-    const step = flight(camera.position, rooftop, to)
+    const step = flight(camera.position, rooftop, to, landing)
+    motor.reset()
     soaring = (dt) => {
-      if (step(dt)) {
+      const before = camera.position.y
+      const done = step(dt)
+      motion.vy = (camera.position.y - before) / Math.max(0.001, dt)
+      if (done) {
+        motor.reset()
+        motion.land = 0.27
         rooftop = to
         if (to) get('place').value = to.a.name + ' · Roof'
         else get('place').value = 'Street'
-        camera.rotation.x = to ? -0.18 : 0
+        if (!landing) camera.rotation.x = to ? -0.18 : 0
         soaring = null
       }
     }
   }
+  get('jump').onclick = hop
   get('leap').onclick = () => leap(false)
   get('drop').onclick = () => leap(true)
   function leave() {
+    cut++
+    motor.reset()
     soaring = null
     rooftop = null
     if (!interior) return
@@ -82,6 +101,7 @@ export function controls(camera, canvas, changeLight, enter) {
     get('place').value = a.name
   }
   function interact() {
+    if (motion.air || soaring) return
     if (rooftop === summit) {
       travelTo(trailhead)
       return
@@ -98,6 +118,8 @@ export function controls(camera, canvas, changeLight, enter) {
     }
     if (!target || rooftop || soaring || auto || elevated) return
     walk(false)
+    cut++
+    motor.reset()
     lastDoor = target
     interior = enter(target)
     camera.position.set(interior.spawn[0], eye, interior.spawn[1])
@@ -165,11 +187,10 @@ export function controls(camera, canvas, changeLight, enter) {
     }
     if (map.modal.open) return
     keys.add(e.code)
+    if (e.code === 'Space') e.preventDefault()
     if (e.repeat) return
-    if (e.code === 'Space' && !map.modal.open) {
-      e.preventDefault()
-      leap()
-    }
+    if (e.code === 'Space') hop()
+    if (e.code === 'KeyQ') leap()
     if (e.code === 'KeyX') leap(true)
     if (e.code === 'KeyE' && !soaring) interact()
     if (views[e.key - 1]) jump(e.key - 1)
@@ -221,32 +242,45 @@ export function controls(camera, canvas, changeLight, enter) {
   pad.onpointermove = steer
   pad.onlostpointercapture = reset
   const pressed = (a, b) => Number(keys.has(a) || keys.has(b))
+  const state = () => ({
+    interior,
+    roof: rooftop,
+    jump: !!soaring || motion.air,
+    guided: !!soaring,
+    elevated,
+    cut,
+    motion,
+  })
   const update = (dt) => {
     if (map.modal.open || get('wardrobe').open) {
       keys.clear()
-      return { interior, roof: rooftop, jump: soaring, elevated }
+      return state()
     }
     const pos = camera.position
     const forward = stickY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
     const right = stickX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft')
-    get('drop').hidden = !rooftop || rooftop === summit || !!soaring
+    get('jump').hidden = !!(auto || soaring || elevated)
+    get('jump').disabled = motion.air
+    get('drop').hidden = !rooftop || rooftop === summit || !!soaring || motion.air
     get('leap').hidden =
-      !!(interior || auto || elevated || soaring) || !nextRoof(pos, camera.rotation.y, rooftop)
+      !!(interior || auto || elevated || soaring || motion.air) ||
+      !nextRoof(pos, camera.rotation.y, rooftop)
     if (soaring) soaring(dt)
-    else if (forward || right) {
+    else if (forward || right || motion.air || motion.vx || motion.vz || motion.land > 0) {
       if (auto) walk(false)
       if (elevated) show(2)
-      const speed = pressed('ShiftLeft', 'ShiftRight') ? 9 : 4
-      const [x, z] = move(
-        pos.x,
-        pos.z,
+      const landing = motor.step(
+        pos,
+        dt,
         camera.rotation.y,
         forward,
         right,
-        dt * speed,
-        interior?.free ?? rooftop?.free,
+        pressed('ShiftLeft', 'ShiftRight'),
+        rooftop,
+        interior,
       )
-      pos.set(x, eye + (interior ? 0 : (rooftop?.y ?? groundLevel(x, z))), z)
+      if (landing) leap(true, landing)
+      const { x, z } = pos
       if (!interior && !rooftop) {
         const a = nearest(x, z, sites, 10)
         const zone =
@@ -273,7 +307,8 @@ export function controls(camera, canvas, changeLight, enter) {
       elapsed += dt
       pos.set(0, eye + 0.018 * Math.sin(12 * elapsed), travel(elapsed))
     }
-    target = interior || auto || elevated || soaring || rooftop ? null : nearest(pos.x, pos.z)
+    target =
+      interior || auto || elevated || soaring || motion.air || rooftop ? null : nearest(pos.x, pos.z)
     const label =
       rooftop === summit
         ? 'E  ·  Return to Hokage Rock'
@@ -285,10 +320,10 @@ export function controls(camera, canvas, changeLight, enter) {
               ? 'E  ·  Enter ' + target.name
               : ''
     if (action.textContent !== label) action.textContent = label
-    action.hidden = !label
+    action.hidden = !label || motion.air || !!soaring
     map.move(...(interior ? lastDoor.door : [pos.x, rooftop === summit ? -110 : pos.z]))
     marker.setAttribute('transform', 'rotate(' + (-camera.rotation.y * 180) / Math.PI + ')')
-    return { interior, roof: rooftop, jump: soaring, elevated }
+    return state()
   }
   update.onActivate = () => {
     if (elevated) jump(2)
