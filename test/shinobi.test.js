@@ -1,3 +1,4 @@
+import { roofFraming } from '../src/leaf/forms.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
@@ -82,3 +83,15 @@ for (const hero of cast)
     model.dispose()
     assert.equal(released.size, resources.size)
   })
+
+test('close roof cameras lift past the shoulder without changing long views', () => {
+  assert.deepEqual(roofFraming(4.2), { lift: 0, pitch: 1 })
+  const halfFov = (24 * Math.PI) / 180
+  for (const distance of [0.7, 0.84, 1.1, 1.4, 1.7, 2.1, 2.6]) {
+    const { lift, pitch } = roofFraming(distance)
+    const y = 1.65 + distance * 0.22 + lift
+    const centre = Math.max(-1.28, Math.atan2(0.97 - y, distance) - 0.126 * pitch)
+    assert.ok(Math.atan2(1.97 - y, distance) < centre + halfFov)
+    assert.ok(Math.atan2(-y, distance) > centre - halfFov)
+  }
+})

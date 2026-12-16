@@ -76,6 +76,16 @@ export async function loadForm(file) {
   }
 }
 
+// If a tank or chimney forces the boom inward, move the lens up over
+// the landing. Preserve the same yaw so forward input still aims correctly.
+export function roofFraming(distance) {
+  const clearance = clamp((3.6 - distance) / 2.9, 0, 1)
+  return {
+    lift: 1.65 * clearance * clearance * (3 - 2 * clearance),
+    pitch: clamp((distance - 2.5) / 1.7, 0, 1),
+  }
+}
+
 export function forms(onActivate, renderer) {
   const get = (id) => document.getElementById(id)
   const modal = get('wardrobe'),
@@ -387,11 +397,13 @@ export function forms(onActivate, renderer) {
       return camera
     }
     camera.position.y += (front ? -0.15 : Math.min(0.78, distance * 0.22)) - state.motion.height * 0.27
+    const framing = state.roof && !state.guided ? roofFraming(distance) : null
+    if (framing) camera.position.y += framing.lift
     camera.rotation.x = clamp(
       Math.atan2(
         (front ? (giant ? 1.32 : 0.9) : 0.97) - (camera.position.y - actor.position.y),
         distance,
-      ) + (front ? 0 : clamp(view.rotation.x * 0.7, -0.6, 0.64)),
+      ) + (front ? 0 : clamp(view.rotation.x * 0.7, -0.6, 0.64) * (framing?.pitch ?? 1)),
       -1.28,
       0.98,
     )
