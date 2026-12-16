@@ -9,7 +9,7 @@ For [#46](https://github.com/JayDev-27/anime-world/issues/46) after the first [r
 | 15–22 and 44–50 s | Arched red span, stacked stone banks, shallow roofed boats in both directions | Reinforce the bridge profile and place moorings away from the swim route. |
 | 22–37 s | Standing counter, hanging strips, stock pots and a close bowl with noodles, eggs and garnish | Build ceramic, broth and toppings as procedural meshes. |
 | 37–44 s | Fallen produce on rough stone | Add small debris beside market crates. |
-| 50–60 s | Framed disk, pipe bands, roof courses and four reliefs | Preserve the uploaded five rather than changing the timeline. |
+| 50–60 s | Framed disk, pipe bands, roof courses and four reliefs | Preserve the five carvings in the supplied study. |
 
 ## Geometry and camera plan
 
@@ -50,10 +50,25 @@ The forest contains 1,471 roadside trees and 376 inside the fence. Their seeded 
 | [Skyline](captures/detail/skyline.jpg) · [residence](captures/detail/residence.jpg) | Check the galleries against the cliff edge, fire disk, flues and roof ridges. |
 | [Street](captures/detail/market.jpg) · [counter](captures/detail/counter.jpg) · [serving](captures/detail/broth.jpg) | Look for banners crossing the walking line, counter height and the bowl silhouette. |
 | [Wharf](captures/detail/canal.jpg) | Check the bow against the piles, bridge handrails and reflections. |
-| [Gate](captures/detail/gate.jpg) · [forest road](captures/detail/road.jpg) · [west trail](captures/detail/forest.jpg) | Compare trunk lean, lower branch height and the transition from dirt to grass. |
+| [Gate](captures/detail/gate.jpg) · [forest road](captures/detail/road.jpg) · [west trail](captures/detail/forest.jpg) · [tower trail](captures/detail/canopy.jpg) · [return at dusk](captures/detail/dusk.jpg) | Compare trunk lean, lower branch height and the transition from dirt to grass. |
 | [West](captures/detail/west-lane-8.jpg) · [east](captures/detail/east-lane-28.jpg) | Confirm that both neighborhoods have accessible street fronts. |
 | [Village atlas](captures/detail/atlas.jpg) · [portrait](captures/detail/mobile.jpg) | Review the full footprint and use zoom for the smaller pins. |
 
 The recorded views use separately named files. The camera smoke test downsamples the actual WebGL canvas to 24 × 14 pixels and compares every pair of camera stops. This catches a frozen world even if the on-screen name changes. It does not establish that every frame is artifact-free.
 
 The plan is an interpretation of the edited shots. Room templates repeat. Story events, seasons and the cinematic are outside this pass. The gate, forest and river remain parts of one contiguous world.
+
+## Test record
+
+Run `npm ci`, `npm run check` and `npm audit --audit-level=high`. The review passed lint, 51 tests and the production build with zero reported vulnerabilities. Vite flagged the size of the dynamically loaded game bundle.
+
+- `node scripts/verify-leaf.mjs` checked 12 distinct camera images, movement, dusk and resize.
+- `node scripts/districts.mjs --movement --expansion` visited 45 destinations and exercised 151 room round trips, six roof returns, a walk through the exam tower and four touch doorways in a 390 × 844 emulation. The atlas was zoomed, dragged and reset before selecting a roof.
+- `node scripts/verify-launch.mjs` covered both slots, interrupted loading and blank-frame detection.
+- `node scripts/verify-water.mjs --detail` exercised both gates, the residence, the path out of town, the swim and jump, and all five conversations. See the [recorded frame times and heap samples](captures/detail/checks.json).
+
+### Frame times
+
+Chrome 159.0.8154.107 on an Apple M2 with Metal at 2560 × 1440. Each trip sampled the gate, forest road, river, exam canopy and ramen stall for 45 frame intervals per stop. Across 675 steady-state intervals the median was 16.7 ms, p95 was 33.4 ms and the maximum was 50 ms. There were 0 intervals above 50.1 ms. The JS heap after each trip measured 116.0, 118.7, 121.0 MiB respectively. These samples exclude startup and the first 320 ms after each jump. Heap size includes objects awaiting collection and excludes GPU buffers.
+
+The forest road was the slowest stop. In a separate trial, indexing the five crown lobes and reducing the distant leaf fringe brought each distant cluster from 489 to 141 stored vertices. A four-run comparison alternated the two builds in A/B/B/A order. At each stop we sampled 60 intervals. The forest road, tower trail and ramen shop all measured 33.3 ms median and 33.4 ms p95 for both versions. The denser original foliage remains in the release. Performance varies between runs and the 16.67 ms frame budget remains open. Physical phones, other GPUs and other browser engines have not been profiled.
