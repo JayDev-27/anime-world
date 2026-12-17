@@ -1,3 +1,5 @@
+import { performer, perform } from './ensemble.js'
+import { arena } from './arena.js'
 import { conflagration, scars } from './ash.js'
 import { rescue } from './rescue.js'
 import * as T from 'three'
@@ -6,7 +8,7 @@ import { resident } from '../leaf/cast/resident.js'
 
 const tau = Math.PI * 2
 export function stage(chapter, world, follow) {
-  const scene = chapter === 0 ? world : new T.Scene()
+  const scene = [0, 4, 5, 6].includes(chapter) ? world : new T.Scene()
   const root = new T.Group()
   scene.add(root)
   const borrowed = []
@@ -39,7 +41,9 @@ export function stage(chapter, world, follow) {
   const oldFog = scene.fog
   let update
   const distant = []
-  if (!chapter) {
+  if ([4, 5, 6].includes(chapter)) {
+    update = arena(root, chapter, follow, borrowed)
+  } else if (!chapter) {
     scene.fog = new T.FogExp2(0x915546, 0.029)
     // During this short corridor only, skip instance cells beyond the
     // smoke. Keep the terrain backdrop. Layers survive LOD updates.
@@ -285,13 +289,16 @@ export function stage(chapter, world, follow) {
       ring(0, 1.28, 0.11, 0.56 + i * 0.17, glow(0x66ddea)),
     )
     const orbit = Array.from({ length: 10 }, () => ring(0, 0, 0, 0.15, gold))
-    update = (t, { charge, beat }) => {
+    elder.name = 'Sage'
+    update = (t, state) => {
+      const { charge, beat } = state
       ritual.forEach((o, i) => {
         o.visible = beat.id === 'focus' && i < charge
         o.rotation.x = 1.19 + 0.24 * Math.sin(t + i)
         o.position.y = 1 + 0.24 * i + 0.08 * Math.sin(i + t * 4)
       })
       elder.pose({ x: 0, z: 0, yaw: 0 }, t, 0, 1)
+      perform(elder, t, state)
       orbit.forEach((o, i) => {
         const a = t * 0.13 + (i * tau) / 10
         o.position.set(1.43 * Math.cos(a), 1.48 + Math.sin(a) * 1.37, -0.48)
@@ -318,6 +325,8 @@ export function stage(chapter, world, follow) {
       }
     }
     for (const y of [0.57, 1, 2.95, 3.3]) box(0x321f1c, 0, y, -2.37, 10, 0.13, 0.29)
+    const briefing = chapter === 7
+    const chairStart = root.children.length
     for (const s of [-1, 1]) {
       box(0x694133, s * 0.29, 0.83, 2.7, 0.13, 0.09, 0.66)
       mesh(
@@ -334,28 +343,57 @@ export function stage(chapter, world, follow) {
         mesh(new T.TorusGeometry(0.094, 0.016, 6, 20), 0xcc965f, s * 0.29, 0.907, 2.54 + i * 0.035)
     }
     box(0x352727, 0, 0.49, 3, 0.65, 0.1, 0.64)
-    const cast = ['kakashi', 'sakura', 'naruto'].map((id, i) => {
-      const model = follow.companion(id)
-      const x = [0, -1.08, 1.08][i]
-      model.actor.position.set(x, 0, i ? -0.32 : 0.29)
-      model.actor.rotation.y = -x * 0.36
-      model.actor.visible = true
+    const bindings = root.children.slice(chairStart)
+    const party = briefing ? ['Tsunade'] : ['kakashi', 'sakura', 'naruto', 'Shinobi', 'Hinata']
+    const cast = party.map((id, i) => {
+      const loan = id === id.toLowerCase()
+      const model = loan ? follow.companion(id) : performer(id)
       root.add(model.actor)
-      borrowed.push(model.actor)
-      mesh(new T.CircleGeometry(0.45, 32), 0x352b2a, x, 0.008, model.actor.position.z).rotation.x =
-        -Math.PI / 2
-      return model
+      if (loan) borrowed.push(model.actor)
+      const shade = mesh(new T.CircleGeometry(0.415, 32), 0x37282a, 0, 0.007, 0)
+      shade.rotation.x = -Math.PI / 2
+      return { model, shade, x: [0, -1.08, 1.08, 2.14, -1.89][i] }
     })
-    update = (t, { dt, speaker }) =>
-      cast.forEach((model, i) => {
-        model.animate(dt, 0, false)
-        const head = model.actor.getObjectByName('head')
-        const speaking = speaker === model.name
-        const body = model.actor.getObjectByName('body')
-        body.rotation.x += speaking ? 0.087 + 0.018 * Math.cos(t * 5) : 0
-        head.rotation.x += 0.13 + (speaker === model.name ? 0.05 * Math.sin(10 * t) : 0)
-        model.actor.position.z = (i ? -0.32 : 0.29) + (speaker === model.name ? 0.13 : 0)
+    if (briefing) {
+      box(0x4b2b2a, 0, 0.86, 1, 3, 0.13, 0.84)
+      for (let i = 0; i < 7; i++)
+        box(i % 2 ? 0xd6b477 : 0x502825, 0.74, 0.952 + i * 0.045, 0.92, 0.36, 0.044, 0.51)
+      for (let i = 0; i < 5; i++)
+        mesh(
+          new T.CylinderGeometry(0.052, 0.052, 0.44, 24),
+          i % 2 ? 0xad4d33 : 0xf4db9d,
+          -0.64 + i * 0.028,
+          0.975 + i * 0.087,
+          1.02,
+        ).rotation.z = Math.PI / 2
+    }
+    const flash = lit(0xff9d52, 2, 2, -1, 0, 7)
+    update = (t, state) => {
+      const { beat, dt, age } = state
+      const released = beat.id === 'release-4' || beat.id === 'release-5'
+      bindings.forEach((o) => (o.visible = !briefing && !released))
+      flash.intensity = beat.id === 'blast' ? 140 * Math.exp(-age * 5) : 0
+      cast.forEach(({ model, x, shade }, i) => {
+        const { actor } = model
+        const entrance = (beat.id === 'question-8' && i === 3) || (beat.id === 'witness' && i === 4)
+        const step = entrance ? Math.max(0, 1 - age / 1.02) : 0
+        actor.visible = shade.visible =
+          i < 3 ||
+          (i === 3 && beat.id === 'question-8') ||
+          (i === 4 && (beat.id === 'witness' || released))
+        if (!actor.visible) return
+        actor.position.set(
+          x + (x < 0 ? -1 : 1) * step * 1.42,
+          0,
+          i >= 3 ? 0.47 - step * 0.74 : i ? -0.32 : 0.29,
+        )
+        actor.rotation.y = -x * 0.31
+        shade.position.set(actor.position.x, 0.008, actor.position.z)
+        model.animate(dt, step ? 1.61 : 0, false)
+        perform(model, t, state, i)
+        if (beat.id === 'blast') model.rig.head.rotation.y += 0.79 * Math.min(1, age * 3)
       })
+    }
   }
   return {
     scene,

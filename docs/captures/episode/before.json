@@ -1,0 +1,25 @@
+{
+  "browser": "159.0.8154.107",
+  "samples": [
+    {
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "frames": 106,
+      "median": 33.3,
+      "p95": 33.4,
+      "max": 33.5,
+      "heap": 172674997,
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "frames": 106,
+      "median": 33.3,
+      "p95": 33.4,
+      "max": 33.4,
+      "heap": 352819459,
+      "width": 2560,
+      "height": 1440
+    }
+  ]
+}

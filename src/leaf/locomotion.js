@@ -43,6 +43,10 @@ export function locomotion(openStreet = free) {
   function empower(hero, mastered) {
     const scale = mastered ? 1.5 : 1
     const [speed, lift] = {
+      annie: [0.16, 0.21],
+      rush: [0.9, 0.02],
+      vault: [0.04, 0.66],
+      surge: [0.47, 0.36],
       basic: [0.18, 0.11],
       naruto: [0.38, 0.04],
       sakura: [0, 0.4],

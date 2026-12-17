@@ -1,3 +1,5 @@
+import { encounter, keysFor } from './battle.js'
+import { assignments } from './tasks.js'
 import { slots } from '../entry/portraits.js'
 import { preferences } from '../entry/settings.js'
 import { strike, crash, end } from './rescue.js'
@@ -61,7 +63,11 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
   panel.id = 'mission'
   panel.innerHTML = `<div class="quest-heading"><small></small><h2></h2></div>
  <div class="quest-dialogue" aria-live="polite"><strong></strong><p></p><div id="focus-row"></div><button id="proceed"></button></div>
- <div id="chapter-title"><small>CHAPTER I</small>Anime World</div><div id="blackout"></div><output id="save-warning">Session only · saving unavailable</output>`
+ <div id="chapter-title"><small>END OF EPISODE 1</small>The Collision of Worlds</div>
+ <section id="battle" hidden>
+ <div class="meters"><b></b><progress max="100"></progress><span></span><progress max="100"></progress><progress max="100"></progress></div><output></output>
+ <div class="pad"></div><div class="moves"></div></section>
+ <div id="award" hidden><small>Bookmark skill activated</small><h2>Affinity threshold reached</h2><div>Naruto Uzumaki · Unlocked</div><div>Annie Leonhart · Unlocked</div></div><div id="blackout"></div><output id="save-warning">Session only · saving unavailable</output>`
   document.body.append(panel)
   const find = (q) => panel.querySelector(q),
     hud = document.getElementById('hud')
@@ -93,6 +99,33 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     hold = false,
     focus = 0,
     sound
+  let stageId = -1,
+    battle,
+    walking = false
+  const fight = find('#battle')
+  const [enemy, life, energy] = fight.querySelectorAll('progress')
+  for (const [key, label] of Object.entries({
+    KeyW: '↑',
+    KeyA: '←',
+    KeyS: '↓',
+    KeyD: '→',
+    KeyJ: 'Strike · J',
+    KeyK: 'Ninjutsu · K',
+    KeyF: 'Guard · F',
+    Space: 'Dodge · Space',
+  })) {
+    const el = document.createElement('button')
+    el.textContent = label
+    el.dataset.key = key
+    el.onpointerdown = (e) => {
+      e.preventDefault()
+      el.setPointerCapture(e.pointerId)
+      keys.add(key)
+      battle?.act(keysFor[key])
+    }
+    el.onlostpointercapture = () => keys.delete(key)
+    find(keysFor[key] ? '.moves' : '.pad').append(el)
+  }
   const active = () => data.step !== 'explore'
   const signal = new AbortController()
   function begin() {
@@ -113,25 +146,56 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       lighting(false)
       renderer.shadowMap.needsUpdate = true
       update.startStreet()
-      bindBookmarks(log, follow, visitors, update)
+      bindBookmarks(log, follow, visitors, update, world, camera)
       return
     }
-    if (region !== chapter(i)) {
+    region = chapter(i)
+    const nextStage = beat.id === 'training' ? 4 : region === 3 ? 2 : region === 6 ? 5 : region
+    if (stageId !== nextStage) {
       set?.dispose()
-      region = chapter(i)
-      if (!region) lighting(true)
-      set = stage(region, world, follow)
+      stageId = nextStage
+      lighting(stageId === 0 || stageId === 4)
+      set = stage(stageId, world, follow)
       x = 0
-      z = region === 0 ? (i >= 4 ? 15 : i >= 2 ? 23 : 32) : region === 1 ? (beat.to ? 10 : 3) : 3
+      z =
+        region === 0
+          ? i >= 4
+            ? 15
+            : i >= 2
+              ? 23
+              : 32
+          : region === 1
+            ? beat.to
+              ? 10
+              : 3
+            : region === 5
+              ? 94
+              : 3
       renderer.shadowMap.needsUpdate = true
+    }
+    battle = beat.fight ? encounter(beat.fight) : null
+    fight.hidden = !battle
+    find('#award').hidden = beat.id !== 'unlocks'
+    find('.quest-dialogue').hidden = !!battle
+    if (battle) {
+      find('.meters b').textContent = battle.state.boss
+        ? 'Annie · Resolve'
+        : 'Demons · Market Street'
+      enemy.max = battle.state.max
     }
     panel.classList.remove('impact')
     panel.dataset.region = region
-    find('.quest-heading small').textContent = [
-      '01    /    KONOHA',
-      '02    /    BETWEEN REALMS',
-      '03    /    KONOHA',
-    ][region]
+    find('.quest-heading small').textContent =
+      '0' +
+      (region + 1) +
+      '   /   ' +
+      (region === 1
+        ? 'Between realms'
+        : region === 5
+          ? 'Forest road'
+          : region === 7
+            ? 'Hokage residence'
+            : 'Konoha')
     find('h2').textContent = chapters[region]
     const [name, line] = dialogue[region][beat.line] ?? []
     find('strong').textContent = name === 'MC' ? traveler : (name ?? 'Objective')
@@ -149,7 +213,11 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
             : 'Continue   ·   E'
     button.disabled = false
     black.style.opacity = '0'
-    if (beat.face) focus = 0
+    if (beat.id === 'blast') rumble(sound, true)
+    if (beat.id === 'title') button.textContent = 'Meet the Hokage   ·   E'
+    if (beat.id === 'hunt') find('h2').textContent = 'The Lost Titan'
+    if (beat.id === 'unlocks') find('p').textContent = 'Two new forms · Four techniques each'
+    if (beat.face || name === 'MC') focus = 0
     if (region === 2 && name && directions.includes(name)) focus = directions.indexOf(name) - 1
     if (beat.id === 'investigate') rumble(sound)
     if (beat.id === 'focus') button.textContent = 'Channel   ·   0 / 3   ·   E'
@@ -159,7 +227,11 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     begin()
   }
   function act() {
-    if (beat.face || impact || beat.to || beat.id === 'silence') return
+    if (battle) {
+      if (battle.state.failed) begin()
+      return
+    }
+    if (beat.face || impact || beat.to || beat.id === 'blast') return
     if (!sound && window.AudioContext)
       try {
         sound = new AudioContext()
@@ -184,11 +256,15 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
   }
   const listen = (name, fn) => addEventListener(name, fn, { capture: true, signal: signal.signal })
   listen('keydown', (e) => {
-    if (e.ctrlKey || e.altKey || e.metaKey) return
+    if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return
     e.stopImmediatePropagation()
     if (e.code === 'Tab') return
     e.preventDefault()
     keys.add(e.code)
+    if (battle && !battle.state.failed) {
+      if (!e.repeat) battle.act(keysFor[e.code])
+      return
+    }
     if (beat.face && !e.repeat) {
       const dir = ['KeyA', 'KeyW', 'KeyD'].indexOf(e.code)
       if (dir !== -1) turn(dir)
@@ -218,6 +294,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     age += dt
     if (beat.to) {
       const move = hold || keys.has('KeyW') || keys.has('ArrowUp')
+      walking = move
       if (move) z = Math.max(beat.to, z - dt * 4.6)
       const dir = Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
       x = clamp(x + dir * dt * 2.5, -1.15, 1.15)
@@ -225,9 +302,40 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
         (move ? 'Walking' : 'Walk   ·   W') + '   ·   ' + Math.ceil(z - beat.to) + ' m'
       if (z === beat.to) next()
     }
-    if (beat.id === 'silence' && age > 1.5) next()
+    if (beat.id === 'blast' && age > 1.18) next()
+    if (battle) {
+      battle.step(dt, keys)
+      const b = battle.state
+      enemy.value = b.hp
+      life.value = b.health
+      energy.value = b.chakra
+      find('.meters span').textContent =
+        traveler + '  ' + b.health + ' HP   /   ' + Math.floor(b.chakra) + ' chakra'
+      find('#battle output').textContent = battle.tip()
+      if (b.done) {
+        next()
+      } else if (b.failed) {
+        fight.hidden = true
+        find('.quest-dialogue').hidden = false
+        find('p').textContent = 'Knocked down · Regroup with Naruto'
+        button.textContent = 'Retry   ·   E'
+      }
+    }
     const speaker = dialogue[region][beat.line]?.[0]
-    set.update(t, { beat, age, dt, charge, speaker, impact })
+    set.update(t, {
+      beat,
+      age,
+      dt,
+      charge,
+      speaker,
+      impact,
+      battle,
+      camera,
+      z,
+      walking,
+      line: dialogue[region][beat.line]?.[1],
+    })
+    if (beat.id === 'bookmark-2') black.style.opacity = String(clamp((age - 2) / 1.4, 0, 0.93))
     if (region === 0) {
       const wake = beat.id === 'wake' ? Math.min(1, age / 1.35) : 1
       const shake =
@@ -244,6 +352,10 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
           23.58 - track * 7.38 + pullback,
         )
         camera.lookAt(0.12 + track * 2.68, 3.93 - track * 2.64, 11.8)
+      } else if (beat.id === 'plead' && !reduced) {
+        const track = Math.min(1, age / 1.5)
+        camera.position.set(-1.42 + 0.16 * track, 1.47, 13.42 + Math.max(0, 1 - camera.aspect))
+        camera.lookAt(0.14, 1.34, 12.54)
       } else if (beat.id === 'recognize' && !reduced) {
         const dolly = clamp(age / 1.25, 0, 1)
         const push = dolly * dolly * (3 - 2 * dolly)
@@ -280,27 +392,31 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       camera.lookAt(0, 1.26, 0)
       black.style.opacity = String(beat.id === 'approach' ? Math.max(0, 1 - age * 1.6) : 0)
     }
-    if (region === 2) {
-      camera.position.set(0, 1.19, 3)
-      const target = -focus * 0.335
-      const rise = beat.id === 'question-0' && !reduced ? Math.max(0, 1 - age / 1.35) : 0
-      camera.rotation.set(
-        0.046 - rise * 1.02,
-        camera.rotation.y + (target - camera.rotation.y) * Math.min(1, dt * 7),
-        0,
-        'YXZ',
-      )
+    if (stageId === 2 || stageId === 7) {
+      const extra = beat.id === 'witness' ? -1.89 : speaker === 'Shinobi' ? 2.14 : 0
+      const close = extra || stageId === 7 || directions.includes(speaker)
+      const cx = extra || focus * 1.08
+      const shot = extra ? 0.47 : focus ? -0.32 : 0.29
+      const wide = Math.max(0, 1.27 / camera.aspect - 1)
+      const shake =
+        beat.id === 'blast' && !reduced ? 0.069 * Math.sin(55 * age) * Math.exp(-age * 2) : 0
+      const a = reduced || age <= dt ? 1 : 1 - Math.exp(-dt * 8)
+      const dist = close ? shot + 1.44 + wide : 3 + wide * 2
+      camera.position.x += (cx * 0.68 - camera.position.x) * a
+      camera.position.y += (1.46 - camera.position.y) * a
+      camera.position.z += (dist - camera.position.z) * a
+      camera.lookAt(cx + shake, close ? 1.43 : 1.21, shot)
     }
     return set.scene
   }
 }
 
-function bindBookmarks(log, follow, visitors, update) {
+function bindBookmarks(log, follow, visitors, update, world, camera) {
   const { data } = log
   const menu = document.createElement('div')
   menu.id = 'bookmarks'
   menu.innerHTML =
-    '<button id="book-toggle"></button><div id="bond-list" hidden><b>Bookmark</b><p>Find Naruto at Ichiraku. Finish conversations to build affinity. At 2/3 borrow a form for 30s. At 3/3 borrow their special form for 45s.</p></div>'
+    '<button id="book-toggle"></button><div id="bond-list" hidden><b>Bookmark</b><p>Complete missions to unlock forms for 30s. Speak with an unlocked ally to reach 45s.</p></div>'
   document.body.append(menu)
   const list = menu.lastElementChild,
     toggle = menu.firstElementChild
@@ -319,7 +435,8 @@ function bindBookmarks(log, follow, visitors, update) {
     list.hidden = true
   }
   basic.onclick = pulse
-  const options = cast.map((hero) => {
+  const tasks = assignments(log, world, camera, menu, list, update)
+  const options = [...cast, { id: 'annie', name: 'Annie', forms: ['Titan stride'] }].map((hero) => {
     const btn = document.createElement('button')
     list.append(btn)
     btn.onclick = () => {
@@ -341,6 +458,7 @@ function bindBookmarks(log, follow, visitors, update) {
   function refresh() {
     const now = Date.now()
     if (log.expire(now)) assume()
+    tasks()
     if (until && now >= until - 8000 && !data.active && basic.dataset.active) {
       update.empower(null, false)
       delete basic.dataset.active
@@ -361,7 +479,9 @@ function bindBookmarks(log, follow, visitors, update) {
       const score = data.bonds[hero.id] ?? 0
       btn.disabled = !!left || score < 2
       btn.textContent =
-        hero.name + '   ' + score + '/3   ·   ' + (score === 3 ? hero.forms[0] : skills[hero.id])
+        hero.name +
+        '   ·   ' +
+        (score < 2 ? 'Locked' : score === 3 ? hero.forms[0] : skills[hero.id])
     }
   }
   addEventListener(

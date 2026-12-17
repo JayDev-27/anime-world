@@ -4,6 +4,7 @@ import * as T from 'three'
 // context. The 2D buttons never replace the live character in the world.
 export function roster(renderer, items, select) {
   const host = document.getElementById('party')
+  const portraitCount = items.length
   const buttons = items.map(({ name, color }, i) => {
     const button = document.createElement('button')
     const title = document.createElement('span')
@@ -52,7 +53,7 @@ export function roster(renderer, items, select) {
     o.rotation.copy(rotation)
     const ctx = buttons[i].lastElementChild.getContext('2d')
     ctx.putImageData(new ImageData(new Uint8ClampedArray(data.buffer), 128, 128), 0, 0)
-    if (++i < items.length) schedule()
+    if (++i < portraitCount) schedule()
     else target.dispose()
   }
   function schedule() {
