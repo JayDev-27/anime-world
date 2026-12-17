@@ -14,6 +14,10 @@
   --title: Cinzel, Georgia, serif;
   --card: min(31vw, 32dvh, 360px);
 }
+#launch:not(.painted) #brand,
+#hud[inert] {
+  visibility: hidden;
+}
 #launch.leaving {
   opacity: 0;
 }
