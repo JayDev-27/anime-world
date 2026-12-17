@@ -123,7 +123,7 @@ function ground({ mesh, mat, rng, part, pick, box }) {
   m.onBeforeCompile = groundFinish()
   m.bumpMap = m.map
   m.bumpScale = 0.062
-  mesh(
+  const avenue = mesh(
     grid(160, 260, (u, v) => {
       const x = (u - 0.5) * 20,
         z = 55 - v * 115
@@ -136,6 +136,13 @@ function ground({ mesh, mat, rng, part, pick, box }) {
     m,
     false,
   )
+  // The 115 m avenue's sphere reaches across several streets. Test the
+  // actual road extent before submitting all 83,200 triangles to either camera.
+  avenue.geometry.computeBoundingBox()
+  const roadBounds = new T.Box3()
+  avenue.intersectsFrustum = function (frustum) {
+    return frustum.intersectsBox(roadBounds.copy(this.geometry.boundingBox).applyMatrix4(this.matrixWorld))
+  }
   box(0xbaa27c, -113, -0.26, -48, 414, 0.4, 204, 'earth')
   box(0xbaa27c, 213, -0.26, -48, 214, 0.4, 204, 'earth')
   box(0x958262, 100, -0.26, 53.5, 12, 0.4, 1, 'earth')
