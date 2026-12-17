@@ -89,6 +89,34 @@ function grid(nx, ny, sample) {
   return geometry(p, idx, uv, c)
 }
 
+// Keep one set of vertices and normals across the full cliff. Each strip
+// references just its own cells, including the shared column at either edge.
+export function cliffStrips(grid, columns, width) {
+  const strips = []
+  const indices = grid.index.array
+  const position = grid.attributes.position
+  const point = new T.Vector3()
+  for (let start = 0; start < columns; start += width) {
+    const cells = Math.min(width, columns - start)
+    const strip = new T.BufferGeometry()
+    for (const [name, attr] of Object.entries(grid.attributes)) strip.setAttribute(name, attr)
+    const local = new Uint32Array((indices.length / columns) * cells)
+    const bounds = new T.Box3()
+    for (let row = 0; row * columns * 6 < indices.length; row++) {
+      const first = (row * columns + start) * 6
+      local.set(indices.subarray(first, first + cells * 6), row * cells * 6)
+    }
+    // Three's default sphere would include the entire shared vertex buffer.
+    for (let i = start; i < position.count; i += columns + 1)
+      for (let j = i; j <= i + cells; j++) bounds.expandByPoint(point.fromBufferAttribute(position, j))
+    strip.setIndex(new T.BufferAttribute(local, 1))
+    strip.boundingBox = bounds
+    strip.boundingSphere = bounds.getBoundingSphere(new T.Sphere())
+    strips.push(strip)
+  }
+  return strips
+}
+
 function ground({ mesh, mat, rng, part, pick, box }) {
   const m = mat.earth.clone()
   m.vertexColors = true
@@ -180,8 +208,9 @@ export function landscape(b) {
     const shade = (0.29 + 0.68 * crease + 0.67 * n) * (0.34 + 0.66 * v) * (1 - 0.18 * ledge)
     return [x, y, z, color(0xeab573, shade), x / 13, y / 15]
   }
-  const cliff = grid(820, 110, cliffPoint)
-  b.mesh(cliff, rock)
+  const columns = 820
+  const cliff = grid(columns, 110, cliffPoint)
+  for (const strip of cliffStrips(cliff, columns, 82)) b.mesh(strip, rock)
   // The lower shelf buries the shoulders and joins the reliefs to the cliff.
   const outline = [
     [0, 515],
