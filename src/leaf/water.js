@@ -16,6 +16,15 @@ export function reflection(renderer, scene, surfaces, uniforms) {
     geometry.computeBoundingBox()
     return geometry.boundingBox.clone().expandByScalar(0.055)
   })
+  // Only fixed workshop batches have stable bounds in scene coordinates.
+  // Moving actors and the sky always use the normal mirror camera.
+  const batches = scene.children.filter(
+    (o) => o.isInstancedMesh && !o.matrixAutoUpdate && o.boundingSphere && !o.children.length,
+  )
+  const hidden = []
+  const side = new T.Plane()
+  const center = new T.Vector3()
+  const sphere = new T.Sphere()
   const target = new T.WebGLRenderTarget(640, 360)
   const mirror = new T.PerspectiveCamera()
   const aim = new T.Vector3(),
@@ -25,7 +34,9 @@ export function reflection(renderer, scene, surfaces, uniforms) {
   uniforms.mirrorMap = { value: target.texture }
   uniforms.toMirror = { value: new T.Matrix4() }
   uniforms.mirroring = { value: 0 }
-  let last = -1, lastLevel
+  let last = -1
+  let lastLevel, lastChannels, hadRipples
+  const active = (r) => r.w > 0 && uniforms.clock.value - r.z <= 1.88
   return (view, time) => {
     const { x, y, z } = view.position
     const river = Math.abs(x - 100) < 23 && z > -112 && z < 62
@@ -35,15 +46,27 @@ export function reflection(renderer, scene, surfaces, uniforms) {
       uniforms.mirroring.value = 0
       return
     }
-    if (uniforms.mirroring.value && level === lastLevel && time - last < 0.065) return
     view.updateWorldMatrix(true, false)
     clipFromWorld.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse)
     frustum.setFromProjectionMatrix(clipFromWorld)
-    if (!channels.some((box) => frustum.intersectsBox(box))) {
+    const visible =
+      Number(frustum.intersectsBox(channels[0])) |
+      (channels[1] && frustum.intersectsBox(channels[1]) ? 2 : 0)
+    if (!visible) {
       // Force a fresh mirror on re-entry, even inside the refresh interval.
       uniforms.mirroring.value = 0
       return
     }
+    const ripples = uniforms.rings?.value.some(active) ?? false
+    if (
+      uniforms.mirroring.value &&
+      level === lastLevel &&
+      visible === lastChannels &&
+      (!ripples || hadRipples) &&
+      time - last < 0.065
+    ) return
+    lastChannels = visible
+    hadRipples = ripples
     lastLevel = level
     last = time
     mirror.copy(view, false)
@@ -63,12 +86,51 @@ export function reflection(renderer, scene, surfaces, uniforms) {
     p[6] = clip.y
     p[10] = clip.z + 1
     p[14] = clip.w
+    // A ribbon entirely left or right of clip X=0 cannot sample the
+    // opposite side except through distortion. In UV units the shader adds
+    // at most .06 * (.214 + 8 * 1.36 * .28) with all eight ripples active.
+    // Double for NDC and include filtering and rounding margins.
+    const m = uniforms.toMirror.value.elements
+    const channel = visible === 1 ? channels[0] : channels[1]
+    side.setComponents(m[0], m[4], m[8], m[12])
     const previous = renderer.getRenderTarget()
-    for (const s of surfaces) s.visible = false
-    renderer.setRenderTarget(target)
-    renderer.render(scene, mirror)
-    renderer.setRenderTarget(previous)
-    for (const s of surfaces) s.visible = true
+    uniforms.mirroring.value = 0
+    target.scissorTest = false
+    try {
+      if (visible !== 3 && !channel.intersectsPlane(side)) {
+        const sign = Math.sign(side.distanceToPoint(channel.getCenter(center)))
+        const pad = ripples ? 0.42 : 0.04
+        // Keep the original pixel grid. Scissor only fragments beyond the
+        // padded sampling range, including those in straddling batches.
+        const width = Math.ceil(target.width * (1 + pad) / 2)
+        target.scissor.set(sign < 0 ? 0 : target.width - width, 0, width, target.height)
+        target.scissorTest = true
+        side.setComponents(
+          sign * m[0] + pad * m[3],
+          sign * m[4] + pad * m[7],
+          sign * m[8] + pad * m[11],
+          sign * m[12] + pad * m[15],
+        ).normalize()
+        for (const obj of batches) {
+          if (!obj.visible) continue
+          sphere.copy(obj.boundingSphere).applyMatrix4(obj.matrixWorld)
+          if (side.distanceToPoint(sphere.center) < -sphere.radius) {
+            hidden.push(obj)
+            obj.visible = false
+          }
+        }
+      }
+      for (const s of surfaces) {
+        if (s.visible) hidden.push(s)
+        s.visible = false
+      }
+      renderer.setRenderTarget(target)
+      renderer.render(scene, mirror)
+    } finally {
+      for (const obj of hidden) obj.visible = true
+      hidden.length = 0
+      renderer.setRenderTarget(previous)
+    }
     uniforms.mirroring.value = 1
   }
 }
