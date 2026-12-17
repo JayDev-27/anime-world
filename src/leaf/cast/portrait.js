@@ -1,3 +1,4 @@
+import { eyeDetail, facePlanes, speakingMouth } from './features.js'
 import { joint, sides, tau } from './sculpt.js'
 
 const ink = 0x1b1520,
@@ -39,7 +40,8 @@ function eyes(s, head, hero, side) {
     h = naruto || sakura || hero.soft ? 0.0158 : itachi ? 0.011 : 0.012
   const eye = joint(head, side * 0.048, 0.111, 0.113, 'eye')
   eye.rotation.y = side * 0.39
-  const slope = hero.soft ? 0.001 : naruto ? 0.004 : sakura ? 0.0025 : 0.006
+  const slope =
+    hero.role === 'survivor' ? 0.0038 : hero.soft ? 0.001 : naruto ? 0.004 : sakura ? 0.0025 : 0.006
   const outline = (t, top) => [
     side * w * t,
     slope * t + (top ? h : -h * 0.87) * Math.pow(Math.max(0, 1 - t * t), 0.64),
@@ -69,6 +71,7 @@ function eyes(s, head, hero, side) {
   const normal = joint(eye, -0.002 * side, 0, 0.0052)
   const power = joint(eye, -0.002 * side, 0, 0.0052)
   const r = h * 0.94
+  if (hero.role) eyeDetail(s, eye, normal, hero, side, r, outline)
   const disk = (o, c, z, k) => ball(o, c, 0, 0, z, r * k, r * k, 0.00065)
   function wheel(o, mangekyo) {
     disk(o, ink, 0, 1.05)
@@ -133,13 +136,19 @@ function eyes(s, head, hero, side) {
     )
   }
   return (blink, active, time, expression) => {
-    const { tension = 0, concern = 0, gaze = 0, widen = 0 } = expression
+    const { tension = 0, concern = 0, gaze = 0, widen = 0, lift = 0, glanceY = 0 } = expression
+    if (hero.role) {
+      normal.position.y = glanceY * 0.002
+      normal.scale.setScalar(1 - 0.09 * widen)
+      eye.rotation.z = side * (0.036 * widen - 0.062 * concern)
+    }
     arch.rotation.z = side * (tension * 0.21 - concern * 0.39)
-    arch.position.y = 0.136 + concern * 0.007 - tension * 0.004 + widen * 0.004
+    arch.position.y =
+      0.136 + concern * 0.007 + side * 0.003 * lift - tension * 0.004 + widen * 0.004
     normal.position.x = -0.002 * side + 0.008 * gaze
     blink *= 1 + widen * 0.24 - tension * 0.19
 
-    eye.scale.y = Math.max(0.07, blink)
+    eye.scale.y = Math.max(0.07, blink * (hero.role === 'survivor' ? 0.83 : 1))
     eye.visible = !(id === 'kakashi' && side > 0 && !active)
     normal.visible = !active || sakura
     power.visible = active && !sakura
@@ -464,7 +473,9 @@ export function portrait(s, head, hero) {
   const naruto = id === 'naruto',
     kakashi = id === 'kakashi',
     sakura = id === 'sakura'
-  rings(head, skin, profile)
+  let articulate
+  if (hero.role) facePlanes(s, head, hero, profile)
+  else rings(head, skin, profile)
   const detail = (parent, c, p, r) =>
     seam(
       parent,
@@ -580,6 +591,8 @@ export function portrait(s, head, hero) {
         0.127 * Math.cos(a) + 0.011 * t * Math.exp(-2 * Math.abs(a)),
       ]
     })
+  } else if (hero.role) {
+    articulate = speakingMouth(s, head)
   } else {
     ball(head, skin, 0, 0.081, 0.117, 0.007, 0.014, 0.009)
     seam(
@@ -643,7 +656,8 @@ export function portrait(s, head, hero) {
   const ties = head.children.filter((o) => o.name === 'tie')
   const lips = head.getObjectByName('lips')
   return (time, active, speed, expression = {}) => {
-    if (lips) {
+    if (articulate) articulate(expression)
+    else if (lips) {
       const { open = 0, smile = 0 } = expression
       lips.scale.y = 0.125 + open * 1.02
       lips.scale.x = 0.94 + smile * 0.28 - open * 0.13
@@ -654,7 +668,13 @@ export function portrait(s, head, hero) {
       o.rotation.x = 0.23 + 0.85 * speed + 0.16 * Math.sin(time * 4 + j)
       o.rotation.z = 0.23 * Math.cos(time * 3 + j)
     })
-    const blink = 1 - Math.exp(-(((time % 4.38) - 3.93) ** 2) / 0.0026)
+    let blink = 1 - Math.exp(-(((time % 4.38) - 3.93) ** 2) / 0.0026)
+    if (hero.role) {
+      const period = hero.role === 'witness' ? 3.28 : hero.role === 'survivor' ? 3.84 : 4.61
+      const at = (time % period) - period + 0.27
+      blink =
+        (1 - (expression.close ?? 0)) * (1 - Math.exp(-(at * at) / (at < 0 ? 0.0014 : 0.0046)))
+    }
     for (const eye of eyesAt) eye(blink, active, time, expression)
     awakened.visible = active
     if (kakashi) {

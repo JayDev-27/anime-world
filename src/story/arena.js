@@ -22,6 +22,7 @@ export function arena(root, region, follow, borrowed) {
   const giant = new T.Group()
   root.add(giant)
   const pose = boss ? femaleTitan(giant) : null
+  const wrist = giant.getObjectByName('striking-fist')
   const shade = new T.MeshBasicMaterial({
     color: 0x2c202b,
     transparent: true,
@@ -76,7 +77,7 @@ export function arena(root, region, follow, borrowed) {
       camera.lookAt(tx, ty, tz + base)
     }
     const phase = s?.cycle ?? 0
-    const swing = ease((phase - 0.91) / 0.64) - ease((phase - 3.32) / 0.8)
+    const swing = ease((phase - 0.91) / 0.64) - ease((phase - 3.78) / 0.42)
     if (boss) {
       pose(t, 1, swing, Math.min(phase, 1.8))
       giant.visible = !!s || intro || (emerging && collapse < 1)
@@ -152,7 +153,11 @@ export function arena(root, region, follow, borrowed) {
       lane.position.set(s.mark, 0.122, 4.08)
       lane.material.opacity = 0.32 + 0.1 * Math.sin(t * 15) + phase * 0.13
       target.visible = boss && battle.weak()
-      target.position.set(s.mark, 2.14, 1.91)
+      if (target.visible) {
+        wrist.getWorldPosition(target.position)
+        root.worldToLocal(target.position)
+        target.position.z += 0.3
+      }
       target.scale.setScalar(1 + 0.08 * Math.sin(t * 8))
       orb.visible = halo.visible = s.art > 0
       const energy = ease((0.59 - s.art) / 0.35)
@@ -166,7 +171,7 @@ export function arena(root, region, follow, borrowed) {
       light.color.setHex(s.art ? 0x63e9ff : 0xffbf75)
       light.intensity = 6 + s.art * 34 + s.flash * 160
       aim(
-        0.29 * s.x,
+        boss ? 0 : 0.29 * s.x,
         boss ? 3.6 : 2.48,
         (boss ? 12.1 : 8.96) + pan * 5,
         0,
@@ -194,7 +199,6 @@ export function arena(root, region, follow, borrowed) {
         perform(m, t, state, i)
         if (i === 1 && emerging) {
           m.actor.scale.setScalar(m.size * ease(age / 0.96))
-          m.rig.body.rotation.x += 0.52 * (1 - collapse)
         }
       })
       const x = shots[cast.findIndex((m) => m.name === speaker)] ?? 0
