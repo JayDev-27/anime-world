@@ -7,7 +7,15 @@ import { eye, random } from './route.js'
 // Both channels share one small, clipped reflection and one ring buffer.
 // Mirroring the player view preserves perspective at water level even as
 // the chase camera retracts near railings.
-function reflection(renderer, scene, surfaces, uniforms) {
+export function reflection(renderer, scene, surfaces, uniforms) {
+  const frustum = new T.Frustum()
+  const clipFromWorld = new T.Matrix4()
+  // The shader uses world-space positions. Include the sum of its three
+  // wave amplitudes (0.054 m) and a small rounding margin.
+  const channels = surfaces.map(({ geometry }) => {
+    geometry.computeBoundingBox()
+    return geometry.boundingBox.clone().expandByScalar(0.055)
+  })
   const target = new T.WebGLRenderTarget(640, 360)
   const mirror = new T.PerspectiveCamera()
   const aim = new T.Vector3(),
@@ -17,7 +25,7 @@ function reflection(renderer, scene, surfaces, uniforms) {
   uniforms.mirrorMap = { value: target.texture }
   uniforms.toMirror = { value: new T.Matrix4() }
   uniforms.mirroring = { value: 0 }
-  let last = -1
+  let last = -1, lastLevel
   return (view, time) => {
     const { x, y, z } = view.position
     const river = Math.abs(x - 100) < 23 && z > -112 && z < 62
@@ -27,7 +35,16 @@ function reflection(renderer, scene, surfaces, uniforms) {
       uniforms.mirroring.value = 0
       return
     }
-    if (uniforms.mirroring.value && time - last < 0.065) return
+    if (uniforms.mirroring.value && level === lastLevel && time - last < 0.065) return
+    view.updateWorldMatrix(true, false)
+    clipFromWorld.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(clipFromWorld)
+    if (!channels.some((box) => frustum.intersectsBox(box))) {
+      // Force a fresh mirror on re-entry, even inside the refresh interval.
+      uniforms.mirroring.value = 0
+      return
+    }
+    lastLevel = level
     last = time
     mirror.copy(view, false)
     mirror.position.y = 2 * level - y
