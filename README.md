@@ -51,14 +51,18 @@ Follow Market Street to the Hokage Residence, swim across the Naka or head beyon
 
 ## Roadmap
 
-The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Only Naruto is playable today. Expand a realm to see its map concept. Each section will hold the map and cast together when it becomes playable.
+The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Naruto has a playable campaign. Water Seven is open for free roam. Expand a realm to see its map concept. Each section will hold the map and cast together when it becomes playable.
 
 **01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
 
 <details>
-<summary><strong>02 · One Piece</strong> — Island chains and ports</summary>
+<summary><strong>02 · One Piece</strong> — Water Seven and the sea train</summary>
 
-Sail between islands and dock at coastal settlements.
+[Explore Water Seven](https://jaydev-27.github.io/anime-world/?realm=water-seven) · [Map study and route](docs/water-seven.md)
+
+Walk the Grand Canal or choose **Destinations → Blue Station**. Press **E** or tap the boarding prompt to ride to Enies Lobby and back. The upper terraces and courthouse interiors are scenery in this first preview.
+
+![Water Seven from the Grand Canal](docs/captures/water-seven/start.jpg)
 
 [Track realm 02 · #58](https://github.com/JayDev-27/anime-world/issues/58)
 

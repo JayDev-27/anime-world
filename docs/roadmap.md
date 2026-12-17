@@ -6,7 +6,7 @@
 
 **Playable now** — [Episode 1](episode-one.md) covers the rescue, Sage, interrogation, combat, Bookmark and the first ring. The [expanded village route](river-detail.md) includes 45 destinations and 151 room round trips. The collaborator owns both traveler rigs.
 
-**Next checks** — Review the village route by hand, repeat the [performance measurements](episode-cast.md) on Windows and rehearse [rollback with saved progress](hosting.md). The four retained powers, branching investigation and final restoration still need work. The One Piece port study can proceed alongside these checks.
+**Next checks** — Review the village route by hand, repeat the [performance measurements](episode-cast.md) on Windows and rehearse [rollback with saved progress](hosting.md). The four retained powers, branching investigation and final restoration still need work. Explore the [Water Seven railway preview](water-seven.md) separately from the campaign.
 
 ## Ten Great Realms
 
@@ -15,7 +15,7 @@ Realm numbers identify campaign settings. The numbered engineering milestones be
 | Realm | Setting | Map focus | GitHub issue |
 | --- | --- | --- | --- |
 | 01 | Naruto Shippuden | Hidden Leaf Village and Training Ground 44 | [#46](https://github.com/JayDev-27/anime-world/issues/46) |
-| 02 | One Piece | Island chains and ports | [#58](https://github.com/JayDev-27/anime-world/issues/58) |
+| 02 | One Piece | Water Seven → sea train → Enies Lobby landing | [#58](https://github.com/JayDev-27/anime-world/issues/58) |
 | 03 | Demon Slayer | Mountain trails and lantern towns | [#59](https://github.com/JayDev-27/anime-world/issues/59) |
 | 04 | Hunter × Hunter | Ruins and auction city | [#60](https://github.com/JayDev-27/anime-world/issues/60) |
 | 05 | Jujutsu Kaisen | Rural village | [#61](https://github.com/JayDev-27/anime-world/issues/61) |

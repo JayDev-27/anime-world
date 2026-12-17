@@ -111,6 +111,12 @@ function choose(world) {
 }
 
 async function start() {
+  if (params.get('realm') === 'water-seven') {
+    find('status').textContent = 'Approaching Water Seven'
+    const { sail } = await import('../sea/game.js')
+    sail()
+    return
+  }
   if (!skip) {
     const sky = find('sky')
     twilight(sky)
