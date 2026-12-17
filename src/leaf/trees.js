@@ -38,6 +38,9 @@ export function crown(rng, clusters, leaves, paired = false, more = null) {
     }
   }
   core.dispose()
+  // Keep the original triangle order. Share corners only within one face,
+  // since the two sides of a blade have distinct normals at the midrib.
+  const index = paired ? Array.from({ length: pos.count * 7 }, (_, i) => i) : null
   const centers = random(8073)
   const up = new T.Vector3(0, 1, 0),
     side = new T.Vector3(),
@@ -119,8 +122,10 @@ export function crown(rng, clusters, leaves, paired = false, more = null) {
         [front, 1.02, [e, 1, 1]],
         [tip, 1.04, [0, 1, 1]],
       ]
-      const order = e < 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]
-      for (const i of order) vertex(half[i][0], half[i][1], tint, bent, half[i][2])
+      const start = p.length / 3
+      for (const [point, shade, blade] of half) vertex(point, shade, tint, bent, blade)
+      if (e < 0) index.push(start, start + 1, start + 2, start, start + 2, start + 3)
+      else index.push(start, start + 2, start + 1, start, start + 3, start + 2)
     }
   }
   // A twig from the crown centre to each cluster, as a thin prism.
@@ -145,7 +150,10 @@ export function crown(rng, clusters, leaves, paired = false, more = null) {
         C = [to[0] + r1.x * width * 0.35, to[1] + r1.y * width * 0.35, to[2] + r1.z * width * 0.35],
         D = [to[0] + r0.x * width * 0.35, to[1] + r0.y * width * 0.35, to[2] + r0.z * width * 0.35]
       const nx = r0.clone().add(r1).normalize()
-      for (const point of [A, B, C, A, C, D]) vertex(point, 1, bark, nx, [0, 0, 0])
+      const start = p.length / 3
+      if (index) index.push(start, start + 1, start + 2, start, start + 2, start + 3)
+      for (const point of index ? [A, B, C, D] : [A, B, C, A, C, D])
+        vertex(point, 1, bark, nx, [0, 0, 0])
     }
   }
   for (let k = 0; k < clusters; k++) {
@@ -168,7 +176,7 @@ export function crown(rng, clusters, leaves, paired = false, more = null) {
       }
     }
   }
-  const g = geometry(p, null, null, c)
+  const g = geometry(p, index, null, c)
   g.setAttribute('normal', new T.Float32BufferAttribute(n, 3))
   g.setAttribute('blade', new T.Float32BufferAttribute(q, 3))
   return g
