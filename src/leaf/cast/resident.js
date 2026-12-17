@@ -263,6 +263,7 @@ export function resident(style, colors) {
   return {
     actor,
     rig,
+    face,
     reveal,
     pose(at, t, speed, size) {
       const dt = Math.min(0.1, Math.max(0, t - prev))
@@ -272,7 +273,15 @@ export function resident(style, colors) {
       actor.position.set(at.x, hero.cook ? 0.145 : 0, at.z)
       actor.rotation.y = at.yaw
       animate(dt, speed / size, false)
-      face(t + style * 0.83, false, 0)
+      const beat = t + style * 0.83 + at.x * 0.018
+      const glance = Math.sin(beat * 0.83)
+      face(beat, false, 0, {
+        gaze: glance * 0.42,
+        smile: hero.cook ? 0.8 : 0.27,
+        widen: glance * 0.16,
+      })
+      rig.head.rotation.y += glance * 0.13
+      rig.head.rotation.z += 0.031 * Math.cos(beat * 1.58)
       if (hero.cook) {
         rig.body.rotation.x = 0.17
         rig.head.rotation.x = 0.28

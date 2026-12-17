@@ -1,3 +1,4 @@
+import { performer } from '../story/ensemble.js'
 import { cast, shinobi } from './cast/shinobi.js'
 import { duration, roster, transformation } from './cast/roster.js'
 import { costumes, courier } from './courier.js'
@@ -423,6 +424,10 @@ export function forms(onActivate, renderer) {
   }
   follow.assume = (id, mastered = false) => {
     active?.transform?.(0)
+    if (id === 'annie' && !defaults.some((o) => o.id === id)) {
+      defaults.push(performer('Annie'))
+      populate()
+    }
     choose(defaults.findIndex((hero) => hero.id === id))
     // The campaign timer in the journal owns both appearance and ability.
     if (mastered) active?.transform?.(1)

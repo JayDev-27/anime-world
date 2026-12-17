@@ -35,11 +35,11 @@ function eyes(s, head, hero, side) {
   const itachi = id === 'itachi',
     sakura = id === 'sakura',
     naruto = id === 'naruto'
-  const w = naruto || sakura ? 0.0305 : 0.029,
-    h = naruto || sakura ? 0.0158 : itachi ? 0.011 : 0.012
+  const w = naruto || sakura || hero.soft ? 0.0305 : 0.029,
+    h = naruto || sakura || hero.soft ? 0.0158 : itachi ? 0.011 : 0.012
   const eye = joint(head, side * 0.048, 0.111, 0.113, 'eye')
   eye.rotation.y = side * 0.39
-  const slope = naruto ? 0.004 : sakura ? 0.0025 : 0.006
+  const slope = hero.soft ? 0.001 : naruto ? 0.004 : sakura ? 0.0025 : 0.006
   const outline = (t, top) => [
     side * w * t,
     slope * t + (top ? h : -h * 0.87) * Math.pow(Math.max(0, 1 - t * t), 0.64),
@@ -54,7 +54,7 @@ function eyes(s, head, hero, side) {
     const pts = Array.from({ length: 13 }, (_, i) => outline(i / 6 - 1, top))
     seam(eye, top ? lash : 0x895856, pts, top ? (sakura ? 0.0028 : 0.00194) : 0.00083)
   }
-  if (sakura)
+  if (sakura || hero.soft)
     for (let i = 0; i < 3; i++)
       lock(
         eye,
@@ -113,6 +113,7 @@ function eyes(s, head, hero, side) {
   } else if (!sakura && id !== 'resident') wheel(power, true)
   ball(eye, 0xffffff, -0.004, 0.005, 0.0089, 0.00265, 0.00265, 0.00087)
   power.visible = false
+  const arch = joint(head, side * 0.05, 0.136, 0.112, 'brow')
   const browY = sakura ? 0.144 : 0.136
   const brow = naruto ? 0x815121 : id === 'kakashi' ? 0x555866 : sakura ? 0x913b56 : ink
   const pts = [
@@ -125,13 +126,19 @@ function eyes(s, head, hero, side) {
     const a = pts[j],
       b = pts[j + 1]
     seam(
-      head,
+      arch,
       brow,
-      [a, b].map(([x, y]) => [x * side, y, surface(x, y) + 0.002]),
+      [a, b].map(([x, y]) => [(x - 0.05) * side, y - 0.136, surface(x, y) - 0.109]),
       0.0034 - j * 0.001,
     )
   }
-  return (blink, active, time) => {
+  return (blink, active, time, expression) => {
+    const { tension = 0, concern = 0, gaze = 0, widen = 0 } = expression
+    arch.rotation.z = side * (tension * 0.21 - concern * 0.39)
+    arch.position.y = 0.136 + concern * 0.007 - tension * 0.004 + widen * 0.004
+    normal.position.x = -0.002 * side + 0.008 * gaze
+    blink *= 1 + widen * 0.24 - tension * 0.19
+
     eye.scale.y = Math.max(0.07, blink)
     eye.visible = !(id === 'kakashi' && side > 0 && !active)
     normal.visible = !active || sakura
@@ -585,16 +592,29 @@ export function portrait(s, head, hero) {
       ],
       0.0012,
     )
-    detail(
-      head,
-      0x813e3f,
-      [
-        [-0.024, 0.043],
-        [0, 0.041],
-        [0.021, 0.043 + (naruto ? 0.004 : 0)],
-      ],
-      0.00156,
-    )
+    // The lips curve around the jaw. Keep the teeth tucked under the top lip.
+    const lips = joint(head, 0, 0.042, 0.112, 'lips')
+    const lip = (u, v) => {
+      const x = u * 2 - 1
+      return [
+        x * 0.024,
+        0.003 * x * x + 0.009 * v * Math.sqrt(Math.max(0, 1 - x * x)),
+        -0.004 * x * x,
+      ]
+    }
+    s.panel(lips, 0x511e2e, 20, 6, (u, v) => lip(u, 2 * v - 1))
+    s.panel(lips, 0xfff5dc, 18, 2, (u, v) => {
+      const [x, y, z] = lip(0.08 + 0.84 * u, 0.52 + 0.34 * v)
+      return [x, y, z + 0.0004]
+    })
+    ball(lips, 0xc66668, 0, -0.005, 0.00041, 0.014, 0.0027, 0.0004)
+    for (const side of [-1, 1])
+      seam(
+        lips,
+        0x803e42,
+        Array.from({ length: 13 }, (_, i) => lip(i / 12, side)),
+        0.0012,
+      )
     if (sakura)
       s.patch(
         head,
@@ -621,13 +641,21 @@ export function portrait(s, head, hero) {
   if (id !== 'resident') locks(s, head, hero)
   const band = !sakura && id !== 'resident' && id !== 'sasuke' ? plate(s, head, hero) : null
   const ties = head.children.filter((o) => o.name === 'tie')
-  return (time, active, speed) => {
+  const lips = head.getObjectByName('lips')
+  return (time, active, speed, expression = {}) => {
+    if (lips) {
+      const { open = 0, smile = 0 } = expression
+      lips.scale.y = 0.125 + open * 1.02
+      lips.scale.x = 0.94 + smile * 0.28 - open * 0.13
+      lips.position.y = 0.042 - open * 0.004
+      lips.rotation.z = smile * 0.066
+    }
     ties.forEach((o, j) => {
       o.rotation.x = 0.23 + 0.85 * speed + 0.16 * Math.sin(time * 4 + j)
       o.rotation.z = 0.23 * Math.cos(time * 3 + j)
     })
     const blink = 1 - Math.exp(-(((time % 4.38) - 3.93) ** 2) / 0.0026)
-    for (const eye of eyesAt) eye(blink, active, time)
+    for (const eye of eyesAt) eye(blink, active, time, expression)
     awakened.visible = active
     if (kakashi) {
       band.rotation.z = active ? 0 : -0.51

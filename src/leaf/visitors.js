@@ -41,6 +41,7 @@ export const meetings = [
   },
 ]
 export function encounters(scene) {
+  let elapsed = 0
   const caption = document.getElementById('conversation')
   const pool = meetings.map((a) => ({ ...a, heading: a.yaw }))
   const shadow = new T.CircleGeometry(0.37, 22).rotateX(-Math.PI / 2)
@@ -79,6 +80,7 @@ export function encounters(scene) {
   }
   function update(pos, dt, follow) {
     near = null
+    elapsed += dt
     const visible = []
     for (const a of pool) {
       const distance = pos ? Math.hypot(a.x - pos.x, a.z - pos.z) : Infinity
@@ -110,6 +112,16 @@ export function encounters(scene) {
       a.shade.position.copy(actor.position)
       a.shade.position.y += 0.029
       animate(dt, 0, false)
+      if (speaking === a && a.model.face) {
+        a.model.face(elapsed, false, 0, {
+          open: 0.35 + 0.32 * Math.sin(elapsed * 17),
+          smile: 0.56,
+          gaze: 0.14 * Math.sin(elapsed * 2),
+        })
+        a.model.rig.head.rotation.x += 0.074 * Math.sin(elapsed * 3.1)
+        a.model.rig.limbs[1].arm.rotation.x -= 0.49 + 0.16 * Math.cos(elapsed * 3)
+        a.model.rig.limbs[1].elbow.rotation.x -= 0.71
+      }
     }
     if (speaking !== near) {
       speaking = null

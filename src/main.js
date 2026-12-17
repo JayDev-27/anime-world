@@ -156,6 +156,7 @@ function draw(t) {
       forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
     }
     render(stage, camera)
+    shown = { world: stage, view: camera }
     requestAnimationFrame(draw)
     return
   }

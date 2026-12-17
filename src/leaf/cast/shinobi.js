@@ -128,5 +128,5 @@ export function shinobi(hero) {
     for (const resource of resources) resource.dispose()
   }
   animate(0, 0, false)
-  return { ...hero, actor, animate, clips, transform, dispose }
+  return { ...hero, rig, face, actor, animate, clips, transform, dispose }
 }
