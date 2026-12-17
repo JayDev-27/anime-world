@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { landscape } from '../src/leaf/landscape.js'
+import { cliffStrips, landscape } from '../src/leaf/landscape.js'
 import { summit } from '../src/leaf/route.js'
 import { workshop } from '../src/leaf/build.js'
 import { crossings, stream, trees, trail, exam, grade } from '../src/leaf/exam-ground.js'
@@ -112,4 +112,31 @@ test('the summit camera sees over the upper cliff and the walkable strip stays l
       const [hit] = ray.intersectObject(edge)
       assert.ok(hit && Math.abs(hit.point.y - summit.y) < 0.001)
     }
+})
+
+test('cliff strips preserve the original triangles and cull only outside the camera', () => {
+  const source = new T.PlaneGeometry(100, 10, 11, 3)
+  const strips = cliffStrips(source, 11, 4)
+  assert.equal(strips.length, 3)
+  const triangles = (g) => {
+    const a = g.index.array, out = []
+    for (let i = 0; i < a.length; i += 3) out.push(a.slice(i, i + 3).join(','))
+    return out
+  }
+  assert.deepEqual(strips.flatMap(triangles).sort(), triangles(source).sort())
+  const camera = new T.PerspectiveCamera(40, 1, 0.1, 100)
+  camera.position.z = 10
+  camera.updateMatrixWorld()
+  const frustum = new T.Frustum().setFromProjectionMatrix(
+    new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+  )
+  for (const g of strips) {
+    for (const [name, attr] of Object.entries(source.attributes)) assert.equal(g.attributes[name], attr)
+    for (const i of g.index.array) {
+      const p = new T.Vector3().fromBufferAttribute(source.attributes.position, i)
+      assert.ok(g.boundingBox.containsPoint(p))
+      assert.ok(g.boundingSphere.distanceToPoint(p) < 1e-6)
+    }
+  }
+  assert.deepEqual(strips.map(g => frustum.intersectsSphere(g.boundingSphere)), [false, true, false])
 })
