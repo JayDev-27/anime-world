@@ -179,3 +179,30 @@ test('tree cell bounds cover every rotated LOD with wind padding regardless of i
     }
   }
 })
+
+test('the south bridge skips the avenue until it enters the camera', () => {
+  const scene = new T.Scene()
+  const b = workshop(scene, {
+    mat: { earth: new T.MeshStandardMaterial(), rock: new T.MeshStandardMaterial() },
+    shapes: {},
+  })
+  landscape(b)
+  const road = scene.children.find(o => o.geometry.index?.count === 160 * 260 * 6)
+  const camera = new T.PerspectiveCamera(48, 16 / 9, 0.075, 1100)
+  camera.position.set(100, 1.65, 35)
+  function view(x, z) {
+    camera.lookAt(x, 0, z)
+    camera.updateMatrixWorld()
+    return new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+  }
+  const north = view(100, -55)
+  assert.ok(north.intersectsObject(road))
+  assert.equal(road.intersectsFrustum(north), false)
+  assert.ok(road.intersectsFrustum(view(0, 0)))
+  assert.ok(road.intersectsFrustum(view(10, -60)))
+  scene.position.x = 100
+  scene.updateMatrixWorld()
+  assert.ok(road.intersectsFrustum(north))
+})
