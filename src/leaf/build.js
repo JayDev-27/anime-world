@@ -135,11 +135,29 @@ export function workshop(scene, shared) {
           }
           spheres[shape] = local
         }
+        // A cell can straddle the frustum even when every tree is outside.
+        // Keep the normal broad phase and test the padded LOD envelopes only
+        // for surviving multi-instance cells. No per-frame allocations.
+        const members = []
+        const matrix = new T.Matrix4()
         obj.boundingSphere = new T.Sphere()
-        const temp = new T.Sphere()
-        for (const [matrix] of items)
-          obj.boundingSphere.union(temp.copy(spheres[shape]).applyMatrix4(matrix))
+        for (let i = 0; i < obj.count; i++) {
+          obj.getMatrixAt(i, matrix)
+          const member = spheres[shape].clone().applyMatrix4(matrix)
+          obj.boundingSphere.union(member)
+          member.radius += 0.5
+          members.push(member)
+        }
         obj.boundingSphere.radius += 0.5
+        if (members.length > 1) {
+          const world = new T.Sphere()
+          obj.intersectsFrustum = function (frustum) {
+            if (!frustum.intersectsObject(this)) return false
+            for (const member of members)
+              if (frustum.intersectsSphere(world.copy(member).applyMatrix4(this.matrixWorld))) return true
+            return false
+          }
+        }
       } else obj.computeBoundingSphere()
       if (cells[shape]) {
         const bounds = new T.Box3().makeEmpty()

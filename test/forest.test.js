@@ -140,3 +140,42 @@ test('cliff strips preserve the original triangles and cull only outside the cam
   }
   assert.deepEqual(strips.map(g => frustum.intersectsSphere(g.boundingSphere)), [false, true, false])
 })
+
+test('tree cell bounds cover every rotated LOD with wind padding regardless of insertion order', () => {
+  const positions = [[1, 1], [21, 1], [1, 21], [21, 21]]
+  for (const points of [positions, [...positions].reverse()]) {
+    const scene = new T.Scene()
+    const shapes = {
+      bush: new T.BoxGeometry(1, 1, 1),
+      twig: new T.BoxGeometry(2, 1, 1).translate(0, 2, 0),
+    }
+    const b = workshop(scene, { shapes, mat: { leaf: new T.MeshLambertMaterial() } })
+    for (const [x, z] of points) b.part('bush', 'leaf', 0xffffff, x, 0, z, 1, 1, 1, 0.3)
+    b.finish()
+    const [cell] = scene.children
+    assert.equal(cell.count, points.length)
+    const camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 5)
+    function visible(x, z) {
+      camera.position.set(x, 1, z + 2)
+      camera.updateMatrixWorld()
+      const clip = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      const frustum = new T.Frustum().setFromProjectionMatrix(clip)
+      assert.ok(frustum.intersectsObject(cell))
+      return cell.intersectsFrustum(frustum)
+    }
+    assert.equal(visible(11, 11), false)
+    for (const [x, z] of points) assert.ok(visible(x, z))
+    scene.position.x = 50
+    scene.updateMatrixWorld()
+    assert.ok(visible(51, 1))
+    for (const shape of Object.values(shapes)) {
+      for (let i = 0; i < cell.count; i++) {
+        const matrix = new T.Matrix4()
+        cell.getMatrixAt(i, matrix)
+        const sphere = shape.boundingSphere.clone().applyMatrix4(matrix)
+        const reach = sphere.center.distanceTo(cell.boundingSphere.center) + sphere.radius
+        assert.ok(reach + 0.5 <= cell.boundingSphere.radius + 1e-6)
+      }
+    }
+  }
+})
