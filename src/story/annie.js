@@ -1,4 +1,5 @@
-import * as T from 'three'
+import { movement } from './titan-motion.js'
+import { portrait } from './titan-face.js'
 import { joint, studio } from '../leaf/cast/sculpt.js'
 
 // The owner's film at 36.4 seconds supplies the frontal design. Positions
@@ -7,13 +8,15 @@ export function femaleTitan(root) {
   const titan = joint(root, -1, 0, 7.4, 'annie')
   const torso = joint(titan, 0, 4.45, 0)
   const head = joint(torso, 0, 3.59, 0.32)
-  const { ball, rings, seam, lock, bake } = studio()
+  head.scale.set(0.916, 1.078, 1)
+  const sculpt = studio()
+  const { ball, rings, seam, panel, bake } = sculpt
+  const { hair, eyes } = portrait(head, sculpt)
+  const legs = []
   const skin = 0xe0a488,
     tendon = 0xffcfab,
     red = 0x9a2b2a,
-    shadow = 0x541b21,
-    black = 0x261522
-  const gold = 0xf3b553
+    shadow = 0x601d20
   rings(torso, shadow, [
     [-0.76, 0.46, 0.39],
     [-0.3, 1.01, 0.63],
@@ -32,90 +35,32 @@ export function femaleTitan(root) {
     [0.42, 0.31, 0.13, 0.45],
     [0.62, 0.22, 0.12, 0.48],
   ])
-  rings(head, skin, [
-    [-0.58, 0.14, 0.21, 0.29],
-    [-0.51, 0.27, 0.35, 0.18],
-    [-0.22, 0.44, 0.5, 0.06],
-    [0.08, 0.51, 0.53],
-    [0.42, 0.48, 0.47],
-    [0.62, 0.32, 0.32],
-    [0.68, 0.01, 0.01],
-  ])
-  ball(head, 0xae6c35, 0, 0.14, -0.2, 0.625, 0.64, 0.563)
-  ball(head, skin, 0, -0.1, 0.53, 0.07, 0.18, 0.079)
-  ball(head, shadow, 0, -0.264, 0.528, 0.191, 0.027, 0.034)
-  seam(
-    head,
-    black,
-    [
-      [-0.21, -0.27, 0.492],
-      [0, -0.251, 0.568],
-      [0.21, -0.27, 0.492],
-    ],
-    0.013,
-  )
   for (const s of [-1, 1]) {
-    // Eye sockets, lids and cheek bands sit on the tapered face.
-    ball(head, shadow, s * 0.225, 0.009, 0.48, 0.23, 0.106, 0.067, s * 0.2, 0, s * 0.36)
-    ball(head, 0xffefdb, s * 0.211, 0.01, 0.531, 0.128, 0.037, 0.031, s * 0.22, 0, s * 0.37)
-    ball(head, 0x79acc1, s * 0.188, 0.009, 0.561, 0.034, 0.035, 0.019)
-    ball(head, black, s * 0.188, 0.009, 0.58, 0.019, 0.03, 0.009)
-    seam(
-      head,
-      black,
-      [
-        [s * 0.036, 0.033, 0.56],
-        [s * 0.24, 0.181, 0.53],
-        [s * 0.43, 0.135, 0.357],
-      ],
-      0.034,
-    )
-    lock(
-      head,
-      red,
-      [s * 0.477, 0.039, 0.233],
-      [s * 0.42, -0.24, 0.388],
-      [s * 0.204, -0.42, 0.456],
-      0.079,
-    )
-    seam(
-      head,
-      red,
-      [
-        [s * 0.4, -0.122, 0.384],
-        [s * 0.32, -0.24, 0.448],
-        [s * 0.245, -0.27, 0.512],
-      ],
-      0.018,
-    )
-    for (let i = 0; i < 12; i++) {
-      const a = i * 0.263
-      const x = s * Math.sin(a),
-        z = Math.cos(a)
-      lock(
-        head,
-        [gold, 0xefad52, 0xd7953c, 0xffce70][i % 4],
-        [s * 0.041, 0.697, z * 0.21],
-        [x * 0.86 + s * 0.36, 0.83, z * 0.87],
+    // Trapezius, clavicle and abdominal wall share the same rib cage.
+    ball(torso, red, s * 0.746, 2.648, -0.09, 0.796, 0.235, 0.345, -s * 0.39)
+    for (let i = 0; i < 7; i++)
+      seam(
+        torso,
+        i % 2 ? 0xa63f39 : 0xd39176,
         [
-          s * (0.42 + 0.185 * Math.sin(a)),
-          0.17 * Math.cos(3 * a) - 0.35 - 0.103 * Math.sin(i * 4),
-          z * 0.52,
+          [s * 0.32, 3.12 - i * 0.034, 0.084],
+          [s * 0.557, 2.781 - i * 0.028, 0.243],
+          [s * 1.25, 2.528 - i * 0.039, 0.291],
         ],
-        0.169,
-        0.093,
-        [s * z, 0, -Math.sin(a)],
+        0.032,
       )
-    }
-    for (let i = 0; i < 3; i++) {
-      lock(
-        head,
-        i === 0 ? 0xffdf92 : gold,
-        [s * 0.035, 0.641, 0.113],
-        [s * (0.16 + i * 0.16), 0.599, 0.721],
-        [s * (0.38 + 0.065 * i), 0.15 - 0.24 * i, 0.449 - i * 0.067],
-        0.072,
-        0.039,
+    ball(torso, red, s * 0.303, 0.985, 0.446, 0.291, 0.773, 0.213, s * 0.083)
+    for (let i = 0; i < 12; i++) {
+      const f = i / 11
+      seam(
+        torso,
+        i % 2 ? 0xb95244 : 0x823029,
+        [
+          [s * (0.36 + f * 0.441), 0.37, 0.43 - 0.16 * f],
+          [s * (0.307 + f * 0.376), -0.019, 0.601 - 0.117 * f],
+          [s * (0.123 + f * 0.269), -0.571, 0.468 - 0.053 * f],
+        ],
+        0.016,
       )
     }
     seam(
@@ -155,17 +100,14 @@ export function femaleTitan(root) {
         i < 2 ? 0.043 : 0.02,
       )
     for (let i = 0; i < 3; i++) {
-      ball(
-        torso,
-        0xbd715c,
-        s * 0.211,
-        1.396 - i * 0.344,
-        0.605 - i * 0.035,
-        0.199,
-        0.151,
-        0.087,
-        s * -0.14,
-      )
+      // A tapered band over each side of the abdominal wall.
+      panel(torso, 0xd89074, 14, 10, (u, v) => {
+        const x = 0.031 + u * (0.392 - 0.018 * i) * (1 - 0.24 * (1 - v) ** 2)
+        const y = 1.235 - i * 0.344 + 0.302 * v + 0.068 * u * u
+        const z =
+          0.691 - i * 0.045 - 0.099 * u * u + 0.095 * Math.sin(Math.PI * v) * Math.sin(Math.PI * u)
+        return [s * x, y, z]
+      })
       seam(
         torso,
         red,
@@ -208,45 +150,98 @@ export function femaleTitan(root) {
         0.046,
       )
     }
-    const leg = joint(titan, s * 0.56, 4.43, 0)
-    leg.rotation.set(s * 0.132, 0, s * 0.077)
-    rings(leg, red, [
-      [-4.43, 0.215, 0.22],
-      [-3.82, 0.193, 0.221],
-      [-3.23, 0.329, 0.361],
-      [-2.76, 0.387, 0.38],
-      [-2.25, 0.298, 0.356],
-      [-1.76, 0.384, 0.429],
-      [-0.81, 0.56, 0.57],
-      [-0.25, 0.59, 0.547],
-      [0.067, 0.347, 0.41],
-    ])
-    ball(leg, skin, 0, -1.04, 0.382, 0.326, 0.99, 0.168, s * 0.098)
-    ball(leg, tendon, 0, -2.18, 0.332, 0.236, 0.318, 0.131)
-    for (let i = -1; i <= 1; i++)
+    for (let i = 0; i < 4; i++) {
+      const k = i * 0.058
       seam(
-        leg,
-        shadow,
+        torso,
+        0xe59f81,
         [
-          [i * 0.09, -0.23, 0.523],
-          [i * 0.193, -0.78, 0.551],
-          [i * 0.137, -1.45, 0.494],
-          [i * 0.08, -1.91, 0.384],
+          [s * 0.079, 1.531 - k, 0.74],
+          [s * 0.239, 1.47 - k, 0.761],
+          [s * 0.397, 1.52 - k, 0.648],
         ],
-        0.019,
+        0.012,
       )
-    seam(
-      leg,
-      skin,
-      [
-        [0, -2.39, 0.311],
-        [s * 0.106, -3.11, 0.362],
-        [0, -4.27, 0.226],
-      ],
-      0.075,
-    )
-    ball(leg, skin, 0, -4.234, 0.152, 0.292, 0.207, 0.51)
-    for (let i = -2; i <= 2; i++) ball(leg, skin, i * 0.1, -4.33, 0.63, 0.062, 0.074, 0.147)
+      seam(
+        torso,
+        0x974634,
+        [
+          [s * 0.083, 1.194 - k, 0.69],
+          [s * 0.22, 1.163 - k, 0.729],
+          [s * 0.387, 1.232 - k, 0.63],
+        ],
+        0.008,
+      )
+    }
+    const thigh = joint(titan),
+      shin = joint(titan),
+      ankle = joint(titan, 0, 0, 0, 'ankle' + s),
+      knee = joint(titan, 0, 0, 0, 'knee' + s)
+    legs.push({ s, thigh, shin, ankle, knee })
+    // The local Y axis points down each solved bone. Sculpt the bands
+    // directly on its cross-sections so they stay attached at the bend.
+    function segment(g, widths) {
+      const n = widths.length - 1
+      const surface = (u, v, i, j, extra = 0) => {
+        const a = u * Math.PI * 2
+        const r = widths[j] + extra
+        return [Math.sin(a) * r, v - 0.5, Math.cos(a) * r * 1.085]
+      }
+      panel(g, red, 40, n, surface)
+      for (let k = 0; k < 22; k++) {
+        const a = k / 22
+        const muscle = Math.cos(a * 6.283) > 0.47
+        panel(
+          g,
+          muscle ? (k % 3 ? skin : 0xc17158) : k % 2 ? shadow : 0xbb5141,
+          3,
+          n,
+          (u, v, i, j) =>
+            surface(a + 0.027 * Math.sin(v * 4 + s) + u * (muscle ? 0.041 : 0.012), v, i, j, 0.008),
+        )
+      }
+    }
+    segment(thigh, [0.437, 0.523, 0.559, 0.581, 0.574, 0.535, 0.482, 0.431, 0.347, 0.32])
+    segment(shin, [0.302, 0.354, 0.384, 0.349, 0.287, 0.218, 0.193, 0.17])
+    ball(knee, red, 0, 0, 0, 0.331, 0.35, 0.359)
+    ball(knee, skin, 0, 0, 0.241, 0.202, 0.254, 0.122)
+    for (let i of [-1, 1]) {
+      seam(
+        knee,
+        0x812a2a,
+        [
+          [i * 0.16, 0.25, 0.143],
+          [i * 0.209, 0.07, 0.271],
+          [i * 0.103, -0.24, 0.231],
+        ],
+        0.024,
+      )
+      seam(
+        knee,
+        0xc07555,
+        [
+          [i * 0.12, 0.17, 0.309],
+          [i * 0.146, 0.04, 0.316],
+          [i * 0.073, -0.153, 0.325],
+        ],
+        0.012,
+      )
+    }
+    ball(ankle, red, 0, 0.024, 0.114, 0.256, 0.24, 0.461)
+    ball(ankle, skin, 0, -0.041, 0.29, 0.295, 0.174, 0.461)
+    for (let i = -2; i <= 2; i++) {
+      ball(ankle, skin, i * 0.109, -0.115, 0.654, 0.064, 0.081, 0.146 - 0.016 * s * i)
+      seam(
+        ankle,
+        0x984737,
+        [
+          [i * 0.109, -0.03, 0.61],
+          [i * 0.086, 0.115, 0.31],
+          [i * 0.064, 0.18, 0.133],
+        ],
+        0.014,
+      )
+    }
     ball(torso, red, s * 1.39, 2.303, 0.025, 0.536, 0.523, 0.526)
     for (let j = 0; j < 4; j++)
       seam(
@@ -264,12 +259,12 @@ export function femaleTitan(root) {
     const g = joint(titan)
     const w = forearm ? 0.357 : 0.419
     rings(g, red, [
-      [-0.603, w * 0.48],
+      [-0.534, w * 0.52],
       [-0.46, w * 0.775],
       [-0.14, w],
       [0.17, w * 1.034],
       [0.39, w * 0.81],
-      [0.57, w * 0.53],
+      [0.54, w * 0.53],
     ])
     for (let i = 0; i < 11; i++) {
       const a = i * 0.571
@@ -288,24 +283,52 @@ export function femaleTitan(root) {
     }
     return g
   }
+  const fingers = []
   function hand(fold) {
-    const g = joint(titan)
-    ball(g, red, 0, 0, 0, 0.357, 0.381, 0.318)
+    const g = joint(titan, 0, 0, 0, fold ? 'striking-fist' : 'guard-hand')
+    ball(g, red, 0, 0, 0, 0.357, 0.381, 0.26)
     for (let i = 0; i < 4; i++) {
-      const y = (i - 1.5) * 0.173
-      ball(
-        g,
-        skin,
-        fold ? 0.246 : y,
-        fold ? y : -0.345,
-        0.141,
-        fold ? 0.251 : 0.082,
-        fold ? 0.105 : 0.32,
-        0.161,
-      )
-      ball(g, tendon, fold ? 0.43 : y, fold ? y : -0.601, 0.15, 0.089, 0.088, 0.105)
+      const d = (i - 1.5) * 0.166
+      const length = [0.29, 0.322, 0.286, 0.228][i]
+      if (fold) {
+        ball(g, skin, 0.213, d, 0.165, 0.232, 0.099, 0.129)
+        ball(g, tendon, 0.399, d, 0.076, 0.103, 0.095, 0.136)
+        ball(g, skin, 0.316, d, -0.087, 0.151, 0.085, 0.12, 0, 0, -0.65)
+        seam(
+          g,
+          0xffc495,
+          [
+            [-0.29, d * 0.54, 0.112],
+            [-0.14, d * 0.91, 0.228],
+            [0.205, d, 0.275],
+          ],
+          0.018,
+        )
+      } else {
+        const base = joint(g, d, -0.221, 0.081, 'finger' + i)
+        const tip = joint(base, 0, -length, 0, 'tip' + i)
+        fingers.push({ base, tip })
+        ball(base, skin, 0, -length * 0.46, 0, 0.081, length * 0.71, 0.106)
+        ball(base, tendon, 0, 0, 0.049, 0.089, 0.091, 0.083)
+        ball(tip, skin, 0, -length * 0.29, 0, 0.072, length * 0.54, 0.084)
+        ball(tip, tendon, 0, -length * 0.83, -0.05, 0.064, length * 0.29, 0.068, 0, 0.56)
+        seam(
+          g,
+          skin,
+          [
+            [d * 0.56, 0.24, 0.153],
+            [d * 0.83, 0, 0.25],
+            [d, -0.22, 0.145],
+          ],
+          0.019,
+        )
+      }
     }
-    ball(g, skin, 0.241, 0.187, 0.249, 0.128, 0.28, 0.135, -0.85)
+    if (fold) ball(g, skin, 0.24, 0.171, 0.263, 0.115, 0.256, 0.105, 0.58)
+    else {
+      ball(g, skin, -0.296, -0.019, 0.015, 0.138, 0.224, 0.145, -0.62)
+      ball(g, tendon, -0.41, -0.216, -0.094, 0.094, 0.182, 0.096, -0.18, 0.72)
+    }
     return g
   }
   const arms = [-1, 1].map((s) => ({
@@ -317,39 +340,35 @@ export function femaleTitan(root) {
   }))
   for (const a of arms) ball(a.elbow, red, 0, 0, 0, 0.319, 0.324, 0.322)
   bake()
-  const shoulder = new T.Vector3(),
-    dir = new T.Vector3(),
-    up = new T.Vector3(0, 1, 0)
-  function bone(o, a, b) {
-    o.position.lerpVectors(a, b, 0.5)
-    o.scale.y = a.distanceTo(b)
-    o.quaternion.setFromUnitVectors(up, dir.subVectors(b, a).normalize())
+  // A warm edge from the burning street, with directional fibres on
+  // the red muscle only. Keep the shared villager material unchanged.
+  const paint = torso.children.find((o) => o.isMesh).material
+  paint.customProgramCacheKey = () => 'titan-fibres-v1'
+  paint.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 objectPoint;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nobjectPoint=position;',
+      )
+    shader.fragmentShader =
+      'varying vec3 objectPoint;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      vec3 V=normalize(vViewPosition);
+      float edge=clamp(1.-abs(dot(normal,V)),0.,1.);
+      float light=dot(normal,normalize(vec3(-.48,.54,.67)));
+      float u=objectPoint.x+.43*objectPoint.z+.015*sin(8.*objectPoint.y);
+      float sine=sin(u*165.)*sin(u*39.);
+      float fibre=smoothstep(.1,.32,diffuseColor.r-diffuseColor.g)*(1.-smoothstep(.08,.27,diffuseColor.g));
+      vec3 key=diffuseColor.rgb*(.32+.51*smoothstep(-.31,.44,light)+.11*smoothstep(.53,.62,light));
+      outgoingLight=(.26*outgoingLight+.78*key)*(1.+.26*sine*fibre*(1.-smoothstep(.008,.036,fwidth(u))));
+      outgoingLight+=vec3(1.,.31,.051)*pow(edge,3.)*(.14+.76*smoothstep(-.4,.92,normal.y+.73*abs(normal.x)));
+      outgoingLight*=1.-.53*smoothstep(.89,1.,edge);
+      #include <opaque_fragment>
+    `,
+      )
   }
-  return (time, rise, swing) => {
-    titan.position.y = -9.3 * (1 - rise)
-    const breath = Math.sin(time * 2) * 0.025
-    torso.rotation.x = 0.14 + breath + 0.61 * swing
-    head.rotation.x = 0.33 - 0.47 * swing
-    for (const arm of arms) {
-      const { s, upper, lower, hand, elbow } = arm
-      shoulder
-        .set(s * 1.39, 2.303, 0.025)
-        .applyQuaternion(torso.quaternion)
-        .add(torso.position)
-      const wrist = hand.position
-      if (s < 0) wrist.set(-2.19 + 2.65 * swing, 8.04 + breath - 5.91 * swing, 1.93 + 2.28 * swing)
-      else wrist.set(2.04, 3.17 + breath, 1.61 + 0.73 * swing)
-      hand.rotation.z = s < 0 ? 0.42 - 0.83 * swing : 0.24
-      const distance = shoulder.distanceTo(wrist)
-      dir.subVectors(wrist, shoulder).normalize()
-      const mid = elbow.position
-      mid.set(s, -0.68, -0.23).addScaledVector(dir, -mid.dot(dir)).normalize()
-      mid
-        .multiplyScalar(Math.sqrt(Math.max(0.08, 4.23 - (distance * distance) / 4)))
-        .add(shoulder)
-        .addScaledVector(dir, distance / 2)
-      bone(upper, shoulder, mid)
-      bone(lower, mid, wrist)
-    }
-  }
+  return movement({ titan, torso, head, hair, eyes, arms, legs, fingers })
 }

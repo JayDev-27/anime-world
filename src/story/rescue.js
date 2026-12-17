@@ -1,7 +1,8 @@
+import { fracture } from './fracture.js'
 import { femaleTitan } from './annie.js'
 import * as T from 'three'
 import { resident } from '../leaf/cast/resident.js'
-import { clamp, random } from '../leaf/route.js'
+import { clamp } from '../leaf/route.js'
 
 const unit = (t) => clamp(t, 0, 1)
 function ramp(t) {
@@ -28,15 +29,8 @@ export function actionAt(t) {
   }
 }
 
-export function rescue(root, mesh, box, stone) {
-  const rng = random(307)
-  const rock = (c, x, y, z, w, h, d, parent) => mesh(stone, c, x, y, z, w, h, d, parent)
-  const group = (x, y, z, parent = root) => {
-    const g = new T.Group()
-    parent.add(g)
-    g.position.set(x, y, z)
-    return g
-  }
+export function rescue(root, box, particles) {
+  const breakWall = fracture(root, box)
   const poseTitan = femaleTitan(root)
   const victim = resident(1, { coat: 0x2c9e98, belt: 0xffb349, hair: 0x632836, skin: 0xffc198 })
   const double = resident(3, { coat: 0x191a22, belt: 0x333443, hair: 0x231933, skin: 0xeabc9b })
@@ -48,50 +42,16 @@ export function rescue(root, mesh, box, stone) {
     opacity: 0.56,
     depthWrite: false,
   })
-  const shade = mesh(contact, umbra, 0, 0.055, 0, 0.41, 1, 0.32)
-  mesh(contact, umbra, 1.18, 0.055, 12.6, 0.51, 1, 0.43)
-  mesh(contact, umbra, -1, 0.055, 7.4, 2.33, 1, 1.49)
-  const wall = group(3.55, 0, 12.25)
-  for (const s of [-1, 1]) box(0x442528, 0, 1.95, 1.98 * s, 0.32, 3.9, 0.23, wall)
-  box(0x552d21, 0, 3.94, 0, 0.41, 0.25, 4.28, wall)
-  const chunks = []
-  for (let j = 0; j < 9; j++)
-    for (let i = -4; i <= 4; i++) {
-      const z = i * 0.42,
-        y = 0.21 + j * 0.42
-      const o = box(
-        j < 2 ? 0x65515a : rng() < 0.5 ? 0xc58b60 : 0xdbab78,
-        0,
-        y,
-        z,
-        0.26,
-        0.415,
-        0.417,
-        wall,
-      )
-      const d = Math.hypot(y - 2.36, z)
-      if (d < 1.32 + rng() * 0.43)
-        chunks.push({
-          o,
-          y,
-          z,
-          dx: (rng() - 0.35) * 3,
-          dy: rng() * 3,
-          dz: z * 1.41,
-          spin: rng() * 8 - 4,
-        })
-    }
-  const dust = new T.MeshBasicMaterial({
-    color: 0xc09478,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-  })
-  const clouds = Array.from({ length: 16 }, () => ({
-    o: rock(dust, 0, 0, 0, 1, 1, 1),
-    v: rng(),
-    a: rng() * 6.28,
-  }))
+  const shadow = (x, z, w, d) => {
+    const o = new T.Mesh(contact, umbra)
+    o.position.set(x, 0.055, z)
+    o.scale.set(w, 1, d)
+    root.add(o)
+    return o
+  }
+  const shade = shadow(0, 0, 0.41, 0.32)
+  shadow(1.18, 12.6, 0.51, 0.43)
+  const cast = shadow(-1, 7.4, 2.33, 1.49)
   const lamp = new T.PointLight(0xffd5ae, 24, 8)
   lamp.position.set(0, 3.4, 14.8)
   root.add(lamp)
@@ -101,7 +61,7 @@ export function rescue(root, mesh, box, stone) {
     const pose = actionAt(t)
     const { launch, fly, fall, swing } = pose
     const rise = beat.id === 'wake' ? 0 : beat.id === 'investigate' ? ramp(age / 1.6) : 1
-    poseTitan(time, rise, swing)
+    poseTitan(time, rise, swing, t)
     victim.pose({ x: 1.18, z: 12.6, yaw: -2.49 }, time, 0, 0.96)
     const duck = ramp(t / 0.98)
     victim.rig.hip.position.y = 0.91 - 0.43 * duck
@@ -130,18 +90,10 @@ export function rescue(root, mesh, box, stone) {
         l.shin.rotation.x = launch * (0.85 - 0.32 * l.s) * (1 - 0.7 * fall)
       }
     }
-    const dt = Math.max(0, t - crash)
-    for (const { o, y, z, dx, dy, dz, spin } of chunks) {
-      const life = Math.min(dt, (dy + Math.sqrt(dy * dy + 21 * (y - 0.22))) / 10.5)
-      o.position.set(dx * life, Math.max(0.22, y + dy * life - 5.25 * life * life), z + dz * life)
-      o.rotation.set(spin * life, life * 4, -spin * life)
-    }
-    dust.opacity = 0.31 * ramp(dt * 11) * (1 - ramp(dt * 0.93))
-    for (const { o, v, a } of clouds) {
-      o.visible = dt > 0 && dt < 1.1
-      o.position.set(3.45 - v * dt * 2.8, 2.28 + Math.sin(a) * dt * 2, 12.25 + Math.cos(a) * dt * 3)
-      o.scale.setScalar(0.1 + dt * (0.56 + v))
-    }
+    breakWall(t - crash)
+    particles(time, t - crash, rise)
+    cast.visible = rise > 0
+    cast.position.z = 7.4 - 2.38 * (1 - rise)
     const flash = Math.max(0, 1 - Math.min(Math.abs(t - strike), Math.abs(t - crash)) * 6)
     lamp.position.set(flash, 3.4 - 0.85 * flash, 14.8 - 1.92 * flash)
     lamp.intensity = 24 + 92 * flash

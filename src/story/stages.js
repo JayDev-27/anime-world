@@ -1,3 +1,4 @@
+import { conflagration, scars } from './ash.js'
 import { rescue } from './rescue.js'
 import * as T from 'three'
 import { random } from '../leaf/route.js'
@@ -54,18 +55,9 @@ export function stage(chapter, world, follow) {
         o.layers.disable(0)
       }
     })
-    const embers = glow(0xffb34c),
-      flame = glow(0xff691b)
-    const tongue = new T.ConeGeometry(0.91, 2, 9, 5)
-    const ash = new T.MeshBasicMaterial({
-      color: 0x362936,
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.21,
-    })
-    const smoke = [],
-      sparks = [],
-      fires = []
+    const embers = glow(0xffb34c)
+    const hearths = [],
+      sparks = []
     // Break a section of roof down over the market, with a clear strip through the center.
     for (const side of [-1, 1]) {
       for (let j = 0; j < 8; j++) {
@@ -102,22 +94,60 @@ export function stage(chapter, world, follow) {
         roof.rotation.set(-0.51, side * 0.3, side * 0.49)
         for (let k = -6; k <= 6; k++)
           mesh(cube, k % 3 ? 0x803c2b : 0x974932, k * 0.075, 0.89, 0, 0.062, 1.2, 1, roof)
-        if (j % 2) continue
-        for (let i = 0; i < 12; i++)
-          fires.push(
-            mesh(
-              tongue,
-              i % 3 ? flame : embers,
-              x + rng() * 2 - 1,
-              height + rng(),
-              z + rng(),
-              0.24,
-              1,
-              0.29,
-            ),
+        if (j % 2 === 0) hearths.push({ x, y: height, z })
+        // The door clearance remains outside the central running line.
+        // A torn upper bay leaves exposed posts, laths and diagonal rafters.
+        if (j % 3 !== 1) {
+          const bay = box(0x271f21, side * 5.71, 3.41, z, 0.11, 4.4, 3.51)
+          bay.rotation.x = side * 0.055
+          for (const k of [-1, 1]) {
+            const post = box(0x493029, side * 5.41, 3.17, z + k * 1.79, 0.31, 5.36, 0.26)
+            post.rotation.x = side * 0.062
+          }
+          for (let i = 0; i < 7; i++) {
+            const slat = box(
+              i % 2 ? 0x56352d : 0x493029,
+              side * 5.53,
+              3.24 + i * 0.35,
+              z + 0.24,
+              0.14,
+              0.128,
+              1.18 + 1.7 * rng(),
+            )
+            slat.rotation.x = side * 0.12 * (rng() + 0.5)
+          }
+          for (let i = -3; i <= 3; i++) {
+            const joist = box(
+              0x351f23,
+              side * 4.92,
+              5.54 + i * 0.143,
+              z + i * 0.53,
+              1.6 + rng(),
+              0.156,
+              0.19,
+            )
+            joist.rotation.z = side * (0.28 + rng() * 0.46)
+          }
+          const brace = box(0x51312c, side * 5.2, 3.42, z, 0.23, 0.22, 4.96)
+          brace.rotation.x = -side * 0.911
+        }
+        // Cracked clay tiles, loose lintels and a charred lattice.
+        for (let n = 0; n < 33; n++) {
+          const chip = box(
+            n % 2 ? 0x904634 : 0x634042,
+            x + (rng() - 0.5) * 3.81,
+            0.09 + rng() * 0.36,
+            z + rng() * 3,
+            0.24 + rng() * 0.31,
+            0.052,
+            0.37,
           )
-        for (let i = 0; i < 13; i++)
-          smoke.push({ x, y: height, z, mesh: mesh(stone, ash, x, height, z), seed: rng() })
+          chip.rotation.set(rng() * 0.65, rng() * 6, rng() * 0.57)
+        }
+        for (let n = 0; n < 4; n++) {
+          const plank = box(0x351f23, x + side * 0.53, 0.57 + n * 0.17, z + 2.62, 0.09, 0.111, 2.3)
+          plank.rotation.set(0.3, n * 0.07, 0.17)
+        }
       }
     }
     for (let i = 0; i < 97; i++) {
@@ -133,12 +163,28 @@ export function stage(chapter, world, follow) {
       )
       o.rotation.y = rng() * 6
     }
+    for (let i = 0; i < 650; i++) {
+      const x = (rng() - 0.5) * 9.6,
+        z = 6 + rng() * 29
+      const size = 0.023 + rng() ** 3 * 0.18
+      const rock = mesh(
+        stone,
+        i % 3 ? 0x594849 : 0x615357,
+        x,
+        0.041,
+        z,
+        size,
+        size * 0.63,
+        size * 1.39,
+      )
+      rock.rotation.set(0.23, rng() * 6.28, rng() * 0.53)
+    }
     // Freeze parent transforms (including the tiles on tilted roof sections)
     // before replacing loose rubble with one instance batch per material.
     root.updateMatrixWorld(true)
     const batches = new Map()
     root.traverse((o) => {
-      if (!o.isMesh || (o.geometry !== cube && o.geometry !== stone) || o.material === ash) return
+      if (!o.isMesh || (o.geometry !== cube && o.geometry !== stone)) return
       const key = o.geometry.id + '-' + o.material.id
       if (!batches.has(key)) batches.set(key, [])
       batches.get(key).push(o)
@@ -152,10 +198,12 @@ export function stage(chapter, world, follow) {
       root.add(batch)
     }
     batches.clear()
-    const animateRescue = rescue(root, mesh, box, stone)
+    scars(root, hearths)
+    const particles = conflagration(root, hearths)
+    const animateRescue = rescue(root, box, particles)
     const collapse = new T.Group()
     root.add(collapse)
-    collapse.position.set(-4, 0, 10)
+    collapse.position.set(-4, 0, 8.2)
     for (let i = 0; i < 24; i++)
       mesh(
         cube,
@@ -187,7 +235,7 @@ export function stage(chapter, world, follow) {
       animateRescue(t, state)
       const falling = beat.id !== 'wake'
       collapse.rotation.z = falling
-        ? -1.42 * (beat.id === 'investigate' ? Math.min(1, age * 1.5) ** 2 : 1)
+        ? -1.52 * (beat.id === 'investigate' ? Math.min(1, age * 1.5) ** 2 : 1)
         : 0
       mark.visible = !!beat.to
       mark.position.z = beat.to ?? 23
@@ -197,17 +245,6 @@ export function stage(chapter, world, follow) {
       target.rotation.y = t * 1.8
       mark.scale.setScalar(1 + 0.1 * Math.sin(t * 4))
       light.intensity = 37 + 7 * Math.sin(t * 19)
-      fires.forEach((o, i) => {
-        o.scale.y = 0.61 + 0.42 * Math.sin(i * 13 + t * 9)
-        o.rotation.z = 0.24 * Math.sin(t * 6 + i)
-        o.rotation.x = 0.14 * Math.cos(t * 8 + i)
-      })
-      for (const { mesh: o, x, y, z, seed } of smoke) {
-        const u = (seed + t * 0.087) % 1
-        o.position.set(x + u * 3 + Math.sin(t + seed * 13), y + u * 14, z + Math.cos(seed * 8))
-        o.rotation.y = t * 0.2 + seed * 8
-        o.scale.setScalar((0.7 + u * 3.8) * Math.min(1, (1 - u) * 5))
-      }
       sparks.forEach((o, i) => {
         o.position.y = (i * 0.74 + t * (1 + (i % 3) * 0.48)) % 9
         o.rotation.z = Math.sin(i + t * 4)
