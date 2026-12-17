@@ -6,9 +6,33 @@ import { stage } from './stages.js'
 import { cast } from '../leaf/cast/shinobi.js'
 import { clamp } from '../leaf/route.js'
 
-function rumble(context) {
+function rumble(context, masonry = false) {
   if (!context || !preferences.volume) return
   const t = context.currentTime
+  if (masonry) {
+    const seconds = 1.1
+    const buffer = context.createBuffer(
+      1,
+      Math.floor(context.sampleRate * seconds),
+      context.sampleRate,
+    )
+    const samples = buffer.getChannelData(0)
+    let gravel = 0
+    for (let i = 0; i < samples.length; i++) {
+      const u = i / context.sampleRate
+      gravel = gravel * 0.72 + (Math.random() - 0.5) * 0.51
+      const rattle = Math.sin(u * 97) * Math.cos(u * 53)
+      samples[i] =
+        gravel *
+        (Math.exp(-u * 18) + rattle * rattle * Math.exp(-u * 3.3)) *
+        preferences.volume *
+        0.009
+    }
+    const source = context.createBufferSource()
+    source.buffer = buffer
+    source.connect(context.destination)
+    source.start(t)
+  }
   for (const f of [58, 92, 135]) {
     const wave = context.createOscillator(),
       gain = context.createGain()
@@ -213,17 +237,26 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
         const recoil = reduced
           ? 0
           : Math.max(0, 1 - Math.min(Math.abs(impact - strike), Math.abs(impact - crash)) * 5)
-        const pullback = Math.max(0, 1.38 / camera.aspect - 1) * 6
+        const pullback = Math.max(0, 1.38 / camera.aspect - 1) * 6.55
         camera.position.set(
           -1.4 - track * 0.66,
           2.15 + track * 0.64 + recoil * 0.11 * Math.sin(t * 64),
-          22.8 - track * 6.6 + pullback,
+          23.58 - track * 7.38 + pullback,
         )
-        camera.lookAt(0.12 + track * 2.68, 3.21 - track * 1.92, 11.8)
+        camera.lookAt(0.12 + track * 2.68, 3.93 - track * 2.64, 11.8)
+      } else if (beat.id === 'recognize' && !reduced) {
+        const dolly = clamp(age / 1.25, 0, 1)
+        const push = dolly * dolly * (3 - 2 * dolly)
+        camera.position.set(
+          -0.15,
+          6.93 + 0.11 * push,
+          12.9 - 1.74 * push + Math.max(0, 1 - camera.aspect) * 1.7,
+        )
+        camera.lookAt(-1, 7.68, 8.35)
       } else {
         const reveal =
           beat.id === 'wake' ? 0 : beat.id === 'investigate' ? clamp(age / 1.5, 0, 1) : 1
-        camera.position.set(x, 0.46 + wake * 1.18 + shake, z + Math.max(0, 20 - z) * 0.55)
+        camera.position.set(x, 0.46 + wake * 1.18 + shake, z + Math.max(0, 20 - z) * 0.85)
         camera.rotation.set(
           0.08 + 0.19 * reveal + (1 - wake) * 0.37 + shake,
           0,
@@ -232,7 +265,8 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
         )
       }
       if (impact) {
-        for (const cue of [strike, crash]) if (impact < cue && impact + dt >= cue) rumble(sound)
+        for (const cue of [strike, crash])
+          if (impact < cue && impact + dt >= cue) rumble(sound, cue === crash)
         impact += dt
         black.style.opacity = String(clamp((impact - (end - 0.79)) * 2.3, 0, 1))
         if (impact > end) {
