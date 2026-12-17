@@ -6,7 +6,7 @@
 
 The owner's Episode 1 attachment supersedes the three-scene draft. Dialogue is authored, including the interruption. The head of the village gives a new assignment after the ending. The prior rescue uses a shop customer with a fixed crouch. During questioning all three heads bob on the same axis and their lips never open.
 
-The [supplied five-model study](shinobi-study.md) records the owners, sources and front, side and rear views for the returning cast. The [owner's opening](annie-strike.md) supplies the Titan. No likeness reference was supplied for the witness, the Hokage or the exhausted human survivor. Use original costumes and faces for those speaking roles. The ordinary travelers stay with the collaborator. The existing shared action double represents the player during combat.
+The [supplied five-model study](shinobi-study.md) records the owners, sources and front, side and rear views for the returning cast. The [owner's opening](annie-strike.md) supplies the Titan. The initial performers have since been replaced using the [owner’s reference set for Hinata, Tsunade and human Annie](episode-cast.md). The ordinary travelers stay with the collaborator. The existing shared action double represents the player during combat.
 
 Additional study accessed 17 December 2026
 

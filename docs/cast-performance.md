@@ -2,6 +2,8 @@
 
 17 December 2026 · [Opening route #28](https://github.com/JayDev-27/anime-world/issues/28) · [Animation #16](https://github.com/JayDev-27/anime-world/issues/16) · [Episode study](episode-one.md) · [Forest](forest-study.md) · [Village review](leaf-district-review.md)
 
+The [next pass](episode-cast.md) uses the character reference archive supplied after these measurements.
+
 ## Comparison register
 
 Viewed 17 December 2026. The episode attachment specifies dramatic intent. The previous uploads contain the Titan and five other models. These comparison links do not supply runtime assets or model geometry. Keep the three original performers from the episode study.
