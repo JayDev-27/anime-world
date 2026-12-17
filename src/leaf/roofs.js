@@ -6,9 +6,11 @@ import { clamp, eye } from './route.js'
 export function roof(a) {
   if (!a) return
   const { x, z, w, d } = a
-  const surface = (y, rx, rz, avoid = () => false, dx = 0, dz = 0) => {
+  const surface = (y, rx, rz, avoid = () => false, dx = 0, dz = 0, lens) => {
     const free = (X, Z) => Math.abs(X - x) < rx && Math.abs(Z - z) < rz && !avoid(X - x, Z - z)
-    const obstructed = (X, Z) => Math.abs(X - x) < rx && Math.abs(Z - z) < rz && avoid(X - x, Z - z)
+    // The camera can hang over an edge, but signs can extend past it too.
+    const obstructed = (X, Z) =>
+      lens ? lens(X - x, Z - z) : Math.abs(X - x) < rx && Math.abs(Z - z) < rz && avoid(X - x, Z - z)
     const outside = (X, Z) => {
       const u = X - x,
         v = Z - z
@@ -18,25 +20,31 @@ export function roof(a) {
     }
     return { a, free, obstructed, outside, y, at: [x + dx, y + eye, z + dz] }
   }
-  if (a.kind === 'exam')
+  if (a.kind === 'exam') {
+    const tank = (u, v) => Math.hypot(u + 1.15, v - 0.7) < 0.69
     return surface(
       39.15,
       1.84,
       1.84,
-      (u, v) => Math.hypot(u, v) > 1.84 || Math.hypot(u + 1.15, v - 0.7) < 0.69,
+      (u, v) => Math.hypot(u, v) > 1.84 || tank(u, v),
+      0, 0, tank,
     )
+  }
   if (a.id === 'tower') return surface(32.6, 1.1, 1.1)
   if (a.id === 'academy') return surface(21.99, 2.9, 2.9, (u, v) => Math.hypot(u, v) < 1.2, 0, 2)
   if (a.id === 'aviary') return surface(22.02, 1.8, 1.8)
-  if (a.id === 'hospital')
+  if (a.id === 'hospital') {
+    const tanks = (u, v) => Math.hypot(Math.abs(u) - 7, v + 3) < 2.8
     return surface(
       17.74,
       11.9,
       7.2,
-      (u, v) => Math.hypot(Math.abs(u) - 7, v + 3) < 2.8 || (Math.abs(u) < 2.5 && v > 6.7),
+      (u, v) => tanks(u, v) || (Math.abs(u) < 2.5 && v > 6.7),
       0,
       4,
+      (u, v) => tanks(u, v) || (Math.abs(u) < 2.5 && v > 6.7 && v < 8.3),
     )
+  }
   if (a.market) {
     if (a.z % 18 === 0)
       return surface(
