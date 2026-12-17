@@ -1,4 +1,4 @@
-/* global document, location, requestAnimationFrame */
+/* global document, location, requestAnimationFrame, MutationObserver */
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { argv, env } from 'node:process'
@@ -88,6 +88,17 @@ try {
     assert.equal(await selected.innerText().then((s) => s.toLowerCase()), 'alex')
     await page.keyboard.press('m')
     assert.equal(await page.locator('dialog[open]').count(), 0)
+    // Observe the start of the fade, including the reduced-motion path.
+    // Checking only after #launch disappears misses a flash of the full roster.
+    await page.locator('#launch').evaluate((stage) => {
+      const observer = new MutationObserver(() => {
+        if (!stage.classList.contains('leaving')) return
+        observer.disconnect()
+        const hud = document.querySelector('#hud')
+        hud.dataset.transition = document.querySelector('#mission')?.dataset.step + '/' + hud.hidden
+      })
+      observer.observe(stage, { attributes: true, attributeFilter: ['class'] })
+    })
     if (touch) {
       await page.locator('.female').tap()
       await shot('mobile')
@@ -104,6 +115,8 @@ try {
       await page.keyboard.press('Enter')
     }
     await page.locator('#launch').waitFor({ state: 'detached' })
+    assert.equal(await page.locator('#hud').getAttribute('data-transition'), 'wake/true')
+    assert.equal(await page.locator('#party').isVisible(), false)
     const slot = touch ? 'female' : 'male'
     assert.equal(await page.getAttribute('body', 'data-traveler'), slot)
     assert.equal(await page.locator('#hud').evaluate((el) => el.inert), false)
