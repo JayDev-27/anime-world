@@ -13,3 +13,7 @@ Anya resumed at the unlock checkpoint in an isolated touch profile. The [layout 
 | [First objective](captures/story-layout/free.jpg) | The settings gear covered the end of the objective. | The objective sits below the controls and returns after closing the journal. |
 
 Run `npm run build`, then `node scripts/verify-opening.mjs`, `node scripts/verify-story.mjs` and `node scripts/verify-story-layout.mjs --capture`. Each uses a separate browser profile. The checks used the local development server through LAUNCH_URL. Touch was emulated. Windows, physical phones, frame percentiles and memory remain untested in this pass.
+
+## Start Story transition
+
+The launch check recorded a visible exploration HUD and no mission when the selection screen started fading. The launch screen now stays opaque until the selected campaign draws, with keyboard input blocked through the transition. The check observes the start of the fade, verifies the wake mission and hidden exploration HUD, and samples the WebGL frame after selection. It covers Alex with keyboard input and Anya with touch and reduced motion. Explicit exploration URLs still open directly.

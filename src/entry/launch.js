@@ -23,7 +23,7 @@ const paint = () =>
 const events = new AbortController()
 const signal = events.signal
 
-function open(world, slot) {
+async function open(world, slot) {
   if (slot) {
     document.body.dataset.traveler = slot.id
     try {
@@ -32,12 +32,19 @@ function open(world, slot) {
       /* Storage is optional. */
     }
   }
-  events.abort()
   stage.onkeydown = null
+  world.play(slot?.id)
+  if (slot) {
+    // The warm-up canvas is free roam. Keep it covered until the selected
+    // campaign has drawn its first frame, even with reduced motion.
+    await paint()
+    stage.classList.add('leaving')
+    await wait(460)
+  }
+  events.abort()
   stage.replaceChildren()
   stage.remove()
   hud.inert = false
-  world.play(slot?.id)
 }
 
 function choose(world) {
@@ -63,9 +70,9 @@ function choose(world) {
     if (entering) return
     entering = true
     stage.inert = true
-    stage.classList.add('leaving')
-    await wait(460)
-    open(world, slots[selected])
+    // Stop repeated Enter or movement keys reaching the mission during the fade.
+    addEventListener('keydown', (e) => e.stopImmediatePropagation(), { capture: true, signal })
+    await open(world, slots[selected])
   }
   find('loading').hidden = true
   find('choose').hidden = false
