@@ -190,3 +190,19 @@ test('the monument panorama projects all five eye centres onto the supplied stud
     assert.ok(Math.abs(362 - (85 - y * 0.094 - cy) * pixels - y) < 0.001)
   }
 })
+
+test('roof cameras clear open edges and respect fixtures beyond walking limits', () => {
+  const at = (id) => roof(buildings.find((a) => a.id === id))
+  const hospital = at('hospital')
+  assert.ok(hospital.obstructed(46, -56.4))
+  assert.ok(!hospital.obstructed(49, -56.4))
+  for (const x of [39, 53]) assert.ok(hospital.obstructed(x, -67))
+  const tower = at('exam-tower')
+  const { x, z } = tower.a
+  assert.ok(!tower.free(x + 1.6, z + 1.6))
+  assert.ok(!tower.obstructed(x + 1.6, z + 1.6))
+  assert.ok(tower.obstructed(x - 1.15, z + 0.7))
+  for (const deck of [hospital, tower, at('ichiraku'), at('tower')]) {
+    assert.ok(!deck.obstructed(deck.at[0], deck.at[2]))
+  }
+})

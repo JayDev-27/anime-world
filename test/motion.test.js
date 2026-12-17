@@ -138,3 +138,36 @@ test('hospital transfers clear the 3.8 m sign and both fence rails', () => {
     assert.ok(count > 0)
   }
 })
+
+test('one continuous Hidden Leaf walk reaches the arena over all three bridges', () => {
+  // Fixed world coordinates catch regressions that a new path search could route around.
+  const legs = {
+    market: [[3, 75], [3, 18]],
+    apartment: [[-3, 18], [-3, 13], [-39, 13], [-39, 15], [-46, 15], [-46, 16]],
+    field: [[-149, 16], [-149, 18], [-150, 18], [-150, 27]],
+    hyuga: [[-141, 27], [-141, -4], [-140, -4], [-140, -53]],
+    academy: [[-46, -53], [-46, -54]],
+    residence: [[-20, -54], [-20, -46], [-9, -46], [-9, -43], [0, -43]],
+    hospital: [[46, -43], [46, -54]],
+    northBridge: [[91, -54], [91, -55], [109, -55]],
+    shrine: [[164, -55], [164, -70]],
+    police: [[147, -70], [147, -38], [136, -38], [136, -37]],
+    middleBridge: [[110, -37], [110, -6], [109, -6], [109, -1], [91, -1]],
+    southBridge: [[90, -1], [90, 27], [91, 27], [91, 35], [109, 35]],
+    arena: [[138, 35], [138, 36], [140, 36], [140, 37], [144, 37], [144, 38], [150, 38], [150, 22]],
+  }
+  const p = new Vector3(0, eye + groundLevel(0, 75), 75)
+  const motor = locomotion()
+  for (const [name, points] of Object.entries(legs)) {
+    for (const [x, z] of points) {
+      const distance = () => Math.hypot(x - p.x, z - p.z)
+      const limit = Math.ceil((distance() + 3) * 60)
+      for (let i = 0; i < limit && distance() > 0.025; i++) {
+        motor.step(p, 1 / 60, 0, p.z - z, x - p.x, false)
+        assert.ok(free(p.x, p.z))
+        assert.equal(p.y, eye + groundLevel(p.x, p.z))
+      }
+      assert.ok(distance() <= 0.025, name + ' blocked at ' + [p.x, p.z])
+    }
+  }
+})
