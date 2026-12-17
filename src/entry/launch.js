@@ -3,7 +3,6 @@ import { showOpening } from './opening.js'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/manrope/latin-500.css'
 import '@fontsource/manrope/latin-700.css'
-import './launch.css'
 import '../story/story.css'
 import './hud.css'
 import { twilight } from './sky.js'
@@ -115,6 +114,7 @@ async function start() {
   if (!skip) {
     const sky = find('sky')
     twilight(sky)
+    stage.classList.add('painted')
     let pending
     addEventListener(
       'resize',

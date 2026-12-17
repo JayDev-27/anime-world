@@ -42,6 +42,20 @@ try {
     channel: 'chrome',
     args: env.CI ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--enable-gpu'],
   })
+  // Inspect the first paint without allowing the entry module to fix it.
+  const shell = await browser.newPage({ javaScriptEnabled: false })
+  try {
+    await shell.goto(url)
+    for (const viewport of [{ width: 909, height: 711 }, { width: 390, height: 844 }]) {
+      await shell.setViewportSize(viewport)
+      assert.deepEqual(await shell.locator('#launch').boundingBox(), { x: 0, y: 0, ...viewport })
+      assert.equal(await shell.locator('#brand img').isVisible(), false)
+      assert.equal(await shell.locator('#hud').isVisible(), false)
+      assert.ok(await shell.locator('#loading').isVisible())
+    }
+  } finally {
+    await shell.close()
+  }
   for (const touch of [false, true]) {
     const viewport = touch
       ? { width: 390, height: 844 }
@@ -84,6 +98,7 @@ try {
     } else await page.goto(url)
     await page.locator('#film-skip').click()
     await page.locator('#enter').waitFor()
+    assert.ok(await page.locator('#brand img').isVisible())
     const selected = page.locator('[role=radio][aria-checked=true]')
     assert.equal(await selected.innerText().then((s) => s.toLowerCase()), 'alex')
     await page.keyboard.press('m')
