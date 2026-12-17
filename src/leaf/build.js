@@ -159,6 +159,17 @@ export function workshop(scene, shared) {
           }
         }
       } else obj.computeBoundingSphere()
+      if (shape === 'stem') {
+        // Branch groups spread along the ground, so their spheres extend
+        // well beyond the trees. Keep the sphere test and reject empty space
+        // with a second test against the transformed instance bounds.
+        obj.computeBoundingBox()
+        const world = new T.Box3()
+        obj.intersectsFrustum = function (frustum) {
+          return frustum.intersectsObject(this) &&
+            frustum.intersectsBox(world.copy(this.boundingBox).applyMatrix4(this.matrixWorld))
+        }
+      }
       if (cells[shape]) {
         const bounds = new T.Box3().makeEmpty()
         for (const [matrix] of items)

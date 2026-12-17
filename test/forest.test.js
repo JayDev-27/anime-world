@@ -206,3 +206,31 @@ test('the south bridge skips the avenue until it enters the camera', () => {
   scene.updateMatrixWorld()
   assert.ok(road.intersectsFrustum(north))
 })
+
+test('branch bounds reject empty space without hiding a rotated limb or moved grove', () => {
+  const scene = new T.Scene()
+  const stem = new T.CylinderGeometry(0.42, 0.5, 1, 16, 3)
+  const b = workshop(scene, {
+    shapes: { stem },
+    mat: { trunk: new T.MeshStandardMaterial() },
+  })
+  for (const x of [-210, -150]) b.beam(0x544236, [x, 0, 16], [x, 9, 20], 0.6, 'trunk')
+  b.finish()
+  const [group] = scene.children
+  assert.equal(group.count, 2)
+  const camera = new T.OrthographicCamera(-3, 3, 3, -3, 0.1, 5)
+  function visible(x, z) {
+    camera.position.set(x, 8, z)
+    camera.updateMatrixWorld()
+    const frustum = new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
+    assert.ok(frustum.intersectsObject(group))
+    return group.intersectsFrustum(frustum)
+  }
+  assert.equal(visible(-180, 40), false)
+  assert.ok(visible(-150, 24))
+  scene.position.z = 20
+  scene.updateMatrixWorld()
+  assert.ok(visible(-210, 44))
+})
