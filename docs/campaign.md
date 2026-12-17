@@ -25,7 +25,7 @@ This example leaves the village layout, cast and actual first quest open.
 
 ## First playable goal
 
-Start in the Naruto realm with the Hidden Leaf Village. Introduce the Sage's mistake, investigate a changed event, survive an encounter, absorb a power, use a temporary form and recover the first ring. Reload the save and see the consequences persist. The village study comes first. The [realm roadmap](../README.md#roadmap) records the proposed settings. The final release order, tenth realm and identities of allied villains remain open.
+Start in the Naruto realm with the Hidden Leaf Village. Introduce the Sage's mistake, investigate a changed event, survive an encounter, absorb a power, use a temporary form and recover the first ring. Reload the save and see the consequences persist. The village study comes first. The [ten-realm roster](roadmap.md#ten-great-realms) starts with Naruto Shippuden and ends with Attack on Titan. Annie’s earlier arrival in Konoha is a crossover encounter. Each realm still has its own ring. Release dates and villain alliances remain open.
 
 ## Visual direction
 
