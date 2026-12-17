@@ -115,6 +115,7 @@ export function rescue(root, box, particles) {
     witnessShade.position.set(victim.actor.position.x, 0.055, victim.actor.position.z)
     victim.actor.rotation.y = -2.74 + 0.62 * glance - 0.79 * push
     victim.face(time, false, 0, {
+      byakugan: push < 0.5,
       concern: 1,
       widen: 1 - push,
       open: 0.22 + 0.11 * Math.sin(4 * time),

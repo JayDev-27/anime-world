@@ -1,0 +1,60 @@
+{
+  "browser": "159.0.8154.107",
+  "samples": [
+    {
+      "step": "witness",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8,
+      "fps": 60,
+      "heap": 139697165
+    },
+    {
+      "step": "titan-5",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "fps": 60,
+      "heap": 274240627
+    },
+    {
+      "step": "request-0",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "fps": 60,
+      "heap": 482948068
+    },
+    {
+      "step": "plead",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8,
+      "fps": 60,
+      "heap": 346888440
+    },
+    {
+      "step": "duel",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8,
+      "fps": 60,
+      "heap": 544782832
+    }
+  ]
+}

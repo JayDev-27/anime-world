@@ -16,10 +16,20 @@ export function eyeDetail(s, eye, iris, hero, side, r, outline) {
     },
     (i, x, y) => {
       const a = Math.atan2(y, x)
+      if (hero.role === 'witness') return 0.96 - (y / r) * 0.135 + 0.038 * Math.sin(a * 31)
       return (0.94 - (0.44 * y) / r) * (0.9 + 0.19 * Math.cos(a * 17) + 0.13 * Math.sin(a * 29))
     },
   )
-  ball(iris, 0xffefbc, r * 0.39, -0.48 * r, 0.003, 0.0014, 0.0009, 0.00034)
+  ball(
+    iris,
+    hero.role === 'witness' ? 0xf7f7ff : 0xffefbc,
+    r * 0.39,
+    -0.48 * r,
+    0.003,
+    0.0014,
+    0.0009,
+    0.00034,
+  )
   for (const top of [true, false]) {
     const points = []
     for (let j = 0; j < 13; j++) {
@@ -38,7 +48,7 @@ export function eyeDetail(s, eye, iris, hero, side, r, outline) {
 export function facePlanes(s, head, hero, profile) {
   const { panel, ball, seam } = s
   const strong = hero.role === 'commander'
-  const width = strong ? 1.13 : hero.role === 'survivor' ? 0.97 : 1.07
+  const width = strong ? 1.12 : hero.role === 'survivor' ? 0.97 : 1.23
   // Subtle temple shade, nose bridge, cheek light and a softer jawline.
   panel(
     head,
@@ -47,7 +57,7 @@ export function facePlanes(s, head, hero, profile) {
     profile.length - 1,
     (u, v, i, j) => {
       const [y, w, d, z = 0] = profile[j]
-      const a = tau * u
+      const a = tau * u + Math.PI
       return [
         w * Math.sin(a) * (1 + (width - 1) * Math.max(0, 1 - y / 0.1)),
         y,
@@ -71,7 +81,11 @@ export function facePlanes(s, head, hero, profile) {
     return [
       w * Math.sin(a),
       y,
-      0.112 + 0.007 * v + Math.cos(a) * (0.006 + 0.009 * Math.exp(-((v - 0.19) ** 2) / 0.029)),
+      0.112 +
+        0.007 * v +
+        Math.cos(a) *
+          ((hero.role === 'survivor' ? 0.011 : 0.006) +
+            (hero.role === 'witness' ? 0.006 : 0.009) * Math.exp(-((v - 0.19) ** 2) / 0.029)),
     ]
   })
   for (const sign of [-1, 1]) {

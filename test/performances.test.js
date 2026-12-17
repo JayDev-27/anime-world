@@ -96,3 +96,54 @@ test('fixed views cache only scenery, invalidate on camera changes and restore v
   assert.equal(draw(), false)
   target.dispose()
 })
+
+test('Byakugan follows the rescue cue and clears at testimony', () => {
+  const model = performer('Hinata')
+  const detail = model.actor.getObjectByName('Byakugan')
+  assert.ok(detail.children[0].isMesh)
+  model.face(1, false, 0, { byakugan: true })
+  assert.equal(detail.visible, true)
+  model.animate(1 / 60)
+  perform(model, 2, { beat: { id: 'witness' }, age: 1.5 })
+  assert.equal(detail.visible, false)
+  model.dispose()
+})
+
+test('the playable Annie form shares the story rig and responds to water and drying', () => {
+  const model = performer('Annie')
+  const uniform = model.actor.getObjectByName('garment').material.userData.moisture
+  model.actor.position.y = 4
+  model.animate(1 / 60, 1, false, -1, { water: { line: 0.46, damp: 0.8 } })
+  assert.equal(uniform.value.x, 4.46)
+  assert.equal(uniform.value.y, 0.8)
+  model.animate(1 / 60)
+  assert.equal(uniform.value.y, 0)
+  assert.equal(model.id, 'annie')
+  model.dispose()
+})
+
+test('costumes share one material and release all joint meshes after movement', () => {
+  for (const name of ['Hinata', 'Annie', 'Tsunade']) {
+    const model = performer(name),
+      materials = new Set(),
+      geometry = new Set()
+    model.actor.traverse((o) => {
+      if (!o.isMesh) return
+      materials.add(o.material)
+      geometry.add(o.geometry)
+      for (const a of Object.values(o.geometry.attributes))
+        assert.ok(a.array.every(Number.isFinite))
+    })
+    assert.equal(materials.size, 1)
+    assert.ok(geometry.size <= 25)
+    const moving = model.actor.getObjectByName(name === 'Annie' ? 'fringe' : 'trailing hair')
+    const rest = moving.quaternion.clone()
+    for (let i = 0; i < 30; i++) model.animate(1 / 60, 4)
+    assert.ok(rest.angleTo(moving.quaternion) > 0.001)
+    const released = new Set()
+    for (const r of [...geometry, ...materials])
+      r.addEventListener('dispose', () => released.add(r))
+    model.dispose()
+    assert.equal(released.size, geometry.size + materials.size)
+  }
+})

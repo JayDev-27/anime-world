@@ -36,12 +36,30 @@ function eyes(s, head, hero, side) {
   const itachi = id === 'itachi',
     sakura = id === 'sakura',
     naruto = id === 'naruto'
-  const w = naruto || sakura || hero.soft ? 0.0305 : 0.029,
-    h = naruto || sakura || hero.soft ? 0.0158 : itachi ? 0.011 : 0.012
+  const pale = hero.role === 'witness',
+    chief = hero.role === 'commander'
+  const w = pale ? 0.032 : chief ? 0.031 : naruto || sakura || hero.soft ? 0.0305 : 0.029,
+    h = pale
+      ? 0.017
+      : chief
+        ? 0.0138
+        : naruto || sakura || hero.soft
+          ? 0.0158
+          : itachi
+            ? 0.011
+            : 0.012
   const eye = joint(head, side * 0.048, 0.111, 0.113, 'eye')
   eye.rotation.y = side * 0.39
   const slope =
-    hero.role === 'survivor' ? 0.0038 : hero.soft ? 0.001 : naruto ? 0.004 : sakura ? 0.0025 : 0.006
+    hero.role === 'survivor'
+      ? -0.0008
+      : hero.soft
+        ? 0.001
+        : naruto
+          ? 0.004
+          : sakura
+            ? 0.0025
+            : 0.006
   const outline = (t, top) => [
     side * w * t,
     slope * t + (top ? h : -h * 0.87) * Math.pow(Math.max(0, 1 - t * t), 0.64),
@@ -56,7 +74,7 @@ function eyes(s, head, hero, side) {
     const pts = Array.from({ length: 13 }, (_, i) => outline(i / 6 - 1, top))
     seam(eye, top ? lash : 0x895856, pts, top ? (sakura ? 0.0028 : 0.00194) : 0.00083)
   }
-  if (sakura || hero.soft)
+  if (sakura || hero.soft || chief)
     for (let i = 0; i < 3; i++)
       lock(
         eye,
@@ -93,7 +111,12 @@ function eyes(s, head, hero, side) {
     }
     disk(o, ink, 0.0027, 0.31)
   }
-  if (itachi) wheel(normal, false)
+  if (pale) {
+    disk(normal, 0x766e96, 0, 1.02)
+    disk(normal, iris, 0.001, 0.945)
+    disk(normal, 0xe4e1f7, 0.0022, 0.47)
+    disk(normal, 0xd3cde9, 0.0027, 0.388)
+  } else if (itachi) wheel(normal, false)
   else {
     disk(normal, ink, 0, 1)
     disk(normal, iris, 0.0009, 0.86)
@@ -118,9 +141,19 @@ function eyes(s, head, hero, side) {
   power.visible = false
   const arch = joint(head, side * 0.05, 0.136, 0.112, 'brow')
   const browY = sakura ? 0.144 : 0.136
-  const brow = naruto ? 0x815121 : id === 'kakashi' ? 0x555866 : sakura ? 0x913b56 : ink
+  const brow = chief
+    ? 0x76513d
+    : hero.role === 'survivor'
+      ? 0x896638
+      : naruto
+        ? 0x815121
+        : id === 'kakashi'
+          ? 0x555866
+          : sakura
+            ? 0x913b56
+            : ink
   const pts = [
-    [0.014, browY - (sakura ? 0.004 : 0.008)],
+    [0.014, browY - (pale ? -0.005 : hero.role === 'survivor' ? 0.001 : sakura ? 0.004 : 0.008)],
     [0.044, browY + 0.003],
     [0.071, browY + 0.008],
     [0.091, browY + 0.004],
@@ -132,7 +165,7 @@ function eyes(s, head, hero, side) {
       arch,
       brow,
       [a, b].map(([x, y]) => [(x - 0.05) * side, y - 0.136, surface(x, y) - 0.109]),
-      0.0034 - j * 0.001,
+      (pale ? 0.0021 : 0.0034) - j * (pale ? 0.00055 : 0.001),
     )
   }
   return (blink, active, time, expression) => {
@@ -145,7 +178,7 @@ function eyes(s, head, hero, side) {
     arch.rotation.z = side * (tension * 0.21 - concern * 0.39)
     arch.position.y =
       0.136 + concern * 0.007 + side * 0.003 * lift - tension * 0.004 + widen * 0.004
-    normal.position.x = -0.002 * side + 0.008 * gaze
+    normal.position.x = -0.002 * side + (pale ? 0.005 : 0.008) * gaze
     blink *= 1 + widen * 0.24 - tension * 0.19
 
     eye.scale.y = Math.max(0.07, blink * (hero.role === 'survivor' ? 0.83 : 1))
@@ -484,6 +517,47 @@ export function portrait(s, head, hero) {
       r,
     )
   const awakened = joint(head)
+  if (hero.role === 'commander') {
+    s.patch(
+      head,
+      0x563079,
+      [
+        [0, 0.196],
+        [0.011, 0.177],
+        [0, 0.158],
+        [-0.011, 0.177],
+      ],
+      (x, y) => [x, y, surface(x, y) + 0.002],
+    )
+    s.patch(
+      head,
+      0x975cc7,
+      [
+        [0, 0.191],
+        [0.008, 0.177],
+        [0, 0.169],
+      ],
+      (x, y) => [x, y, surface(x, y) + 0.003],
+    )
+  }
+  if (hero.role === 'witness') {
+    awakened.name = 'Byakugan'
+    for (const k of sides)
+      for (let i = 0; i < 3; i++) {
+        const y = 0.108 - i * 0.009
+        detail(
+          awakened,
+          0xb99399,
+          [
+            [k * 0.078, y],
+            [k * 0.088, y + 0.005],
+            [k * 0.093, y - 0.002],
+            [k * 0.102, y + 0.008 - i * 0.014],
+          ],
+          0.00089,
+        )
+      }
+  }
   const eyesAt = []
   for (const side of sides) {
     ball(head, skin, side * 0.114, 0.09, -0.002, 0.021, 0.035, 0.019, -side * 0.36)
@@ -676,7 +750,7 @@ export function portrait(s, head, hero) {
         (1 - (expression.close ?? 0)) * (1 - Math.exp(-(at * at) / (at < 0 ? 0.0014 : 0.0046)))
     }
     for (const eye of eyesAt) eye(blink, active, time, expression)
-    awakened.visible = active
+    awakened.visible = active || (hero.role === 'witness' && !!expression.byakugan)
     if (kakashi) {
       band.rotation.z = active ? 0 : -0.51
       band.position.y = active ? 0.192 : 0.149
