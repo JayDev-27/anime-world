@@ -6,6 +6,25 @@ Milestones group work by discipline. Their numbers do not specify realm order. G
 
 **First route through the backlog** — Study the village (#2), plan its scale (#10), lock camera positions (#4) and build one street (#11). Profile that street (#5–6) and review it (#12) before adding districts. Terrain and movement work can proceed from the approved layout. After the [avenue review](leaf-review.md), the owner requested the [district expansion](leaf-district-review.md) and a new monument based on their supplied panorama. The collaborator owns both human protagonists.
 
+## Ten Great Realms
+
+Realm numbers identify campaign settings. The numbered engineering milestones below track development work separately. [Issue #25](https://github.com/JayDev-27/anime-world/issues/25) coordinates ring IDs and restoration.
+
+| Realm | Setting | Map focus | GitHub issue |
+| --- | --- | --- | --- |
+| 01 | Naruto Shippuden | Hidden Leaf Village and Training Ground 44 | [#46](https://github.com/JayDev-27/anime-world/issues/46) |
+| 02 | One Piece | Island chains and ports | [#58](https://github.com/JayDev-27/anime-world/issues/58) |
+| 03 | Demon Slayer | Mountain trails and lantern towns | [#59](https://github.com/JayDev-27/anime-world/issues/59) |
+| 04 | Hunter × Hunter | Ruins and auction city | [#60](https://github.com/JayDev-27/anime-world/issues/60) |
+| 05 | Jujutsu Kaisen | Rural village | [#61](https://github.com/JayDev-27/anime-world/issues/61) |
+| 06 | Dragon Ball | Valleys and floating sanctuaries | [#62](https://github.com/JayDev-27/anime-world/issues/62) |
+| 07 | Bleach | Traditional districts and spirit realms | [#63](https://github.com/JayDev-27/anime-world/issues/63) |
+| 08 | Black Clover | Border villages and castles | [#64](https://github.com/JayDev-27/anime-world/issues/64) |
+| 09 | Solo Leveling | City gates and shifting dungeons | [#65](https://github.com/JayDev-27/anime-world/issues/65) |
+| 10 | Attack on Titan | Walled district and outer approaches | [#66](https://github.com/JayDev-27/anime-world/issues/66) |
+
+Naruto is playable through the first ring. One Piece is next in the plan. Attack on Titan is the confirmed tenth realm. Future map routes are proposals until their studies establish the locations and scale.
+
 ## [01 · Foundation and village research](https://github.com/JayDev-27/anime-world/milestone/1)
 
 Establish a reproducible build and an evidence-based brief for the Naruto realm.
@@ -86,7 +105,7 @@ Validate the opening village and first ring as a single-player browser experienc
 
 - [#28 · Rehearse the opening through ring one](https://github.com/JayDev-27/anime-world/issues/28) — Publish route captures, hardware, frame percentiles and memory alongside known gaps. Separate visual sign-off from CI results.
 - [#29 · Test staged delivery and rollback](https://github.com/JayDev-27/anime-world/issues/29) — Record deployed versions and prove the previous build can recover compatible saves. Document incompatible cases.
-- [#30 · Review first playable release evidence](https://github.com/JayDev-27/anime-world/issues/30) — Publish a go or hold decision with known issues and supported devices. Describe the playable scope accurately and leave future realms open.
+- [#30 · Review first playable release evidence](https://github.com/JayDev-27/anime-world/issues/30) — Publish a go or hold decision with known issues and supported devices. Describe the playable scope accurately and distinguish the playable Naruto preview from the nine planned realms.
 
 ## Previous pull requests
 
