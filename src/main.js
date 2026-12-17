@@ -186,6 +186,7 @@ function draw(t) {
       dt,
       state.elevated || state.roof || state.guided ? null : camera.position,
       free,
+      state.motion,
     )
     crowd(t * 0.001, camera.position, visitors.speaking)
     forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
