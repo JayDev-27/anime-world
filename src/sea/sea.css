@@ -1,0 +1,180 @@
+#seaway {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  color: #fff9db;
+  font:
+    600 14px Manrope,
+    sans-serif;
+  text-shadow: 0 2px 5px #102d49;
+  background: linear-gradient(#07234166, transparent 19%, transparent 84%, #041d3170);
+  --panel: #082638d9;
+}
+#seaway [hidden] {
+  display: none;
+}
+#seaway header,
+#seaway nav,
+#seaway .guides {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: absolute;
+  top: 4vh;
+  left: 3vw;
+}
+#seaway .rose {
+  font-size: 43px;
+  color: #ffdb93;
+  line-height: 1;
+}
+#seaway h1 {
+  margin: 0;
+  font:
+    600 clamp(22px, 2.5vw, 42px) / 1.1 Cinzel,
+    Georgia,
+    serif;
+}
+#seaway small {
+  font-size: 10px;
+  letter-spacing: 0.26em;
+}
+#seaway nav {
+  right: 3vw;
+  left: auto;
+}
+#seaway button,
+#seaway a {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  background: var(--panel);
+  border: 1px solid #eed49c99;
+  border-radius: 25px;
+  width: auto;
+  height: auto;
+  padding: 11px 18px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#seaway button:hover,
+#seaway a:hover {
+  background: #155067;
+}
+#seaway aside {
+  display: grid;
+  gap: 6px;
+  position: absolute;
+  right: 3vw;
+  top: calc(4vh + 56px);
+}
+#seaway .guides {
+  top: auto;
+  bottom: 4vh;
+  font-size: 12px;
+  gap: 20px;
+}
+#seaway #travel,
+#seaway #journey {
+  position: absolute;
+  bottom: 10vh;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 25px;
+  background: #102c3bef;
+  color: #ffe3a5;
+  white-space: nowrap;
+  border: 1px solid #ffdc92;
+  border-radius: 30px;
+}
+#seaway #journey {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  padding: 14px 34px;
+}
+#seaway progress {
+  width: 180px;
+  height: 6px;
+  accent-color: #ffc970;
+}
+#pad {
+  display: none;
+}
+@media (pointer: coarse) {
+  #seaway .guides {
+    display: none;
+  }
+  #pad {
+    display: grid;
+    position: absolute;
+    left: 28px;
+    bottom: 36px;
+    width: 96px;
+    height: 96px;
+    place-items: center;
+    background: #16294355;
+    border: 1px solid #fff9;
+    border-radius: 50%;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #pad i {
+    background: #ffedc2aa;
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 760px) {
+  #seaway nav {
+    gap: 4px;
+    top: 18px;
+  }
+  #seaway button,
+  #seaway a {
+    font-size: 11px;
+    padding: 9px;
+  }
+  #seaway small {
+    font-size: 8px;
+  }
+  #seaway .rose {
+    display: none;
+  }
+  #seaway #travel {
+    bottom: 21vh;
+  }
+}
+@media (max-width: 560px) {
+  #seaway nav {
+    top: 83px;
+    left: 3vw;
+    right: auto;
+  }
+  #seaway aside {
+    top: 128px;
+    left: 3vw;
+    right: auto;
+  }
+  #seaway .guides {
+    font-size: 10px;
+    gap: 8px;
+  }
+}
+#seaway nav {
+  right: calc(3vw + 66px);
+}
+body:has(#seaway) #preferences-toggle {
+  top: 4vh;
+  right: 3vw;
+}
+@media (max-width: 560px) {
+  #seaway nav {
+    right: auto;
+  }
+}
