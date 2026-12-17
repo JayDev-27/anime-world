@@ -456,7 +456,6 @@ body:has(#mission) #preferences-toggle {
   background: #94612b;
 }
 #award {
-  bottom: 38%;
   width: min(94vw, 470px);
   padding: 28px;
   background: linear-gradient(135deg, #15243cef, #221b32fa);
@@ -540,7 +539,6 @@ body:has(#mission) #preferences-toggle {
     grid-template-columns: 1fr;
   }
   #award {
-    bottom: 40%;
     padding: 10px;
   }
   #award h2 {
@@ -555,7 +553,17 @@ body:has(#mission) #preferences-toggle {
     font-size: 12px;
   }
   #bookmarks {
-    top: 6vh;
+    /* Keep the first ring objective below the settings and map controls. */
+    top: calc(var(--edge) + 64px);
+  }
+  #bookmarks:has(#bond-list:not([hidden])) #objective {
+    display: none;
+  }
+  #bond-list {
+    max-height: calc(100vh - var(--edge) - 170px);
+  }
+  #techniques {
+    grid-template-columns: repeat(2, 1fr);
   }
   .meters span {
     font-size: 11px;
@@ -593,5 +601,48 @@ body:has(#mission) #preferences-toggle {
   #battle output {
     bottom: 1%;
     width: 38%;
+  }
+}
+
+/* Keep the last line actionable even after the scene has faded out. */
+#mission[data-step='bookmark-2'] .quest-dialogue {
+  z-index: 1;
+}
+
+/* Stack the two panels in flow so text wrapping cannot obscure Continue. */
+#mission[data-step='unlocks'] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(8px, 3vh, 28px);
+  padding-bottom: 5vh;
+}
+#mission[data-step='unlocks'] :is(#award, .quest-dialogue) {
+  position: static;
+  transform: none;
+  flex: none;
+}
+#mission[data-step='unlocks'] #award {
+  order: -1;
+}
+@media (max-height: 660px) {
+  #mission[data-step='unlocks'] .quest-heading {
+    display: none;
+  }
+  #mission[data-step='unlocks'] {
+    padding-bottom: 2vh;
+    gap: 8px;
+  }
+  #award {
+    padding: 10px;
+    width: min(76vw, 470px);
+  }
+  #award h2 {
+    font-size: 17px;
+    margin: 6px auto;
+  }
+  #award div {
+    padding: 6px;
   }
 }
