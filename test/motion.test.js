@@ -1,7 +1,10 @@
+import { legs } from '../scripts/village-route.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Vector3 } from 'three'
 import { buildings, free, groundLevel } from '../src/leaf/city.js'
+import { gateMotion } from '../src/leaf/gates.js'
+import { traffic } from '../src/leaf/footpaths.js'
 import { roof, flight } from '../src/leaf/roofs.js'
 import { locomotion, streetLanding } from '../src/leaf/locomotion.js'
 import { eye, summit } from '../src/leaf/route.js'
@@ -140,22 +143,6 @@ test('hospital transfers clear the 3.8 m sign and both fence rails', () => {
 })
 
 test('one continuous Hidden Leaf walk reaches the arena over all three bridges', () => {
-  // Fixed world coordinates catch regressions that a new path search could route around.
-  const legs = {
-    market: [[3, 75], [3, 18]],
-    apartment: [[-3, 18], [-3, 13], [-39, 13], [-39, 15], [-46, 15], [-46, 16]],
-    field: [[-149, 16], [-149, 18], [-150, 18], [-150, 27]],
-    hyuga: [[-141, 27], [-141, -4], [-140, -4], [-140, -53]],
-    academy: [[-46, -53], [-46, -54]],
-    residence: [[-20, -54], [-20, -46], [-9, -46], [-9, -43], [0, -43]],
-    hospital: [[46, -43], [46, -54]],
-    northBridge: [[91, -54], [91, -55], [109, -55]],
-    shrine: [[164, -55], [164, -70]],
-    police: [[147, -70], [147, -38], [136, -38], [136, -37]],
-    middleBridge: [[110, -37], [110, -6], [109, -6], [109, -1], [91, -1]],
-    southBridge: [[90, -1], [90, 27], [91, 27], [91, 35], [109, 35]],
-    arena: [[138, 35], [138, 36], [140, 36], [140, 37], [144, 37], [144, 38], [150, 38], [150, 22]],
-  }
   const p = new Vector3(0, eye + groundLevel(0, 75), 75)
   const motor = locomotion()
   for (const [name, points] of Object.entries(legs)) {
@@ -168,6 +155,31 @@ test('one continuous Hidden Leaf walk reaches the arena over all three bridges',
         assert.equal(p.y, eye + groundLevel(p.x, p.z))
       }
       assert.ok(distance() <= 0.025, name + ' blocked at ' + [p.x, p.z])
+    }
+  }
+})
+
+test('the gate-to-arena route stays open across pedestrian timings and update rates', () => {
+  for (const hz of [10, 30, 60, 120]) {
+    for (let phase = 0; phase < 6; phase++) {
+      const p = new Vector3(0, eye + groundLevel(0, 75), 75)
+      const gates = gateMotion()
+      const crowd = traffic()
+      for (const a of crowd.bodies) a.clock = phase * 0.75
+      const motor = locomotion((x, z) => free(x, z) && gates.clear(x, z) && crowd.clear(x, z, p))
+      const input = d => Math.abs(d) > 0.14 ? Math.sign(d) : 0
+      for (const [name, points] of Object.entries(legs)) {
+        for (const [x, z] of points) {
+          const distance = () => Math.hypot(x - p.x, z - p.z)
+          const limit = Math.ceil((distance() / 6 + 5) * hz)
+          for (let frame = 0; frame < limit && distance() >= 0.21; frame++) {
+            gates.advance(1 / hz, p)
+            motor.step(p, 1 / hz, 0, input(p.z - z), input(x - p.x), distance() > 1.35)
+            crowd.step(1 / hz, p, free, motor.motion)
+          }
+          assert.ok(distance() < 0.21, name + ' blocked at ' + hz + ' Hz, phase ' + phase)
+        }
+      }
     }
   }
 })

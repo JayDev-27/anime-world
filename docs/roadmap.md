@@ -6,7 +6,7 @@
 
 **Playable now** — [Episode 1](episode-one.md) covers the rescue, Sage, interrogation, combat, Bookmark and the first ring. The [expanded village route](river-detail.md) includes 45 destinations and 151 room round trips. The collaborator owns both traveler rigs.
 
-**Next checks** — Finish the village walk and roof cameras, repeat the [performance measurements](episode-cast.md) on Windows and rehearse [rollback with saved progress](hosting.md). The four retained powers, branching investigation and final restoration still need work. The One Piece port study can proceed alongside these checks.
+**Next checks** — Review the village route by hand, repeat the [performance measurements](episode-cast.md) on Windows and rehearse [rollback with saved progress](hosting.md). The four retained powers, branching investigation and final restoration still need work. The One Piece port study can proceed alongside these checks.
 
 ## Ten Great Realms
 
@@ -54,13 +54,13 @@ Naruto is playable through the first ring. One Piece is next in the plan. Attack
 
 ## [04 · Naruto · Hidden Leaf Village and Ground 44](https://github.com/JayDev-27/anime-world/milestone/4)
 
-**Playable preview** — The avenue review is complete. The expanded route covers 45 destinations and 151 room round trips. Finish the uninterrupted district walk and rooftop camera review in #46.
+**Playable preview** — The avenue review is complete. The expanded route covers 45 destinations and 151 room round trips. The [923 m district route and roof review](roof-clearance.md) covers gates, pedestrians, three bridges and four rooftop cameras. Manual play review remains in #46.
 
 - [x] [#10 · Plan the village layout and first camera views](https://github.com/JayDev-27/anime-world/issues/10) — Publish a scale diagram, landmark coordinates, material layers, collision boundaries, camera poses and tests. Label guesses and resolve conflicting viewpoints.
 - [x] [#11 · Build one detailed village street in Three.js](https://github.com/JayDev-27/anime-world/issues/11) — Show human-scale close-ups and a moving approach with collision and shadows. No prebuilt models, sprites or generated imagery in runtime. Hold district expansion for #12.
 - [x] [#12 · Review the first street against the study](https://github.com/JayDev-27/anime-world/issues/12) — Attach before and after captures, motion evidence, #6 timings and unresolved discrepancies. Require visual review before expanding.
 
-- [ ] [#46 · Review village-wide traversal](https://github.com/JayDev-27/anime-world/issues/46) — Check the uninterrupted route and rooftop camera clearance against the [district review](leaf-district-review.md) and [expanded route](river-detail.md).
+- [ ] [#46 · Review village-wide traversal](https://github.com/JayDev-27/anime-world/issues/46) — Repeat the [continuous route](roof-clearance.md) by hand to check camera comfort, timing and navigation without waypoint guidance.
 
 ## [05 · Travelers and Bookmark forms](https://github.com/JayDev-27/anime-world/milestone/5)
 

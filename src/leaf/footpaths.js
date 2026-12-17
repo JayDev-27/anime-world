@@ -51,16 +51,37 @@ export function traffic(paths = walkers) {
   const next = {}
   const near = []
   const distance = (x, z, p) => (x - p.x) ** 2 + (z - p.z) ** 2
-  function step(dt, player, free) {
+  function step(dt, player, free, motion) {
     near.length = 0
     for (let i = 0; i < paths.length; i++) {
       const path = paths[i],
         a = bodies[i]
       const h = Math.min(dt, 0.1)
       along(path, a.clock + h, next)
-      const side = Math.sign(next.x - path.x) || 1
-      const avoid =
+      // For cross traffic a lateral sidestep would race the player down
+      // the street. Wait at the crossing or back up along the same path.
+      const crossing = player && motion && Math.abs(motion.vx) > Math.max(0.5, Math.abs(motion.vz)) &&
+        Math.abs(a.x - player.x) < 2.5 && (a.x - player.x) * motion.vx > 0
+      if (crossing && Math.abs(next.z - player.z) < 0.84 &&
+          Math.abs(next.z - player.z) < Math.abs(a.z - player.z)) {
+        a.speed = 0
+        if (Math.abs(a.z - player.z) < 0.72) {
+          along(path, a.clock - h, next)
+          next.x += a.shift
+          if (free(next.x, next.z) && distance(next.x, next.z, player) > distance(a.x, a.z, player)) {
+            a.clock -= h
+            a.x = next.x
+            a.z = next.z
+            a.speed = path.speed
+          }
+        }
+        near.push(a)
+        continue
+      }
+      const avoid = !crossing &&
         player && Math.abs(next.z - player.z) < 2.05 && Math.abs(next.x - player.x) < 0.8
+      // Yield away from the traveler, even on the outside of the lane.
+      const side = (avoid && Math.sign(a.x - player.x)) || Math.sign(next.x - path.x) || 1
       const shift = a.shift + Math.max(-h, Math.min(h, (avoid ? side * 0.86 : 0) - a.shift))
       if (Math.abs(shift) > 0.001 && !free(next.x + shift, next.z)) {
         // Keep the lane clock still while withdrawing from a wall.
@@ -74,7 +95,16 @@ export function traffic(paths = walkers) {
       const blocked = player && distance(next.x, next.z, player) < 0.7 ** 2
       // Allow a walker to move out of a fast-travel overlap, never further in.
       if (blocked && distance(next.x, next.z, player) <= distance(a.x, a.z, player)) {
-        a.speed = 0
+        // At sprint speed the player can reach us before a diagonal step
+        // clears their radius. Finish the sidestep without advancing the path.
+        const dx = shift - a.shift
+        if (dx && Math.abs(shift) > Math.abs(a.shift) &&
+            distance(a.x + dx, a.z, player) > distance(a.x, a.z, player) &&
+            free(a.x + dx, a.z)) {
+          a.x += dx
+          a.shift = shift
+          a.speed = Math.abs(dx) / h
+        } else a.speed = 0
       } else {
         a.speed = h ? Math.hypot(next.x - a.x, next.z - a.z) / h : 0
         a.clock += h
