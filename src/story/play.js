@@ -353,7 +353,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
         )
         camera.lookAt(0.12 + track * 2.68, 3.93 - track * 2.64, 11.8)
       } else if (beat.id === 'plead' && !reduced) {
-        const track = Math.min(1, age / 1.5)
+        const track = Math.min(1, age / 1.08)
         camera.position.set(-1.42 + 0.16 * track, 1.47, 13.42 + Math.max(0, 1 - camera.aspect))
         camera.lookAt(0.14, 1.34, 12.54)
       } else if (beat.id === 'recognize' && !reduced) {
@@ -401,11 +401,12 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       const shake =
         beat.id === 'blast' && !reduced ? 0.069 * Math.sin(55 * age) * Math.exp(-age * 2) : 0
       const a = reduced || age <= dt ? 1 : 1 - Math.exp(-dt * 8)
-      const dist = close ? shot + 1.44 + wide : 3 + wide * 2
+      const portrait = beat.id === 'witness' || stageId === 7
+      const dist = close ? shot + (portrait ? 1.12 : 1.44) + wide : 3 + wide * 2
       camera.position.x += (cx * 0.68 - camera.position.x) * a
       camera.position.y += (1.46 - camera.position.y) * a
       camera.position.z += (dist - camera.position.z) * a
-      camera.lookAt(cx + shake, close ? 1.43 : 1.21, shot)
+      camera.lookAt(cx + shake, stageId === 7 ? 1.51 : close ? 1.43 : 1.21, shot)
     }
     return set.scene
   }

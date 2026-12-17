@@ -118,7 +118,9 @@ export function rescue(root, box, particles) {
       concern: 1,
       widen: 1 - push,
       open: 0.22 + 0.11 * Math.sin(4 * time),
-      gaze: -glance,
+      gaze: -0.41 * glance,
+      close: Math.sin(push * Math.PI) * 0.91,
+      glanceY: 0.78 * (1 - glance),
     })
     victim.rig.head.rotation.y = 0.85 * glance
     victim.rig.body.rotation.z = -0.47 * Math.sin(push * Math.PI)

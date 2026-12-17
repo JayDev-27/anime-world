@@ -72,6 +72,8 @@ const pedestrians = traffic()
 const crowd = residents(population, closeResidents(population), pedestrians.bodies)
 const wind = air(scene)
 let quality = null
+let lastStage = null
+const lastStageView = new T.Vector3()
 function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
@@ -111,6 +113,7 @@ const hud = heads()
 onPreferences((values) => {
   const q = resolve(values)
   const previous = quality
+  lastStage = null
   quality = q
   render.configure(q)
   if (previous?.scale !== q.scale) resize()
@@ -151,10 +154,17 @@ function draw(t) {
   if (stage) {
     last = t
     b.mat.breeze.value = t * 0.001
-    if (stage === scene) {
+    if (
+      stage === scene &&
+      (lastStage !== stage ||
+        lastStageView.distanceToSquared(camera.position) > 0.25 ||
+        renderer.shadowMap.needsUpdate)
+    ) {
+      lastStageView.copy(camera.position)
       b.refine(camera.position)
       forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
     }
+    lastStage = stage
     render(stage, camera)
     shown = { world: stage, view: camera }
     requestAnimationFrame(draw)

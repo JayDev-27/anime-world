@@ -1,3 +1,4 @@
+import { heldView } from './held-view.js'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
@@ -45,12 +46,9 @@ void main(){
 
 // Depth-aware contact shadows, aerial perspective, bloom, a soft highlight
 // shoulder and the established warm grade. Work in view metres, not buffer Z.
-const composite = `varying vec2 tex;
-uniform sampler2D frame,depth,glow;
+const contactPass = `varying vec2 tex;
+uniform sampler2D depth;
 uniform vec2 size,planes;
-uniform float bloom,occlusion,haze,sharpen,exposure,vignette,grain,grading,time,tanFov,aspect;
-uniform vec3 hazeColor,sunColor,sunDir,eye;
-uniform mat3 turn;
 float meters(vec2 st){
   return planes.x*planes.y/(planes.y-texture2D(depth,st).r*(planes.y-planes.x));
 }
@@ -58,24 +56,11 @@ float shadow(vec2 du,float center,float radius){
   float dz=(center-meters(tex+du))/radius;
   return clamp(dz*6.,-1.,1.)*(1.-smoothstep(.25,1.6,abs(dz)));
 }
-vec3 shoulder(vec3 x){
-  const float k=.76;
-  return mix(x,k+(1.-k)*(1.-exp(-(x-k)/(1.-k))),step(k,x));
-}
 void main(){
-  float raw=texture2D(depth,tex).r;
-  float d=meters(tex);
-  vec3 c=texture2D(frame,tex).rgb;
-  float hash=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-  if(sharpen>0.){
-    vec2 px=1./size;
-    vec3 n=texture2D(frame,tex+vec2(0.,px.y)).rgb+texture2D(frame,tex-vec2(0.,px.y)).rgb
-          +texture2D(frame,tex+vec2(px.x,0.)).rgb+texture2D(frame,tex-vec2(px.x,0.)).rgb;
-    vec3 edge=c-n*.25;
-    // Limit the kick on high-contrast edges so it never rings.
-    c=max(c+clamp(edge,-.08,.08)*sharpen*1.6,0.);
-  }
-  if(occlusion>0.&&d<145.){
+ float d=meters(tex);
+ float factor=1.;
+ float hash=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+  if(d<145.){
     float ao=0.;
     float a=hash*3.14159;
     vec2 dir=vec2(cos(a),sin(a));
@@ -90,7 +75,41 @@ void main(){
       ao+=max(0.,shadow(du,d,radius)+shadow(-du,d,radius)-.08);
       dir=mat2(.362,.932,-.932,.362)*dir;
     }
-    c*=1.-min(.54,ao*.064*weight*(1.-smoothstep(40.,145.,d)));
+    factor=1.-min(.54,ao*.064*weight*(1.-smoothstep(40.,145.,d)));
+  }
+
+ gl_FragColor=vec4(factor,d,0.,1.);
+}`
+const composite = `varying vec2 tex;
+uniform sampler2D frame,depth,glow;
+uniform vec2 size,planes;
+uniform float bloom,occlusion,haze,sharpen,exposure,vignette,grain,grading,time,tanFov,aspect;
+uniform vec3 hazeColor,sunColor,sunDir,eye;
+uniform mat3 turn;
+uniform sampler2D contacts;
+vec3 shoulder(vec3 x){
+  const float k=.76;
+  return mix(x,k+(1.-k)*(1.-exp(-(x-k)/(1.-k))),step(k,x));
+}
+void main(){
+  float raw=texture2D(depth,tex).r;
+  float d=planes.x*planes.y/(planes.y-raw*(planes.y-planes.x));
+  vec3 c=texture2D(frame,tex).rgb;
+  float hash=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+  if(sharpen>0.){
+    vec2 px=1./size;
+    vec3 n=texture2D(frame,tex+vec2(0.,px.y)).rgb+texture2D(frame,tex-vec2(0.,px.y)).rgb
+          +texture2D(frame,tex+vec2(px.x,0.)).rgb+texture2D(frame,tex-vec2(px.x,0.)).rgb;
+    vec3 edge=c-n*.25;
+    // Limit the kick on high-contrast edges so it never rings.
+    c=max(c+clamp(edge,-.08,.08)*sharpen*1.6,0.);
+  }
+  if(occlusion>0.&&d<145.){
+    // Reject the low-resolution neighbour when it belongs to another
+    // surface. This keeps the thin rim around eyes and hair clean.
+    vec2 contact=texture2D(contacts,tex).rg;
+    float valid=1.-smoothstep(.012,.08,abs(d-contact.g)/max(.001,d));
+    c*=mix(1.,contact.r,valid);
   }
   if(haze>0.){
     // Exponential height fog along the view ray, brightened toward the sun.
@@ -148,6 +167,7 @@ function pass(fragmentShader, uniforms, blending = T.NoBlending) {
 }
 
 export function finish(renderer, camera) {
+  const held = heldView(renderer)
   const size = new T.Vector2()
   const maxSamples = renderer.capabilities.maxSamples ?? 4
   let samples = -1
@@ -194,6 +214,7 @@ export function finish(renderer, camera) {
   const u = {
     frame: { value: null },
     depth: { value: null },
+    contacts: { value: black },
     glow: { value: black },
     size: { value: size },
     planes: { value: new T.Vector2(camera.near, camera.far) },
@@ -214,6 +235,12 @@ export function finish(renderer, camera) {
     eye: { value: new T.Vector3() },
     turn: { value: new T.Matrix3() },
   }
+  const contacts = new T.WebGLRenderTarget(1, 1, {
+    format: T.RGFormat,
+    type: T.HalfFloatType,
+    depthBuffer: false,
+  })
+  const shade = pass(contactPass, { planes: u.planes, size: u.size, depth: u.depth })
   const final = pass(composite, u)
   const settings = { bloom: 0.55, haze: true }
   const white = new T.Color(0xffffff)
@@ -255,11 +282,19 @@ export function finish(renderer, camera) {
   const render = (scene, view = camera) => {
     renderer.getDrawingBufferSize(size)
     target.setSize(size.x, size.y)
-    renderer.setRenderTarget(target)
-    renderer.render(scene, view)
+    if (!held.draw(scene, view, target)) {
+      renderer.setRenderTarget(target)
+      renderer.render(scene, view)
+    }
     u.frame.value = target.texture
     u.depth.value = target.depthTexture
     u.planes.value.set(view.near, view.far)
+    if (u.occlusion.value) {
+      contacts.setSize(Math.max(1, size.x >> 1), Math.max(1, size.y >> 1))
+      renderer.setRenderTarget(contacts)
+      shade.render(renderer)
+      u.contacts.value = contacts.texture
+    }
     u.glow.value = settings.bloom > 0 ? glow() : black
     u.bloom.value = settings.bloom * 0.16
     u.time.value = performance.now() * 0.001
@@ -282,6 +317,7 @@ export function finish(renderer, camera) {
     final.render(renderer)
   }
   render.configure = (q) => {
+    held.reset()
     ensure(q.samples)
     settings.bloom = q.bloom
     settings.haze = q.haze

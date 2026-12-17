@@ -1,3 +1,5 @@
+import { entranceAt } from './acting.js'
+import { holdView } from '../leaf/held-view.js'
 import { performer, perform } from './ensemble.js'
 import { arena } from './arena.js'
 import { conflagration, scars } from './ash.js'
@@ -41,6 +43,7 @@ export function stage(chapter, world, follow) {
   const oldFog = scene.fog
   let update
   const distant = []
+  const release = scene === world ? holdView(scene, root) : null
   if ([4, 5, 6].includes(chapter)) {
     update = arena(root, chapter, follow, borrowed)
   } else if (!chapter) {
@@ -376,7 +379,7 @@ export function stage(chapter, world, follow) {
       cast.forEach(({ model, x, shade }, i) => {
         const { actor } = model
         const entrance = (beat.id === 'question-8' && i === 3) || (beat.id === 'witness' && i === 4)
-        const step = entrance ? Math.max(0, 1 - age / 1.02) : 0
+        const { remaining: step, speed } = entranceAt(entrance ? age : 2)
         actor.visible = shade.visible =
           i < 3 ||
           (i === 3 && beat.id === 'question-8') ||
@@ -387,9 +390,9 @@ export function stage(chapter, world, follow) {
           0,
           i >= 3 ? 0.47 - step * 0.74 : i ? -0.32 : 0.29,
         )
-        actor.rotation.y = -x * 0.31
+        actor.rotation.y = -x * 0.31 - Math.sign(x) * step * 0.51
         shade.position.set(actor.position.x, 0.008, actor.position.z)
-        model.animate(dt, step ? 1.61 : 0, false)
+        model.animate(dt, speed, false)
         perform(model, t, state, i)
         if (beat.id === 'blast') model.rig.head.rotation.y += 0.79 * Math.min(1, age * 3)
       })
@@ -399,6 +402,7 @@ export function stage(chapter, world, follow) {
     scene,
     update,
     dispose() {
+      release?.()
       scene.fog = oldFog
       for (const [o, mask] of distant) o.layers.mask = mask
       for (const actor of borrowed) actor.removeFromParent()

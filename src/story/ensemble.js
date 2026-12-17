@@ -1,3 +1,5 @@
+import { tailoring } from './costume.js'
+import { actRole } from './acting.js'
 import { skeleton } from '../leaf/cast/shinobi.js'
 import { joint, studio, tau } from '../leaf/cast/sculpt.js'
 import { portrait } from '../leaf/cast/portrait.js'
@@ -25,6 +27,7 @@ export function performer(name) {
     skin: demon ? 0xb7a6b3 : scout ? 0xbd8564 : chief ? 0xd69873 : 0xffc19c,
     iris,
     size,
+    role: witness ? 'witness' : chief ? 'commander' : name === 'Annie' ? 'survivor' : undefined,
     soft: witness || name === 'Annie',
   }
   const rig = skeleton(hero),
@@ -211,35 +214,45 @@ export function performer(name) {
       [0.431 + i * 0.015, 0.113, 0.129],
       [0.458 + i * 0.015, 0.119, 0.13],
     ])
-  for (let j = 0; j < 3; j++) {
-    const y = 0.379 - j * 0.05
-    seam(
-      body,
-      trim,
-      [
-        [-0.101, y, 0.147],
-        [0, y - 0.028, 0.17],
-        [0.101, y, 0.147],
-      ],
-      0.004,
-    )
-    ball(body, brass, 0, y - 0.026, 0.171, 0.014, 0.011, 0.008)
-  }
+  if (hero.role !== 'survivor')
+    for (let j = 0; j < 3; j++) {
+      const y = 0.379 - j * 0.05
+      seam(
+        body,
+        trim,
+        [
+          [-0.101, y, 0.147],
+          [0, y - 0.028, 0.17],
+          [0.101, y, 0.147],
+        ],
+        0.004,
+      )
+      ball(body, brass, 0, y - 0.026, 0.171, 0.014, 0.011, 0.008)
+    }
+  const fringe = hero.role ? tailoring(s, rig, hero, trim) : null
   s.bake()
   const walk = strideDriver(rig)
   let clock = 0
   function animate(dt, speed = 0, jump = false, clip = -1, motion) {
     clock += dt
+    if (fringe) {
+      const follow = 1 - Math.exp(-dt * 10)
+      fringe.rotation.x +=
+        (-0.22 * head.rotation.x + 0.032 * Math.sin(clock * 3) - fringe.rotation.x) * follow
+      fringe.rotation.z +=
+        (-0.16 * head.rotation.y + 0.025 * Math.cos(clock * 2.8) - fringe.rotation.z) * follow
+    }
     walk(dt, speed, jump, clip, motion)
-    face(clock, false, 0)
-    tail.rotation.set(
-      0.09 * Math.sin(clock * 2) + Math.min(0.62, speed * 0.11),
-      0.12 * Math.sin(clock * 3),
-      -0.13 * body.rotation.y,
-    )
+    if (!rig.directed) face(clock, false, 0)
+    const lag = 1 - Math.exp(-9 * dt)
+    tail.rotation.x +=
+      (0.067 * Math.sin(clock * 2) + Math.min(0.62, speed * 0.11) - tail.rotation.x) * lag
+    tail.rotation.y += (0.09 * Math.sin(clock * 3) - tail.rotation.y) * lag
+    tail.rotation.z += (-0.22 * body.rotation.y - tail.rotation.z) * lag
   }
   return {
     actor,
+    role: hero.role,
     rig,
     face,
     animate,
@@ -268,6 +281,10 @@ export function performer(name) {
 export function perform(model, t, { age = 0, speaker, line = '', beat, dt = 1 / 60 }, index = 0) {
   const { rig, face, name } = model
   if (!face) return
+  if (model.role) {
+    rig.directed = true
+    return actRole(model, t + index * 0.78, { age, speaker, line, beat, dt })
+  }
   const speaking = speaker === name
   const phase = t + index * 0.78
   const at = age * 15.5
@@ -275,15 +292,13 @@ export function perform(model, t, { age = 0, speaker, line = '', beat, dt = 1 / 
   const voice = speaking && syllable && !/[\s.,!?…—]/.test(syllable)
   const mouth = voice ? 0.27 + 0.68 * (0.5 + 0.5 * Math.sin(at * 2.02)) : 0
   const alarm = beat.id === 'blast' || name === 'Shinobi' || beat.id === 'question-8'
-  const nod = beat.id === 'witness' && name === 'Hinata'
-  const tired = name === 'Annie'
   const accent = Math.sin(Math.min(1, age / 0.89) * Math.PI)
-  const reacting = alarm || speaking || nod
+  const reacting = alarm || speaking
   const target = [
     mouth,
     alarm ? 0.95 : speaking && line.includes('!') ? 0.77 : 0.06,
-    nod || tired ? 0.81 : speaking ? 0.16 : 0.04,
-    alarm ? 1 : nod ? 0.41 : 0,
+    speaking ? 0.16 : 0.04,
+    alarm ? 1 : 0,
     reacting ? 0 : Math.sin(phase) * 0.5,
     reacting ? 1 : 0,
   ]
@@ -292,26 +307,19 @@ export function perform(model, t, { age = 0, speaker, line = '', beat, dt = 1 / 
     state[i] += (target[i] - state[i]) * (1 - Math.exp(-dt * (i ? 10 : 29)))
   const [open, tension, concern, widen, gaze, weight] = state
   face(phase, false, 0, {
-    open: open + (tired ? 0.095 : 0),
+    open,
     tension,
     concern,
     widen,
     gaze,
-    smile: nod ? 0.75 : 0,
   })
-  rig.head.rotation.x +=
-    0.077 +
-    0.036 * Math.sin(phase * 1.85) +
-    weight * 0.083 * accent +
-    (nod ? 0.21 * Math.sin(Math.min(age, 1.6) * 7) : 0) +
-    (tired ? (beat.id === 'titan-3' ? 0.08 : -0.265) : 0)
+  rig.head.rotation.x += 0.077 + 0.036 * Math.sin(phase * 1.85) + weight * 0.083 * accent
   rig.head.rotation.y += 0.23 * gaze + weight * 0.06 * Math.sin(phase * 4)
   rig.head.rotation.z += 0.045 * Math.cos(phase * 2)
-  rig.body.rotation.x +=
-    0.077 * weight + accent * 0.056 * weight + (tired ? (beat.id === 'titan-3' ? 0.3 : 0.15) : 0)
+  rig.body.rotation.x += 0.077 * weight + accent * 0.056 * weight
   rig.body.rotation.y += weight * 0.087 * Math.cos(phase * 1.7)
   for (const { s, elbow, arm } of rig.limbs) {
-    const gesture = weight * (nod || alarm || s === 1 ? 1 : 0.24)
+    const gesture = weight * (alarm || s === 1 ? 1 : 0.24)
     arm.rotation.x -= gesture * (0.36 + 0.48 * accent)
     arm.rotation.z += s * gesture * (0.15 + 0.11 * accent)
     elbow.rotation.x -= gesture * (0.83 + 0.32 * Math.sin(phase * 3))
