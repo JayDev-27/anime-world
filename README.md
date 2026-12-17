@@ -51,14 +51,16 @@ Follow Market Street to the Hokage Residence, swim across the Naka or head beyon
 
 ## Roadmap
 
-The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The order is provisional. Expand a realm to see its map concept. Each section will hold the map and cast together when it becomes playable.
+The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Only Naruto is playable today. Expand a realm to see its map concept. Each section will hold the map and cast together when it becomes playable.
 
-**01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring.
+**01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
 
 <details>
 <summary><strong>02 · One Piece</strong> — Island chains and ports</summary>
 
 Sail between islands and dock at coastal settlements.
+
+[Track realm 02 · #58](https://github.com/JayDev-27/anime-world/issues/58)
 
 <!-- One Piece map gallery, then cast lineup -->
 </details>
@@ -68,6 +70,8 @@ Sail between islands and dock at coastal settlements.
 
 Follow forest paths down the mountain as the town lights come on at dusk.
 
+[Track realm 03 · #59](https://github.com/JayDev-27/anime-world/issues/59)
+
 <!-- Demon Slayer map gallery, then cast lineup -->
 </details>
 
@@ -75,6 +79,8 @@ Follow forest paths down the mountain as the town lights come on at dusk.
 <summary><strong>04 · Hunter × Hunter</strong> — Ruins and an auction city</summary>
 
 Search remote ruins for clues that lead back to the city.
+
+[Track realm 04 · #60](https://github.com/JayDev-27/anime-world/issues/60)
 
 <!-- Hunter × Hunter map gallery, then cast lineup -->
 </details>
@@ -84,6 +90,8 @@ Search remote ruins for clues that lead back to the city.
 
 Question residents and uncover hidden paths. The village and the scene it draws from are still open.
 
+[Track realm 05 · #61](https://github.com/JayDev-27/anime-world/issues/61)
+
 <!-- Jujutsu Kaisen map gallery, then cast lineup -->
 </details>
 
@@ -91,6 +99,8 @@ Question residents and uncover hidden paths. The village and the scene it draws 
 <summary><strong>06 · Dragon Ball</strong> — Valleys and floating sanctuaries</summary>
 
 Travel from the valley floor to sanctuaries high above it.
+
+[Track realm 06 · #62](https://github.com/JayDev-27/anime-world/issues/62)
 
 <!-- Dragon Ball map gallery, then cast lineup -->
 </details>
@@ -100,6 +110,8 @@ Travel from the valley floor to sanctuaries high above it.
 
 Explore the streets on either side of the boundary between worlds.
 
+[Track realm 07 · #63](https://github.com/JayDev-27/anime-world/issues/63)
+
 <!-- Bleach map gallery, then cast lineup -->
 </details>
 
@@ -107,6 +119,8 @@ Explore the streets on either side of the boundary between worlds.
 <summary><strong>08 · Black Clover</strong> — Border villages and castles</summary>
 
 Enter the magical kingdoms through their border settlements and travel on to their castles.
+
+[Track realm 08 · #64](https://github.com/JayDev-27/anime-world/issues/64)
 
 <!-- Black Clover map gallery, then cast lineup -->
 </details>
@@ -116,15 +130,19 @@ Enter the magical kingdoms through their border settlements and travel on to the
 
 Find gates in a modern city and enter dungeons whose layouts change.
 
+[Track realm 09 · #65](https://github.com/JayDev-27/anime-world/issues/65)
+
 <!-- Solo Leveling map gallery, then cast lineup -->
 </details>
 
 <details>
-<summary><strong>10 · Open slot</strong> — Attack on Titan is a candidate</summary>
+<summary><strong>10 · Attack on Titan</strong> — Walled district and outer approaches</summary>
 
-Annie already appears in Episode 1. The original plan listed nine settings. A dedicated Attack on Titan map has yet to be confirmed.
+Annie’s arrival in Konoha foreshadows the tenth realm. The proposed route runs from the rooftops through a wall gate to the outskirts. The district and story moment are still open.
 
-<!-- Tenth realm map gallery, then cast lineup -->
+[Track realm 10 · #66](https://github.com/JayDev-27/anime-world/issues/66)
+
+<!-- Attack on Titan map gallery, then cast lineup -->
 </details>
 
 <!-- For each new gallery, add a linked landscape montage followed by one named cast lineup.
@@ -148,6 +166,10 @@ Open the URL printed by Vite. Run `npm run check` for lint, tests and the produc
 ## Contributors
 
 <a href="https://github.com/JayDev-27/anime-world/graphs/contributors"><img src="https://contrib.rocks/image?repo=JayDev-27/anime-world" alt="Anime World contributors on GitHub"></a>
+
+Repository collaborators · [Arxana04](https://github.com/Arxana04) · [ravindrasinghp933-blip](https://github.com/ravindrasinghp933-blip)
+
+Development assistance · [OpenAI Codex](https://openai.com/codex/)
 
 [Contributor history](https://github.com/JayDev-27/anime-world/graphs/contributors) · [Contributing guide](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
 

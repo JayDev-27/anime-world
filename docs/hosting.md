@@ -10,3 +10,9 @@ The game renders locally in WebGL 2. Its static HTML, CSS, JavaScript, fonts and
 4. For a bad deployment, revert the offending commit through a PR. Verify the resulting build and published URL as above. To retry publishing unchanged main, run CI manually against main. A manual run on another branch only verifies.
 
 Episode 1 stores per-traveler checkpoints in the browser. Rollback across save versions and interrupted offline saves remain open in #29. Do a staged rehearsal with compatible and incompatible test saves before advertising progress recovery. Continue to test startup separately from GPU frame time.
+
+## Previous main push
+
+[Keep previous main](../.github/workflows/backup-main.yml) moves `backup-main` to the tip of `main` immediately before each push. A single push can include multiple commits. The workflow records the previous push even if the new build fails. It runs independently of the Pages deployment.
+
+Treat this branch as a rolling pointer. Changes made directly to it will be overwritten. To inspect the last update, compare the branch SHA with the previous SHA printed in the [workflow log](https://github.com/JayDev-27/anime-world/actions/workflows/backup-main.yml). If the job fails, rerun the latest main push’s backup job. Use a reviewed revert for production recovery.
