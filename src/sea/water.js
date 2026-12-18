@@ -1,3 +1,5 @@
+import { oceanTiles } from './oceanTiles.js'
+import { mirrorBand } from './reflection.js'
 import { oceanSurface } from './oceanFloor.js'
 import { shorelineSplash } from './splash.js'
 import { axis } from './route.js'
@@ -14,6 +16,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, ra
   })
   sea.rotation.x = -Math.PI / 2
   sea.position.x = 360
+  const selectTiles = oceanTiles(sea)
   const mat = sea.material
   mat.transparent = true
   mat.uniforms.railWake = { value: railWake }
@@ -232,6 +235,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, ra
       sample = clock.value
     }
     const camera = args[2]
+    selectTiles(camera)
     const inland =
       camera.position.x > 630 && camera.position.y > 2.54 && camera.position.y < 32 && swimmer.w < 0
     const gl = args[0].getContext()
@@ -245,6 +249,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, ra
     const due = clock.value - last >= (inland && !visible ? 0.25 : 0.046)
     if (due) {
       last = clock.value
+      mirrorBand(camera, sea.getRenderTarget())
       cityDetail(camera, true)
       try {
         render.apply(this, args)
@@ -272,6 +277,7 @@ export function cascades(scene, clock) {
     uv = [],
     profile = [],
     index = [],
+    farIndex = [],
     spray = [],
     velocity = []
   let seed = 842
@@ -304,6 +310,13 @@ export function cascades(scene, clock) {
         )
         uv.push(u * width, dist)
         profile.push(2 * Math.abs(u), v, flat ? 0 : 1)
+        // The secondary index shares positions, flow profile, UVs and time.
+        // At the opposite shore preserve endpoints and the apex of each jet.
+        const stride = flat ? 2 : 3
+        if (i && j && i % 4 === 0 && j % stride === 0) {
+          const prev = k - stride * (cols + 1)
+          farIndex.push(prev - 4, prev, k, prev - 4, k, k - 4)
+        }
         if (i && j) index.push(k - cols - 2, k - cols - 1, k, k - cols - 2, k, k - 1)
       }
     }
@@ -372,7 +385,10 @@ export function cascades(scene, clock) {
     }`,
     })
     const falls = new T.Mesh(g, water)
-    falls.userData.cascade = true
+    const distant = new T.BufferGeometry()
+    for (const [key, attr] of Object.entries(g.attributes)) distant.setAttribute(key, attr)
+    distant.setIndex(farIndex)
+    falls.userData.cascade = distant
     scene.add(falls)
     const particles = new T.BufferGeometry()
     attribute(particles, 'position', spray)

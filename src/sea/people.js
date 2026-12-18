@@ -435,6 +435,18 @@ function rig(index, role, close = false, civic = false) {
       arm.rotation.y = 0
     }
     hands(task, localTime, lean, wave, sip)
+    if (p.sitting) {
+      const bend = p.sitting
+      hips.position.y = T.MathUtils.lerp(hips.position.y, 0.599, bend)
+      chest.rotation.x += 0.19 * Math.sin(Math.PI * bend)
+      for (const { thigh, knee, foot, arm, fore } of limbs) {
+        thigh.rotation.x = T.MathUtils.lerp(thigh.rotation.x, -1.46, bend)
+        knee.rotation.x = T.MathUtils.lerp(knee.rotation.x, 1.51, bend)
+        foot.rotation.x = T.MathUtils.lerp(foot.rotation.x, -0.05, bend)
+        arm.rotation.x = T.MathUtils.lerp(arm.rotation.x, -0.37, bend)
+        fore.rotation.x = T.MathUtils.lerp(fore.rotation.x, -0.89, bend)
+      }
+    }
     if (p.chair) {
       hips.position.y = 0.589
       for (const { thigh, knee, foot } of limbs) {
@@ -637,7 +649,7 @@ function batches(scene, inside = false, street = false) {
         mesh.setMatrixAt(mesh.count, matrix.multiplyMatrices(part.parent.matrixWorld, part.m))
         mesh.setColorAt(mesh.count++, part.color)
       }
-      if (!p.swimmer && !p.chair && contact.count < contact.instanceMatrix.count)
+      if (!p.swimmer && !p.chair && !p.sitting && contact.count < contact.instanceMatrix.count)
         contact.setMatrixAt(
           contact.count++,
           matrix.makeRotationX(-pi / 2).setPosition(p.x, p.y + 0.044 - (p.altitude ?? 0), p.z),
@@ -919,6 +931,7 @@ export function travelerAvatar() {
     Object.assign(body, frame)
     if (frame.reset) body.lastPose = undefined
     body.task = swim ? 'swim' : 'travel'
+    body.sitting = frame.sitting ?? 0
     body.swimmer = swim
     if (swim) body.gait = body.air = body.run = 0
     batch.clear()

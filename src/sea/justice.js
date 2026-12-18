@@ -520,6 +520,29 @@ export function justice(scene, clock, grain) {
     flag(16 * s, 57.41, -161)
     tower(14 * s, -247, 8.14, 72)
     box(jade, s * 12.5, 20, -247, 14, 40, 17)
+    // South-facing cloister seen from the last gallery flight.
+    for (const y of [2.85, 3.17, 12.86, 13.28]) {
+      box(y === 3.17 || y === 12.86 ? gold : stone, 12.5 * s, y, -238.36, 13.84, 0.162, 0.39)
+    }
+    for (let j = 0; j < 3; j++) {
+      const x = s * (7.88 + 4.62 * j)
+      const z = -238.25
+      arcade(x, 7.49, z, 2.47, 5.48)
+      for (const dir of [-1, 1]) {
+        box(gold, x + dir * 0.43, 7.9, z + 0.2, 0.049, 6.31, 0.09)
+        box(gold, x, 6.89 + dir * 1.07, z + 0.21, 2.44, 0.048, 0.087)
+      }
+      box(cream, x, 4.69, z + 0.18, 3.09, 0.27, 0.57)
+      box(gold, x, 11.99, z, 0.65, 0.65, 0.14, 0, 0, pi / 4)
+      box(azure, x, 11.99, z + 0.09, 0.405, 0.405, 0.104, 0, 0, pi / 4)
+    }
+    for (let j = 0; j < 4; j++) {
+      const x = s * (5.64 + 4.57 * j)
+      for (const y of [3.65, 12.24]) {
+        post(stone, x, y, -238.37, 0.907, 0.37, 0.907)
+        post(gold, x, y + 0.26, -238.37, 0.77, 0.133, 0.77)
+      }
+    }
   }
   for (let i = 0; i < 5; i++) {
     const w = 44 - i * 4,

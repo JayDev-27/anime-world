@@ -62,3 +62,36 @@ Chrome 159.0.8154.110, Apple M2 via ANGLE Metal, 2560 × 1440 drawing buffer. Th
 [Route data](captures/water-seven/express/timings.json) · [Gallery](captures/water-seven/express/Falls-Gallery.jpg) · [Avenue](captures/water-seven/express/Judicial-Avenue.jpg) · [Coach](captures/water-seven/express/coach.jpg) · [Train at sea](captures/water-seven/express/express.jpg)
 
 The route covers representative views. Stable 60 fps throughout the map remains unconfirmed. GPU memory, extended sessions, physical mobile devices and other GPUs are untested. The shared trees bundle still exceeds Vite’s chunk-size advisory.
+
+## Second pass plan · 19 December · #58
+
+Continue the [frontal and aerial study](enies-approach.md) and the profile and three-quarter train sources above. The gold fittings, stair lighting and coach hardware are original interpretations. The references do not specify the interior.
+
+    Local x −54.75, z −204   west balcony, looking over the lip
+    Local x +22.75, z −202 → −226   landing → stairs → tower garden
+    Sea train z +96   polished brass and enamel above a clear central aisle
+
+Test the same standing view and the full moving descent twice in Chrome at 2560 × 1440. Keep the same shadow and reflection targets, MSAA, waves and near planting. Check whether separating the reflection pass avoids interrupting the main framebuffer. Inspect the rail and step transitions in third person. Keep added fixtures outside both walking lines. Recheck both train directions and coastal movement.
+
+### Results from the second pass
+
+- Camera bounds select complete ocean tiles. An unchanged selection reuses the existing index buffer. The 195,005-triangle ocean submits 65,512 triangles for the west balcony camera at (710, 9, −202), 36,864 above the descent at (782, 9, −204) and 34,558 near its foot at (782, 5, −224). These are synthetic camera checks with a 61° vertical field of view, 16∶9 aspect and −0.12 radian pitch. They count geometry, not frames per second.
+- The mirror still has 896 × 504 texels. Inside the abyss, only the rows between the horizon and the closest possible wave can contribute to the reflection. The scissor extends beyond both edges to accommodate distortion. Swimming, close water and panorama views retain the full target. An experiment moving the reflection before the main draw did not improve the timings and was reverted.
+- Far across the bay, Water Seven’s channels use a second set of triangle indices over the same animated vertices. The jet apex, ends, channel width and material stay aligned. Distant arches and columns use fewer segments. The close city is unchanged. Sky, waterfalls and ocean sample a single red channel instead of two identical RGBA noise textures. Filtering, mipmaps and anisotropy are unchanged.
+- The stair lanterns stand just outside the walking path. Green newel posts mark the overlook. The ground floor of the tower has blue glazing, pale sills and brass trim. On the train, walk a couple of steps from the centre doors and press E at the seat prompt. Press E again to stand. Braking returns the traveler to the aisle before the doors open, even if the exterior camera is active.
+
+[Balcony](captures/water-seven/gallery/Gallery.jpg) · [Tower garden](captures/water-seven/gallery/Garden.jpg) · [Window seat](captures/water-seven/gallery/Window.jpg)
+
+### Repeatability
+
+The updated `scripts/verify-gallery.mjs` runs both segments twice. Use `HEADED=1` for a visible window. Chrome 159.0.8154.110 on an Apple M2 via ANGLE Metal, 2560 × 1440. Each cell gives median / p95 milliseconds in order. Measurements include other active applications and concurrent browser workloads.
+
+| Run | Gallery 1 | Descent 1 | Gallery 2 | Descent 2 |
+| --- | ---: | ---: | ---: | ---: |
+| [Prior commit](captures/water-seven/gallery/base.json) | 33.4 / 66.7 | 16.7 / 33.3 | 16.8 / 66.7 | 16.7 / 16.7 |
+| [Revised build](captures/water-seven/gallery/shared.json) | 50 / 66.7 | 33.3 / 66.7 | 33.3 / 50.1 | 16.7 / 33.4 |
+| [Visible Chrome](captures/water-seven/gallery/visible.json) | 49.1 / 67.2 | 33.4 / 50.2 | 33.5 / 66.7 | 33.3 / 50.9 |
+
+The revised headless sample peaked at 100 ms and used 83–103 MiB of JS heap, ending at 84 MiB. Visible Chrome peaked at 83.3 ms with 83–105 MiB sampled, ending at 83 MiB. No interval exceeded 100 ms in these two runs. Neither met the 17 ms p95 test. The measurements show substantial variability and do not establish a frame-rate gain. Retest with an idle GPU. Physical mobile devices, Windows and GPU memory remain unmeasured.
+
+The subsequent [third-person route](captures/water-seven/gallery/avenue.json) recorded 16.7 ms median and 33.4 ms p95 at both locations. The longest frame was 50 ms on the 22.5 m descent and 33.4 ms at Falls Gallery. Blank controls before and after the route held 16.7 ms p95. This run still missed the frame budget.

@@ -9,18 +9,26 @@ export function portSilhouette(port) {
   const m = new T.Matrix4(),
     scale = new T.Vector3(),
     c = new T.Color()
+  // Keep every span and column. Far across the sea the mouldings are
+  // only a few pixels wide. Share one coarser curved mesh per profile.
+  const forms = {
+    arch: new T.TorusGeometry(0.5, 0.047, 4, 12, Math.PI),
+    post: new T.CylinderGeometry(0.5, 0.5, 1, 10),
+    cone: new T.CylinderGeometry(0.08, 0.5, 1, 10),
+  }
   for (const mesh of port.children) {
     if (mesh.userData.cascade) {
-      horizon.add(new T.Mesh(mesh.geometry, mesh.material))
+      horizon.add(new T.Mesh(mesh.userData.cascade, mesh.material))
       continue
     }
     const kind = mesh.userData.form
     if (!kind || !mesh.isInstancedMesh || ['crown', 'grove', 'glass', 'ball'].includes(kind))
       continue
-    let group = groups.get(mesh.geometry)
+    const geometry = forms[kind] ?? mesh.geometry
+    let group = groups.get(geometry)
     if (!group) {
       group = { mesh, items: [] }
-      groups.set(mesh.geometry, group)
+      groups.set(geometry, group)
     }
     for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, m)
@@ -31,9 +39,9 @@ export function portSilhouette(port) {
       group.items.push(i, mesh)
     }
   }
-  for (const { mesh, items } of groups.values()) {
+  for (const [geometry, { mesh, items }] of groups) {
     if (!items.length) continue
-    const batch = new T.InstancedMesh(mesh.geometry, mesh.material, items.length / 2)
+    const batch = new T.InstancedMesh(geometry, mesh.material, items.length / 2)
     for (let i = 0; i < items.length; i += 2) {
       const source = items[i + 1]
       source.getMatrixAt(items[i], m)
@@ -44,11 +52,16 @@ export function portSilhouette(port) {
     batch.matrixAutoUpdate = false
     horizon.add(batch)
   }
-  const box=new T.Box3().setFromObject(horizon).expandByScalar(2)
-  const projection=new T.Matrix4(),frustum=new T.Frustum()
-  horizon.userData.inView=(camera)=>{
+  const box = new T.Box3().setFromObject(horizon).expandByScalar(2)
+  const projection = new T.Matrix4(),
+    frustum = new T.Frustum()
+  horizon.userData.inView = (camera) => {
     camera.updateMatrixWorld()
-    return frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)).intersectsBox(box)
+    return frustum
+      .setFromProjectionMatrix(
+        projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      )
+      .intersectsBox(box)
   }
   return horizon
 }

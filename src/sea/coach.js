@@ -59,12 +59,25 @@ export function saloon(group, k) {
       }
       box(walnut, u, 2.765, s * 1.32, 3.92, 0.42, 0.75)
       box(velvet, u, 3.02, s * 1.32, 3.97, 0.164, 0.79)
+      // Buttoned backrest, piping and brass luggage clasps.
+      for (const y of [3.105, 3.545]) box(gold, u, y, s * 1.563, 3.91, 0.028, 0.024)
+      for (let j = -4; j <= 4; j++)
+        box(0x761e24, u + j * 0.413, 3.325, s * 1.571, 0.026, 0.421, 0.034)
+      for (const dx of [-1.95, 1.95]) {
+        box(walnut, u + dx, 3.112, s * 1.3, 0.073, 0.42, 0.74)
+        box(gold, u + dx, 3.342, s * 1.3, 0.085, 0.042, 0.75)
+      }
       box(velvet, u, 3.31, s * 1.647, 3.95, 0.55, 0.134)
       for (let j = 0; j < 11; j++)
         ball(gold, u + (j - 5) * 0.343, 3.31, s * 1.564, 0.049, 0.049, 0.051)
       post(gold, u, 4.92, s * 1.22, 0.05, 4, 0.05, 0, 0, pi / 2)
       for (let j = -3; j <= 3; j++) box(walnut, u + j * 0.57, 4.91, 1.48 * s, 0.075, 0.073, 0.56)
       box(0x925737, u, 5.123, s * 1.5, 1.11, 0.34, 0.44)
+      for (const v of [-1, 1]) {
+        box(gold, u + v * 0.35, 5.117, s * 1.266, 0.12, 0.124, 0.025)
+        box(walnut, u + v * 0.35, 5.117, s * 1.248, 0.071, 0.083, 0.021)
+      }
+      box(iron, u, 5.144, s * 1.237, 0.311, 0.05, 0.055)
       for (const v of [-1, 1]) box(0x392421, u + v * 0.35, 5.123, s * 1.5, 0.08, 0.36, 0.453)
     }
     box(walnut, x + s * 5.14, 3.97, 0, 0.16, 3.09, 3.62)

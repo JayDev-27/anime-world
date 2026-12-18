@@ -66,3 +66,28 @@ for (const stop of [0, 1])
       assert.ok(Math.max(Math.abs(target.x), Math.abs(target.y), Math.abs(target.z)) <= 1)
     }
   })
+
+test('window seat returns to the aisle automatically on approach in either direction', async () => {
+  const { seatAction, toggleSeat } = await import('../src/sea/express.js')
+  for (const stop of [0, 1]) {
+    const r = passenger(),
+      mid = service(stop, 12)
+    assert.equal(seatAction(r, mid), '')
+    r.u = mid.dir * 1.78
+    assert.ok(seatAction(r, mid))
+    toggleSeat(r, mid)
+    let body
+    for (let i = 0; i < 70; i++) body = passengerStep(r, mid, 12 + i / 60, 1 / 60, 0, 0.02)
+    assert.equal(body.sitting, 1)
+    assert.equal(body.gait, 0)
+    assert.ok(body.z > railZ + 1 && body.z < railZ + 1.5)
+    r.external = true
+    for (let i = 0; i < 70; i++) {
+      const t = rideSeconds - 4 + i / 60
+      body = passengerStep(r, service(stop, t), t, 1 / 60, 0, 0)
+    }
+    assert.equal(body.sitting, 0)
+    assert.equal(body.z, railZ)
+    assert.equal(r.seat, null)
+  }
+})

@@ -26,13 +26,39 @@ export function service(stop, t) {
   return { x, dir, speed, stage, doors, boarding, arrival, engine: x + dir * coach }
 }
 export function passenger() {
-  return { u: 0, v: 0, heading: 0, look: 0, tilt: 0, angle: 0, external: false, stride: 0 }
+  return {
+    u: 0,
+    v: 0,
+    heading: 0,
+    look: 0,
+    tilt: 0,
+    angle: 0,
+    external: false,
+    stride: 0,
+    seat: null,
+  }
+}
+// Both benches have a free place next to the centre doors. Begin in the
+// aisle and retrace the same path when braking, even in the exterior view.
+export function seatAction(r, trip) {
+  if (!r || r.external || trip.stage !== 'At sea') return ''
+  if (r.seat) return r.seat.sit ? 'Stand up' : ''
+  return Math.abs(Math.abs(r.u) - 1.89) < 1.06 ? 'Take window seat' : ''
+}
+export function toggleSeat(r, trip) {
+  if (!seatAction(r, trip)) return
+  if (r.seat) r.seat.sit = false
+  else {
+    r.look = r.tilt = 0
+    r.seat = { u: r.u, v: r.v, phase: 0, sit: true }
+  }
 }
 // Aisle movement stays in carriage space so rail speed cannot move the feet.
 export function passengerStep(r, trip, t, dt, right, forward) {
   const { dir, x, boarding, arrival } = trip
   const a = r.u,
     b = r.v
+  let sitting = 0
   if (boarding || arrival) {
     const u = boarding ? t : rideSeconds - t
     if (boarding) {
@@ -45,6 +71,16 @@ export function passengerStep(r, trip, t, dt, right, forward) {
       r.v = r.home.v * ease(u, 1.7, 2.6) - 4.65 * (1 - ease(u, 0.08, 1.7))
       r.heading = Math.PI
     }
+  } else if (r.seat) {
+    const s = r.seat
+    if (trip.stage === 'Braking') s.sit = false
+    s.phase = clamp(s.phase + dt * (s.sit ? 1 : -1), 0, 1)
+    const align = ease(s.phase, 0, 0.44)
+    sitting = ease(s.phase, 0.48, 1)
+    r.u = T.MathUtils.lerp(s.u, Math.sign(s.u) * 1.91, align)
+    r.v = T.MathUtils.lerp(s.v, 0.61, align) + 0.695 * sitting
+    r.heading = ((dir * Math.PI) / 2) * (1 + align)
+    if (!s.phase) r.seat = null
   } else {
     const du = dir * forward,
       dv = dir * right
@@ -60,7 +96,8 @@ export function passengerStep(r, trip, t, dt, right, forward) {
     z: railZ + r.v,
     yaw: r.heading,
     reset: t <= dt,
-    gait: Math.min(1, length / Math.max(0.0001, dt * 1.45)),
+    sitting,
+    gait: (1 - sitting) * Math.min(1, length / Math.max(0.0001, dt * 1.45)),
     air: 0,
     run: 0,
     stride: r.stride,
@@ -90,6 +127,14 @@ export function passengerCamera(camera, r, trip, t, body, steady) {
   const yaw = r.look
   const depth = Math.min(3.09, 4.78 + dir * r.u)
   const w = clamp(body.z + Math.sin(yaw) * depth, mid - 0.72, mid + 0.72)
-  camera.position.set(body.x - dir * depth, 4.33 + bob, w)
-  camera.lookAt(body.x + dir * 0.25, 3.53 + r.tilt * 0.65, body.z - Math.sin(yaw) * 1.74)
+  camera.position.set(
+    body.x - dir * depth,
+    4.33 + bob - body.sitting * 0.31,
+    T.MathUtils.lerp(w, mid - 0.41, body.sitting),
+  )
+  camera.lookAt(
+    body.x + dir * 0.25,
+    3.53 + r.tilt * 0.65 - body.sitting * 0.26,
+    body.z - Math.sin(yaw) * 1.74,
+  )
 }

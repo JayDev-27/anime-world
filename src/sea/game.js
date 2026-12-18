@@ -1,4 +1,11 @@
-import { service, passenger, passengerCamera, passengerStep } from './express.js'
+import {
+  toggleSeat,
+  seatAction,
+  service,
+  passenger,
+  passengerCamera,
+  passengerStep,
+} from './express.js'
 import { whistle } from './whistle.js'
 import { detailedPort } from './visibility.js'
 import { portSilhouette } from './skyline.js'
@@ -16,7 +23,7 @@ import { addresses, venues, moveInside, wharf, sailing, returnToStreet } from '.
 import { interiors } from './rooms.js'
 import * as T from 'three'
 import { atmosphere } from '../leaf/landscape.js'
-import { surface } from '../leaf/surfaces.js'
+import { singleChannel } from './reflection.js'
 import { onPreferences } from '../entry/settings.js'
 import { kit, gold, green } from './kit.js'
 import { city } from './city.js'
@@ -76,7 +83,7 @@ export function sail() {
   let previousMode
   let room = null
   railway(scene)
-  const grain = surface('sky')
+  const grain = singleChannel(sky.uniforms.clouds.value)
   const court = justice(scene, clock, grain)
   const wakes = Array.from({ length: 6 }, () => new T.Vector4())
   const swimmer = new T.Vector4(0, 0, 0, -1),
@@ -231,6 +238,10 @@ export function sail() {
     refresh()
   }
   function board() {
+    if (rider) {
+      toggleSeat(rider, service(stop, ride))
+      return
+    }
     if (overview) {
       overview = false
       refresh()
@@ -676,7 +687,9 @@ export function sail() {
       rider
         ? rider.external
           ? 'Drag · Orbit'
-          : 'WASD · Walk aisle'
+          : rider.seat
+            ? 'Window seat'
+            : 'WASD · Walk aisle'
         : overview
           ? 'Scroll · Zoom'
           : swim
@@ -711,35 +724,37 @@ export function sail() {
           ? civicEntry(p)
           : directory.nearest(p)
         : null
-    const action = overview
-      ? 'Return to play'
-      : swim
-        ? climb(p)
-          ? 'Climb out'
-          : 'Return to shore'
-        : !room && !stop && nearLift(p, boat)
-          ? 'Water lift · Upper city'
-          : room
-            ? atStairs()
-              ? room.up
-                ? 'Go downstairs'
-                : 'Go upstairs'
-              : 'Leave building'
-            : boat?.sea
-              ? 'Return to harbour'
-              : boat
-                ? 'Step ashore'
-                : wharf(p)
-                  ? 'Sail the open sea'
-                  : door
-                    ? 'Enter ' + (door.name ?? venues[door.kind])
-                    : landing(p.x, p.z) !== undefined
-                      ? 'Ride canal launch'
-                      : aboard(p, stop)
-                        ? 'Board for ' + label()
-                        : ''
+    const action = rider
+      ? seatAction(rider, trip)
+      : overview
+        ? 'Return to play'
+        : swim
+          ? climb(p)
+            ? 'Climb out'
+            : 'Return to shore'
+          : !room && !stop && nearLift(p, boat)
+            ? 'Water lift · Upper city'
+            : room
+              ? atStairs()
+                ? room.up
+                  ? 'Go downstairs'
+                  : 'Go upstairs'
+                : 'Leave building'
+              : boat?.sea
+                ? 'Return to harbour'
+                : boat
+                  ? 'Step ashore'
+                  : wharf(p)
+                    ? 'Sail the open sea'
+                    : door
+                      ? 'Enter ' + (door.name ?? venues[door.kind])
+                      : landing(p.x, p.z) !== undefined
+                        ? 'Ride canal launch'
+                        : aboard(p, stop)
+                          ? 'Board for ' + label()
+                          : ''
     travel.classList.toggle('return-from-vista', overview)
-    travel.hidden = !!exitWater || !!lift || ride !== null || !action
+    travel.hidden = !!exitWater || !!lift || !action
     write(travel, overview ? action : 'E · ' + action)
     canvas.dataset.room = room ? String(room.door.id) : ''
     canvas.dataset.inside = room ? [room.x.toFixed(2), room.z.toFixed(2)].join(',') : ''
@@ -824,6 +839,7 @@ export function sail() {
       view === chase || !!strokePose || (!!rider && !rider.external),
     )
     canvas.dataset.train = rider ? (rider.external ? 'exterior' : trip.stage) : ''
+    canvas.dataset.seated = String(ridingPose?.sitting === 1)
     canvas.dataset.aisle = rider ? rider.u.toFixed(2) : ''
     const pedestrian = residents(
       camera,

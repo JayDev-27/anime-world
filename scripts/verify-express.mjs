@@ -65,6 +65,18 @@ try {
     await phase('At sea')
     await p.waitForTimeout(410)
     await shot(side + '-aisle', 'train')
+    const seated = (value) =>
+      p.waitForFunction(
+        (v) => document.querySelector('body>canvas').dataset.seated === String(v),
+        value,
+        { timeout: 5000 },
+      )
+    await p.keyboard.press('e')
+    await seated(true)
+    await shot(side + '-window', 'train')
+    if (side === 'east') await p.click('#travel')
+    else await phase('Braking')
+    await seated(false)
     await phase('Arriving')
     await phase('')
     await p.waitForTimeout(350)

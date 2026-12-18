@@ -94,13 +94,37 @@ export function courtGallery(k, side) {
     for (const y of [1.6, 3.78, 5.35]) post(gold, a, y, top - 6, 2.26, 0.232, 2.26)
     if (i < 6) part('arch', marble, a + side * 2.955, 1.56, top - 6, 5.92, 6.96, 14)
   }
+  // Enamel lanterns mark the two ends of the stair rail, outside the
+  // collision-free 5.44 m passage. Both flights use the same elevation.
+  for (const [foot, y] of [
+    [landing, level],
+    [end, floor],
+  ]) {
+    for (const s of [-1, 1]) {
+      const a = x + s * 3.02
+      box(marble, a, y + 0.62, foot, 0.4, 1.26, 0.4)
+      box(jade, a, y + 0.65, foot, 0.415, 0.73, 0.414)
+      for (const h of [0.22, 1.1, 1.28]) box(gold, a, y + h, foot, 0.469, 0.068, 0.469)
+      post(iron, a, y + 1.37, foot, 0.5, 0.12, 0.5)
+      part('glass', 0xffe3a3, a, y + 1.71, foot, 0.39, 0.62, 0.39)
+      for (const dx of [-0.154, 0.154])
+        for (const dz of [-0.154, 0.154]) box(iron, a + dx, y + 1.7, foot + dz, 0.032, 0.64, 0.032)
+      part('cone', iron, a, y + 2.13, foot, 0.68, 0.31, 0.68)
+      ball(gold, a, y + 2.32, foot, 0.158, 0.19, 0.158)
+    }
+  }
   function rail(x, z, dx, dz) {
     const n = Math.ceil(Math.hypot(dx, dz) / 1.33)
     for (let i = 0; i <= n; i++) {
       const u = x + (dx * i) / n,
         v = z + (dz * i) / n
       post(marble, u, level + 0.49, v, 0.179, 1.03, 0.179)
-      if (i % 4 === 0) ball(gold, u, level + 1.12, v, 0.273, 0.281, 0.273)
+      if (i % 4 === 0) {
+        box(marble, u, level + 0.57, v, 0.319, 1.134, 0.319)
+        for (const h of [0.18, 0.93]) box(gold, u, level + h, v, 0.36, 0.057, 0.36)
+        box(jade, u, level + 0.56, v, 0.329, 0.635, 0.33)
+        ball(gold, u, level + 1.226, v, 0.273, 0.281, 0.273)
+      }
     }
     for (const h of [0.27, 1.03])
       beam(h < 1 ? slate : iron, [x, level + h, z], [x + dx, level + h, z + dz], 0.127)
