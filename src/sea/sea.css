@@ -287,3 +287,26 @@ body:has(#seaway) #preferences-toggle {
     transform: none;
   }
 }
+#seaway #sea-jump {
+  display: none;
+  position: absolute;
+  bottom: max(6vh, 36px);
+  right: 4vw;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+@media (pointer: coarse) {
+  #seaway #sea-jump:not([hidden]) {
+    display: inline-flex;
+  }
+  #seaway #dive {
+    bottom: calc(max(6vh, 36px) + 78px);
+  }
+  #seaway #travel {
+    max-width: calc(100vw - 190px);
+    white-space: normal;
+    padding: 10px 14px;
+  }
+}

@@ -39,6 +39,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
   const mat = new T.MeshLambertMaterial()
   const leaf = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const luminous = new T.MeshBasicMaterial()
+  leaf.customProgramCacheKey = () => (garden ? 'garden-leaf' : 'leaf')
   leaf.onBeforeCompile = (s) => {
     s.uniforms.wind = clock
     s.vertexShader =
@@ -65,6 +66,18 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
         '#include <color_fragment>',
         `
     #include <color_fragment>
+    ${
+      garden
+        ? `
+    // Cut only the part of the canopy between a retracted camera and the
+    // traveler. The rest of the crown and its ground shadow remain intact.
+    if(vViewPosition.z<3.4){
+      float radius=length(vViewPosition.xy);
+      float cut=smoothstep(.5,1.08,radius)+smoothstep(2.15,3.4,vViewPosition.z);
+      if(cut<fract(dot(floor(gl_FragCoord.xy),vec2(.25,.6875)))+.001) discard;
+    }`
+        : ''
+    }
     if(petal.z>.5){
       float width=pow(max(0.,sin(petal.y*3.14159)),.62);
       float curl=sin(petal.y*47.);
@@ -141,6 +154,20 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
     `
         : ''
     }
+    ${
+      garden
+        ? `
+    vec2 quay=vec2(abs(p.x-760.),p.z);
+    bool woodDeck=abs(p.y-2.54)<.002 && ((quay.x>=16. && quay.x<=48. && abs(p.z-56.)<4.) ||
+      (abs(quay.x-29.)<3. && p.z>=27. && p.z<72.));
+    if(woodDeck && N.y>.999){
+      vec2 board=abs(p.z-56.)<4.?quay.yx:quay;
+      float grain=board.y*176.+2.9*sin(board.x*2.2+.4*cos(board.y*41.))+1.3*sin(board.x*6.);
+      float ink=.095*sin(grain)+.061*cos(grain*1.9)+.068*sin(grain*.37);
+      diffuseColor.rgb*=1.+ink*(1.-smoothstep(.4,3.7,fwidth(grain)));
+    }else`
+        : ''
+    }
     if(N.y>.999 && (abs(p.y-2.54)<.002||p.y>=21.95${garden ? '||abs(p.y-7.22)<.002||abs(p.y-2.555)<.001' : ''})){
       vec2 t=q*vec2(.94,1.8);
       t.x+=.5*mod(floor(t.y),2.);
@@ -190,9 +217,11 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
           : 22
         : type === 'bloom'
           ? 24
-          : !windows && Math.abs(m.elements[12]) < 130 && m.elements[14] >= 0
-            ? 36
-            : 96
+          : garden && (type === 'box' || type === 'post' || type === 'ball')
+            ? 40
+            : !windows && Math.abs(m.elements[12]) < 130 && m.elements[14] >= 0
+              ? 36
+              : 96
     const key =
       type +
       ':' +

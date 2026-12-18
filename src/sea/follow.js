@@ -44,7 +44,7 @@ export function follow(camera, state, body, yaw, pitch, dt, room, vehicle) {
     let solid
     if (room) solid = !clearFloor(room.plan, u, v)
     else if (vehicle) solid = vehicle === 'boat' && !swimmable(u, v)
-    else solid = !walkable(u, v) || streetHeight(u, v) > y + 1.05
+    else solid = walkable(u, v) ? streetHeight(u, v) > y + 1.05 : !(x > 600 && swimmable(u, v))
     if (solid) {
       boom = Math.max(0.01, t - target / 24 - 0.08)
       break

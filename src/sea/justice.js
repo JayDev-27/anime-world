@@ -8,6 +8,7 @@ import { escarpment, rearCrossing } from './escarpment.js'
 import { lamp } from './quay.js'
 import * as T from 'three'
 import { kit, iron, green, gold, cream, pi } from './kit.js'
+import { waterfront, upperBay } from './waterfront.js'
 import { lookout, rim, barracks, courtX, avenueFixtures, civicDoors } from './precinct.js'
 import { watch } from './people.js'
 
@@ -377,6 +378,7 @@ export function justice(scene, clock, grain) {
         for (const v of [-1, 1])
           box(iron, face + side * 0.65, 5.39, v * d * 0.319, 1.311, 0.128, 0.116)
       }
+      if (i % 2) upperBay(k, b, side)
       if (!recessed)
         for (let j = -2; j <= 2; j++) {
           const v = j * d * 0.184
@@ -589,6 +591,7 @@ export function justice(scene, clock, grain) {
       }
     }
   }
+  waterfront(k)
   gatehouse(k, flag)
   rearKeep(k, tower, flag)
   rearCrossing(k)

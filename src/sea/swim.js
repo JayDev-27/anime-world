@@ -1,3 +1,4 @@
+import { shoreTarget } from './coast.js'
 import { openSea } from './access.js'
 import {
   axis,
@@ -19,6 +20,7 @@ export const moorings = [
 const width = (center) => (center ? 7 : 10)
 
 export function swimmable(x, z) {
+  if (x > 310) return openSea(x, z, true)
   if (z >= 94) {
     if (z < 101 && Math.abs(x) < 115) return (x <= 9 || z > 98.3) && Math.abs(x - 104) > 2
     return openSea(x, z)
@@ -48,9 +50,10 @@ function pier(x, z, range) {
     (a) => Math.hypot(x - 261 * Math.sin(a), z - axis - 261 * Math.cos(a)) < range,
   )
 }
-export function waterEntry(p, boat) {
+export function waterEntry(p, boat, dx = 0, dz = 0) {
   const { x, z, yaw } = p
   if (boat) return swimmable(x, z) ? { x, z } : null
+  if (x > 600) return shoreTarget(p, true, walkable, swimmable, dx, dz)
   if (z < -100) {
     const a = pier(x, z, 4.7)
     if (a !== undefined) return { x: 264.5 * Math.sin(a), z: axis + 264.5 * Math.cos(a) }
@@ -76,6 +79,7 @@ export function waterEntry(p, boat) {
 }
 
 export function climb(p) {
+  if (p.x > 600) return shoreTarget(p, false, walkable, swimmable)
   if (p.z < -100 && radius(p.x, p.z) < 267) {
     const a = pier(p.x, p.z, 5.8)
     if (a !== undefined) return { x: 259 * Math.sin(a), z: axis + 259 * Math.cos(a) }
@@ -93,14 +97,16 @@ export function climb(p) {
   }
 }
 
-export function dive(p, boat, entry) {
-  const from = { ...p, y: boat ? 1.39 : streetHeight(p.x, p.z) + 1.69 }
+export function dive(p, boat, entry, altitude = 0, velocity = 0) {
+  const from = { ...p, y: boat ? 1.39 : streetHeight(p.x, p.z) + 1.69 + altitude }
   const home = boat ? (boat.sea ? boat.origin : berth(boat.bank, p.z)) : from
   Object.assign(p, entry)
   return {
     from,
     home,
-    heading: p.yaw + Math.PI,
+    heading:
+      p.x === from.x && p.z === from.z ? p.yaw + Math.PI : Math.atan2(p.x - from.x, p.z - from.z),
+    arc: altitude > 0 ? Math.max(-0.86, Math.min(0.86, velocity * 0.19)) : 0.89,
     cycle: 0,
     entry: 1,
     elapsed: 0,
@@ -139,7 +145,9 @@ export function stroke(p, state, dx, dz, dt, boats) {
 export function stepsOff(p, dx, dz) {
   const x = p.x + dx,
     z = p.z + dz
-  if (walkable(x, z) || !waterEntry(p, null)) return false
+  if (walkable(x, z)) return false
+  if (p.x > 600) return !!shoreTarget(p, true, walkable, swimmable, dx, dz)
+  if (!waterEntry(p, null)) return false
   if (p.z < -100) return radius(x, z) > 261.41
   if (Math.abs(x) > 111 && p.z >= 84) return true
   if (z > 92 && p.x < 7) return true
@@ -150,6 +158,23 @@ export function stepsOff(p, dx, dz) {
       z < 77 &&
       !crossings.some((b) => Math.abs(z - b) < 2.45),
   )
+}
+
+// Rise clear of the quay before carrying the leading knee over its edge.
+export function climbPose(from, to, elapsed) {
+  const t = Math.min(1, elapsed / 0.72)
+  const across = Math.max(0, (t - 0.42) / 0.58)
+  const slide = across * across * (3 - 2 * across)
+  const up = Math.min(1, t / 0.51)
+  const y = streetHeight(to.x, to.z)
+  return {
+    x: from.x + (to.x - from.x) * slide,
+    z: from.z + (to.z - from.z) * slide,
+    y: y - (y + 1.27) * (1 - up) ** 2 + 0.32 * Math.sin(t * Math.PI),
+    yaw: Math.atan2(to.x - from.x, to.z - from.z),
+    air: Math.sin(t * Math.PI),
+    done: t === 1,
+  }
 }
 
 export function swimView(camera, p, state, t, pitch, wakes, now) {
@@ -164,7 +189,7 @@ export function swimView(camera, p, state, t, pitch, wakes, now) {
       0.084 * Math.sin(p.x * 0.23 - p.z * 0.12 - now * 1.57))
   const x = from.x + (p.x - from.x) * reach,
     z = from.z + (p.z - from.z) * reach
-  const y = (from.y - 1.02) * (1 - t * t) + 0.89 * Math.sin(Math.PI * t) + wave
+  const y = (from.y - 1.02) * (1 - t * t) + (state.arc ?? 0.89) * Math.sin(Math.PI * t) + wave
   const sx = Math.sin(p.yaw),
     sz = Math.cos(p.yaw)
   let boom = 0,
@@ -188,7 +213,10 @@ export function swimView(camera, p, state, t, pitch, wakes, now) {
   state.boom = Math.min(boom, (state.boom ?? boom) + Math.max(0, now - (state.last ?? now)) * 5.7)
   state.last = now
   const follow = state.boom * Math.cos(angle)
-  const high = Math.min(cap, Math.max(1.62 - state.boom * 0.57, state.boom * Math.sin(angle)))
+  // At the bank the boom points almost straight down. Keep both the
+  // recovering arm and the trailing feet within the vertical field of view.
+  const overhead = p.x > 600 ? 3.12 - state.boom * 0.69 : 1.62 - state.boom * 0.57
+  const high = Math.min(cap, Math.max(overhead, state.boom * Math.sin(angle)))
   camera.position.set(x + sx * follow, 0.51 + y + high, z + sz * follow)
   camera.rotation.set(-Math.atan2(high + 0.22, follow + 0.38), p.yaw, 0, 'YXZ')
   return { x, y, z, yaw: state.heading }

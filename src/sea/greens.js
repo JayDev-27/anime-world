@@ -45,7 +45,16 @@ for (const s of [-1, 1]) {
   ])
     tree(x, z, h)
 }
+// Salt-tolerant trees in the planting pockets beside the boardwalks.
+export const planters = [31, 46, 64]
+for (const side of [-1, 1])
+  for (const [i, z] of planters.entries())
+    orchard.push({ x: side * 31.13, z, h: [5.4, 4.6, 6.1][i] + 0.31 * side })
+export function pierPlanter(x, z) {
+  return Math.abs(Math.abs(x) - 31.13) < 1.02 && planters.some((v) => Math.abs(z - v) < 1.47)
+}
 export function hitsTree(x, z) {
+  if (pierPlanter(x, z)) return true
   return orchard.some((t) => Math.abs(t.z - z) < 0.67 && (t.x - x) ** 2 + (t.z - z) ** 2 < 0.44)
 }
 export function keepWalk(x, z) {

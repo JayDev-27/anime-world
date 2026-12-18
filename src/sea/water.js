@@ -1,8 +1,10 @@
+import { shorelineSplash } from './splash.js'
 import { axis } from './route.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
 export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
+  const spray = shorelineSplash(scene, clock, swimmer)
   const sea = new Reflector(new T.PlaneGeometry(2600, 2300, 340, 290), {
     textureWidth: 896,
     textureHeight: 504,
@@ -41,6 +43,9 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
  uniform float sunlight;
  varying vec4 projected;
  varying vec3 point;
+ float foot(vec2 point, vec2 centre, vec2 extent) {
+    return length(max(abs(point-centre)-extent,vec2(0.)));
+ }
  void main(){
   vec2 p=point.xz;
   // Water plunges over the edge of the judicial basin.
@@ -68,6 +73,20 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   vec3 reflection=texture2D(tDiffuse,clamp(uv+flow,.001,.999)).rgb;
   float bank=min(abs(abs(p.x)-10.),abs(abs(abs(p.x)-60.)-7.));
   float shore=min(bank+max(0.,abs(p.y-37.)-39.),abs(p.y-93.)+max(0.,abs(p.x)-112.));
+  // Local distance to masonry, timber, the garden rocks and the far keep.
+  vec2 local=vec2(abs(p.x-760.),p.y);
+  float coast=100.;
+  if(local.x<84. && p.y>12. && p.y<124.){
+    coast=foot(local,vec2(0.,82.5),vec2(31.,10.5));
+    coast=min(coast,foot(local,vec2(0.,49.5),vec2(17.,22.5)));
+    coast=min(coast,foot(local,vec2(0.,23.5),vec2(37.,3.5)));
+    coast=min(coast,foot(local,vec2(29.,49.5),vec2(3.,22.5)));
+    coast=min(coast,foot(local,vec2(32.,56.),vec2(16.,4.)));
+  } else if(p.y< -260. && local.x<90.){
+    coast=max(0.,length((local-vec2(0.,-347.))*vec2(.747,1.))-35.5);
+    coast=min(coast,foot(local,vec2(0.,-287.51),vec2(7.,31.)));
+  }
+  shore=min(shore,coast);
   float shallows=1.-smoothstep(.0,7.,shore+1.9*(a-b));
   float offshore=smoothstep(100.,178.,max(abs(p.x),p.y));
   float ripple=texture2D(grain,p*vec2(.057,.165)+shift*.05-time*.024).r;
@@ -94,6 +113,10 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   float rolling=smoothstep(.26,.72,.5*swell+.31*band+.19*a);
   vec3 ocean=mix(vec3(.002,.031,.197),vec3(.006,.243,.58),rolling);
   color=mix(color,ocean*mix(.18,1.,sunlight),offshore*.87*smoothstep(1.7,23.,caul));
+  float reef=1.-smoothstep(.35,15.,coast+2.3*(ripple-.5));
+  vec3 lagoon=mix(vec3(.004,.195,.39),vec3(.023,.67,.635),.31+.63*rolling);
+  color=mix(color,lagoon*mix(.24,1.,sunlight),reef*.91);
+  color+=reef*facing*sunlight*(.56*web+.22*caustic)*vec3(.25,.44,.37);
   float shelf=1.-smoothstep(.0,2.3,shore);
   color*=1.-shelf*.29;
   color+=sunlight*vec3(.035,.24,.21)*web*caustic*fine*shallows;
@@ -131,11 +154,19 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
     foam+=(1.-smoothstep(.014,.16,ring))*smoothstep(.26,.66,lace)*(1.-smoothstep(.6,2.3,swimmer.w));
     foam+=swimmer.z*(1.-smoothstep(.48,1.7,dist))*smoothstep(.45,.77,ripple+.19*sin(dist*12.-time*8.));
   }
+  if(coast<5.){
+    // Broken bands fan out from the pilings and dissolve into lace.
+    float pulse=coast+.14*sin(2.3*time+4.*a)+.39*(lace-.5);
+    float surge=.5+.5*sin(7.2*pulse-3.2*time+3.*ripple);
+    float wash=(1.-smoothstep(.08,1.45,pulse))*(.24+.67*surge);
+    foam+=wash*smoothstep(.27,.64,lace)+.58*(1.-smoothstep(.13,.5,pulse));
+    color+=vec3(.07,.19,.2)*sunlight*surge*reef*lace;
+  }
   float breakUp=lace+.16*swirl+.14*phase;
-  float glitter=smoothstep(.79,.83,breakUp)*detail;
+  float glitter=smoothstep(.825,.93,breakUp)*detail;
   float swellLine=texture2D(grain,vec2(waves.x*.052,waves.y*.27-time*.118)+slope*.018).r;
   float crest=smoothstep(.57,.77,swellLine+.067*slope.y)*smoothstep(.36,.67,.46*rolling+.54*lace);
-  foam+=crest*(.44+.48*offshore);
+  foam+=crest*(.32+.39*offshore);
   float sparkle=smoothstep(.815,.97,.5*slope.x+.34*capillary.y+.29*slope.y);
   color+=sunlight*(1.-shade)*vec3(.95,.97,.92)*sparkle*detail;
   foam+=glitter*(.68+.27*phase)*smoothstep(.36,.61,band);
@@ -145,7 +176,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   float wash=abs(shore-.23-.17*sin(time*1.59+p.x+p.y)-.38*lace);
   foam+=(1.-smoothstep(.014,.115,wash))*smoothstep(.32,.64,ripple);
   foam+=.41*smoothstep(.707,.8,band)*smoothstep(-.06,.17,point.y);
-  foam+=smoothstep(.77,.89,band)+smoothstep(.63,.69,band)*smoothstep(.92,1.,phase)*.58;
+  foam+=smoothstep(.77,.89,band)+smoothstep(.63,.69,band)*smoothstep(.92,1.,phase)*.32;
   color=mix(color,vec3(.86,1.,.99)*mix(.27,1.,sunlight),clamp(lip+foam*(1.-smoothstep(72.,199.,d)),0.,1.));
   color+=glow*sunlight*(1.-shade)*(.2+.8*detail);
   color=mix(color,mix(vec3(.035,.085,.19),vec3(.56,.82,.97),sunlight),smoothstep(190.,630.,d)*smoothstep(175.,540.,brink));
@@ -155,10 +186,22 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
  }`
   scene.add(sea)
   const render = sea.onBeforeRender
+  // Reuse the existing water draw as a visibility probe. Read only
+  // completed GPU queries, never wait for a pending frame on the CPU.
+  let probe = null,
+    probing = false,
+    visible = true
+  sea.onAfterRender = (renderer) => {
+    if (!probing) return
+    const gl = renderer.getContext()
+    gl.endQuery(gl.ANY_SAMPLES_PASSED)
+    probing = false
+  }
   let last = -1,
     sample = -1,
     slot = 0
   sea.onBeforeRender = function (...args) {
+    spray.visible = swimmer.w >= 0
     if (swimmer.w < 0) {
       if (sample !== -1) for (const v of trail) v.w = 0
       sample = -1
@@ -167,14 +210,33 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
       slot = (slot + 1) % trail.length
       sample = clock.value
     }
-    if (clock.value - last < 0.046) return
-    last = clock.value
     const camera = args[2]
-    cityDetail(camera, true)
-    try {
-      render.apply(this, args)
-    } finally {
-      cityDetail(camera)
+    const inland =
+      camera.position.x > 630 && camera.position.y > 2.54 && camera.position.y < 32 && swimmer.w < 0
+    const gl = args[0].getContext()
+    if (probe && gl.getQueryParameter(probe, gl.QUERY_RESULT_AVAILABLE)) {
+      visible = gl.getQueryParameter(probe, gl.QUERY_RESULT)
+      gl.deleteQuery(probe)
+      probe = null
+    }
+    // Keep a short safety refresh when the ocean is behind opaque walls.
+    // At a shoreline, during a swim or after travel, always update normally.
+    const due = clock.value - last >= (inland && !visible ? 0.25 : 0.046)
+    if (due) {
+      last = clock.value
+      cityDetail(camera, true)
+      try {
+        render.apply(this, args)
+      } finally {
+        cityDetail(camera)
+      }
+    }
+    if (inland && !probe && (due || !visible)) {
+      probe = gl.createQuery()
+      if (probe) {
+        gl.beginQuery(gl.ANY_SAMPLES_PASSED, probe)
+        probing = true
+      }
     }
   }
   return () => {

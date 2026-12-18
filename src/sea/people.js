@@ -154,6 +154,45 @@ function rig(index, role, close = false, civic = false) {
       box(chest, gold, 0.137 + i * 0.017, 0.357, 0.17, 0.009, 0.028, 0.008)
   }
   if (civic && close) {
+    // Individually fastened shoulder cords, chain and lapel insignia.
+    const accent = [0xefbc43, 0xeb6452, 0x6bd2d4][index % 3]
+    if (sailor) {
+      for (let j = 0; j < 9; j++) {
+        const t = j / 8
+        oval(
+          chest,
+          j % 2 ? gold : cream,
+          -0.193 + 0.125 * t,
+          0.455 - 0.128 * Math.sin(t * Math.PI * 0.85),
+          0.119 + 0.058 * t,
+          0.023,
+          0.026,
+          0.022,
+        )
+      }
+      oval(chest, iron, -0.077, 0.393, 0.183, 0.054, 0.055, 0.017)
+      oval(chest, accent, -0.077, 0.394, 0.194, 0.037, 0.039, 0.012)
+      for (const s of [-1, 1]) {
+        box(chest, dye, s * 0.084, 0.406, -0.119, 0.17, 0.18, 0.037)
+        box(chest, cream, s * 0.084, 0.332, -0.143, 0.151, 0.009, 0.009)
+      }
+    }
+    if (worker) {
+      // Set of brass gauges and a dark leather keeper on the tool belt.
+      for (const s of [-1, 1]) {
+        box(hips, belt, s * 0.164, 0.054, 0.105, 0.069, 0.129, 0.064)
+        oval(hips, gold, s * 0.164, 0.087, 0.141, 0.024, 0.024, 0.013)
+      }
+      if (role === 'carpenter') {
+        for (const s of [-1, 1]) {
+          shape(head, 'hoop', belt, s * 0.077, 0.222, 0.139, 0.137, 0.132, 0.038)
+          oval(head, 0x29586a, s * 0.077, 0.222, 0.146, 0.116, 0.11, 0.033)
+          oval(head, 0xabe1ee, s * 0.077 - 0.021, 0.242, 0.164, 0.045, 0.018, 0.003)
+        }
+        box(head, gold, 0, 0.222, 0.153, 0.056, 0.019, 0.02)
+      }
+    }
+
     if (uniform) {
       // Rank bars on a folded lapel, brass buttons and a belt pouch.
       for (const s of [-1, 1]) {

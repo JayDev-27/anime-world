@@ -1,7 +1,8 @@
 import { gallery, galleryWalk } from './steps.js'
 import { hitsTree, keepWalk } from './greens.js'
 // Gate, corridors and side streets share a single local frame with the renderer.
-export const courtX = 760
+import { courtX, pierWalk } from './coast.js'
+export { courtX }
 export const barracks = []
 for (const side of [-1, 1])
   for (let row = 0; row < 4; row++)
@@ -82,6 +83,7 @@ export function judicialWalk(x, z) {
   )
     return false
   if ((z > -43 || z < -145) && hitsTree(x, z)) return false
+  if (pierWalk(u, z)) return true
   if (z >= 72) return u < 30 && z <= 92
   if (z > 26.32) return u < 15.36
   if (z >= -42) {
@@ -299,3 +301,13 @@ courtStops.push(
   { name: 'Inner Gate', x: courtX + 5.5, z: -20, yaw: -0.53, pitch: 0.55 },
   { name: 'Cliff Garden', x: courtX - 108, z: -101, yaw: 0.61, pitch: -0.04 },
 )
+
+for (const side of [-1, 1])
+  courtStops.push({
+    name: side === 1 ? 'Sunrise Pier' : 'Sunset Pier',
+    x: courtX + side * 45.6,
+    z: 56,
+    yaw: (-side * Math.PI) / 2,
+    pitch: -0.17,
+  })
+courtStops.push({ name: 'Keep Shore', x: courtX, z: -380.1, yaw: 0, pitch: -0.14 })

@@ -3,6 +3,30 @@ import { streetProfile } from './routine.js'
 import { galleryHeight } from './steps.js'
 
 const trades = {
+  harbour: [
+    'sailor',
+    'tide keeper',
+    'lookout',
+    'read',
+    ['check the tide marks', 'signal the express', 'log the swell', 'light the pier lamps'],
+    'See the bands on the piles? If the water hides the red stripe, I ring the bell and clear the pier.',
+    'Jump off either end to swim. You can climb out at the other pier or circle the falls to Keep Shore.',
+  ],
+  diver: [
+    'carpenter',
+    'salvage diver',
+    'inspect',
+    'splice',
+    [
+      'check the mooring lines',
+      'mend a frayed cable',
+      'raise a lost anchor',
+      'repair the diving bell',
+    ],
+    'A silver watch fell between the planks this morning. Three dives later I came back with four watches.',
+    'Swim around the end of the tracks to reach open water. Keep clear of the white lip of the falls.',
+  ],
+
   guard: [
     'sailor',
     'gate guard',
@@ -125,6 +149,11 @@ export function dutyRoster() {
     if (!b.walk) continue
     const role = ['surveyor', 'courier', 'steward', 'engineer', 'clerk', 'guard'][b.dept]
     post(role, Math.sign(b.x) * 14.16, b.z, 0, b.dept === 1 || b.dept === 5 ? 4.5 : 0)
+  }
+  for (const side of [-1, 1]) {
+    post('harbour', side * 38, 58.55, side * 4.3)
+    post('diver', side * 27.45, 39, 0, 8)
+    post('porter', side * 28.1, 68, 0, 4.5)
   }
   return list
 }

@@ -1,3 +1,4 @@
+import { courtX, tidalWater } from './coast.js'
 import { trades, kindAt, household, clearFloor } from './households.js'
 import { axis, walkable, streetHeight } from './route.js'
 
@@ -48,7 +49,14 @@ export function moveInside(room, dx, dz) {
   }
 }
 
-export function openSea(x, z) {
+export function openSea(x, z, swimming = false) {
+  // The two ocean regions overlap. The radius around Water Seven used
+  // to exclude even the station at Enies Lobby.
+  if (x > 310 && Math.hypot(x - courtX, z + 128) <= 435) {
+    if (x < 789 && Math.abs(z - 96) < 4.6) return false
+    if ((Math.abs(x - 660) < 4 || Math.abs(x - 510) < 4) && Math.abs(z - 102) < 5) return false
+    return tidalWater(x, z, swimming ? 0.72 : 1.9)
+  }
   if (Math.hypot(x, z - axis) > 655 || Math.hypot(x, z - axis) < 263) return false
   if (Math.abs(x) < 116 && z < 98 && z > -42) return false
   if (Math.abs(x) >= 115 && Math.abs(x) < 135 && z > -26 && z < 83) return false

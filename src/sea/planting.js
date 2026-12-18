@@ -2,7 +2,7 @@ import * as T from 'three'
 import { random } from '../leaf/route.js'
 import { avenueFixtures, rim, lookout } from './precinct.js'
 import { timber } from './bark.js'
-import { orchard, lawns, onKeep, keepWalk, keep } from './greens.js'
+import { planters, orchard, lawns, onKeep, keepWalk, keep } from './greens.js'
 
 const tau = Math.PI * 2
 const height = 2.557
@@ -329,6 +329,17 @@ export function gardens(town, k, clock) {
       bush(s * 45.85 * Math.sin(a), keep.z + 34 * Math.cos(a), 0.85 + 0.79 * r())
     }
   }
+  for (const s of [-1, 1])
+    for (const z of planters) {
+      const x = s * 31.13
+      k.box(0x754735, x, 2.59, z, 1.36, 0.19, 2.21)
+      k.box(0x82ab44, x, 2.68, z, 1.26, 0.067, 2.1)
+      for (const q of [-1, 1]) {
+        bush(x, z + q * 0.73, 0.78)
+        k.box(0xdfc18e, x + s * q * 0.65, 2.71, z, 0.09, 0.21, 2.23)
+        k.box(0xdfc18e, x, 2.71, z + q * 1.09, 1.3, 0.21, 0.09)
+      }
+    }
   const patches = new Map()
   function sow(x, z) {
     const key = Math.floor(x / 8) + ',' + Math.floor(z / 8)
