@@ -167,6 +167,12 @@ npm run dev
 
 Open the URL printed by Vite. Run `npm run check` for lint, tests and the production build. Verified merges to `main` publish to [GitHub Pages](docs/hosting.md).
 
+## Character design
+
+Use [Morphora](https://github.com/Arxana04/Morphora) by [Arxana04](https://github.com/Arxana04) to prototype character proportions, adjust height in metres and try outfits on a shared rig. [Open the studio](https://arxana04.github.io/Morphora/#/studio) to compare silhouettes from different angles or export a glTF for review.
+
+For Anime World, share the measurements and front, side and back views with the character team. Build the in-game mesh and animation in Three.js. Morphora runs separately from the game.
+
 ## Contributors
 
 <a href="https://github.com/JayDev-27/anime-world/graphs/contributors"><img src="https://contrib.rocks/image?repo=JayDev-27/anime-world" alt="Anime World contributors on GitHub"></a>
