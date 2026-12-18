@@ -279,3 +279,11 @@ body:has(#seaway) #preferences-toggle {
   border: 1px solid #9edacb;
   padding: 12px 20px;
 }
+@media (min-width: 740px) {
+  #seaway #travel.return-from-vista {
+    left: auto;
+    right: 3vw;
+    bottom: 4vh;
+    transform: none;
+  }
+}

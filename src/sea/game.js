@@ -67,7 +67,9 @@ export function sail() {
   sun.position.z = 79
   const directory = addresses()
   const rooms = interiors()
-  const cityDetail = city(scene, clock, directory)
+  const port = new T.Group()
+  scene.add(port)
+  const cityDetail = city(port, clock, directory)
   const residents = population(scene)
   const traffic = harbour(scene)
   const avatar = swimmerAvatar(scene)
@@ -78,7 +80,9 @@ export function sail() {
   const wakes = Array.from({ length: 6 }, () => new T.Vector4())
   const swimmer = new T.Vector4(0, 0, 0, -1),
     light = { value: 1 }
-  const refresh = ocean(scene, clock, grain, wakes, swimmer, light, cityDetail)
+  const refresh = ocean(scene, clock, grain, wakes, swimmer, light, (...args) => {
+    if (port.visible) cityDetail(...args)
+  })
   let swim = null
   const train = locomotive(scene)
   const launch = new T.Group()
@@ -315,6 +319,11 @@ export function sail() {
   }
   find('#vista').onclick = () => {
     overview = !overview
+    if (overview && stop) {
+      orbit = 0.149
+      altitude = 0.842
+      distance = 475
+    }
     menu.hidden = true
     refresh()
   }
@@ -422,6 +431,9 @@ export function sail() {
       find('progress').value = ride / rideSeconds
       if (ride >= rideSeconds) {
         stop = 1 - stop
+        orbit = 0.32
+        altitude = 0.21
+        distance = 492
         ride = null
         place(stop ? 4 : 2)
         remember()
@@ -452,8 +464,8 @@ export function sail() {
         ? distance * 0.69 * Math.max(1, 0.91 / camera.aspect)
         : distance * Math.max(1, 0.88 / camera.aspect)
       const cx = stop ? 760 : 0,
-        cz = stop ? -105 : -187
-      const cy = stop ? 26 : 70
+        cz = stop ? -112 : -187
+      const cy = stop ? 12 : 70
       camera.position.set(
         cx + r * Math.sin(orbit) * Math.cos(altitude),
         cy + r * Math.sin(altitude),
@@ -593,6 +605,7 @@ export function sail() {
                       : aboard(p, stop)
                         ? 'Board for ' + label()
                         : ''
+    travel.classList.toggle('return-from-vista', overview)
     travel.hidden = !!lift || ride !== null || !action
     write(travel, overview ? action : 'E · ' + action)
     canvas.dataset.room = room ? String(room.door.id) : ''
@@ -644,7 +657,8 @@ export function sail() {
       camera.position.z += (target.z + distance * Math.cos(angle) - camera.position.z) * mix
       camera.lookAt(target.x, eyeY - (camera.aspect < 0.9 ? 0.301 : 0.206), target.z)
     }
-    if (!room) cityDetail(camera, false, !renderer.shadowMap.needsUpdate)
+    port.visible = !stop || ride !== null
+    if (!room && port.visible) cityDetail(camera, false, !renderer.shadowMap.needsUpdate)
     renderer.render(current, camera)
     requestAnimationFrame(draw)
   }

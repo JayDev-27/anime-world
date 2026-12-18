@@ -116,14 +116,15 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   float glitter=smoothstep(.79,.83,breakUp);
   foam+=glitter*(.68+.27*phase)*smoothstep(.36,.61,band);
   color+=vec3(.0,.17,.136)*smoothstep(.61,.68,breakUp)*(1.-shade)*sunlight;
-  foam+=(1.-smoothstep(150.3,158.,brink-3.*lace))*(.85+.4*sin(caul*2.+time*4.+swirl));
+  // The foam lip remains legible from the air when small wake detail fades out.
+  float lip=(1.-smoothstep(150.3,157.,brink-3.*lace))*(.85+.4*sin(caul*2.+time*4.+swirl));
   float wash=abs(shore-.23-.17*sin(time*1.59+p.x+p.y)-.38*lace);
   foam+=(1.-smoothstep(.014,.115,wash))*smoothstep(.32,.64,ripple);
   foam+=smoothstep(.707,.8,band)*smoothstep(-.06,.17,point.y);
   foam+=smoothstep(.77,.89,band)+smoothstep(.63,.69,band)*smoothstep(.92,1.,phase)*.58;
-  color=mix(color,vec3(.86,1.,.99)*mix(.27,1.,sunlight),clamp(foam,0.,1.)*(1.-smoothstep(72.,199.,d)));
+  color=mix(color,vec3(.86,1.,.99)*mix(.27,1.,sunlight),clamp(lip+foam*(1.-smoothstep(72.,199.,d)),0.,1.));
   color+=glow*sunlight*(1.-shade);
-  color=mix(color,mix(vec3(.035,.085,.19),vec3(.56,.82,.97),sunlight),smoothstep(190.,630.,d));
+  color=mix(color,mix(vec3(.035,.085,.19),vec3(.56,.82,.97),sunlight),smoothstep(190.,630.,d)*smoothstep(175.,540.,brink));
   float opacity=swimmer.w>=0.?mix(.51,1.,smoothstep(.6,1.47,length(p-swimmer.xy))):1.;
   gl_FragColor=vec4(color,opacity);
   #include <colorspace_fragment>

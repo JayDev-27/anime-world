@@ -34,7 +34,7 @@ export function escarpment(k) {
       bluff(s * (12.94 + 4.36 * j), -185, 9 + rand() * 6, 12, 41 + rand() * 15, 1.64)
     }
     for (let j = 0; j < 22; j++) {
-      if (j >= 12 && j <= 16) continue
+      if (j >= 1 && j <= 20) continue
       bluff(s * 72.8, -47 - j * 6.3, 9 + rand() * 5, 12, 32 + rand() * 20, 1.67)
     }
     for (let j = 0; j < 6; j++) bluff(s * 12, -15 - 4.76 * j, 11, 10.3, 17 + rand() * 6, 2.09)
