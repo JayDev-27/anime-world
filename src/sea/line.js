@@ -60,11 +60,7 @@ export function railway(scene) {
   }
   origin(760, 0, 0)
   box(cream, 0, 0.8, 82.5, 62, 3.48, 21)
-  box(cream, 0, 0.8, 46, 17, 3.48, 55)
-  for (const s of [-1, 1]) {
-    box(iron, s * 8.34, 3.3, 47, 0.2, 0.26, 52)
-    for (let z = 22; z < 74; z += 2) post(gold, s * 8.34, 2.89, z, 0.15, 1.05, 0.15)
-  }
+  box(cream, 0, 0.8, 46, 13, 3.48, 52)
   finish()
 }
 

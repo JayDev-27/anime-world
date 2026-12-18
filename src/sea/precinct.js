@@ -1,3 +1,5 @@
+import { gallery, galleryWalk } from './steps.js'
+import { hitsTree, keepWalk } from './greens.js'
 // Gate, corridors and side streets share a single local frame with the renderer.
 export const courtX = 760
 export const barracks = []
@@ -29,6 +31,32 @@ for (const side of [-1, 1]) {
     barracks.push({ i, x: side * (j < 5 ? 81 : 99), z, w: 12, d: 13, h: 8 + ((i * 7) % 11) })
   }
 }
+// Keep the office numbering independent of which street face is used.
+for (const b of barracks) {
+  b.dept = (b.i * 5 + Math.floor(b.i / 6) * 2 + Math.floor(b.i / 12)) % 6
+  if (Math.abs(b.x) === 18) {
+    b.walk = {
+      side: -Math.sign(b.x),
+      depth: 3.75,
+      piers: Array.from({ length: 5 }, (_, i) => (i / 4 - 0.5) * (b.d - 0.68)),
+    }
+  }
+}
+function hitsOffice(b, x, z) {
+  const dz = z - b.z
+  if (
+    Math.abs(x - b.x) >= b.w / 2 + (b.walk?.side === Math.sign(x - b.x) ? 0.66 : 0.59) ||
+    Math.abs(dz) >= b.d / 2 + 1.19
+  )
+    return false
+  if (!b.walk) return true
+  const { side, depth, piers } = b.walk
+  const across = (b.x - x) * side + b.w / 2
+  if (across > depth - 0.56) return true
+  if (Math.abs(dz) > b.d / 2 + 0.39) return false
+  if (across > depth - 1.02) return true
+  return piers.some((v) => across ** 2 + (dz - v) ** 2 < 0.66 ** 2)
+}
 export const lookout = { z: -123, x: rimWidth(-123), length: 8, width: 6 }
 export const avenueFixtures = []
 for (const side of [-1, 1]) {
@@ -53,30 +81,52 @@ export function judicialWalk(x, z) {
     )
   )
     return false
+  if ((z > -43 || z < -145) && hitsTree(x, z)) return false
   if (z >= 72) return u < 30 && z <= 92
-  if (z >= 19) return u < 8
-  if (z >= 7) return u < 5.49
-  if (z >= -14) return u < 36
-  if (z >= -42) return u < 6.32
-  if (z >= -145 || (u > 47 && z >= -177)) {
+  if (z > 26.32) return u < 15.36
+  if (z >= -42) {
+    if (u > 36.31) return false
+    // A garden path on each flank bypasses both gatehouses. Only the
+    // masonry, attached columns and round bastions obstruct the route.
+    for (const [centre, half, gap] of [
+      [13, 26.5, 5.53],
+      [-36, 18, 6.08],
+    ]) {
+      const dz = z - centre
+      if ((u - half) ** 2 + dz * dz < 4.73 ** 2) return false
+      if ((u - gap - 2.78) ** 2 + (dz - 4) ** 2 < 2.47 ** 2) return false
+      if (Math.abs(dz) < 6.52 && u > gap && u <= half + 0.42) return false
+    }
+    return true
+  }
+  // Follow the actual 43 m wing and round corner turret. A rectangular
+  // limit across the whole facade blocked the recesses beside the tower.
+  if (z >= -145 || (u > 43.42 && z >= -177)) {
+    if ((u - 41) ** 2 + (z + 158) ** 2 < 6.4 ** 2) return false
     if (u > rimWidth(z) - 1)
       return (
         x > 0 &&
         Math.abs(z - lookout.z) < lookout.width / 2 - 0.5 &&
         x < lookout.x + lookout.length - 0.62
       )
-    return !barracks.some(
-      (b) => Math.abs(x - b.x) < b.w * 0.5 + 0.59 && Math.abs(z - b.z) < b.d * 0.5 + 1.19,
-    )
+    return !barracks.some((b) => hitsOffice(b, x, z))
   }
-  if (z >= -177) return u < 6.52
-  if (z >= -186) return u < 71
-  if (z >= -226) return u < 5.23
-  if (z >= -256) return u < 24 && (z > -237 || u < 5.26)
-  return z >= -317.62 && u < 5.78
+  if (z >= -177) return u < 6.52 || Math.abs(u - gallery.axis) < gallery.width / 2 - 0.68
+  if (z >= -186) return u < 71 && (u - 8) ** 2 + (z + 182) ** 2 > 2.54 ** 2
+  if (z >= -226) return u < 5.23 || galleryWalk(x, z)
+  // Tower promenade continues around the circular corner towers.
+  if (z >= -262) {
+    if (u > 28.27 || (z < -259.94 && Math.abs(u - 7.15) < 1.48)) return false
+    if (z < -255.99 || z > -237) return true
+    return u < 5.26 || (u > 20.01 && (u - 14) ** 2 + (z + 247) ** 2 > 8.86 ** 2)
+  }
+  if (z > -318.5) return u < 5.78
+  return keepWalk(x, z)
 }
 export const courtStops = [
   { name: 'Main Gate', x: 760, z: 68, yaw: 0, pitch: 0.406 },
+  { name: 'Gate Gardens', x: courtX + 9.1, z: 60, yaw: -0.45, pitch: -0.11 },
+  { name: 'East Orchard', x: courtX + 23.4, z: -18, yaw: -0.23, pitch: -0.061 },
   { name: 'Judicial Avenue', x: 760, z: -46, yaw: 0, pitch: 0.13 },
   { name: 'Courthouse', x: 760, z: -128, yaw: 0, pitch: 0.42 },
   { name: 'Tower of Justice', x: 760, z: -186, yaw: 0, pitch: 0.35 },
@@ -87,6 +137,8 @@ export const courtStops = [
     yaw: -1.19,
     pitch: -0.429,
   },
+  { name: 'Tower Promenade', x: courtX + 24.81, z: -233, yaw: 0, pitch: -0.11 },
+  { name: 'Justice Gardens', x: courtX + 4, z: -367, yaw: -1.01, pitch: -0.05 },
   { name: 'Bridge of Hesitation', x: 760, z: -267, yaw: 0, pitch: 0.148 },
 ]
 
@@ -148,8 +200,7 @@ function door(n, dept, x, z, dx, dz) {
 }
 for (const b of barracks)
   for (const s of [-1, 1]) {
-    const dept = (b.i * 5 + Math.floor(b.i / 6) * 2 + Math.floor(b.i / 12)) % 6
-    door(b.i, dept, b.x, b.z + (s * b.d) / 2, 0, s)
+    door(b.i, b.dept, b.x, b.z + (s * b.d) / 2, 0, s)
   }
 for (const s of [-1, 1]) {
   const east = Number(s > 0)
@@ -230,3 +281,21 @@ for (const dept of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     pitch: 0.13,
   })
 }
+
+courtStops.push(
+  { name: 'East Arcade', x: courtX + gallery.axis, z: -143, yaw: 0, pitch: 0.085 },
+  { name: 'Falls Gallery', x: courtX - gallery.outer, z: -204, yaw: 1.18, pitch: -0.098 },
+)
+
+for (const s of [-1, 1])
+  courtStops.push({
+    name: s === 1 ? 'East Portico' : 'West Portico',
+    x: courtX + s * 13.35,
+    z: -48,
+    yaw: 0,
+    pitch: 0,
+  })
+courtStops.push(
+  { name: 'Inner Gate', x: courtX + 5.5, z: -20, yaw: -0.53, pitch: 0.55 },
+  { name: 'Cliff Garden', x: courtX - 108, z: -101, yaw: 0.61, pitch: -0.04 },
+)

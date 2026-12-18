@@ -1,3 +1,4 @@
+import { galleryHeight } from './steps.js'
 import { courtStops, courtX, judicialWalk } from './precinct.js'
 export const stops = [40, 760]
 export const rideSeconds = 27
@@ -29,7 +30,7 @@ export function radius(x, z) {
   return Math.hypot(x, z - axis)
 }
 export function streetHeight(x, z) {
-  if (x > 600) return 2.54
+  if (x > 600) return galleryHeight(x - courtX, z)
   if (z >= -10) return 2.54 + bridgeHeight(x, z)
   const angle = Math.atan2(x, z - axis)
   const delta = angle - (Math.round((angle * 6) / Math.PI) * Math.PI) / 6
@@ -151,11 +152,13 @@ export function walkable(x, z) {
   if (u > 42 && u < 78) return !(x < -34 && x > -54 && z > 73)
   return (u > 86 && u < 95) || u > 103
 }
-export function move(p, dx, dz) {
+export function move(p, dx, dz, free) {
   const count = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2))
   for (let i = 0; i < count; i++) {
-    if (walkable(p.x + dx / count, p.z)) p.x += dx / count
-    if (walkable(p.x, p.z + dz / count)) p.z += dz / count
+    const x = p.x + dx / count,
+      z = p.z + dz / count
+    if (walkable(x, p.z) && (!free || free(x, p.z, p))) p.x = x
+    if (walkable(p.x, z) && (!free || free(p.x, z, p))) p.z = z
   }
 }
 export function aboard(p, stop) {

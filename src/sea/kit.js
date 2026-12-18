@@ -1,3 +1,5 @@
+import { canopy } from './canopy.js'
+import { fanlights } from './fanlights.js'
 import { envelope, behindTerrace } from './visibility.js'
 import { bays } from './facade.js'
 import * as T from 'three'
@@ -10,7 +12,7 @@ export const cream = 0xffedc4,
   gold = 0xe6a443,
   green = 0x187877,
   brick = 0xbb4933
-export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
+export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, garden = false) {
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (a) => a[Math.floor(rand() * a.length)]
   const triangle = new T.Shape()
@@ -24,12 +26,14 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
     disk: new T.CylinderGeometry(0.5, 0.5, 1, 192),
     bowl: new T.CylinderGeometry(0.5, 0.29, 1, 96),
     bay: new T.PlaneGeometry(),
+    fanlight: new T.PlaneGeometry(),
+    bloom: garden ? new T.SphereGeometry(0.5, 10, 8) : null,
     box: new T.BoxGeometry(),
     post: new T.CylinderGeometry(0.5, 0.5, 1, 16),
     ball: new T.SphereGeometry(0.5, 14, 10),
     cone: new T.CylinderGeometry(0.08, 0.5, 1, 12),
     crown: crown(random(722), 14, 21),
-    grove: crown(random(421), 6, 13),
+    grove: garden ? canopy(1) : crown(random(421), 6, 13),
     glass: new T.CylinderGeometry(0.53, 0.4, 1, 6),
   }
   const mat = new T.MeshLambertMaterial()
@@ -69,13 +73,18 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
       diffuseColor.rgb*=vec3(.96+.29*petal.y,1.+.18*petal.y,.95)+.19*(1.-smoothstep(.02,.086,vein));
       diffuseColor.rgb*=1.26+.28*(1.-smoothstep(.0,.086,abs(petal.x)));
     }else{
-      float textureShade=sin(leafSpace.x*34.+sin(leafSpace.z*31.))*sin(leafSpace.y*42.-leafSpace.x*9.);
-      diffuseColor.rgb*=.91+.22*textureShade;
+      vec2 f=vec2(leafSpace.x+.65*leafSpace.z,leafSpace.y-.53*leafSpace.z)*12.;
+      f.x+=.51*floor(f.y);
+      vec2 oval=fract(f)-.5;
+      float tone=fract(sin(dot(floor(f),vec2(51.4,17.7)))*1433.);
+      float lobe=1.-smoothstep(.08,.28,dot(oval,oval)+.82*oval.x*oval.y);
+      float scale=1.-smoothstep(.17,.68,fwidth(f.y));
+      diffuseColor.rgb*=.96+scale*(.26*(tone-.5)+.45*(lobe-.49));
     }
     `,
       )
   }
-  mat.customProgramCacheKey = () => (windows ? 'shop' : 'outside')
+  mat.customProgramCacheKey = () => (windows ? 'shop' : garden ? 'civic' : 'outside')
   mat.onBeforeCompile = (s) => {
     if (windows) s.uniforms.roomLight = windows
     s.vertexShader =
@@ -108,7 +117,31 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
       st.x+=.5*mod(floor(st.y),2.);
       diffuseColor.rgb*=1.-fade*(.15*smoothstep(.46,.499,max(abs(fract(st.x)-.5),abs(fract(st.y)-.5)))+.07*fract(sin(dot(floor(st),vec2(11.,29.)))*4512.));
     }
-    if(N.y>.999 && (abs(p.y-2.54)<.002||p.y>=21.95)){
+    if(p.x>600. && N.y>.999 && abs(p.y-2.54)<.022 && diffuseColor.g>diffuseColor.r*1.45){
+      float turf=sin(p.x*.97+p.z*.55)+cos(1.6*p.z-.38*p.x);
+      float grass=sin(q.x*48.+cos(q.y*14.))*sin(q.y*24.+q.x*11.);
+      diffuseColor.rgb*=vec3(.99,.92,.86)+.104*turf+fade*(.16*grass+.2*(grit-.5));
+    }
+    ${
+      garden
+        ? `
+    if(abs(p.x-760.)<16. && p.z< -50. && p.z> -133. && p.y<6.55 && diffuseColor.r>.102 && diffuseColor.r<.46 && diffuseColor.g<.136){
+      float grain=p.z*48.+2.7*sin(p.y*2.1+.7*cos(p.z*9.));
+      diffuseColor.rgb*=1.+(.071*sin(grain)+.043*cos(grain*2.7))*(1.-smoothstep(5.,22.,distance(p,cameraPosition)));
+    }
+    // Mosaic glass on the green court panels, with darker grout and mottling.
+    if(N.y<.04 && diffuseColor.g>diffuseColor.r*2. && diffuseColor.g>diffuseColor.b*1.28){
+      vec2 panel=vec2(p.x+p.z,p.y);
+      vec2 cut=vec2(panel.x+panel.y,panel.y-panel.x)*4.6;
+      float fleck=fract(sin(dot(floor(cut),vec2(7.39,29.74)))*4392.);
+      float seam=max(abs(fract(cut.x)-.5),abs(fract(cut.y)-.5));
+      float wash=sin(panel.x*3.7+.7*sin(panel.y*4.1))*sin(panel.y*2.3+cos(panel.x*3.7));
+      diffuseColor.rgb*=1.+.155*wash+(.53*(fleck-.5)-.28*smoothstep(.44,.5,seam))*(1.-smoothstep(9.,34.,distance(p,cameraPosition)));
+    }
+    `
+        : ''
+    }
+    if(N.y>.999 && (abs(p.y-2.54)<.002||p.y>=21.95${garden ? '||abs(p.y-7.22)<.002||abs(p.y-2.555)<.001' : ''})){
       vec2 t=q*vec2(.94,1.8);
       t.x+=.5*mod(floor(t.y),2.);
       vec2 uv=abs(fract(t)-.5);
@@ -152,10 +185,14 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
     const m = transform.matrix.clone().premultiply(base)
     const size =
       type === 'grove'
-        ? 22
-        : !windows && Math.abs(m.elements[12]) < 130 && m.elements[14] >= 0
-          ? 36
-          : 96
+        ? garden
+          ? 10
+          : 22
+        : type === 'bloom'
+          ? 24
+          : !windows && Math.abs(m.elements[12]) < 130 && m.elements[14] >= 0
+            ? 36
+            : 96
     const key =
       type +
       ':' +
@@ -210,24 +247,28 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
     const distant = scaleDetail
       ? {
           crown: crown(random(722), 0, 0),
-          grove: crown(random(421), 0, 0),
+          grove: garden ? canopy(0) : crown(random(421), 0, 0),
+          bloom: garden ? new T.IcosahedronGeometry(0.5, 0) : null,
           ball: new T.SphereGeometry(0.5, 7, 5),
           post: new T.CylinderGeometry(0.5, 0.5, 1, 8),
           arch: new T.TorusGeometry(0.5, 0.047, 4, 12, pi),
         }
       : null
+    const panes = garden ? fanlights() : null
     const facade =
       shapes.bay && Array.from(groups.values()).some((g) => g.type === 'bay') ? bays() : null
     for (const { type, items } of groups.values()) {
       const mesh = new T.InstancedMesh(
         shapes[type],
-        type === 'bay'
-          ? facade
-          : type === 'glass'
-            ? luminous
-            : type === 'crown' || type === 'grove'
-              ? leaf
-              : mat,
+        type === 'fanlight'
+          ? panes
+          : type === 'bay'
+            ? facade
+            : type === 'glass'
+              ? luminous
+              : type === 'crown' || type === 'grove'
+                ? leaf
+                : mat,
         items.length,
       )
       if (scaleDetail) items.sort((a, b) => Number(a[2]) - Number(b[2]))
@@ -235,7 +276,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
         mesh.setMatrixAt(i, m)
         mesh.setColorAt(i, c)
       })
-      mesh.castShadow = type !== 'bay'
+      mesh.castShadow = type !== 'bay' && type !== 'fanlight' && type !== 'bloom'
       mesh.receiveShadow = true
       mesh.matrixAutoUpdate = false
       if (scaleDetail) {
@@ -245,15 +286,18 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
           mesh.computeBoundingSphere()
           mesh.computeBoundingBox()
           if (type === 'grove' && !closeLeaves)
-            closeLeaves = crown(random(774), 13, 24, true, {
-              rng: random(772),
-              extra: 6,
-              twigs: true,
-            })
+            closeLeaves = garden
+              ? canopy(2)
+              : crown(random(774), 13, 24, true, {
+                  rng: random(772),
+                  extra: 6,
+                  twigs: true,
+                })
           batches.push({
             bounds: envelope(mesh.boundingBox),
             medium: firstTiny < 0 ? items.length : firstTiny,
             close: type === 'grove' ? closeLeaves : null,
+            foliage: garden && (type === 'grove' || type === 'bloom'),
             mesh,
             near: shapes[type],
             curved: !!distant[type],
@@ -281,8 +325,9 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
         // mirror and restore full detail before the main pass resumes.
         const low = camera.position.y < 2.3
         const far = distance > (mirror ? 21 : low ? 88 : 142)
-        const round = b.curved && distance > (mirror ? 0 : low ? 34 : 53)
-        b.mesh.geometry = b.close && !mirror && distance < 24 ? b.close : round ? b.far : b.near
+        const round = b.curved && distance > (mirror ? 0 : b.foliage ? 32 : low ? 34 : 53)
+        b.mesh.geometry =
+          b.close && !mirror && distance < (b.foliage ? 10 : 24) ? b.close : round ? b.far : b.near
         b.mesh.count = far ? b.coarse : distance > 72 ? b.medium : b.count
       }
     }

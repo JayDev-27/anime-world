@@ -1,3 +1,4 @@
+import { keep } from './greens.js'
 import { gold, iron, pi } from './kit.js'
 
 const stone = 0xf4f5ee,
@@ -41,7 +42,7 @@ function lantern(k, x, y, z, r) {
 }
 
 export function gatehouse(k, flag) {
-  const { box, post, part, ball, sign, rand, pick } = k
+  const { box, post, ball, sign } = k
   for (const [y, w, h, z, depth] of [
     [27, 42, 12, 11.5, 11],
     [39, 33, 12, 11, 10],
@@ -100,72 +101,49 @@ export function gatehouse(k, flag) {
   for (const s of [-1, 1]) {
     flag(16.32 * s, 39.7, 17)
     for (let j = 0; j < 3; j++) lancet(k, s * (12.4 + j * 5.07), 14.13, 18.91, 1.77, 4.04, gold)
-    for (let j = 0; j < 25; j++) {
-      const x = s * (10.75 + 1.18 * rand()),
-        z = 21.46 + j * 2.07
-      part('cone', 0x8b826b, x, 0.36, z, 7.16, 4.05, 5.13, 0, pi)
-      for (let t = 0; t < 3; t++) {
-        const w = 1.22 + rand() * 1.64
-        part(
-          'grove',
-          pick([0x5b9c33, 0x98bf37, 0x437934]),
-          x + s * rand() * 1.56,
-          2.25 + rand() * 1.07,
-          z + rand(),
-          w,
-          0.8 + rand() * 1.61,
-          w,
-          j + t,
-        )
-      }
-    }
-    for (let j = 0; j < 6; j++) {
-      const z = 25 + j * 8.43
-      post(stone, 8.35 * s, 3.28, z, 0.67, 1.58, 0.67)
-      post(gold, 8.35 * s, 4.08, z, 0.84, 0.13, 0.84)
-      ball(stone, 8.35 * s, 4.41, z, 0.66, 0.66, 0.66)
-    }
   }
   for (let j = 0; j < 48; j++) {
     const z = 20.53 + 1.073 * j
-    box(j % 2 ? 0xbac4c2 : 0xb2b8b6, 0, 2.545, z, 15.79, 0.021, 0.046)
-    for (const s of [-1, 1]) box(0xb59a65, s * 6.56, 2.546, z, 0.141, 0.025, 1.066)
+    box(j % 2 ? 0xbac4c2 : 0xb2b8b6, 0, 2.545, z, 12.9, 0.021, 0.046)
+    for (const s of [-1, 1]) box(0xb59a65, s * 6.32, 2.546, z, 0.141, 0.025, 1.066)
   }
 }
 
-// The rear sentry island begins behind the guard chain, outside the walking grid.
+// An open vaulted passage connects the bridge to the seaward lawn.
 export function rearKeep(k, tower, flag) {
-  const { box, post, part, ball, rand } = k
+  const { box, post, part } = k
   post(0x807968, 0, -6, -347, 94, 16, 70)
-  post(0x81b94b, 0, 1.43, -347, 95, 2, 71)
-  box(stone, 0, 18, -343, 55, 32, 32)
+  part('disk', 0x72a831, 0, 1.52, keep.z, 2 * keep.rx, 2, 2 * keep.rz)
+  box(stone, 0, 27, -343, 55, 14, 32)
+  box(cool, 0, 2.52, -341, 13, 0.04, 45)
+  for (let j = 0; j < 6; j++) {
+    const z = -327.45 - j * 6.22
+    part('arch', stone, 0, 11.1, z, 12.68, 14, 9.8)
+    for (const side of [-1, 1]) {
+      post(stone, side * 6.36, 6.8, z, 0.56, 8.6, 0.56)
+      for (const y of [2.86, 10.95]) post(gold, side * 6.36, y, z, 0.83, 0.28, 0.83)
+      box(iron, side * 6.08, 5.81, z, 0.66, 0.13, 0.191)
+      part('glass', 0xffdda1, side * 5.78, 6.29, z, 0.47, 0.82, 0.47)
+    }
+  }
   box(stone, 0, 38, -344, 27, 14, 27)
   for (const side of [-1, 1]) {
     tower(side * 26, -330, 5.86, 43)
     tower(side * 13, -346, 3.41, 51)
-    for (let i = 0; i < 19; i++) {
-      const a = ((i + 0.5) * pi) / 19
-      const x = side * (35 + 7 * rand()) * Math.sin(a)
-      if (Math.abs(x) > 9)
-        part(
-          'grove',
-          i % 2 ? 0x6eaa3b : 0x468741,
-          x,
-          2.4,
-          -347 + 28 * Math.cos(a),
-          5,
-          3 + rand() * 3,
-          5,
-          i,
-        )
+    box(stone, side * 16.98, 11, -343, 21.04, 18, 32)
+    box(green, side * 16.98, 12, -326.87, 19.98, 17, 0.18)
+    for (let j = 0; j < 6; j++) {
+      const z = -356 + 5.08 * j
+      k.origin(side * 27.52, 0, z, (side * pi) / 2)
+      lancet(k, 0, 6, 0.08, 1.51, 4.48)
+      k.origin()
     }
     for (let j = 0; j < 3; j++) lancet(k, side * (10 + j * 4.17), 9, -326.8, 2.26, 10)
-    box(blue, side * 3.46, 11, -326.81, 6.83, 18, 0.41)
-    for (let j = 0; j < 6; j++) box(iron, side * (0.31 + j * 1.22), 11, -326.56, 0.14, 18, 0.13)
+    for (const y of [3.1, 11.24, 19.81]) box(gold, side * 6.56, y, -326.88, 0.53, 0.32, 0.65)
   }
   post(blue, 0, 20, -326.82, 13.68, 0.36, 13.68, 0, pi / 2)
   part('arch', gold, 0, 20, -326.52, 14, 14, 6)
-  ball(gold, 0, 15, -326.21, 3, 3, 0.72)
+  k.ball(gold, 0, 23, -326.21, 3, 3, 0.72)
   for (let i = -2; i <= 2; i++) lancet(k, i * 4.31, 34.85, -330.36, 2.17, 5.27)
   box(stone, 0, 33.43, -343, 56.72, 1.2, 33.65)
   flag(0, 45, -344)

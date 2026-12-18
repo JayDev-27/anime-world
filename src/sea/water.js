@@ -49,15 +49,23 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   vec3 view=normalize(cameraPosition-point);
   float a=texture2D(grain,p*vec2(.025,.092)+time*.014).r;
   float b=texture2D(grain,p.yx*vec2(.051,.024)-time*.017).r;
-  float phase=sin(p.x*1.4+p.y*4.+a*7.+time*2.);
+  float d=distance(cameraPosition,point);
+  float fine=1.-smoothstep(24.,92.,d);
+  // Two crossing swells with different phase speeds. Filter the short
+  // wave where it covers less than a pixel at grazing angles.
+  float detail=1.-smoothstep(.05,.48,max(fwidth(p.x),fwidth(p.y)));
+  float phase=sin(p.x*1.4+p.y*4.+a*7.+time*2.)*detail;
+  vec2 waves=vec2(dot(p,vec2(.56,.84)),dot(p,vec2(-.89,.31)));
+  vec2 slope=cos(waves*vec2(1.18,2.17)+vec2(time*1.62,-time*2.13)+vec2(a,b)*4.);
+  vec2 capillary=sin(waves.yx*vec2(11.2,6.7)+slope*2.37+time*vec2(-3.6,2.97))*detail;
   float lace=texture2D(grain,p*vec2(.21,.56)+vec2(a*.13,b*.084-time*.14)).r;
-  float swirl=sin(9.*p.y+4.*p.x+6.*lace+time*2.1);
+  float swirl=sin(9.*p.y+4.*p.x+6.*lace+time*2.1)*detail;
   vec2 shift=vec2(a-b+.18*swirl,phase*.23+b-.5+.115*swirl+lace*.49-.245);
+  shift=shift*vec2(.72,.63)+.128*slope+.061*capillary;
   vec2 uv=projected.xy/projected.w;
   float grazing=1.-clamp(view.y,0.,1.);
-  vec2 flow=shift*vec2(.018,.035)*(1.-.32*grazing);
+  vec2 flow=shift*vec2(.019,.042)*(.4+.6*fine)*(1.-.28*grazing);
   vec3 reflection=texture2D(tDiffuse,clamp(uv+flow,.001,.999)).rgb;
-  float d=distance(cameraPosition,point);
   float bank=min(abs(abs(p.x)-10.),abs(abs(abs(p.x)-60.)-7.));
   float shore=min(bank+max(0.,abs(p.y-37.)-39.),abs(p.y-93.)+max(0.,abs(p.x)-112.));
   float shallows=1.-smoothstep(.0,7.,shore+1.9*(a-b));
@@ -75,13 +83,24 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   float interference=texture2D(grain,bottom*.12+rays*.053+time*.013).r;
   float web=1.-smoothstep(.006,.039,abs(interference+.37*ripple-.69));
   color+=vec3(.16,.31,.29)*facing*(.14+.86*shallows)*(.59*caustic+.74*web);
-  float caul=length(p-vec2(760.,-128.))-150.;
+  float caul=brink-150.;
   color=mix(color,vec3(.014,.476,.619),.72*(1.-smoothstep(1.,35.,caul)));
   color+=vec3(.02,.11,.154)*smoothstep(.14,.81,sin(caul*1.7+time*4.+a*8.))*(1.-smoothstep(2.,23.,caul));
   float shade=step(76.96,p.y)*step(p.y,93.)*step(abs(p.x),65.);
   color*=mix(.18,1.,sunlight)*(1.-.68*shade);
-  float fresnel=.156+.37*pow(grazing,4.);
-  color=mix(color,reflection,fresnel);
+  float fresnel=.19+.37*pow(grazing,4.);
+  // Roll deep-water colour from indigo in troughs to turquoise on crests.
+  float swell=texture2D(grain,waves*vec2(.011,.027)+time*vec2(.009,-.018)).r;
+  float rolling=smoothstep(.26,.72,.5*swell+.31*band+.19*a);
+  vec3 ocean=mix(vec3(.002,.031,.197),vec3(.006,.243,.58),rolling);
+  color=mix(color,ocean*mix(.18,1.,sunlight),offshore*.87*smoothstep(1.7,23.,caul));
+  float shelf=1.-smoothstep(.0,2.3,shore);
+  color*=1.-shelf*.29;
+  color+=sunlight*vec3(.035,.24,.21)*web*caustic*fine*shallows;
+  color=mix(color,reflection,fresnel*(1.-offshore*.48));
+  float facets=smoothstep(.59,.82,.45*band+.37*lace+.18*abs(slope.y));
+  color+=vec3(.018,.122,.194)*facets*sunlight;
+
   color+=vec3(.29,.68,.83)*sunlight*fresnel*.13;
   vec3 normal=normalize(vec3(.48*shift.x,1.,.52*shift.y));
   float glow=pow(max(0.,dot(reflect(-view,normal),normalize(vec3(-.55,.43,.68)))),110.);
@@ -113,17 +132,22 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
     foam+=swimmer.z*(1.-smoothstep(.48,1.7,dist))*smoothstep(.45,.77,ripple+.19*sin(dist*12.-time*8.));
   }
   float breakUp=lace+.16*swirl+.14*phase;
-  float glitter=smoothstep(.79,.83,breakUp);
+  float glitter=smoothstep(.79,.83,breakUp)*detail;
+  float swellLine=texture2D(grain,vec2(waves.x*.052,waves.y*.27-time*.118)+slope*.018).r;
+  float crest=smoothstep(.57,.77,swellLine+.067*slope.y)*smoothstep(.36,.67,.46*rolling+.54*lace);
+  foam+=crest*(.44+.48*offshore);
+  float sparkle=smoothstep(.815,.97,.5*slope.x+.34*capillary.y+.29*slope.y);
+  color+=sunlight*(1.-shade)*vec3(.95,.97,.92)*sparkle*detail;
   foam+=glitter*(.68+.27*phase)*smoothstep(.36,.61,band);
   color+=vec3(.0,.17,.136)*smoothstep(.61,.68,breakUp)*(1.-shade)*sunlight;
   // The foam lip remains legible from the air when small wake detail fades out.
-  float lip=(1.-smoothstep(150.3,157.,brink-3.*lace))*(.85+.4*sin(caul*2.+time*4.+swirl));
+  float lip=(1.-smoothstep(151.7,156.8,brink-3.*lace-1.65*swellLine))*(.85+.4*sin(caul*2.+time*4.+swirl));
   float wash=abs(shore-.23-.17*sin(time*1.59+p.x+p.y)-.38*lace);
   foam+=(1.-smoothstep(.014,.115,wash))*smoothstep(.32,.64,ripple);
-  foam+=smoothstep(.707,.8,band)*smoothstep(-.06,.17,point.y);
+  foam+=.41*smoothstep(.707,.8,band)*smoothstep(-.06,.17,point.y);
   foam+=smoothstep(.77,.89,band)+smoothstep(.63,.69,band)*smoothstep(.92,1.,phase)*.58;
   color=mix(color,vec3(.86,1.,.99)*mix(.27,1.,sunlight),clamp(lip+foam*(1.-smoothstep(72.,199.,d)),0.,1.));
-  color+=glow*sunlight*(1.-shade);
+  color+=glow*sunlight*(1.-shade)*(.2+.8*detail);
   color=mix(color,mix(vec3(.035,.085,.19),vec3(.56,.82,.97),sunlight),smoothstep(190.,630.,d)*smoothstep(175.,540.,brink));
   float opacity=swimmer.w>=0.?mix(.51,1.,smoothstep(.6,1.47,length(p-swimmer.xy))):1.;
   gl_FragColor=vec4(color,opacity);

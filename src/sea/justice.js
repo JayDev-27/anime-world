@@ -1,6 +1,11 @@
+import { rimSpray } from './spray.js'
+import { arcadeFront } from './portico.js'
+import { streetFront, boulevard } from './civicStone.js'
+import { courtGallery } from './gallery.js'
+import { gardens } from './planting.js'
 import { gatehouse, rearKeep } from './gatehouse.js'
 import { escarpment, rearCrossing } from './escarpment.js'
-import { lamp, shadeTree } from './quay.js'
+import { lamp } from './quay.js'
 import * as T from 'three'
 import { kit, iron, green, gold, cream, pi } from './kit.js'
 import { lookout, rim, barracks, courtX, avenueFixtures, civicDoors } from './precinct.js'
@@ -8,7 +13,7 @@ import { watch } from './people.js'
 
 function abyss(parent, clock, grain) {
   const sheet = new T.Mesh(
-    new T.CylinderGeometry(151, 137, 114, 256, 22, true),
+    new T.CylinderGeometry(151, 137, 114, 384, 48, true),
     new T.ShaderMaterial({
       uniforms: { time: clock, grain: { value: grain } },
       side: T.BackSide,
@@ -19,7 +24,13 @@ function abyss(parent, clock, grain) {
      st=uv;
      vec3 p=position;
      float a=uv.x*6.283185;
-     float v=uv.y;
+     float drop=1.-uv.y;
+     float v=1.-drop*drop;
+     st.y=v;
+     float crest=exp(-drop*14.);
+     float r=137.+v*12.25+4.25*crest;
+     p.xz=normalize(p.xz)*r;
+     p.y=114.*v-57.+crest*(.16+.115*sin(73.*a+time*3.)+.08*sin(138.*a-time*2.));
      p.xz*=1.+(.005*sin(a*45.+time+v*23.)+.007*sin(a*98.-v*8.+time*2.))*(1.-v);
      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
    }`,
@@ -28,30 +39,44 @@ function abyss(parent, clock, grain) {
     uniform float time;
     uniform sampler2D grain;
     void main(){
+      // Advect detail down the face. The increasing length of the stream
+      // with depth makes surface foam accelerate as it leaves the lip.
       float v=st.y;
-      float a=st.x*6.283185;
-      float t=time*4.+v*13.;
-      float stripe=.29*sin(a*121.+sin(a*47.+t))+.27*sin(a*267.+t*.43)+.24*sin(a*813.+sin(a*63.)+t*1.4)+.18*cos(a*53.-v*5.);
-      vec2 flow=vec2(st.x*62.,v*2.+time*.24);
-      float veil=texture2D(grain,flow).r;
-      float lace=texture2D(grain,flow*vec2(3.,5.)+vec2(veil*.09,time*.47)).r;
-      stripe=stripe*.57+veil+lace-.83;
-      float swell=texture2D(grain,vec2(st.x*9.,v*1.29+time*.34)).r;
-      float streak=smoothstep(.48,.73,veil*.65+lace*.24+.19*swell);
-      float spray=smoothstep(.957,1.026,v+.061*stripe+.031*swell)
-          +streak*.48*smoothstep(.47,.96,v);
-      vec3 c=mix(vec3(.003,.034,.169),vec3(.0,.269,.71),v*v);
-      c+=vec3(.08,.31,.43)*smoothstep(.12,.67,stripe)*v;
-      c=mix(c,vec3(.84,.98,1.),min(1.,spray));
-      c=mix(c,vec3(.42,.79,.94),.68*(1.-smoothstep(.24,.65,v+.19*veil)));
-      c=mix(c,vec3(.63,.87,1.),1.-smoothstep(.0,.45,v+.09*stripe));
+      float phase=sqrt(1.014-v);
+      float a=st.x*6.2831853;
+      float t=time*.196;
+      float roll=texture2D(grain,vec2(st.x*8.,v*.42+t*.126)).r;
+      float u=st.x+.00042*sin(41.*a+v*7.+roll*2.)+.00013*sin(169.*a+5.*v);
+      float drift=t-phase;
+      float channel=texture2D(grain,vec2(u*22.,drift*.18)).r;
+      float silk=texture2D(grain,vec2(u*101.,drift*.39)).r;
+      float jet=texture2D(grain,vec2(u*189.,drift*.78-.024*channel)).r;
+      float bubbles=texture2D(grain,vec2(st.x*72.,drift*4.1+silk*.036)).r;
+      float ridges=smoothstep(.23,.74,.42*roll+.58*channel);
+      float streak=smoothstep(.48,.78,.41*channel+.37*silk+.22*jet);
+      float threads=smoothstep(.55,.77,jet)*(.29+.71*silk);
+      float froth=texture2D(grain,vec2(u*43.,drift*1.76+.061*jet)).r;
+      float rim=smoothstep(.96,1.01,v+.029*(bubbles-.5)+.019*silk+.064*(froth-.5));
+      float ribbon=smoothstep(.47,.8,.33*jet+.36*silk+.31*froth);
+      float crest=smoothstep(.90,1.,v+.054*(bubbles-.48));
+      vec3 c=mix(vec3(.003,.038,.216),vec3(.009,.215,.598),ridges);
+      c+=vec3(.016,.094,.19)*silk;
+      c+=vec3(.22,.41,.53)*ribbon*(.23+.77*bubbles);
+      c=mix(c,vec3(.25,.705,.96),.31*crest+.24*jet);
+      c=mix(c,vec3(.75,.947,1.),clamp(.73*streak*(.41+bubbles)+.68*threads,0.,.97));
+      c=mix(c,vec3(.93,.983,1.),min(1.,rim+.36*crest*bubbles));
+      float fog=1.-smoothstep(.04,.71,v+.27*(roll-.56)+.121*(bubbles-.5));
+      c=mix(c,vec3(.58,.838,1.),fog*.96);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`,
     }),
   )
   sheet.position.set(0, -56.75, -128)
-  parent.add(sheet)
+  // The vertex shader curls the rim out over the sea.
+  sheet.geometry.computeBoundingSphere()
+  sheet.geometry.boundingSphere.radius += 4
+  parent.add(sheet, rimSpray(clock))
   const bottom = new T.Mesh(
     new T.CircleGeometry(152, 128),
     new T.ShaderMaterial({
@@ -80,7 +105,7 @@ export function justice(scene, clock, grain) {
   const town = new T.Group()
   town.position.x = courtX
   scene.add(town)
-  const k = kit(town, 2131, clock)
+  const k = kit(town, 2131, clock, null, true)
   const { box, post, part, beam, ball, origin, sign, rand, pick } = k
   const stone = 0xf5f3e7,
     shadow = 0x93a6aa,
@@ -129,10 +154,28 @@ export function justice(scene, clock, grain) {
     }
   }
   terrace(3, 74, 34, 16)
-  terrace(-28, 14, 28, 4)
+  terrace(-28, 74, 28, 18)
+  box(slate, 0, -2.54, 23.5, 74, 9.99, 7)
+  box(slate, 0, -2.54, 49.5, 32, 9.99, 45)
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 16; i++) {
+      part(
+        'cone',
+        pick([0x7c7159, 0x959579, 0x636858]),
+        s * 15,
+        -5.6,
+        28 + i * 2.83,
+        6.8,
+        15.2,
+        5.87,
+        0,
+        pi,
+      )
+    }
+  }
   terrace(-114, 144, 144, 39)
   terrace(-206, 11.8, 40, 1.85)
-  terrace(-241.5, 50, 31, 68)
+  terrace(-244, 58, 36, 68)
   for (const side of [-1, 1]) {
     for (let j = 0; j < 23; j++) {
       const v = -45 - 6.22 * j
@@ -185,45 +228,35 @@ export function justice(scene, clock, grain) {
   }
   function portal(z, w, h, r) {
     for (const side of [-1, 1]) {
-      const middle = side * (w / 4 + r / 2)
-      box(stone, middle, h / 2, z, w / 2 - r, h, 10)
+      box(stone, side * (w / 4 + r / 2), h / 2, z, w / 2 - r, h, 10)
       for (const dir of [-1, 1]) {
-        const v = z + dir * 5.15
-        box(jade, middle, h * 0.51, v, w / 2 - r - 1.1, h - 3, 0.26)
-        for (let i = -3; i <= 3; i++) {
-          const u = middle + (i * (w / 2 - r - 2)) / 7
-          box(i % 2 ? green : 0x5ca57d, u, h * 0.51, v + dir * 0.16, 0.67, h - 3.42, 0.126)
-          for (let j = 0; j < 4; j++)
-            box(cream, u, 5.63 + j * 4.65, v + dir * 0.23, 0.37, 0.37, 0.084, 0, 0, 0.785)
+        // Trim the mosaic and its gold frame at the cylindrical reveals.
+        const left = dir > 0 ? r + 4.4 : r + 0.49,
+          right = w / 2 - 4.33
+        const width = right - left,
+          middle = (side * (left + right)) / 2
+        const v = z + dir * 5.14
+        box(jade, middle, h * 0.51, v, width, h - 3, 0.26)
+        for (const x of [left, right]) {
+          box(gold, side * x, h * 0.51, v + dir * 0.16, 0.102, h - 3, 0.097)
+          box(stone, side * (x + (x === left ? -0.13 : 0.13)), h * 0.51, v, 0.152, h - 3, 0.335)
         }
-        for (const y of [3.21, h - 1.3]) box(gold, middle, y, v, w / 2 - r, 0.37, 1)
+        for (const y of [3.21, h - 1.42]) box(gold, middle, y, v + dir * 0.18, width, 0.186, 0.117)
+        if (z === -36 && dir > 0) {
+          arcade(middle, 6.84, v + 0.248, 1.67, 4.62)
+          arcade(middle, 13.49, v + 0.248, 1.07, 2.62)
+          for (const y of [4.04, 10.99, 16.21])
+            box(gold, middle, y, v + 0.21, 0.406, 0.406, 0.089, 0, 0, pi / 4)
+        }
       }
       tower((side * w) / 2, z, 4.28, h + 2)
       tower(side * (r + 2.3), z + 4, 2.06, h - 2)
       flag(side * w * 0.29, h + 5, z)
-      for (let i = 0; i < (z === 13 ? 0 : 9); i++) {
-        const x = middle + Math.sin(i * 1.02) * (w * 0.117)
-        for (let j = 0; j < 13; j++) {
-          const y = 4 + (j * (h - 7)) / 13
-          const a = x + Math.sin(j * 1.36 + i) * 0.58
-          box(
-            pick([0x226842, 0x559547, 0x81af57, 0x327045]),
-            a,
-            y,
-            z + 5.51,
-            0.6 + rand() * 0.87,
-            1.36,
-            0.19,
-            0,
-            0,
-            0.34 * Math.cos(i + j),
-          )
+      if (z === 13)
+        for (let i = 0; i < 6; i++) {
+          const x = side * (r + 5 + (i * (w / 2 - r - 10)) / 5)
+          arcade(x, 6.71, z + 5.49, 1.21, 4.91)
         }
-      }
-      for (let i = 0; i < 6; i++) {
-        const x = side * (r + 5 + (i * (w / 2 - r - 9)) / 5)
-        arcade(x, 6.71, z + 5.82, 1.11, 4.91)
-      }
     }
     box(stone, 0, h - 1, z, w, 5.1, 9.99)
     for (const dir of [-1, 1]) {
@@ -279,11 +312,7 @@ export function justice(scene, clock, grain) {
     town.add(panel)
     doors.push({ side, panel })
   }
-  for (const f of avenueFixtures) {
-    if (f.tree)
-      shadeTree(k, f.x, 2.54, f.z, 6.1 + rand() * 2, Math.round(2323 + 91 * f.x + 13 * f.z))
-    else lamp(k, f.x, 2.54, f.z, true)
-  }
+  for (const f of avenueFixtures) if (!f.tree) lamp(k, f.x, 2.54, f.z, true)
   for (const side of [-1, 1]) {
     for (let i = 0; i < 48; i++) {
       const z = -43.08 - i * 2.14
@@ -300,21 +329,25 @@ export function justice(scene, clock, grain) {
       }
     }
   }
+  boulevard(k)
   for (const b of barracks) {
     const { x, z, w, d, h, i } = b
     const paint = pick([0xf7be91, 0xd48966, 0xffdea0, 0xdf9987, 0xecad70, 0xe5b08b])
     const roof = pick([0xc26452, 0xb75051, 0xd38259, 0xa64239])
     origin(x, 2.54, z)
-    box(paint, 0, h / 2, 0, w, h, d)
+    if (b.walk) arcadeFront(k, b, paint)
+    else box(paint, 0, h / 2, 0, w, h, d)
     // Broken courses of pale quoins tie the rendered walls to their stone footings.
     for (const side of [-1, 1]) {
       const face = side * w * 0.5
+      const recessed = b.walk?.side === side
       for (const y of [0.31, 4.02, h - 0.16]) {
+        if (recessed && y < 4) continue
         box(y === 4.02 ? 0xe0bd88 : cream, face, y, 0, 0.556, 0.28, d + 0.247)
         box(0x795748, face, y - 0.193, 0, 0.36, 0.088, d + 0.174)
       }
       for (const v of [-1, 1]) {
-        for (let j = 1; j < h / 0.72; j++)
+        for (let j = recessed ? 6 : 1; j < h / 0.72; j++)
           box(
             j % 2 ? 0xe5b081 : 0xf4d7ad,
             face,
@@ -324,7 +357,16 @@ export function justice(scene, clock, grain) {
             0.678,
             j % 2 ? 0.813 : 0.543,
           )
-        post(0x544641, face + side * 0.263, h * 0.5, v * (d * 0.5 - 0.97), 0.116, h, 0.111)
+        const foot = recessed ? 4 : 0
+        post(
+          0x544641,
+          face + side * 0.263,
+          (h + foot) * 0.5,
+          v * (d * 0.5 - 0.97),
+          0.116,
+          h - foot,
+          0.111,
+        )
       }
       box(roof, face + side * 0.43, h + 0.092, 0, 0.19, 0.239, d + 1.01)
       if (i % 2 === 0) {
@@ -335,32 +377,41 @@ export function justice(scene, clock, grain) {
         for (const v of [-1, 1])
           box(iron, face + side * 0.65, 5.39, v * d * 0.319, 1.311, 0.128, 0.116)
       }
-      for (let j = -2; j <= 2; j++) {
-        const v = j * d * 0.184
-        for (const a of [-1, 1]) {
-          box(i % 2 ? green : 0x385778, face + side * 0.17, 2.41, v + a * 0.93, 0.124, 2.21, 0.531)
-          for (let r = 0; r < 5; r++)
-            box(0x1a404b, face + side * 0.24, 1.68 + r * 0.36, v + a * 0.93, 0.051, 0.043, 0.442)
-        }
-        box(cream, face + side * 0.135, 2.41, v, 0.124, 0.082, 1.24)
-        if (i % 2) {
-          const hue = [0x2d5269, 0x197b72, 0xc04e34][i % 3]
-          for (let q = -3; q <= 3; q++)
+      if (!recessed)
+        for (let j = -2; j <= 2; j++) {
+          const v = j * d * 0.184
+          for (const a of [-1, 1]) {
             box(
-              q % 2 ? hue : cream,
-              face + side * 0.628,
-              3.534,
-              v + q * 0.352,
-              1.41,
-              0.102,
-              0.357,
-              0,
-              0,
-              -side * 0.24,
+              i % 2 ? green : 0x385778,
+              face + side * 0.17,
+              2.41,
+              v + a * 0.93,
+              0.124,
+              2.21,
+              0.531,
             )
-          box(hue, face + side * 1.287, 3.282, v, 0.118, 0.255, 2.46)
+            for (let r = 0; r < 5; r++)
+              box(0x1a404b, face + side * 0.24, 1.68 + r * 0.36, v + a * 0.93, 0.051, 0.043, 0.442)
+          }
+
+          if (i % 2) {
+            const hue = [0x2d5269, 0x197b72, 0xc04e34][i % 3]
+            for (let q = -3; q <= 3; q++)
+              box(
+                q % 2 ? hue : cream,
+                face + side * 0.628,
+                3.534,
+                v + q * 0.352,
+                1.41,
+                0.102,
+                0.357,
+                0,
+                0,
+                -side * 0.24,
+              )
+            box(hue, face + side * 1.287, 3.282, v, 0.118, 0.255, 2.46)
+          }
         }
-      }
       if (i % 3 === 0) {
         const v = side * d * 0.328
         beam(iron, [face, 7.78, v], [face + side * 2.1, 7.78, v], 0.113)
@@ -373,23 +424,19 @@ export function justice(scene, clock, grain) {
       }
     }
     for (const s of [-1, 1]) {
-      for (const y of [0.34, h - 1, h])
-        box(y === 0.34 ? stone : cream, 0, y, s * d * 0.5, w + 0.5, 0.379, 0.41)
-      for (let y = 2.41; y < h - 1.84; y += 3.86) {
-        for (let j = -2; j <= 2; j++) {
-          const u = j * w * 0.183
-          if (j === 0 && y < 3) continue
-          box(iron, u, y, s * d * 0.5, 1.15, 2.11, 0.24)
-          box(cream, u, y - 0.98, s * d * 0.5, 1.52, 0.193, 0.39)
-          box(gold, u, y, s * (d * 0.5 + 0.145), 0.054, 2.06, 0.082)
-        }
-        for (let j = -2; j <= 2; j++) {
-          const v = j * d * 0.184
-          box(azure, s * w * 0.5, y, v, 0.242, 2.17, 1.24)
-          box(cream, s * w * 0.5, y - 1.06, v, 0.4, 0.186, 1.64)
-          box(cream, s * (w * 0.5 + 0.114), y, v, 0.078, 2.05, 0.079)
-        }
+      for (const y of [0.34, h - 1, h]) {
+        const inset = y === 0.34 && b.walk ? b.walk.depth : 0
+        box(
+          y === 0.34 ? stone : cream,
+          (-Math.sign(b.walk?.side || 0) * inset) / 2,
+          y,
+          s * d * 0.5,
+          w + 0.5 - inset,
+          0.379,
+          0.41,
+        )
       }
+      streetFront(k, b, s)
       box(0x522e27, 0, 1.774, s * d * 0.5, 2.65, 3.56, 0.36)
       box(cream, 0, 3.62, s * d * 0.5, 3.41, 0.347, 1.73)
       if (i % 3 !== 1)
@@ -432,14 +479,15 @@ export function justice(scene, clock, grain) {
     tower(41 * s, -158, 5.83, 53)
     flag(41 * s, 58, -158)
     tower(8 * s, -182, 2.17, 15)
-    box(stone, 25 * s, 14, -161, 36, 28, 31)
+    courtGallery(k, s)
     for (let j = 0; j < 7; j++) {
       const u = s * (8.5 + j * 5.7)
+      if (j === 2 || j === 3) continue
       post(cream, u, 14.69, -145.05, 0.862, 24.62, 0.862)
       for (const y of [3.62, 12.61, 25.96]) post(gold, u, y, -145.05, 1.08, 0.319, 1.08)
     }
     for (const y of [13, 26]) box(shadow, s * 25, y, -145.19, 35.7, 0.451, 1.02)
-    for (let j = 0; j < 8; j++) arcade(s * (9.53 + j * 3.83), 8, -145.34, 2.2, 6.41)
+    for (const j of [0, 1, 2, 5, 6, 7]) arcade(s * (9.53 + j * 3.83), 8, -145.34, 2.2, 6.41)
     for (let j = 0; j < 6; j++) arcade(s * (10.11 + j * 4.88), 19, -145.38, 3.04, 5.32)
     for (let j = 0; j < 8; j++) box(gold, s * 6.85, 6.31, -147 - j * 3.89, 0.32, 8, 0.31)
   }
@@ -452,7 +500,18 @@ export function justice(scene, clock, grain) {
     for (let a = -5; a <= 5; a++) arcade((a * (w - 5)) / 11, y + 3.76, -147.68 - 2 * j, 2.43, 4.12)
     box(cream, 0, y + 9, -161, w + 1.5, 0.814, 28 - 4 * j)
   }
-  sign('COURT  OF  JUSTICE', 0, 19, -145.24, 22, 3.11)
+  box(gold, 0, 19, -145.16, 15.35, 2.95, 0.32)
+  sign('COURT  OF  JUSTICE', 0, 19, -144.98, 15.07, 2.67)
+  for (const s of [-1, 1]) box(jade, s * 3.39, 23.51, -145.34, 6.74, 5.73, 0.41)
+  part('disk', gold, 0, 23.47, -145, 4.82, 0.51, 4.82, 0, pi / 2)
+  part('disk', azure, 0, 23.47, -144.68, 4.36, 0.23, 4.36, 0, pi / 2)
+  for (let i = 0; i < 12; i++) {
+    const a = (pi * i) / 6
+    box(cream, 1.89 * Math.sin(a), 23.47 + 1.89 * Math.cos(a), -144.53, 0.12, 0.31, 0.07, 0, 0, -a)
+  }
+  box(gold, 0.617, 23.86, -144.43, 1.67, 0.14, 0.086, 0, 0, 0.562)
+  box(cream, -0.43, 23.73, -144.36, 1.22, 0.17, 0.074, 0, 0, -0.562)
+  ball(gold, 0, 23.47, -144.28, 0.4, 0.4, 0.273)
   part('arch', gold, 0, 9.71, -145.03, 14, 11, 17)
   for (const s of [-1, 1]) {
     flag(16 * s, 57.41, -161)
@@ -513,24 +572,6 @@ export function justice(scene, clock, grain) {
           }
         }
       } else box(shadow, u, 2.72, z, 0.44, 0.63, 6.03)
-      if (s < 0 || Math.abs(z + 123) > 9) {
-        const h = 3.4 + rand() * 5.03
-        post(0x645039, u, 2.21 + h * 0.32, z, 0.58, h * 0.65, 0.58)
-        for (let j = 0; j < 4; j++) {
-          const t = j * 1.572
-          part(
-            'grove',
-            pick([0x6aa832, 0x93b642, 0x4c802e]),
-            u + s * (0.68 + 1.37 * Math.cos(t)),
-            1.66 + h * (0.68 + rand() * 0.25),
-            z + 1.36 * Math.sin(t),
-            2.98,
-            2.52,
-            3.46,
-            t,
-          )
-        }
-      }
       for (let i = 0; i < 3; i++) {
         const v = z - 2 + i * 2
         part(
@@ -545,18 +586,6 @@ export function justice(scene, clock, grain) {
           0,
           pi,
         )
-        const clear = s > 0 && Math.abs(v + 123) < 8
-        part(
-          'grove',
-          pick([0x6fa630, 0x89af30, 0x4b8b42]),
-          u + 1.82 * s,
-          clear ? 0.21 : 2.11,
-          v,
-          3.36,
-          clear ? 1.21 : 1.89 + rand() * 2.21,
-          3.08,
-          v,
-        )
       }
     }
   }
@@ -564,15 +593,24 @@ export function justice(scene, clock, grain) {
   rearKeep(k, tower, flag)
   rearCrossing(k)
   escarpment(k)
+  const grass = gardens(town, k, clock)
   const detail = k.finish(true)
   const guards = watch(town)
-  return (camera, p, time, show, active, chat, dt) => {
+  function update(camera, p, time, show, active, chat, dt) {
     town.visible = show
     if (!show) return
     const open = 1 - T.MathUtils.smoothstep(Math.abs(p.z - 15), 4.2, 15)
     for (const { side, panel } of doors) panel.position.x = side * open * 6.08
-    detail({ position: local.copy(camera.position).sub(town.position) })
-    return guards(time, active, p, chat, dt)
+    update.detail(camera)
+    return guards(time, active, p, chat, dt, camera)
   }
+  update.free = guards.free
+  update.detail = (camera, mirror = false) => {
+    if (!town.visible) return
+    local.copy(camera.position).sub(town.position)
+    grass(local, mirror)
+    detail({ position: local }, mirror)
+  }
+  return update
 }
 const local = new T.Vector3()

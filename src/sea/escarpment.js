@@ -37,8 +37,6 @@ export function escarpment(k) {
       if (j >= 1 && j <= 20) continue
       bluff(s * 72.8, -47 - j * 6.3, 9 + rand() * 5, 12, 32 + rand() * 20, 1.67)
     }
-    for (let j = 0; j < 6; j++) bluff(s * 12, -15 - 4.76 * j, 11, 10.3, 17 + rand() * 6, 2.09)
-    for (let j = 0; j < 13; j++) bluff(s * (10.3 + j * 2.33), 15, 7, 11, 17, 1.94)
     // Clipped hedges and coppiced growth at the cliff lip.
     for (let j = 0; j < 36; j++) {
       const u = s * (11.61 + j * 1.653)
@@ -96,11 +94,11 @@ export function escarpment(k) {
 }
 
 export function rearCrossing(k) {
-  const { box, post, part, ball, beam, sign } = k
+  const { box, post, part, ball, sign } = k
   const stone = 0xefeddf,
     ash = 0x7991a0
   box(ash, 0, 1.701, -287.51, 14, 1.55, 62.03)
-  for (let j = 0; j < 31; j++) {
+  for (let j = 3; j < 31; j++) {
     const z = -257.5 - j * 2
     for (let i = -3; i <= 3; i++)
       box((i + j) % 2 ? 0xc4ccd1 : 0xb8c2ca, i * 1.83, 2.5, z, 1.825, 0.08, 1.994)
@@ -138,17 +136,10 @@ export function rearCrossing(k) {
     }
     ball(gold, 0, 15.23, z + 1.51, 1.67, 1.67, 0.64)
   }
+  // Keep the threshold marked, with a full-width route under the arch.
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      const x = s * (0.28 + i * 1.39)
-      post(iron, x, 3.22, -318.14, 0.256, 1.57, 0.256)
-      ball(gold, x, 4.05, -318.14, 0.287, 0.287, 0.287)
-      if (i === 4) continue
-      for (let a = 0; a < 6; a++) {
-        const knot = (t) => [x + s * 1.39 * t, 3.76 - 0.29 * Math.sin(t * pi), -318.14]
-        beam(iron, knot(a / 6), knot((a + 1) / 6), 0.081)
-      }
-    }
+    post(iron, s * 6.62, 3.22, -318.14, 0.32, 1.57, 0.32)
+    ball(gold, s * 6.62, 4.05, -318.14, 0.39, 0.39, 0.39)
   }
   sign('GATES OF JUSTICE', 0, 12.58, -307.15, 8.53, 1.04)
 }

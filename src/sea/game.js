@@ -1,3 +1,4 @@
+import { locomotion, follow } from './follow.js'
 import { civicEntry, civicPlan } from './precinct.js'
 import { justice } from './justice.js'
 import { waterLift, nearLift, towFish } from './canal.js'
@@ -6,7 +7,7 @@ import { conversation } from './conversation.js'
 import { floorPlan } from './households.js'
 import { portHour } from './routine.js'
 import { harbour } from './harbour.js'
-import { population, swimmerAvatar } from './people.js'
+import { population, travelerAvatar } from './people.js'
 import { addresses, venues, moveInside, wharf, sailing, returnToStreet } from './access.js'
 import { interiors } from './rooms.js'
 import * as T from 'three'
@@ -72,7 +73,11 @@ export function sail() {
   const cityDetail = city(port, clock, directory)
   const residents = population(scene)
   const traffic = harbour(scene)
-  const avatar = swimmerAvatar(scene)
+  const avatar = travelerAvatar()
+  const chase = camera.clone(),
+    body = {},
+    boom = {}
+  let previousMode
   let room = null
   railway(scene)
   const grain = surface('sky')
@@ -80,8 +85,9 @@ export function sail() {
   const wakes = Array.from({ length: 6 }, () => new T.Vector4())
   const swimmer = new T.Vector4(0, 0, 0, -1),
     light = { value: 1 }
-  const refresh = ocean(scene, clock, grain, wakes, swimmer, light, (...args) => {
-    if (port.visible) cityDetail(...args)
+  const refresh = ocean(scene, clock, grain, wakes, swimmer, light, (view, mirror) => {
+    if (port.visible) cityDetail(view, mirror)
+    court.detail(view, mirror)
   })
   let swim = null
   const train = locomotive(scene)
@@ -150,6 +156,7 @@ export function sail() {
     camera.aspect = innerWidth / innerHeight
     camera.fov = camera.aspect < 0.9 ? 78 : 61
     camera.updateProjectionMatrix()
+    chase.copy(camera)
     renderer.setSize(innerWidth, innerHeight)
     refresh()
   }
@@ -170,6 +177,7 @@ export function sail() {
     }
   }
   function place(i) {
+    previousMode = null
     lift = null
     swim = null
     room = null
@@ -182,7 +190,10 @@ export function sail() {
     menu.hidden = true
     refresh()
   }
-  place(stop ? 4 : 0)
+  // Share a garden view without changing the station saved by a train ride.
+  const gardens = start.get('stop') === 'enies-lobby'
+  if (gardens) stop = 1
+  place(gardens ? points.findIndex((p) => p.name === 'Main Gate') : stop ? 4 : 0)
   const entry = () =>
     room || overview || lift || ride !== null || stop || chat.active || swim || !menu.hidden
       ? null
@@ -265,6 +276,7 @@ export function sail() {
     if (door) {
       const plan = stop ? civicPlan(door) : floorPlan(door.home)
       room = { door, plan, outside: { ...p }, x: 0, z: plan.entrance, up: false }
+      moveInside(room, 0, -2.25)
       p.yaw = 0
       pitch = -0.045
       jump = vy = 0
@@ -455,7 +467,7 @@ export function sail() {
     }
     tow(!!boat && !boat.sea, clock.value)
     launch.visible = !!boat && !overview
-    if (!swim || overview) avatar(null)
+    let strokePose
     liftView(lift, camera)
     if (lift) {
       /* Camera rides the lock. */
@@ -494,7 +506,7 @@ export function sail() {
             dt,
             wakes,
           )
-          avatar(swim, swimView(camera, p, swim, t, pitch, wakes, clock.value), clock.value)
+          strokePose = swimView(camera, p, swim, t, pitch, wakes, clock.value)
         } else if (boat) {
           const boost = boat.sea ? 2.8 : 1
           sailing(boat, p, direction.y * boost, direction.x * boost)
@@ -514,14 +526,23 @@ export function sail() {
             dz = -direction.x * b - direction.y * a
           if ((dx || dz) && !stop && stepsOff(p, dx, dz)) {
             waterButton.onclick()
-          } else move(p, dx, dz)
+          } else move(p, dx, dz, stop ? court.free : undefined)
           vy -= 16 * dt
           jump = Math.max(0, jump + vy * dt)
           if (!jump) vy = 0
           camera.position.set(p.x, 1.69 + streetHeight(p.x, p.z) + jump, p.z)
         }
-      } else camera.position.set(x, 7.35 + 0.045 * Math.sin(ride * 15), 96)
-      if (!swim) camera.rotation.set(pitch, p.yaw, 0, 'YXZ')
+      } else {
+        // Keep the locomotive and the ocean visible from outside the carriage.
+        const direction = stop ? -1 : 1
+        camera.position.set(
+          x - direction * 14,
+          10.8 + 1.7 * Math.sin(ride * 0.3),
+          114 + 2 * Math.cos(ride * 0.32),
+        )
+        camera.lookAt(x + 6, 3.43, 96)
+      }
+      if (!swim && ride === null) camera.rotation.set(pitch, p.yaw, 0, 'YXZ')
     }
     write(
       title,
@@ -619,15 +640,64 @@ export function sail() {
     swimmer.set(p.x, p.z, swim?.motion ?? 0, swim ? swim.elapsed - swim.duration : -1)
     traffic(clock.value, !room && !stop, wakes, swim ? p : null, dt)
     const current = room ? rooms(room.plan) : scene
+    let view = camera
+    const mode = overview
+      ? 'panorama'
+      : ride !== null
+        ? 'train'
+        : chat.active
+          ? 'conversation'
+          : swim
+            ? 'swimming'
+            : boat
+              ? 'boat'
+              : lift
+                ? 'lift'
+                : room
+                  ? 'room'
+                  : 'street'
+    if (mode === 'street' || mode === 'room' || mode === 'boat' || mode === 'lift') {
+      const vehicle = boat ? 'boat' : lift ? 'lift' : null
+      const base = room?.plan ?? mode
+      const floor = room
+        ? 0
+        : boat
+          ? launch.position.y + 0.265
+          : lift
+            ? camera.position.y - 1.76
+            : camera.position.y - 1.69
+      const yaw = lift ? camera.rotation.y : p.yaw
+      locomotion(
+        body,
+        camera.position.x,
+        floor,
+        camera.position.z,
+        yaw,
+        dt,
+        jump,
+        vehicle,
+        previousMode !== base,
+      )
+      follow(chase, boom, body, yaw, lift ? -0.21 : pitch, dt, room, vehicle)
+      avatar(current, body, clock.value)
+      view = chase
+      previousMode = base
+    } else {
+      previousMode = mode
+      avatar(current, strokePose, clock.value, swim)
+    }
+    canvas.dataset.view = mode
+    canvas.dataset.thirdPerson = String(view === chase || !!strokePose)
     const pedestrian = residents(
       camera,
       townTime,
       !room && !overview && ride === null && !stop,
       chat,
+      view,
     )
     const keeper = current.userData.host?.(camera, townTime, chat)
     const guard = court(
-      camera,
+      view,
       p,
       clock.value,
       !!stop || ride !== null || overview || camera.position.x > 351,
@@ -639,6 +709,8 @@ export function sail() {
     chat.update(menu.hidden ? person : null, townTime)
     if (room) current.userData.illuminate(day, clock.value)
     if (chat.active) {
+      view = camera
+      avatar(current, null, clock.value)
       const target = chat.active
       const angle = room
         ? target.facing
@@ -658,8 +730,8 @@ export function sail() {
       camera.lookAt(target.x, eyeY - (camera.aspect < 0.9 ? 0.301 : 0.206), target.z)
     }
     port.visible = !stop || ride !== null
-    if (!room && port.visible) cityDetail(camera, false, !renderer.shadowMap.needsUpdate)
-    renderer.render(current, camera)
+    if (!room && port.visible) cityDetail(view, false, !renderer.shadowMap.needsUpdate)
+    renderer.render(current, view)
     requestAnimationFrame(draw)
   }
   if (stop) {

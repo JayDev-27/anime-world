@@ -1,4 +1,6 @@
-import { departments } from './precinct.js'
+import { blocksView } from './follow.js'
+import { advanceDuty, behindOffice, clearDuty, dutyRoster } from './duty.js'
+import { courtX, departments } from './precinct.js'
 import { shopActivity, shopRoute } from './shopLife.js'
 import { workday } from './workday.js'
 import { cuts, costumeMaterial, portrait, wardrobe } from './tailor.js'
@@ -82,7 +84,7 @@ export function patrol(route, t, idx, out = {}) {
   return out
 }
 
-function rig(index, role, close = false) {
+function rig(index, role, close = false, civic = false) {
   let seed = index * 797 + 234
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const choose = (xs) => xs[Math.floor(random() * xs.length)]
@@ -150,6 +152,38 @@ function rig(index, role, close = false) {
     box(chest, dye, 0.137, 0.356, 0.154, 0.074, 0.039, 0.018)
     for (let i = -1; i <= 1; i++)
       box(chest, gold, 0.137 + i * 0.017, 0.357, 0.17, 0.009, 0.028, 0.008)
+  }
+  if (civic && close) {
+    if (uniform) {
+      // Rank bars on a folded lapel, brass buttons and a belt pouch.
+      for (const s of [-1, 1]) {
+        box(chest, dye, s * 0.086, 0.439, 0.158, 0.054, 0.203, 0.031, -s * 0.49)
+        for (let j = 0; j < 3; j++)
+          oval(chest, gold, s * 0.079, 0.116 + j * 0.071, 0.167, 0.028, 0.029, 0.017)
+      }
+      box(hips, belt, 0.16, 0.038, 0.128, 0.114, 0.137, 0.086)
+      box(hips, 0x96552f, 0.16, 0.079, 0.17, 0.118, 0.061, 0.022)
+      oval(hips, gold, 0.16, 0.064, 0.185, 0.024, 0.024, 0.014)
+    } else if (role === 'passenger') {
+      // Leather mailbag with a folded flap and a wax seal.
+      box(chest, belt, 0.013, 0.273, 0.185, 0.051, 0.61, 0.026, -0.61)
+      box(hips, belt, -0.15, 0.021, 0.144, 0.236, 0.198, 0.092)
+      box(hips, 0xa55b35, -0.15, 0.062, 0.194, 0.242, 0.102, 0.023)
+      oval(hips, gold, -0.15, 0.039, 0.218, 0.052, 0.051, 0.023)
+      if (index % 2 === 0) {
+        for (const s of [-1, 1])
+          shape(head, 'hoop', iron, 0.084 * s, 0.114, 0.174, 0.137, 0.123, 0.021)
+        box(head, iron, 0, 0.122, 0.177, 0.053, 0.011, 0.012)
+      }
+    } else if (worker) {
+      for (const s of [-1, 1])
+        box(chest, 0xa56739, s * 0.138, 0.286, 0.16, 0.044, 0.423, 0.036, -s * 0.127)
+      if (role === 'porter') {
+        for (const s of [-1, 1]) box(chest, iron, s * 0.221, 0.042, 0.37, 0.032, 0.419, 0.497)
+        box(chest, cream, 0, 0.068, 0.617, 0.165, 0.112, 0.016)
+        oval(chest, 0xba3532, 0.046, 0.061, 0.631, 0.061, 0.061, 0.013)
+      }
+    }
   }
   const { eyes, mouth, brows, hairTie, pupils } = portrait(tools, { ...look, head })
   for (const s of [-1, 1]) {
@@ -300,6 +334,9 @@ function rig(index, role, close = false) {
     mouth.rotation.z = 0.038 * Math.sin(index) + 0.065 * Number(smile) * Math.sin(t * 2.13)
     mouth.scale.x *= smile ? 1.23 : surprise ? 0.83 : 1
     head.rotation.z = speaking * (0.06 * Math.sin(localTime * 1.23) + 0.063 * surprise)
+    // Swimming pitches the pelvis and splays the thighs. Restore the
+    // land pose before applying any motion on this frame.
+    hips.rotation.x = 0
     hips.rotation.y = -Math.cos(wave) * 0.057 * p.gait
     chest.rotation.z = -0.042 * Math.cos(wave) * p.gait + 0.033 * Math.sin(localTime) * work
     hips.position.y = 0.886 - 0.027 * Math.cos(wave) ** 2 * p.gait - 0.046 * lean
@@ -348,6 +385,7 @@ function rig(index, role, close = false) {
           1,
         ),
       )
+      thigh.rotation.z = 0
       thigh.rotation.x = -Math.atan2(dz, dy) - bend * 0.502
       knee.rotation.x = bend
       foot.rotation.x =
@@ -374,6 +412,25 @@ function rig(index, role, close = false) {
         knee.rotation.x = 1.44
         arm.rotation.x = -0.41
         fore.rotation.x = -0.72
+      }
+    }
+    if (p.run || p.air) {
+      const run = p.run || 0,
+        air = p.air || 0
+      chest.rotation.x += run * 0.18 + air * 0.14
+      hips.position.y += 0.054 * run * Math.abs(Math.sin(wave))
+      for (const { s, thigh, knee, arm, fore, foot } of limbs) {
+        const cycle = s * Math.cos(wave)
+        const blend = (v, goal) => v * (1 - air) + goal * air
+        thigh.rotation.x = blend(thigh.rotation.x - 0.27 * run * cycle, s > 0 ? -1.14 : 0.13)
+        knee.rotation.x = blend(
+          knee.rotation.x + 0.38 * run * Math.max(0, cycle),
+          s > 0 ? 1.32 : 0.88,
+        )
+        foot.rotation.x = blend(foot.rotation.x, 0.41)
+        arm.rotation.x = blend(arm.rotation.x + 0.5 * run * cycle, s > 0 ? 0.88 : -0.93)
+        arm.rotation.z += s * 0.52 * air
+        fore.rotation.x = blend(fore.rotation.x - 0.84 * run, -0.51)
       }
     }
     if (p.swimmer) {
@@ -515,7 +572,7 @@ function batches(scene, inside = false) {
       if (!p.swimmer && contact.count < contact.instanceMatrix.count)
         contact.setMatrixAt(
           contact.count++,
-          matrix.makeRotationX(-pi / 2).setPosition(p.x, p.y + 0.044, p.z),
+          matrix.makeRotationX(-pi / 2).setPosition(p.x, p.y + 0.044 - (p.altitude ?? 0), p.z),
         )
     },
     flush() {
@@ -681,7 +738,7 @@ export function population(scene) {
   const view = new T.Matrix4()
   const body = new T.Sphere(new T.Vector3(), 1.53)
   let previous = 0
-  return function update(camera, t, show, conversation) {
+  return function update(camera, t, show, conversation, lens = camera) {
     batch.clear()
     const dt = Math.min(0.08, Math.max(0, t - previous))
     previous = t
@@ -763,6 +820,7 @@ export function population(scene) {
         !p.talking && Math.cos(gaze) > 0.12
           ? Math.sin(gaze) * 0.57 * (1 - T.MathUtils.smoothstep(d, 4, 36))
           : 0
+      if (!p.talking && blocksView(lens.position, camera.position, p.x, p.z)) return
       const close = d < 18 ** 2
       const key = i * 2 + Number(close)
       if (!library.has(key)) {
@@ -777,22 +835,24 @@ export function population(scene) {
 }
 
 // Independent local avatar for the railway preview. No campaign rig is loaded here.
-export function swimmerAvatar(scene) {
+export function travelerAvatar() {
   const group = new T.Group()
-  scene.add(group)
   const batch = batches(group, true)
   const actor = rig(376, 'passenger', true)
-  const body = { gait: 0, task: 'swim' }
-  group.name = 'Harbour swimmer'
-  group.visible = false
-  return (state, frame, time) => {
-    group.visible = !!state
-    if (!state) {
+  const body = {}
+  group.name = 'Sea railway traveler'
+  return (parent, frame, time, swim = null) => {
+    group.visible = !!frame
+    if (!frame) {
       body.lastPose = undefined
       return
     }
+    if (group.parent !== parent) parent.add(group)
     Object.assign(body, frame)
-    body.swimmer = state
+    if (frame.reset) body.lastPose = undefined
+    body.task = swim ? 'swim' : 'travel'
+    body.swimmer = swim
+    if (swim) body.gait = body.air = body.run = 0
     batch.clear()
     batch.draw(actor, time, body)
     batch.flush()
@@ -801,79 +861,56 @@ export function swimmerAvatar(scene) {
 
 export function watch(town) {
   const batch = batches(town)
-  const patrols = []
-  for (const side of [-1, 1])
-    for (const [i, z] of [
-      22, 5, -30, -52, -75, -94, -117, -139, -153, -179, -231, -314,
-    ].entries()) {
-      const profile = {
-        ...streetProfile(405 + patrols.length, 'sailor'),
-        job: i % 3 ? 'gate guard' : 'court courier',
-        judicial: true,
-        tasks: [
-          'check arrivals',
-          'carry a sealed docket',
-          'report to the courthouse',
-          'relieve the bridge watch',
-        ],
-        story:
-          i % 2
-            ? 'The light never changes here. We keep the shifts by the station bell.'
-            : 'Watch the water around the island. The tide falls away on every side.',
-        tip: 'Follow the broad street through the courthouse. The narrow bridge leads to the tower.',
-      }
-      const index = 2071 + patrols.length
-      patrols.push({
-        profile,
-        side,
-        start: z,
-        index,
-        delay: 0,
-        actor: rig(index, 'watch', true),
-        far: rig(index, 'watch'),
-        y: 2.54,
-      })
-    }
-  return (time, active, player, chat, dt) => {
+  const patrols = dutyRoster()
+  const frustum = new T.Frustum(),
+    view = new T.Matrix4()
+  const bounds = new T.Sphere(new T.Vector3(), 1.69)
+  function update(time, active, player, chat, dt, camera) {
     batch.clear()
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(
+      view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    )
     let nearest,
       range = 3.64
+    let upcoming,
+      distance = 38
     for (const g of patrols) {
-      const { side, start, index } = g
-      g.talking = chat.active?.profile === g.profile
-      if (g.talking) g.delay += dt
-      const t = time - g.delay + index * 3.7
-      const pace = start <= -52 && start >= -139
-      const a = t * 0.19
-      g.z = start + (pace ? Math.sin(a) * 6 : 0)
-      g.x = side * (pace ? 6.21 : start === -314 ? 4.76 : 3.62)
-      g.gait = pace ? Math.abs(Math.cos(a)) : 0
-      g.stride =
-        ((Math.floor(a / (2 * pi)) * 24 +
-          (Math.cos(a) >= 0
-            ? 6 * Math.sin(a) + (Math.sin(a) < 0 ? 24 : 0)
-            : 12 - 6 * Math.sin(a))) *
-          pi) /
-        0.57
-      g.yaw = pace ? pi * T.MathUtils.smoothstep(-Math.cos(a), -0.15, 0.15) : -side * 0.53
-      const dx = player.x - 760 - g.x,
-        dz = player.z - g.z,
-        d = Math.hypot(dx, dz)
-      if (active && d < range) {
+      advanceDuty(g, dt, active ? player : null, active ? chat.active : null)
+      const x = courtX + g.x
+      const d = active ? Math.hypot(player.x - x, player.z - g.z) : Infinity
+      if (g.talking || (!nearest?.talking && d < range)) {
         nearest = g
         range = d
       }
-      if (d < 3.9 || g.talking) {
-        g.yaw = Math.atan2(dx, dz)
-        g.gait = 0
+      // Prepare one detailed outfit per frame before the resident comes
+      // into close range, including those just around a street corner.
+      if (!g.actor && d >= 18 && d < distance) {
+        upcoming = g
+        distance = d
       }
+      bounds.center.set(x, g.y + 1, g.z)
+      // Conversation can rotate the camera after this pass. Keep nearby
+      // speakers even when they were behind the player on the previous frame.
+      if (
+        d > 3.7 &&
+        !g.talking &&
+        (!frustum.intersectsSphere(bounds) || behindOffice(camera.position, x, g.z))
+      )
+        continue
+      if (active && !g.talking && blocksView(camera.position, player, x, g.z)) continue
       g.speech = g.talking && chat.speaking
-      g.task = g.talking ? 'talk' : pace ? 'walk' : Math.sin(t * 0.63) > 0.44 ? 'lookout' : 'read'
-      if (d > 0.37) batch.draw(d < 16 ? g.actor : g.far, time, g)
+      const near = d < 18
+      const slot = near ? 'actor' : 'far'
+      g[slot] ??= rig(g.index, g.role, near, true)
+      batch.draw(g[slot], time, g)
     }
+    if (upcoming) upcoming.actor = rig(upcoming.index, upcoming.role, true, true)
     batch.flush()
-    return nearest ? { ...nearest, x: nearest.x + 760 } : null
+    return nearest ? { ...nearest, x: nearest.x + courtX } : null
   }
+  update.free = (x, z, p) => clearDuty(patrols, x, z, p)
+  return update
 }
 
 export function attendant(scene, plan) {

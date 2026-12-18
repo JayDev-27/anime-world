@@ -1,0 +1,111 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Group, PerspectiveCamera, Vector3 } from 'three'
+import { follow, locomotion, blocksView } from '../src/sea/follow.js'
+import { travelerAvatar } from '../src/sea/people.js'
+import { canopy } from '../src/sea/canopy.js'
+import { courtStops } from '../src/sea/precinct.js'
+import { streetHeight } from '../src/sea/route.js'
+
+test('turning the camera and pushing a wall do not slide the traveler', () => {
+  const p = {}
+  locomotion(p, 760, 2.54, -83, 0, 0.02)
+  assert.equal(p.gait, 0)
+  locomotion(p, 760, 2.54, -83.2, 0, 0.02)
+  assert.ok(p.stride > 0 && p.run > 0)
+  const { stride, yaw } = p
+  for (let i = 0; i < 30; i++) locomotion(p, 760, 2.54, -83.2, 1, 0.02)
+  assert.equal(p.yaw, yaw)
+  assert.equal(p.stride, stride)
+  assert.ok(p.gait < 0.001)
+  locomotion(p, 760, 3.34, -83.4, 1, 0.02, 0.8)
+  assert.equal(p.air, 1)
+  assert.equal(p.stride, stride)
+  locomotion(p, 760, 2.54, 68, 0, 0.02)
+  assert.equal(p.gait, 0)
+  assert.ok(p.reset)
+})
+
+test('the traveler stays framed at key stops and the camera retracts and recovers by the wall', () => {
+  const camera = new PerspectiveCamera(61, 864 / 711, 0.08, 1400)
+  for (const p of courtStops.filter((v) =>
+    [
+      'Inner Gate',
+      'Main Gate',
+      'Cliff Garden',
+      'Court Lookout',
+      'East Portico',
+      'Judicial Avenue',
+      'Falls Gallery',
+    ].includes(v.name),
+  )) {
+    const y = streetHeight(p.x, p.z)
+    follow(camera, {}, { ...p, y }, p.yaw, p.pitch, 0.016)
+    camera.updateMatrixWorld()
+    for (const h of [0.1, 1.94]) {
+      const pt = new Vector3(p.x, y + h, p.z).project(camera)
+      assert.ok(Math.abs(pt.x) < 0.8 && Math.abs(pt.y) < 1, p.name + ' ' + pt.y)
+    }
+  }
+  const state = {},
+    body = { x: 760, y: 2.54, z: -100 }
+  follow(camera, state, body, 0, 0, 0.016)
+  assert.ok(state.boom > 4)
+  body.x = 773.3
+  follow(camera, state, body, Math.PI / 2, 0, 0.016)
+  assert.ok(state.boom < 1.2 && camera.position.x < 774.24)
+  const distance = state.boom
+  follow(camera, state, body, 0, 0, 0.016)
+  assert.ok(state.boom > distance && state.boom < distance + 0.12)
+  assert.ok(blocksView({ x: 760, z: -96 }, { x: 760, z: -100 }, 760.2, -97))
+  assert.ok(!blocksView({ x: 760, z: -96 }, { x: 760, z: -100 }, 760, -103))
+})
+
+test('the same rig is upright after a swim and moves into a room without a duplicate', () => {
+  const avatar = travelerAvatar(),
+    scene = new Group(),
+    room = new Group()
+  const frame = { x: 0, y: 0, z: 0, yaw: 0, gait: 0, reset: true, stride: 0 }
+  function top(parent) {
+    let high = -Infinity
+    parent.traverse((m) => {
+      if (m.isInstancedMesh)
+        for (let i = 0; i < m.count; i++) high = Math.max(high, m.instanceMatrix.array[i * 16 + 13])
+    })
+    return high
+  }
+  avatar(scene, frame, 0)
+  const height = top(scene)
+  assert.ok(height > 1.55)
+  avatar(scene, frame, 1, { cycle: 1, entry: 0, motion: 1 })
+  assert.ok(top(scene) < 1)
+  avatar(scene, frame, 2)
+  assert.ok(Math.abs(top(scene) - height) < 0.12)
+  avatar(room, frame, 3)
+  assert.equal(scene.children.length, 0)
+  assert.equal(room.children.length, 1)
+  assert.ok(top(room) > 1.55)
+  avatar(room, null, 4)
+  assert.equal(room.children[0].visible, false)
+})
+
+test('coastal foliage has seeded, folded leaves on both sides of the crown', () => {
+  const close = canopy(2),
+    mid = canopy(1),
+    far = canopy(0)
+  assert.ok(close.index.count > mid.index.count && mid.index.count > far.index.count)
+  const { blade, position } = close.attributes
+  let base = 0,
+    top = 0
+  for (let i = 0; i < blade.count; i++) {
+    if (blade.getZ(i) !== 1) continue
+    if (position.getY(i) < 0.23) base++
+    if (position.getY(i) > 0.8) top++
+  }
+  assert.ok(base > 30 && top > 30)
+  for (const g of [close, mid, far]) {
+    assert.ok(g.attributes.normal.array.every(Number.isFinite))
+    assert.ok(g.attributes.position.array.every(Number.isFinite))
+    g.dispose()
+  }
+})
