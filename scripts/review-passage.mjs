@@ -83,6 +83,8 @@ try {
     await p.evaluate(() => sessionStorage.setItem('aw:sea-stop', '1'))
     await p.reload()
     await p.waitForSelector('#seaway')
+    await go('Main Gate')
+    await shot('gatehouse', /Enies Lobby/)
     await go('Judicial Avenue')
     await shot('boulevard', /Enies Lobby/)
     await p.keyboard.down('w')

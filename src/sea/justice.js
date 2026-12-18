@@ -1,8 +1,9 @@
+import { gatehouse, rearKeep } from './gatehouse.js'
 import { escarpment, rearCrossing } from './escarpment.js'
 import { lamp, shadeTree } from './quay.js'
 import * as T from 'three'
 import { kit, iron, green, gold, cream, pi } from './kit.js'
-import { barracks, courtX, avenueFixtures, civicDoors } from './precinct.js'
+import { lookout, rim, barracks, courtX, avenueFixtures, civicDoors } from './precinct.js'
 import { watch } from './people.js'
 
 function abyss(parent, clock, grain) {
@@ -37,13 +38,13 @@ function abyss(parent, clock, grain) {
       stripe=stripe*.57+veil+lace-.83;
       float swell=texture2D(grain,vec2(st.x*9.,v*1.29+time*.34)).r;
       float streak=smoothstep(.48,.73,veil*.65+lace*.24+.19*swell);
-      float spray=smoothstep(.866,1.02,v+.074*stripe+.075*swell)
-          +streak*.51*smoothstep(.57,.94,v);
-      vec3 c=mix(vec3(.003,.034,.169),vec3(.0,.42,.79),v*v);
+      float spray=smoothstep(.957,1.026,v+.061*stripe+.031*swell)
+          +streak*.48*smoothstep(.47,.96,v);
+      vec3 c=mix(vec3(.003,.034,.169),vec3(.0,.269,.71),v*v);
       c+=vec3(.08,.31,.43)*smoothstep(.12,.67,stripe)*v;
       c=mix(c,vec3(.84,.98,1.),min(1.,spray));
       c=mix(c,vec3(.42,.79,.94),.68*(1.-smoothstep(.24,.65,v+.19*veil)));
-      c=mix(c,vec3(.061,.121,.27),1.-smoothstep(.0,.57,v));
+      c=mix(c,vec3(.63,.87,1.),1.-smoothstep(.0,.45,v+.09*stripe));
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`,
@@ -53,7 +54,22 @@ function abyss(parent, clock, grain) {
   parent.add(sheet)
   const bottom = new T.Mesh(
     new T.CircleGeometry(152, 128),
-    new T.MeshBasicMaterial({ color: 0x455f8e }),
+    new T.ShaderMaterial({
+      uniforms: { time: clock, grain: { value: grain } },
+      vertexShader: `varying vec2 st;
+      void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 st;
+      uniform sampler2D grain;
+      uniform float time;
+      void main(){
+        vec2 p=st-.5;
+        float mist=texture2D(grain,p*2.7+time*.019).r;
+        float wisp=texture2D(grain,p*8.-time*.034+mist*.38).r;
+        float depth=smoothstep(.24,.59,length(p)+mist*.2+wisp*.14);
+        gl_FragColor=vec4(mix(vec3(.018,.12,.31),vec3(.65,.89,1.),depth),1.);
+        #include <colorspace_fragment>
+      }`,
+    }),
   )
   bottom.rotation.x = -pi / 2
   bottom.position.set(0, -112, -128)
@@ -99,7 +115,8 @@ export function justice(scene, clock, grain) {
   }
   function terrace(z, w, d, depth) {
     box(slate, 0, 2.38 - depth * 0.5, z, w, depth, d)
-    box(stone, 0, 2.42, z, w + 0.14, 0.24, d)
+    box(stone, 0, 2.42, z, z === -114 ? w : w + 0.14, 0.24, d)
+    if (z === -114) return
     for (const s of [-1, 1]) {
       for (let i = 0; i < 3; i++)
         box(i === 1 ? gold : stone, s * w * 0.5, 1.94 - i * 0.57, z, 0.421, 0.38, d)
@@ -184,7 +201,7 @@ export function justice(scene, clock, grain) {
       tower((side * w) / 2, z, 4.28, h + 2)
       tower(side * (r + 2.3), z + 4, 2.06, h - 2)
       flag(side * w * 0.29, h + 5, z)
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < (z === 13 ? 0 : 9); i++) {
         const x = middle + Math.sin(i * 1.02) * (w * 0.117)
         for (let j = 0; j < 13; j++) {
           const y = 4 + (j * (h - 7)) / 13
@@ -244,14 +261,13 @@ export function justice(scene, clock, grain) {
       part('cone', azure, x * 0.9, 7.22, z, 0.74, 0.36, 0.74)
     }
   }
-  sign('ENIES LOBBY', 0, 25.4, 18.8, 17.96, 2.56)
   const doors = []
   for (const side of [-1, 1]) {
     const panel = new T.Group()
     const b = kit(panel)
     b.box(0x13684d, side * 3, 11.51, 0, 6, 18, 0.72)
     for (let i = 0; i < 8; i++)
-      b.box(i % 2 ? green : jade, side * (i * 0.714 + 0.5), 11.5, 0, 0.63, 17.87, 0.791)
+      b.box(i % 2 ? 0x24577d : 0x306991, side * (i * 0.714 + 0.5), 11.5, 0, 0.63, 17.87, 0.791)
     for (const dir of [-1, 1]) {
       for (const y of [4.15, 10.05, 17.51]) b.box(gold, side * 3, y, dir * 0.42, 6, 0.185, 0.138)
       for (const u of [0.19, 5.82]) b.box(gold, side * u, 11.53, dir * 0.42, 0.2, 17.93, 0.142)
@@ -286,8 +302,8 @@ export function justice(scene, clock, grain) {
   }
   for (const b of barracks) {
     const { x, z, w, d, h, i } = b
-    const paint = pick([0xd28458, 0xc07450, 0xe49b6b, 0xbd7858, 0xeca270])
-    const roof = pick([0xa54832, 0x884136, 0x964431])
+    const paint = pick([0xf7be91, 0xd48966, 0xffdea0, 0xdf9987, 0xecad70, 0xe5b08b])
+    const roof = pick([0xc26452, 0xb75051, 0xd38259, 0xa64239])
     origin(x, 2.54, z)
     box(paint, 0, h / 2, 0, w, h, d)
     // Broken courses of pale quoins tie the rendered walls to their stone footings.
@@ -376,9 +392,22 @@ export function justice(scene, clock, grain) {
       }
       box(0x522e27, 0, 1.774, s * d * 0.5, 2.65, 3.56, 0.36)
       box(cream, 0, 3.62, s * d * 0.5, 3.41, 0.347, 1.73)
-      box(roof, s * w * 0.25, h + 1.38, 0, w * 0.62, 0.281, d + 1, 0, 0, -s * Math.atan(5.52 / w))
+      if (i % 3 !== 1)
+        box(roof, s * w * 0.25, h + 1.38, 0, w * 0.62, 0.281, d + 1, 0, 0, -s * Math.atan(5.52 / w))
     }
-    box(roof, 0, h + 2.74, 0, 0.52, 0.491, d + 1.08)
+    if (i % 3 === 1) {
+      box(0xe8bd91, 0, h + 0.19, 0, w, 0.41, d)
+      for (const side of [-1, 1]) {
+        box(cream, (side * w) / 2, h + 0.61, 0, 0.46, 0.89, d)
+        box(cream, 0, h + 0.61, (side * d) / 2, w, 0.89, 0.46)
+      }
+      box(paint, -w * 0.18, h + 1.41, 1.36, w * 0.51, 2.57, d * 0.52)
+      box(roof, -w * 0.18, h + 2.73, 1.36, w * 0.54, 0.32, d * 0.56)
+    } else {
+      part('gable', paint, 0, h, 0, w, 2.78, d)
+      box(roof, 0, h + 2.74, 0, 0.52, 0.491, d + 1.08)
+      for (const s of [-1, 1]) arcade(0, h + 0.79, s * (d / 2 + 0.05), 0.89, 0.76)
+    }
     box(paint, w * 0.27, h + 2.21, -3, 1.19, 4.1, 1.44)
   }
   origin()
@@ -463,29 +492,76 @@ export function justice(scene, clock, grain) {
   sign('ENIES LOBBY', 0, 72.78, -234.86, 20.38, 3.29, 0, '#f1efe3', '#19364c')
   flag(0, 79, -247)
   for (const s of [-1, 1]) {
-    box(0x637a89, 56 * s, 52, -328, 111.95, 124, 6)
-    for (let i = 0; i < 11; i++) box(slate, s * (i * 10 + 5), 54, -324, 1.3, 113, 1.8)
-    tower(s * 113, -328, 10, 129)
+    for (const { edge, z } of rim) {
+      const span = edge - 72
+      const x = s * (72 + span / 2)
+      box(stone, x, 2.42, z, span, 0.24, 6)
+      box(slate, x, -16.8, z, span, 38.18, 6)
+      const u = edge * s
+      if (s === 1 && z === lookout.z) {
+        const { length: l, width: w } = lookout
+        const mid = u + l / 2
+        box(stone, mid, 2.25, z, l, 0.58, w)
+        box(gold, u + l, 2.65, z, 0.16, 0.21, w)
+        for (const side of [-1, 1]) {
+          const v = z + side * (w / 2 - 0.13)
+          box(iron, mid, 3.39, v, l, 0.12, 0.13)
+          beam(iron, [u, -2.28, v], [u + l - 0.49, 2.01, v], 0.31)
+          for (let i = 0; i <= 4; i++) {
+            post(stone, u + (i * l) / 4, 2.98, v, 0.27, 1.14, 0.27)
+            ball(gold, u + (i * l) / 4, 3.58, v, 0.31, 0.31, 0.31)
+          }
+        }
+      } else box(shadow, u, 2.72, z, 0.44, 0.63, 6.03)
+      if (s < 0 || Math.abs(z + 123) > 9) {
+        const h = 3.4 + rand() * 5.03
+        post(0x645039, u, 2.21 + h * 0.32, z, 0.58, h * 0.65, 0.58)
+        for (let j = 0; j < 4; j++) {
+          const t = j * 1.572
+          part(
+            'grove',
+            pick([0x6aa832, 0x93b642, 0x4c802e]),
+            u + s * (0.68 + 1.37 * Math.cos(t)),
+            1.66 + h * (0.68 + rand() * 0.25),
+            z + 1.36 * Math.sin(t),
+            2.98,
+            2.52,
+            3.46,
+            t,
+          )
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        const v = z - 2 + i * 2
+        part(
+          'cone',
+          pick([0x887259, 0x89765e, 0x525956]),
+          u,
+          -22,
+          v,
+          12,
+          44 + rand() * 3,
+          10,
+          0,
+          pi,
+        )
+        const clear = s > 0 && Math.abs(v + 123) < 8
+        part(
+          'grove',
+          pick([0x6fa630, 0x89af30, 0x4b8b42]),
+          u + 1.82 * s,
+          clear ? 0.21 : 2.11,
+          v,
+          3.36,
+          clear ? 1.21 : 1.89 + rand() * 2.21,
+          3.08,
+          v,
+        )
+      }
+    }
   }
-  part('disk', slate, 0, 111, -328, 222, 5.7, 98, 0, pi / 2)
-  for (const y of [9, 35, 79, 108]) {
-    box(azure, 0, y, -322, 224, 3.5, 2.2)
-    for (let x = -104; x <= 104; x += 8) ball(shadow, x, y, -320.85, 1.18, 1.18, 1.18)
-  }
-  for (const [radius, z, c] of [
-    [34, -320, slate],
-    [31, -318, shadow],
-    [29, -316, azure],
-    [17, -314, shadow],
-    [14, -312, azure],
-  ])
-    part('disk', c, 0, 57, z, radius * 2, 2.1, radius * 2, 0, pi / 2)
-  for (const s of [-1, 1]) {
-    box(shadow, 22 * s, 57, -313, 14, 3, 2)
-    box(shadow, 0, 57 + 22 * s, -313, 3, 14, 2)
-    box(iron, s * 1.2, 72, -321, 2, 143, 2)
-  }
-  part('arch', slate, 0, 112, -328, 224, 100, 102)
+  gatehouse(k, flag)
+  rearKeep(k, tower, flag)
   rearCrossing(k)
   escarpment(k)
   const detail = k.finish(true)

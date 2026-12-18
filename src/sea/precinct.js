@@ -14,10 +14,32 @@ for (const side of [-1, 1])
         i,
       })
     }
+// The paving and collision follow identical 6 m courses along the cliff.
+export const rim = Array.from({ length: 20 }, (_, i) => ({
+  z: -57 - i * 6,
+  edge: Math.round(114 - 0.0069 * (57 + i * 6 - 114) ** 2),
+}))
+export function rimWidth(z) {
+  if (z > -54 || z <= -174) return 72
+  return rim[Math.floor((-z - 54) / 6)].edge
+}
+for (const side of [-1, 1]) {
+  for (const [j, z] of [-70, -91, -112, -133, -154, -92, -112, -132].entries()) {
+    const i = 28 + j + (side > 0 ? 8 : 0)
+    barracks.push({ i, x: side * (j < 5 ? 81 : 99), z, w: 12, d: 13, h: 8 + ((i * 7) % 11) })
+  }
+}
+export const lookout = { z: -123, x: rimWidth(-123), length: 8, width: 6 }
 export const avenueFixtures = []
 for (const side of [-1, 1]) {
   for (let j = 0; j < 9; j++)
     avenueFixtures.push({ x: side * 9, z: -48 - j * 11, tree: j % 2 === 0 })
+  for (const z of [-46, -140, -168]) {
+    for (const u of [24, 44, 64]) {
+      if (z === -168 && u < 47) continue
+      avenueFixtures.push({ x: side * u, z, tree: true })
+    }
+  }
   for (const z of [-136, -7])
     for (const u of [15, 25]) avenueFixtures.push({ x: side * u, z, tree: true })
 }
@@ -36,24 +58,35 @@ export function judicialWalk(x, z) {
   if (z >= 7) return u < 5.49
   if (z >= -14) return u < 36
   if (z >= -42) return u < 6.32
-  if (z >= -145) {
-    if (u > 71) return false
+  if (z >= -145 || (u > 47 && z >= -177)) {
+    if (u > rimWidth(z) - 1)
+      return (
+        x > 0 &&
+        Math.abs(z - lookout.z) < lookout.width / 2 - 0.5 &&
+        x < lookout.x + lookout.length - 0.62
+      )
     return !barracks.some(
       (b) => Math.abs(x - b.x) < b.w * 0.5 + 0.59 && Math.abs(z - b.z) < b.d * 0.5 + 1.19,
     )
   }
-  if (z >= -177) return u < 6.52 || (u > 47 && u < 71)
+  if (z >= -177) return u < 6.52
   if (z >= -186) return u < 71
   if (z >= -226) return u < 5.23
   if (z >= -256) return u < 24 && (z > -237 || u < 5.26)
   return z >= -317.62 && u < 5.78
 }
 export const courtStops = [
-  { name: 'Main Gate', x: 760, z: 46, yaw: 0, pitch: 0.27 },
+  { name: 'Main Gate', x: 760, z: 68, yaw: 0, pitch: 0.406 },
   { name: 'Judicial Avenue', x: 760, z: -46, yaw: 0, pitch: 0.13 },
   { name: 'Courthouse', x: 760, z: -128, yaw: 0, pitch: 0.42 },
   { name: 'Tower of Justice', x: 760, z: -186, yaw: 0, pitch: 0.35 },
-  { name: 'Court Lookout', x: 830.68, z: -136, yaw: -1.82, pitch: -0.325 },
+  {
+    name: 'Court Lookout',
+    x: courtX + lookout.x + lookout.length - 0.96,
+    z: lookout.z,
+    yaw: -1.19,
+    pitch: -0.429,
+  },
   { name: 'Bridge of Hesitation', x: 760, z: -267, yaw: 0, pitch: 0.148 },
 ]
 
@@ -109,7 +142,8 @@ export const departments = [
 export const civicDoors = []
 function door(n, dept, x, z, dx, dz) {
   const id = 1000 + n
-  const name = departments[dept][0] + (n < 24 ? ' · ' + String(n + 1).padStart(2, '0') : '')
+  const name =
+    departments[dept][0] + (dept < 6 ? ' · ' + String(n < 24 ? n + 1 : n - 3).padStart(2, '0') : '')
   civicDoors.push({ id, dept, name, x: courtX + x, z, dx, dz })
 }
 for (const b of barracks)
@@ -144,7 +178,7 @@ export function civicEntry(p) {
 export function civicPlan(address) {
   const { id, dept } = address
   const grand = dept >= 6
-  const width = grand ? 8.8 : 5.35 + (id % 3) * 0.35
+  const width = grand ? 8.8 : 5.35 + (id % 3) * 0.35 + (id >= 1028 ? 0.18 : 0)
   const depth = grand ? 11 : 6.1 + (id % 4) * 0.38
   const blocks = []
   function place(type, x, z, w, d) {
