@@ -85,6 +85,97 @@ try {
       await p.getByRole('button', { name: 'Judicial Pier' }).click()
     }
   }
+  async function destination(name) {
+    await p.click('#route')
+    await p.getByRole('button', { name, exact: true }).click()
+  }
+  await destination('Canal Café')
+  await p.waitForFunction(() => document.querySelector('#travel').textContent.includes('Enter'))
+  const onStreet = await canvas.getAttribute('data-position')
+  await p.keyboard.press('e')
+  await p.waitForFunction(() => document.querySelector('body>canvas').dataset.room !== '')
+  await shot('cafe')
+  const line = p.locator('#seaway .exchange p')
+  await p.keyboard.press('f')
+  const greeting = await line.innerText()
+  await p.keyboard.press('1')
+  assert.notEqual(await line.innerText(), greeting)
+  await shot('conversation')
+  await p.keyboard.press('Escape')
+  assert.equal(await p.locator('dialog[open]').count(), 0)
+  assert.equal(await line.isVisible(), false)
+  await p.keyboard.press('f')
+  assert.match(await line.innerText(), /Back again/)
+  await p.getByRole('button', { name: /Goodbye/ }).click()
+  await p.keyboard.down('d')
+  await p.waitForFunction(
+    () => Number(document.querySelector('body>canvas').dataset.inside.split(',')[0]) >= 2,
+  )
+  await p.keyboard.up('d')
+  await p.keyboard.down('w')
+  await p.waitForFunction(() =>
+    document.querySelector('#travel').textContent.includes('Go upstairs'),
+  )
+  await p.keyboard.up('w')
+  await p.keyboard.press('e')
+  await p.waitForFunction(() =>
+    document.querySelector('#seaway h1').textContent.includes('Upstairs'),
+  )
+  await shot('apartment')
+  await p.keyboard.press('e')
+  await p.keyboard.down('w')
+  await p.waitForFunction(() =>
+    document.querySelector('#travel').textContent.includes('Leave building'),
+  )
+  await p.keyboard.up('w')
+  await p.keyboard.press('e')
+  await p.waitForFunction(() => document.querySelector('body>canvas').dataset.room === '')
+  assert.equal(await canvas.getAttribute('data-position'), onStreet)
+  await destination('Harbour Launch')
+  await p.keyboard.press('e')
+  await p.keyboard.down('w')
+  await p.waitForFunction(
+    () => Number(document.querySelector('body>canvas').dataset.position.split(',')[1]) > 132,
+  )
+  await p.keyboard.up('w')
+  await shot('sea')
+  await p.keyboard.press('e')
+  await p.waitForFunction(
+    () => document.querySelector('body>canvas').dataset.position === '-16.00,90.00',
+  )
+  await destination('East Canal')
+  await p.keyboard.press('e')
+  await p.waitForFunction(() => document.querySelector('#seaway h1').textContent === 'Canal launch')
+  await shot('launch')
+  await p.keyboard.down('w')
+  await p.waitForFunction(
+    () => Number(document.querySelector('body>canvas').dataset.position.split(',')[1]) < 29,
+  )
+  await p.keyboard.up('w')
+  await p.keyboard.press('e')
+  await p.waitForFunction(
+    () => document.querySelector('#seaway h1').textContent === 'Canal Quarter',
+  )
+  assert.equal((await canvas.getAttribute('data-position')).split(',')[0], '51.00')
+  await destination('Shipwright Street')
+  await shot('shipwright')
+  await destination('Engine View')
+  await shot('engine')
+  await destination('Spillway Steps')
+  await shot('steps')
+  await p.keyboard.down('Shift')
+  await p.keyboard.down('w')
+  await p.waitForFunction(() => Number(document.querySelector('body>canvas').dataset.height) > 36)
+  await time('climb')
+  await p.waitForFunction(() => Number(document.querySelector('body>canvas').dataset.height) > 95)
+  await p.keyboard.up('w')
+  await p.keyboard.up('Shift')
+  console.log('climbed', await canvas.getAttribute('data-position'))
+  await destination('Crown Walk')
+  await shot('crown')
+  await destination('Market Terrace')
+  await shot('market')
+  await time('market')
   await p.setViewportSize({ width: 390, height: 844 })
   await p.click('#route')
   await p.getByRole('button', { name: 'Grand Canal' }).click()

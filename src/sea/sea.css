@@ -66,6 +66,9 @@
   background: #155067;
 }
 #seaway aside {
+  max-height: calc(100dvh - 162px);
+  overflow-y: auto;
+  pointer-events: auto;
   display: grid;
   gap: 6px;
   position: absolute;
@@ -177,4 +180,102 @@ body:has(#seaway) #preferences-toggle {
   #seaway nav {
     right: auto;
   }
+}
+
+#seaway .port-clock {
+  color: #ffdb91;
+  letter-spacing: 0.09em;
+}
+#seaway #hail {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(10vh + 56px);
+  color: #ffe7aa;
+  background: linear-gradient(115deg, #13253afa, #173944ed);
+  white-space: nowrap;
+}
+#seaway.in-conversation :is(header, nav, .guides, #travel, #pad, aside) {
+  display: none;
+}
+#seaway .exchange {
+  box-sizing: border-box;
+  pointer-events: auto;
+  position: absolute;
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, 93vw);
+  max-height: 48dvh;
+  overflow: auto;
+  padding: clamp(14px, 2.1vw, 25px);
+  border-radius: 9px 9px 19px 19px;
+  border: 1px solid #e6bc6d9c;
+  border-top: 3px solid #f3c979;
+  box-shadow: 0 12px 42px #05162480;
+  background: linear-gradient(120deg, #0d2137f7, #0e3542f5);
+  text-align: left;
+}
+#seaway .exchange div,
+#seaway .exchange .replies {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+#seaway .exchange strong {
+  font:
+    600 clamp(18px, 2vw, 25px) Cinzel,
+    Georgia,
+    serif;
+  color: #ffdb91;
+}
+#seaway .exchange small {
+  margin-left: auto;
+  text-transform: uppercase;
+  color: #b9d9da;
+  letter-spacing: 0.14em;
+}
+#seaway .exchange p {
+  margin: 10px 0 18px;
+  font-size: clamp(14px, 1.4vw, 17px);
+  color: #fff6e7;
+  line-height: 1.5;
+}
+#seaway .exchange button {
+  flex: 1 1 auto;
+  padding: 9px 13px;
+  font-size: 13px;
+  background: #164153;
+  border-color: #82acaf70;
+}
+#seaway .exchange button:focus-visible,
+#seaway .exchange button:hover {
+  color: #082638;
+  background: #f3d395;
+  outline: none;
+}
+@media (max-width: 600px) {
+  #seaway .exchange {
+    bottom: 12px;
+  }
+  #seaway .exchange .replies {
+    gap: 5px;
+  }
+  #seaway .exchange button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  #seaway #hail {
+    bottom: calc(10vh + 48px);
+  }
+}
+#seaway #dive {
+  position: absolute;
+  right: 4vw;
+  bottom: max(6vh, 36px);
+  color: #e6fffa;
+  background: #0a4057ee;
+  border: 1px solid #9edacb;
+  padding: 12px 20px;
 }

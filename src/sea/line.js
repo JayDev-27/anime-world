@@ -3,7 +3,7 @@ import { kit, pi, cream, iron, gold, green, brick } from './kit.js'
 import { stops } from './route.js'
 
 export function railway(scene) {
-  const { origin, box, post, part, ball, beam, sign, finish } = kit(scene)
+  const { origin, box, post, ball, beam, sign, finish } = kit(scene)
   for (const [i, x] of stops.entries()) {
     origin(x, 2.54, 90, pi)
     for (let k = -16; k <= 16; k += 8) {
@@ -64,32 +64,6 @@ export function railway(scene) {
   for (const s of [-1, 1]) {
     box(iron, s * 8.34, 3.3, 47, 0.2, 0.26, 52)
     for (let z = 22; z < 74; z += 2) post(gold, s * 8.34, 2.89, z, 0.15, 1.05, 0.15)
-    for (let i = 0; i < 5; i++) {
-      const x = s * (10 + i * 11),
-        z = 13 - i * 5,
-        h = 30 - i * 3
-      post(cream, x, h / 2, z, 10, h, 10)
-      part('cone', green, x, h + 5, z, 13, 11, 13)
-      for (let j = 0; j < 4; j++) {
-        post(gold, x, h - 6 * j, z, 11, 0.66, 11)
-        for (let k = 0; k < 9; k++) {
-          const a = (k * pi * 2) / 9
-          box(iron, x + Math.sin(a) * 5, h - 3 - 6 * j, z + Math.cos(a) * 5, 1.3, 3, 0.23, a)
-        }
-      }
-      post(gold, x, h + 12, z, 0.2, 5, 0.2)
-      box(0xffffff, x + 2, h + 13, z, 4, 2.4, 0.14)
-    }
-  }
-  box(cream, 0, 22, 13, 24, 8, 9)
-  box(green, 0, 10, 15, 12, 21, 1)
-  for (let i = -5; i <= 5; i++) box(gold, i, 10, 15.65, 0.13, 20, 0.19)
-  sign('ENIES  LOBBY', 0, 22, 17.64, 14, 3.1)
-  post(0x9bb5b1, 0, 0, -31, 154, 3, 116)
-  for (let i = -6; i <= 6; i++) {
-    const h = 28 + (6 - Math.abs(i)) * 4
-    box(cream, 10 * i, h / 2, -28, 10, h, 19)
-    part('cone', green, 10 * i, h + 6, -28, 15, 15, 21)
   }
   finish()
 }
@@ -97,7 +71,7 @@ export function railway(scene) {
 export function locomotive(scene) {
   const group = new T.Group()
   scene.add(group)
-  const { box, post, ball, sign, finish } = kit(group)
+  const { box, post, ball, sign, finish, part, beam } = kit(group)
   const brass = 0xeaa94b,
     enamel = 0x14634d,
     black = 0x172831
@@ -109,7 +83,33 @@ export function locomotive(scene) {
   post(black, 10.74, 3.74, 0, 1.94, 0.14, 1.94, 0, 0, pi / 2)
   ball(0xffe3a5, 10.8, 4, 0, 0.46, 0.72, 0.72)
   post(black, 8.91, 5.68, 0, 0.91, 2, 0.91)
-  post(brass, 8.91, 6.63, 0, 1.2, 0.21, 1.2)
+  post(enamel, 8.91, 7.1, 0, 1.02, 2.72, 1.02)
+  for (let i = 0; i < 6; i++) {
+    const d = 1.08 + i * 0.15
+    post(i % 5 === 0 ? brass : enamel, 8.91, 8.25 + i * 0.12, 0, d, 0.13, d)
+  }
+  for (let j = 0; j < 4; j++) post(brass, 8.91, 5.67 + 0.7 * j, 0, 1.06, 0.074, 1.06)
+  for (const side of [-1, 1]) {
+    beam(brass, [10.7, 1.16, side * 0.34], [13.4, 2.93, side * 0.21], 0.14)
+    beam(enamel, [10.2, 2.9, side * 1.71], [13.4, 2.93, side * 0.21], 0.19)
+    for (let i = 0; i < 7; i++) {
+      const x = 10.52 + i * 0.44,
+        z = side * (1.6 - i * 0.222)
+      beam(enamel, [x, 2.92, z], [10.1 + i * 0.18, 1.17, z], 0.117)
+    }
+    for (let i = 0; i < 7; i++) ball(brass, 2.65 + i * 1.13, 2.42, 1.78 * side, 0.14, 0.14, 0.14)
+    for (const x of [3, 6.4, 10.1]) {
+      post(enamel, x, 5.37, side * 0.32, 0.5, 0.72, 0.5)
+      post(brass, x, 5.82, side * 0.32, 0.58, 0.15, 0.58)
+      ball(brass, x, 5.88, side * 0.32, 0.46, 0.42, 0.46)
+    }
+    beam(brass, [2.2, 4.3, side * 1.38], [9.94, 4.3, side * 1.38], 0.084)
+  }
+  part('cone', brass, 7.28, 5.55, 0, 0.77, 0.79, 0.77)
+  post(enamel, 7.28, 6.18, 0, 0.83, 0.11, 0.83)
+  post(brass, 7.28, 5.91, 0, 0.088, 0.71, 0.088)
+  post(black, 10.67, 5.12, 0, 0.78, 0.7, 0.78, 0, 0, pi / 2)
+  ball(0xffecaa, 11.02, 5.12, 0, 0.33, 0.66, 0.66)
   ball(brass, 5, 5, 0, 1.46, 1.52, 1.46)
   box(enamel, 0, 4, 0, 4.1, 4, 3.68)
   box(black, 0, 6.04, 0, 4.7, 0.38, 4.29)
@@ -117,7 +117,7 @@ export function locomotive(scene) {
   for (let j = 0; j < 3; j++) {
     const x = -8.1 - 11 * j
     box(black, x, 2.11, 0, 10.8, 0.58, 3.65)
-    box(j === 0 ? enamel : 0x96352c, x, 3.85, 0, 10.35, 3.4, 3.68)
+    box(j === 0 ? enamel : 0x165657, x, 3.85, 0, 10.35, 3.4, 3.68)
     box(black, x, 5.64, 0, 10.9, 0.41, 4.12)
     // Raised roof ribs, service hatches and copper runs along the coaches.
     for (let k = -5; k <= 5; k++) box(0x365061, x + k, 5.87, 0, 0.09, 0.1, 4.16)
@@ -129,11 +129,27 @@ export function locomotive(scene) {
       post(brass, x, 5.97, s * 1.74, 0.088, 10.65, 0.088, 0, 0, pi / 2)
       for (let k = -5; k <= 5; k += 2) post(iron, x + k, 5.92, s * 1.74, 0.15, 0.26, 0.15)
       box(brass, x, 3.49, s * 1.86, 10.4, 0.12, 0.09)
+      for (const y of [2.51, 5.28]) {
+        box(brass, x, y, s * 1.87, 10.38, 0.074, 0.086)
+        for (let i = -10; i <= 10; i++)
+          ball(brass, x + i * 0.49, y + 0.114, s * 1.93, 0.087, 0.087, 0.085)
+      }
       if (j === 0) sign('WATER  7', x, 4.4, s * 1.89, 6, 1.3, s === 1 ? 0 : pi)
       else
-        for (let k = -4; k <= 4; k++) {
-          box(cream, x + k, 4.45, s * 1.88, 0.94, 1.51, 0.13)
-          box(0x284955, x + k, 4.45, s * 1.95, 0.79, 1.36, 0.1)
+        for (let k = -1; k <= 1; k++) {
+          const at = x + k * 3.3
+          for (const side of [-1, 1]) {
+            const u = at + side * 0.557
+            box(brass, u, 3.91, s * 1.91, 1.08, 1.31, 0.12)
+            post(brass, u, 4.52, s * 1.92, 1.08, 0.13, 1.08, 0, pi / 2)
+            box(black, u, 3.94, s * 2, 0.88, 1.13, 0.09)
+            post(black, u, 4.5, s * 2, 0.88, 0.09, 0.88, 0, pi / 2)
+            part('arch', 0xb78147, u, 4.5, s * 2.08, 0.89, 0.89, 0.76)
+            box(0x497282, u, 4.15, s * 2.08, 0.7, 0.47, 0.04)
+            box(brass, u, 4.04, s * 2.11, 0.8, 0.045, 0.044)
+          }
+          for (let i = 0; i < 9; i++)
+            ball(brass, at + 1.53, 2.87 + i * 0.25, s * 1.93, 0.087, 0.087, 0.087)
         }
     }
   }
@@ -146,6 +162,17 @@ export function locomotive(scene) {
       post(brass, x, 1.9, s * 1.64, 1.27, 0.11, 1.27, 0, pi / 2)
       post(iron, x, 1.9, s * 1.73, 0.94, 0.12, 0.94, 0, pi / 2)
     }
+  }
+  const rods = []
+  for (const side of [-1, 1]) {
+    const rig = new T.Group()
+    const link = kit(rig)
+    link.box(0xab6d36, 0, 0, 0, 6.24, 0.16, 0.12)
+    for (let i = -3; i <= 3; i += 2) link.post(brass, i, 0, 0, 0.33, 0.18, 0.33, 0, pi / 2)
+    link.finish()
+    rig.position.z = 1.9 * side
+    group.add(rig)
+    rods.push(rig)
   }
   finish()
   group.traverse((o) => {
@@ -178,12 +205,16 @@ export function locomotive(scene) {
   const m = new T.Matrix4()
   return (x, t, speed) => {
     group.position.set(x, 0, 96)
+    for (const rig of rods) {
+      rig.position.x = 6 + 0.48 * Math.sin(x / 0.88)
+      rig.position.y = 1.9 + 0.48 * Math.cos(x / 0.88)
+    }
     for (let i = 0; i < 22; i++) {
       const f = (i / 22 + t * 0.41) % 1,
-        r = (0.45 + f * 1.8) * (1 - f ** 6)
+        r = (0.64 + f * 2.43 + 0.21 * Math.sin(i * 39)) * (1 - f ** 6)
       m.makeScale(r, r, r).setPosition(
         8.91 - f * (3 + speed * 0.8),
-        6.8 + f * 9,
+        8.95 + f * 10,
         0.64 * Math.sin(9 * f + t),
       )
       smoke.setMatrixAt(i, m)

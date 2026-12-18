@@ -1,0 +1,85 @@
+import { trades, kindAt, household, clearFloor } from './households.js'
+import { axis, walkable, streetHeight } from './route.js'
+
+export const venues = trades.map((t) => t.name)
+
+// Doors inherit the exact local frame used by the geometry builder.
+// Parallel doors can lead to one shop. Every doorway remembers its own return route.
+export function addresses() {
+  const doors = []
+  const houses = []
+  let count = 0
+  function register(frame, kind, side = 1, id = count, distance = 3.96) {
+    const x = frame.x + side * frame.dx * distance,
+      z = frame.z + side * frame.dz * distance
+    const home = (houses[id] ??= household(id, kind ?? kindAt(frame, id)))
+    const entry = { home, x, z, id, kind: home.kind, dx: frame.dx * side, dz: frame.dz * side }
+    count = Math.max(count, id + 1)
+    doors.push(entry)
+    return id
+  }
+  function nearest(p) {
+    let best,
+      limit = 3.68 ** 2
+    for (const door of doors) {
+      const x = p.x - door.x,
+        z = p.z - door.z,
+        d = x * x + z * z
+      if (
+        d >= limit ||
+        x * door.dx + z * door.dz < -0.25 ||
+        Math.abs(x * door.dz - z * door.dx) > 2.25
+      )
+        continue
+      best = door
+      limit = d
+    }
+    return best
+  }
+  return { doors, houses, register, nearest }
+}
+
+export function moveInside(room, dx, dz) {
+  const free = (x, z) => clearFloor(room.plan, x, z)
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.14))
+  for (let i = 0; i < n; i++) {
+    if (free(room.x + dx / n, room.z)) room.x += dx / n
+    if (free(room.x, room.z + dz / n)) room.z += dz / n
+  }
+}
+
+export function openSea(x, z) {
+  if (Math.hypot(x, z - axis) > 655 || Math.hypot(x, z - axis) < 263) return false
+  if (Math.abs(x) < 116 && z < 98 && z > -42) return false
+  if (Math.abs(x) >= 115 && Math.abs(x) < 135 && z > -26 && z < 83) return false
+  if (x > 7 && Math.abs(z - 96) < 4.6) return false
+  if (Math.abs(x - 104) < 4 && Math.abs(z - 102) < 5) return false
+  if (Math.abs(x - 240) < 4 && Math.abs(z - 102) < 5) return false
+  if (Math.abs(x - 510) < 4 && Math.abs(z - 102) < 5) return false
+  return true
+}
+export function wharf(p) {
+  return p.z > 89 && p.z <= 92 && Math.abs(p.x + 16) < 4
+}
+export function sailing(boat, p, forward, strafe) {
+  if (boat.sea) {
+    const dx = strafe * Math.cos(p.yaw) - forward * Math.sin(p.yaw)
+    const dz = -forward * Math.cos(p.yaw) - strafe * Math.sin(p.yaw)
+    if (openSea(p.x + dx, p.z)) p.x += dx
+    if (openSea(p.x, p.z + dz)) p.z += dz
+  } else {
+    p.z = Math.min(73.8, Math.max(2, p.z - forward))
+    p.x = Math.max(boat.center - 2.6, Math.min(boat.center + 2.6, p.x + strafe))
+  }
+}
+export function returnToStreet(p, room) {
+  Object.assign(p, room.outside)
+  p.yaw = Math.atan2(-room.door.dx, -room.door.dz)
+}
+export function threshold(door) {
+  for (let i = 0.6; i < 3.4; i += 0.2) {
+    const x = door.x + i * door.dx,
+      z = door.z + i * door.dz
+    if (walkable(x, z)) return { x, z, y: streetHeight(x, z) }
+  }
+}
