@@ -1,0 +1,64 @@
+{
+  "browser": "159.0.8154.110",
+  "mode": "unpaced",
+  "samples": [
+    {
+      "name": "blank",
+      "count": 45,
+      "median": 17.6,
+      "p95": 17.8,
+      "max": 17.9,
+      "over100": 0,
+      "heapMiB": 10
+    },
+    {
+      "name": "Shipwright Street",
+      "count": 120,
+      "from": "-30.00,66.00",
+      "to": "-30.00,66.00",
+      "median": 5.3,
+      "p95": 8.8,
+      "max": 12.2,
+      "over100": 0,
+      "heapMiB": 75
+    },
+    {
+      "name": "Market Terrace",
+      "count": 120,
+      "from": "7.00,-110.00",
+      "to": "7.00,-110.00",
+      "median": 3.8,
+      "p95": 5,
+      "max": 7.8,
+      "over100": 0,
+      "heapMiB": 71
+    },
+    {
+      "name": "Grand Canal",
+      "count": 120,
+      "from": "1.60,67.80",
+      "to": "1.60,67.80",
+      "median": 5.6,
+      "p95": 10.5,
+      "max": 14.9,
+      "over100": 0,
+      "heapMiB": 76
+    },
+    {
+      "name": "street walk",
+      "count": 120,
+      "from": "-30.00,65.97",
+      "to": "-30.00,62.49",
+      "median": 5,
+      "p95": 11.1,
+      "max": 14.3,
+      "over100": 0,
+      "heapMiB": 68
+    }
+  ],
+  "device": {
+    "width": 2560,
+    "height": 1440,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+  }
+}

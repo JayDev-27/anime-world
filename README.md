@@ -60,7 +60,7 @@ The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7
 
 [Explore Water Seven](https://jaydev-27.github.io/anime-world/?realm=water-seven) · [Map study and route](docs/water-seven.md)
 
-Walk the Grand Canal or choose **Destinations → Blue Station**. Press **E** or tap the boarding prompt to ride to Enies Lobby and back. The upper terraces and courthouse interiors are scenery in this first preview.
+Swim the Grand Canal, take the lift to the upper terraces or visit the shipwrights at Dock One. Choose **Destinations → Blue Station** and press **E** to ride to Enies Lobby. Enter signed buildings with **E** and talk to staff with **F**. [See the streets, shops and courts](docs/captures/water-seven/civic/port-and-courts.jpg).
 
 ![Water Seven from the Grand Canal](docs/captures/water-seven/start.jpg)
 

@@ -234,7 +234,7 @@ addEventListener(
     if (
       e.code === 'Escape' &&
       !e.repeat &&
-      !document.querySelector('dialog[open]') &&
+      !document.querySelector('dialog[open], #seaway.in-conversation') &&
       !document.getElementById('launch')
     ) {
       e.preventDefault()

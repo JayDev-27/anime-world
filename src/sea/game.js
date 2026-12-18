@@ -1,11 +1,33 @@
+import { civicEntry, civicPlan } from './precinct.js'
+import { justice } from './justice.js'
+import { waterLift, nearLift, towFish } from './canal.js'
+import { climb, waterEntry, dive, stroke, stepsOff, swimView } from './swim.js'
+import { conversation } from './conversation.js'
+import { floorPlan } from './households.js'
+import { portHour } from './routine.js'
+import { harbour } from './harbour.js'
+import { population, swimmerAvatar } from './people.js'
+import { addresses, venues, moveInside, wharf, sailing, returnToStreet } from './access.js'
+import { interiors } from './rooms.js'
 import * as T from 'three'
 import { atmosphere } from '../leaf/landscape.js'
 import { surface } from '../leaf/surfaces.js'
 import { onPreferences } from '../entry/settings.js'
+import { kit, gold, green } from './kit.js'
 import { city } from './city.js'
 import { ocean } from './water.js'
 import { railway, locomotive } from './line.js'
-import { points, bridgeHeight, move, trainX, rideSeconds, aboard } from './route.js'
+import {
+  points,
+  berth,
+  landing,
+  streetHeight,
+  radius,
+  move,
+  trainX,
+  rideSeconds,
+  aboard,
+} from './route.js'
 import './sea.css'
 
 export function sail() {
@@ -16,26 +38,83 @@ export function sail() {
   const clock = { value: 0 }
   atmosphere({ scene, mat: { breeze: clock } })(false)
   const sun = scene.getObjectByProperty('isDirectionalLight', true)
-  scene.fog = new T.FogExp2(0xb2deef, 0.00195)
+  scene.fog = new T.FogExp2(0xb2deef, 0.00131)
+  const hemi = scene.getObjectByProperty('isHemisphereLight', true)
+  const sky = scene.children.find((o) => o.material?.uniforms?.dusk).material
+  sky.uniforms.night = { value: 0 }
+  sky.onBeforeCompile = (shader) => {
+    shader.fragmentShader =
+      'uniform float night;\n' +
+      shader.fragmentShader.replace(
+        '#include <colorspace_fragment>',
+        `
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.011,.029,.094)+sky*.063+vec3(.038,.075,.126)*a,night);
+      #include <colorspace_fragment>`,
+      )
+  }
+  const morning = new T.Color(0xb2deef),
+    midnight = new T.Color(0x39537c)
+  let timeOffset = 0
   sun.intensity = 2.62
   sun.shadow.mapSize.set(4096, 4096)
-  Object.assign(sun.shadow.camera, { left: -142, right: 142, top: 142, bottom: -142 })
+  Object.assign(sun.shadow.camera, { left: -255, right: 255, top: 255, bottom: -255 })
   sun.shadow.camera.updateProjectionMatrix()
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
-  city(scene, clock)
+  sun.target.position.z = -172
+  sun.position.z = 79
+  const directory = addresses()
+  const rooms = interiors()
+  const cityDetail = city(scene, clock, directory)
+  const residents = population(scene)
+  const traffic = harbour(scene)
+  const avatar = swimmerAvatar(scene)
+  let room = null
   railway(scene)
-  const refresh = ocean(scene, clock, surface('sky'))
+  const grain = surface('sky')
+  const court = justice(scene, clock, grain)
+  const wakes = Array.from({ length: 6 }, () => new T.Vector4())
+  const swimmer = new T.Vector4(0, 0, 0, -1),
+    light = { value: 1 }
+  const refresh = ocean(scene, clock, grain, wakes, swimmer, light, cityDetail)
+  let swim = null
   const train = locomotive(scene)
+  const launch = new T.Group()
+  const planks = kit(launch)
+  for (let i = -15; i <= 15; i++) {
+    const v = i / 15,
+      w = 1.76 * (1 - 0.9 * v * v)
+    const y = 0.32 + 0.37 * v ** 4
+    planks.box(0x96532e, 0, y - 0.16, i * 0.19, w, 0.2, 0.183)
+    for (const side of [-1, 1]) {
+      const yaw = Math.atan((-1.584 * v * side) / 2.85)
+      const pitch = -Math.atan((1.48 * v ** 3 * Math.cos(yaw)) / 2.85)
+      const depth = 0.194 / (Math.cos(yaw) * Math.cos(pitch))
+      planks.box(green, w * 0.5 * side, y, i * 0.19, 0.11, 0.56, depth + 0.09, yaw, pitch)
+      planks.box(gold, w * 0.5 * side, y + 0.28, i * 0.19, 0.12, 0.054, depth + 0.012, yaw, pitch)
+    }
+    if (i % 9 === 0) planks.box(0xdba461, 0, y + 0.16, i * 0.19, w, 0.09, 0.32)
+  }
+  for (const end of [-1, 1]) {
+    planks.post(green, 0, 0.78, 2.83 * end, 0.19, 0.66, 0.19)
+    planks.ball(gold, 0, 1.12, 2.83 * end, 0.22, 0.22, 0.22)
+    for (let i = 0; i < 4; i++)
+      planks.post(0xe2c9a7, 0, 0.84 + i * 0.046, 2.83 * end, 0.23, 0.04, 0.23)
+  }
+  planks.finish()
+  scene.add(launch)
+  const tow = towFish(launch)
+  const liftView = waterLift(scene)
+  let lift = null
   const root = document.createElement('section')
   root.id = 'seaway'
   root.innerHTML = `<header><div class="rose">✥</div><div><small>REALM 02 &nbsp; / &nbsp; GRAND LINE</small><h1></h1></div></header>
  <nav><button id="vista">Panorama</button><button id="route">Destinations</button><a href="./">Exit</a></nav>
  <aside hidden></aside>
  <div class="guides"><span>WASD · Move</span><span>Drag · Look</span><span>Shift · Run</span><span>Space · Jump</span></div>
- <button id="travel" hidden></button><div id="pad"><i></i></div>
+ <button id="dive" hidden>R · Dive in</button><button id="travel" hidden></button><div id="pad"><i></i></div>
  <div id="journey" hidden><small>SEA TRAIN</small><strong></strong><progress max="1"></progress></div>`
   const find = (id) => root.querySelector(id)
   const title = find('h1'),
@@ -46,6 +125,10 @@ export function sail() {
   let pitch = 0.12,
     stop = 0,
     ride = null,
+    orbit = 0.32,
+    altitude = 0.21,
+    distance = 492,
+    boat = null,
     overview = false,
     jump = 0,
     vy = 0,
@@ -83,18 +166,114 @@ export function sail() {
     }
   }
   function place(i) {
+    lift = null
+    swim = null
+    room = null
     const v = points[i]
     Object.assign(p, v)
     jump = vy = 0
-    pitch = i === 2 ? -0.07 : i === 3 ? 0.48 : 0.075
+    boat = null
+    pitch = v.pitch ?? (i === 2 ? -0.07 : i === 3 ? 0.48 : 0.24)
     overview = false
     menu.hidden = true
     refresh()
   }
   place(stop ? 4 : 0)
+  const entry = () =>
+    room || overview || lift || ride !== null || stop || chat.active || swim || !menu.hidden
+      ? null
+      : waterEntry(p, boat)
+  const waterButton = find('#dive')
+  waterButton.onclick = () => {
+    const target = entry()
+    if (!target) return
+    // Avoid landing in a moving passenger launch.
+    for (const b of wakes) {
+      if (Math.abs(b.x - target.x) < 1.25 && Math.abs(b.y - target.z) < 3.25) {
+        target.x = b.x - Math.sign(b.x - 60 * Math.round(b.x / 60)) * 1.56
+      }
+    }
+    swim = dive(p, boat, target)
+    pitch = -0.12
+    boat = null
+    jump = vy = 0
+    refresh()
+  }
   function board() {
     if (overview) {
       overview = false
+      refresh()
+      return
+    }
+    if (ride !== null || lift) return
+    if (swim) {
+      const land = climb(p)
+      if (land) Object.assign(p, land)
+      else Object.assign(p, swim.home)
+      swim = null
+      pitch = 0
+      refresh()
+      return
+    }
+    if (room) {
+      if (atStairs()) {
+        room.up = !room.up
+        room.plan = floorPlan(room.door.home, room.up)
+        room.x = 2.38
+        room.z = -1.06
+        p.yaw = room.up ? 1.61 : Math.PI
+        pitch = room.up ? -0.19 : -0.08
+      } else {
+        returnToStreet(p, room)
+        room = null
+        pitch = 0.04
+        refresh()
+      }
+      return
+    }
+    if (!stop && nearLift(p, boat)) {
+      lift = { time: 0 }
+      boat = null
+      jump = vy = 0
+      menu.hidden = true
+      refresh()
+      return
+    }
+    if (boat) {
+      if (boat.sea) Object.assign(p, boat.origin)
+      else Object.assign(p, berth(boat.bank, p.z))
+      boat = null
+      pitch = 0.12
+      refresh()
+      return
+    }
+    if (wharf(p)) {
+      boat = { sea: true, origin: { ...p } }
+      p.x = -16
+      p.z = 100
+      p.yaw = Math.PI
+      pitch = 0.015
+      jump = vy = 0
+      refresh()
+      return
+    }
+    const door = stop ? civicEntry(p) : directory.nearest(p)
+    if (door) {
+      const plan = stop ? civicPlan(door) : floorPlan(door.home)
+      room = { door, plan, outside: { ...p }, x: 0, z: plan.entrance, up: false }
+      p.yaw = 0
+      pitch = -0.045
+      jump = vy = 0
+      menu.hidden = true
+      return
+    }
+    const canal = landing(p.x, p.z)
+    if (canal !== undefined) {
+      boat = { bank: p.x, center: canal }
+      p.x = canal
+      p.yaw = 0
+      pitch = 0.015
+      jump = vy = 0
       refresh()
       return
     }
@@ -105,6 +284,7 @@ export function sail() {
     pitch = -0.15
     find('#journey strong').textContent = label()
   }
+  const atStairs = () => room && !room.plan.civic && room.x > 1.46 && room.z < -0.76
   travel.onclick = board
   find('#route').onclick = () => {
     if (!menu.hidden) {
@@ -112,11 +292,24 @@ export function sail() {
       return
     }
     menu.replaceChildren()
-    for (const index of stop ? [4] : [0, 1, 3, 2]) {
+    for (const index of stop
+      ? [4, ...points.slice(15).map((_, i) => 15 + i)]
+      : [0, 10, 11, 5, 6, 7, 8, 9, 12, 14, 3, 1, 2, 13]) {
       const b = document.createElement('button')
       b.textContent = points[index].name
       b.onclick = () => place(index)
       menu.append(b)
+    }
+    if (!stop && ride === null) {
+      const hour = portHour(clock.value + timeOffset)
+      const next = [8, 12, 17, 22].find((h) => h > hour) ?? 8
+      const wait = document.createElement('button')
+      wait.textContent = 'Wait until ' + String(next).padStart(2, '0') + ':00'
+      wait.onclick = () => {
+        timeOffset += ((next - portHour(clock.value + timeOffset) + 24) % 24) * 20
+        menu.hidden = true
+      }
+      menu.append(wait)
     }
     menu.hidden = false
   }
@@ -130,11 +323,23 @@ export function sail() {
     stick.set(0, 0)
     find('#pad i').style.transform = ''
   }
+  const chat = conversation(root, reset)
   addEventListener('blur', reset)
   addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]')) return
+    if (chat.key(e)) return
+    if (e.code === 'KeyR' && !e.repeat) waterButton.onclick()
     if (e.code === 'KeyE' && !e.repeat) board()
-    if (e.code === 'Space' && ride === null && !overview && !jump && !e.repeat) {
+    if (
+      e.code === 'Space' &&
+      ride === null &&
+      !overview &&
+      !jump &&
+      !swim &&
+      !boat &&
+      !room &&
+      !e.repeat
+    ) {
       e.preventDefault()
       vy = 6.2
     }
@@ -146,7 +351,7 @@ export function sail() {
       x,
       y
     node.onpointerdown = (e) => {
-      if (id !== null) return
+      if (id !== null || chat.active) return
       node.setPointerCapture(e.pointerId)
       id = e.pointerId
       x = e.clientX
@@ -164,10 +369,16 @@ export function sail() {
     }
   }
   drag(canvas, (x, y) => {
-    if (!overview) {
+    if (overview) {
+      orbit -= x * 0.005
+      altitude = T.MathUtils.clamp(altitude + y * 0.003, 0.019, 1.42)
+    } else {
       p.yaw -= x * 0.004
       pitch -= y * 0.004
     }
+  })
+  canvas.addEventListener('wheel', (e) => {
+    if (overview) distance = T.MathUtils.clamp(distance + e.deltaY * 0.56, 345, 820)
   })
   drag(
     find('#pad'),
@@ -190,6 +401,16 @@ export function sail() {
     const dt = document.querySelector('dialog[open]') ? 0 : Math.min(0.08, (now - last) * 0.001)
     last = now
     clock.value += dt
+    const townTime = clock.value + timeOffset
+    const elevation = stop ? 1 : Math.cos(((portHour(townTime) - 12.5) * Math.PI) / 12)
+    const day = T.MathUtils.smoothstep(elevation, -0.34, 0.25)
+    const night = 1 - T.MathUtils.smoothstep(elevation, -0.45, -0.08)
+    sky.uniforms.dusk.value = 1 - day
+    sky.uniforms.night.value = night
+    scene.fog.density = ride === null && stop && !overview ? 0.0032 : 0.00131
+    scene.fog.color.lerpColors(morning, midnight, night)
+    hemi.intensity = 1.76 - night * 0.89
+    sun.intensity = 1.04 + day * 1.58
     p.yaw += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.65
     pitch = T.MathUtils.clamp(pitch + (key('ArrowUp') - key('ArrowDown')) * dt * 1.35, -1.45, 1.35)
     let x = trainX(stop, 0),
@@ -211,9 +432,34 @@ export function sail() {
       }
     }
     train(x + 11, clock.value, speed)
-    if (overview) {
-      camera.position.set(stop ? 830 : 113, stop ? 76 : 109, stop ? 163 : 219)
-      camera.lookAt(stop ? 760 : 0, stop ? 12 : 32, stop ? 43 : -51)
+    if (lift) {
+      lift.time += dt
+      if (lift.time >= 5.85) {
+        Object.assign(p, { x: 8.1, z: -38, yaw: 0 })
+        pitch = 0.12
+        lift = null
+        refresh()
+      }
+    }
+    tow(!!boat && !boat.sea, clock.value)
+    launch.visible = !!boat && !overview
+    if (!swim || overview) avatar(null)
+    liftView(lift, camera)
+    if (lift) {
+      /* Camera rides the lock. */
+    } else if (overview) {
+      const r = stop
+        ? distance * 0.69 * Math.max(1, 0.91 / camera.aspect)
+        : distance * Math.max(1, 0.88 / camera.aspect)
+      const cx = stop ? 760 : 0,
+        cz = stop ? -105 : -187
+      const cy = stop ? 26 : 70
+      camera.position.set(
+        cx + r * Math.sin(orbit) * Math.cos(altitude),
+        cy + r * Math.sin(altitude),
+        cz + r * Math.cos(orbit) * Math.cos(altitude),
+      )
+      camera.lookAt(cx, cy, cz)
     } else {
       if (ride === null) {
         const distance =
@@ -224,37 +470,182 @@ export function sail() {
           .multiplyScalar(distance)
         const a = Math.cos(p.yaw),
           b = Math.sin(p.yaw)
-        move(p, direction.x * a - direction.y * b, -direction.x * b - direction.y * a)
-        vy -= 16 * dt
-        jump = Math.max(0, jump + vy * dt)
-        if (!jump) vy = 0
-        camera.position.set(p.x, 4.23 + bridgeHeight(p.x, p.z) + jump, p.z)
+        if (room) {
+          moveInside(room, direction.x * a - direction.y * b, -direction.x * b - direction.y * a)
+          camera.position.set(room.x, 1.65, room.z)
+        } else if (swim) {
+          const t = stroke(
+            p,
+            swim,
+            (direction.x * a - direction.y * b) * 0.64,
+            (-direction.x * b - direction.y * a) * 0.64,
+            dt,
+            wakes,
+          )
+          avatar(swim, swimView(camera, p, swim, t, pitch, wakes, clock.value), clock.value)
+        } else if (boat) {
+          const boost = boat.sea ? 2.8 : 1
+          sailing(boat, p, direction.y * boost, direction.x * boost)
+          launch.rotation.y = boat.sea ? p.yaw : 0
+          const outside = boat.sea
+            ? T.MathUtils.smoothstep(Math.hypot(p.x, p.z + 248), 264, 310) *
+              T.MathUtils.smoothstep(Math.max(Math.abs(p.x), p.z), 100, 160)
+            : 0
+          const swell =
+            0.21 * Math.sin(p.z * 0.19 + clock.value * 1.32) +
+            0.084 * Math.sin(p.x * 0.23 - p.z * 0.12 - clock.value * 1.57)
+          launch.position.set(p.x, outside * swell + 0.043 * Math.sin(clock.value * 3.5), p.z)
+          launch.rotation.z = 0.032 * Math.sin(clock.value * 2.42)
+          camera.position.set(p.x, 1.39 + launch.position.y, p.z)
+        } else {
+          const dx = direction.x * a - direction.y * b,
+            dz = -direction.x * b - direction.y * a
+          if ((dx || dz) && !stop && stepsOff(p, dx, dz)) {
+            waterButton.onclick()
+          } else move(p, dx, dz)
+          vy -= 16 * dt
+          jump = Math.max(0, jump + vy * dt)
+          if (!jump) vy = 0
+          camera.position.set(p.x, 1.69 + streetHeight(p.x, p.z) + jump, p.z)
+        }
       } else camera.position.set(x, 7.35 + 0.045 * Math.sin(ride * 15), 96)
-      camera.rotation.set(pitch, p.yaw, 0, 'YXZ')
+      if (!swim) camera.rotation.set(pitch, p.yaw, 0, 'YXZ')
     }
     write(
       title,
-      ride !== null
-        ? 'Sea Railway'
-        : stop
-          ? 'Enies Lobby'
-          : overview
-            ? 'Water Seven'
-            : p.x > 21
-              ? 'Blue Station'
-              : p.x < -21
-                ? 'Dock One'
-                : p.z < 1
-                  ? 'Fountain Quay'
-                  : 'Water Seven',
+      lift
+        ? 'Water Lift'
+        : swim
+          ? 'Swimming'
+          : room
+            ? (room.door.name ??
+              (room.up ? 'Upstairs' : venues[room.door.kind]) +
+                ' · ' +
+                String(room.door.id + 1).padStart(3, '0'))
+            : boat?.sea
+              ? 'Open Sea'
+              : ride !== null
+                ? 'Sea Railway'
+                : stop
+                  ? 'Enies Lobby'
+                  : overview
+                    ? 'Water Seven'
+                    : boat
+                      ? 'Canal launch'
+                      : p.z < -10
+                        ? radius(p.x, p.z) > 237
+                          ? 'Waterfront'
+                          : radius(p.x, p.z) < 72
+                            ? 'Crown Walk'
+                            : 'Terrace ' + (1 + Math.round((streetHeight(p.x, p.z) - 22) / 12))
+                        : p.z < 1
+                          ? 'Fountain Quay'
+                          : Math.abs(p.x) > 26 && p.z < 77
+                            ? Math.abs(p.x) > 45
+                              ? 'Canal Quarter'
+                              : 'Shipwright Street'
+                            : p.x > 21
+                              ? 'Blue Station'
+                              : p.x < -21
+                                ? 'Dock One'
+                                : 'Water Seven',
     )
+    write(
+      find('.guides span'),
+      overview ? 'Scroll · Zoom' : swim ? 'WASD · Swim' : boat ? 'W / S · Sail' : 'WASD · Move',
+    )
+    for (const k of [3, 4])
+      find('.guides span:nth-child(' + k + ')').hidden = overview || !!boat || !!room || !!swim
+    waterButton.hidden = !entry()
     journey.hidden = ride === null
-    find('#route').hidden = find('#vista').hidden = ride !== null
-    travel.hidden = ride !== null || (!overview && !aboard(p, stop))
-    write(travel, overview ? 'Return to street' : 'E  ·  Board for ' + label())
+    find('#route').hidden = !!lift || ride !== null
+    find('#vista').hidden = !!lift || ride !== null || !!room
+    const door =
+      ride === null && !room && !boat && !swim && !overview
+        ? stop
+          ? civicEntry(p)
+          : directory.nearest(p)
+        : null
+    const action = overview
+      ? 'Return to play'
+      : swim
+        ? climb(p)
+          ? 'Climb out'
+          : 'Return to shore'
+        : !room && !stop && nearLift(p, boat)
+          ? 'Water lift · Upper city'
+          : room
+            ? atStairs()
+              ? room.up
+                ? 'Go downstairs'
+                : 'Go upstairs'
+              : 'Leave building'
+            : boat?.sea
+              ? 'Return to harbour'
+              : boat
+                ? 'Step ashore'
+                : wharf(p)
+                  ? 'Sail the open sea'
+                  : door
+                    ? 'Enter ' + (door.name ?? venues[door.kind])
+                    : landing(p.x, p.z) !== undefined
+                      ? 'Ride canal launch'
+                      : aboard(p, stop)
+                        ? 'Board for ' + label()
+                        : ''
+    travel.hidden = !!lift || ride !== null || !action
+    write(travel, overview ? action : 'E · ' + action)
+    canvas.dataset.room = room ? String(room.door.id) : ''
+    canvas.dataset.inside = room ? [room.x.toFixed(2), room.z.toFixed(2)].join(',') : ''
+    canvas.dataset.height = camera.position.y.toFixed(2)
     canvas.dataset.stop = String(stop)
     canvas.dataset.position = [p.x.toFixed(2), p.z.toFixed(2)].join(',')
-    renderer.render(scene, camera)
+    canvas.dataset.stroke = swim ? swim.cycle.toFixed(2) : ''
+    canvas.dataset.swimming = String(!!swim)
+    light.value = day
+    swimmer.set(p.x, p.z, swim?.motion ?? 0, swim ? swim.elapsed - swim.duration : -1)
+    traffic(clock.value, !room && !stop, wakes, swim ? p : null, dt)
+    const current = room ? rooms(room.plan) : scene
+    const pedestrian = residents(
+      camera,
+      townTime,
+      !room && !overview && ride === null && !stop,
+      chat,
+    )
+    const keeper = current.userData.host?.(camera, townTime, chat)
+    const guard = court(
+      camera,
+      p,
+      clock.value,
+      !!stop || ride !== null || overview || camera.position.x > 351,
+      !!stop && !room && !overview && ride === null,
+      chat,
+      dt,
+    )
+    const person = room ? keeper : lift || boat || swim || jump ? null : stop ? guard : pedestrian
+    chat.update(menu.hidden ? person : null, townTime)
+    if (room) current.userData.illuminate(day, clock.value)
+    if (chat.active) {
+      const target = chat.active
+      const angle = room
+        ? target.facing
+        : Math.atan2(camera.position.x - target.x, camera.position.z - target.z)
+      const distance = room
+        ? 1.14
+        : Math.min(
+            1.19,
+            Math.max(1.09, Math.hypot(camera.position.x - target.x, camera.position.z - target.z)),
+          )
+      target.focus = Math.min(1, (target.focus ?? 0) + dt * 4)
+      const mix = T.MathUtils.smoothstep(target.focus, 0, 1)
+      const eyeY = target.y + 1.696 * target.height
+      camera.position.x += (target.x + distance * Math.sin(angle) - camera.position.x) * mix
+      camera.position.y += (eyeY - camera.position.y) * mix
+      camera.position.z += (target.z + distance * Math.cos(angle) - camera.position.z) * mix
+      camera.lookAt(target.x, eyeY - (camera.aspect < 0.9 ? 0.301 : 0.206), target.z)
+    }
+    if (!room) cityDetail(camera, false, !renderer.shadowMap.needsUpdate)
+    renderer.render(current, camera)
     requestAnimationFrame(draw)
   }
   if (stop) {

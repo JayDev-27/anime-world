@@ -1,3 +1,5 @@
+import { envelope, behindTerrace } from './visibility.js'
+import { bays } from './facade.js'
 import * as T from 'three'
 import { crown } from '../leaf/trees.js'
 import { random } from '../leaf/route.js'
@@ -8,19 +10,74 @@ export const cream = 0xffedc4,
   gold = 0xe6a443,
   green = 0x187877,
   brick = 0xbb4933
-export function kit(parent, seed = 713) {
+export function kit(parent, seed = 713, clock = { value: 0 }, windows = null) {
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (a) => a[Math.floor(rand() * a.length)]
+  const triangle = new T.Shape()
+  triangle.moveTo(-0.5, 0)
+  triangle.lineTo(0.5, 0)
+  triangle.lineTo(0, 1)
+  triangle.closePath()
   const shapes = {
+    gable: new T.ExtrudeGeometry(triangle, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
+    arch: new T.TorusGeometry(0.5, 0.047, 6, 24, pi),
+    disk: new T.CylinderGeometry(0.5, 0.5, 1, 192),
+    bowl: new T.CylinderGeometry(0.5, 0.29, 1, 96),
+    bay: new T.PlaneGeometry(),
     box: new T.BoxGeometry(),
     post: new T.CylinderGeometry(0.5, 0.5, 1, 16),
     ball: new T.SphereGeometry(0.5, 14, 10),
     cone: new T.CylinderGeometry(0.08, 0.5, 1, 12),
     crown: crown(random(722), 14, 21),
+    grove: crown(random(421), 6, 13),
+    glass: new T.CylinderGeometry(0.53, 0.4, 1, 6),
   }
   const mat = new T.MeshLambertMaterial()
   const leaf = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  const luminous = new T.MeshBasicMaterial()
+  leaf.onBeforeCompile = (s) => {
+    s.uniforms.wind = clock
+    s.vertexShader =
+      'uniform float wind; attribute vec3 blade; varying vec3 petal,leafSpace;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+    #include <begin_vertex>
+    petal=blade;leafSpace=position;
+    vec3 world=instanceMatrix[3].xyz;
+    float gust=wind*1.74+world.x*.62+world.z*.41;
+    transformed.x+=.022*sin(gust+position.z)*max(position.y,0.);
+    if(blade.z>.5){
+      float flutter=sin(gust*2.8+position.z*14.+position.y*28.);
+      transformed.y+=.017*flutter*blade.y;
+      transformed.z+=.021*flutter*blade.y;
+    }
+    transformed.z+=.014*cos(gust*1.28+position.x*3.)*max(position.y,0.);
+    `,
+      )
+    s.fragmentShader =
+      'varying vec3 petal,leafSpace;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+    #include <color_fragment>
+    if(petal.z>.5){
+      float width=pow(max(0.,sin(petal.y*3.14159)),.62);
+      float curl=sin(petal.y*47.);
+      if(abs(petal.x)>width*(.947+.053*curl))discard;
+      float vein=abs(fract((petal.y-.21*abs(petal.x))*5.)-.5);
+      diffuseColor.rgb*=vec3(.96+.29*petal.y,1.+.18*petal.y,.95)+.19*(1.-smoothstep(.02,.086,vein));
+      diffuseColor.rgb*=1.26+.28*(1.-smoothstep(.0,.086,abs(petal.x)));
+    }else{
+      float textureShade=sin(leafSpace.x*34.+sin(leafSpace.z*31.))*sin(leafSpace.y*42.-leafSpace.x*9.);
+      diffuseColor.rgb*=.91+.22*textureShade;
+    }
+    `,
+      )
+  }
+  mat.customProgramCacheKey = () => (windows ? 'shop' : 'outside')
   mat.onBeforeCompile = (s) => {
+    if (windows) s.uniforms.roomLight = windows
     s.vertexShader =
       'varying vec3 surfacePoint;\n' +
       s.vertexShader.replace(
@@ -30,6 +87,7 @@ export function kit(parent, seed = 713) {
     #include <project_vertex>`,
       )
     s.fragmentShader =
+      (windows ? 'uniform vec4 roomLight;\n' : '') +
       'varying vec3 surfacePoint;\n' +
       s.fragmentShader.replace(
         '#include <color_fragment>',
@@ -39,18 +97,47 @@ export function kit(parent, seed = 713) {
     vec2 q=p.xz+vec2(.36,.95)*p.y;
     float grit=fract(sin(dot(floor(q*72.),vec2(12.9898,78.233)))*43758.5453);
     diffuseColor.rgb*=.955+.09*grit;
-    if(abs(p.y-2.54)<.002){
+    vec3 N=abs(normalize(cross(dFdx(p),dFdy(p))));
+    float fade=1.-smoothstep(60.,150.,distance(p,cameraPosition));
+    if(N.y>.35&&N.y<.965&&diffuseColor.r>diffuseColor.g*1.6){
+      vec2 tile=vec2((p.x+p.z)*3.7,p.y*5.);
+      diffuseColor.rgb*=1.+fade*(.14*cos(6.283*tile.x)-.27*smoothstep(.85,1.,fract(tile.y)));
+    }
+    if(N.y<.02&&diffuseColor.r>.52&&diffuseColor.b>.27){
+      vec2 st=vec2((p.x+p.z)*.82,p.y*1.68);
+      st.x+=.5*mod(floor(st.y),2.);
+      diffuseColor.rgb*=1.-fade*(.15*smoothstep(.46,.499,max(abs(fract(st.x)-.5),abs(fract(st.y)-.5)))+.07*fract(sin(dot(floor(st),vec2(11.,29.)))*4512.));
+    }
+    if(N.y>.999 && (abs(p.y-2.54)<.002||p.y>=21.95)){
       vec2 t=q*vec2(.94,1.8);
       t.x+=.5*mod(floor(t.y),2.);
       vec2 uv=abs(fract(t)-.5);
       float seam=smoothstep(.465,.5,max(uv.x,uv.y));
       float stain=fract(sin(dot(floor(t),vec2(7.13,28.1)))*4231.);
-      diffuseColor.rgb*=.87+stain*.18-.38*seam;
+      diffuseColor.rgb*=1.+fade*(-.13+stain*.18-.38*seam);
     }
     diffuseColor.rgb*=.54+.46*smoothstep(.0,2.35,p.y);
+    ${
+      windows
+        ? `
+      float gap=roomLight.y*1.6/roomLight.z;
+      float dx=roomLight.x-p.x;
+      vec2 pane=vec2(p.z-.354*dx,p.y+.455*dx-2.38);
+      pane.x=(fract(pane.x/gap+.5*roomLight.z)-.5)*gap;
+      vec2 border=(1.-smoothstep(vec2(.542,.929),vec2(.732,1.132),abs(pane)))*smoothstep(vec2(.01),vec2(.088),abs(pane));
+      float sun=border.x*border.y*(1.-smoothstep(.43,.52,abs(p.z-.354*dx)/roomLight.y))*roomLight.w;
+      diffuseColor.rgb*=vec3(.946,.905,.912)+sun*vec3(.87,.667,.443);
+      if(p.y<.035){
+        float grain=sin(p.x*194.+.7*sin(p.z*2.8)+3.*sin(p.x*19.+p.z*.6));
+        diffuseColor.rgb*=1.+.058*grain;
+      }
+    `
+        : ''
+    }
   `,
       )
   }
+  let closeLeaves
   const groups = new Map()
   const transform = new T.Object3D(),
     base = new T.Matrix4()
@@ -63,9 +150,24 @@ export function kit(parent, seed = 713) {
     transform.scale.set(w, h, d)
     transform.updateMatrix()
     const m = transform.matrix.clone().premultiply(base)
-    const key = type + ':' + Math.floor(m.elements[12] / 96) + ':' + Math.floor(m.elements[14] / 96)
+    const size =
+      type === 'grove'
+        ? 22
+        : !windows && Math.abs(m.elements[12]) < 130 && m.elements[14] >= 0
+          ? 36
+          : 96
+    const key =
+      type +
+      ':' +
+      size +
+      ':' +
+      Math.floor(m.elements[12] / size) +
+      ':' +
+      Math.floor(m.elements[14] / size)
     if (!groups.has(key)) groups.set(key, { type, items: [] })
-    groups.get(key).items.push([m, new T.Color(c)])
+    // Keep silhouette pieces first so the distant draw can end before small fittings.
+    const fine = Math.max(w, h, d) < 2.7 && Math.min(w, h, d) < 0.48
+    groups.get(key).items.push([m, new T.Color(c), fine ? (Math.max(w, h, d) < 0.9 ? 2 : 1) : 0])
   }
   const box = (...args) => part('box', ...args)
   const post = (...args) => part('post', ...args)
@@ -103,18 +205,91 @@ export function kit(parent, seed = 713) {
     o.applyMatrix4(base)
     parent.add(o)
   }
-  function finish() {
+  function finish(scaleDetail = false) {
+    const batches = []
+    const distant = scaleDetail
+      ? {
+          crown: crown(random(722), 0, 0),
+          grove: crown(random(421), 0, 0),
+          ball: new T.SphereGeometry(0.5, 7, 5),
+          post: new T.CylinderGeometry(0.5, 0.5, 1, 8),
+          arch: new T.TorusGeometry(0.5, 0.047, 4, 12, pi),
+        }
+      : null
+    const facade =
+      shapes.bay && Array.from(groups.values()).some((g) => g.type === 'bay') ? bays() : null
     for (const { type, items } of groups.values()) {
-      const mesh = new T.InstancedMesh(shapes[type], type === 'crown' ? leaf : mat, items.length)
+      const mesh = new T.InstancedMesh(
+        shapes[type],
+        type === 'bay'
+          ? facade
+          : type === 'glass'
+            ? luminous
+            : type === 'crown' || type === 'grove'
+              ? leaf
+              : mat,
+        items.length,
+      )
+      if (scaleDetail) items.sort((a, b) => Number(a[2]) - Number(b[2]))
       items.forEach(([m, c], i) => {
         mesh.setMatrixAt(i, m)
         mesh.setColorAt(i, c)
       })
-      mesh.castShadow = mesh.receiveShadow = true
+      mesh.castShadow = type !== 'bay'
+      mesh.receiveShadow = true
       mesh.matrixAutoUpdate = false
+      if (scaleDetail) {
+        const firstFine = items.findIndex((item) => item[2])
+        const firstTiny = items.findIndex((item) => item[2] === 2)
+        if (firstFine >= 0 || distant[type]) {
+          mesh.computeBoundingSphere()
+          mesh.computeBoundingBox()
+          if (type === 'grove' && !closeLeaves)
+            closeLeaves = crown(random(774), 13, 24, true, {
+              rng: random(772),
+              extra: 6,
+              twigs: true,
+            })
+          batches.push({
+            bounds: envelope(mesh.boundingBox),
+            medium: firstTiny < 0 ? items.length : firstTiny,
+            close: type === 'grove' ? closeLeaves : null,
+            mesh,
+            near: shapes[type],
+            curved: !!distant[type],
+            far: distant[type] ?? shapes[type],
+            count: items.length,
+            coarse: firstFine < 0 ? items.length : firstFine,
+          })
+        }
+      }
       parent.add(mesh)
     }
     groups.clear()
+    const reflected = new T.Vector3()
+    return (camera, mirror = false, terrain = false) => {
+      const eye = mirror
+        ? reflected.copy(camera.position).setY(-camera.position.y)
+        : camera.position
+      for (const b of batches) {
+        const distance = b.mesh.boundingBox.distanceToPoint(eye)
+        if (terrain && distance > 36 && behindTerrace(eye, b.bounds)) {
+          b.mesh.count = 0
+          continue
+        }
+        // Reflected fittings cover only a few pixels. Keep silhouettes in the
+        // mirror and restore full detail before the main pass resumes.
+        const low = camera.position.y < 2.3
+        const far = distance > (mirror ? 21 : low ? 88 : 142)
+        const round = b.curved && distance > (mirror ? 0 : low ? 34 : 53)
+        b.mesh.geometry = b.close && !mirror && distance < 24 ? b.close : round ? b.far : b.near
+        b.mesh.count = far ? b.coarse : distance > 72 ? b.medium : b.count
+      }
+    }
   }
-  return { origin, part, box, post, ball, beam, rand, pick, sign, finish }
+  function frame() {
+    const m = base.elements
+    return { x: m[12], y: m[13], z: m[14], dx: m[8], dz: m[10] }
+  }
+  return { frame, origin, part, box, post, ball, beam, rand, pick, sign, finish }
 }
