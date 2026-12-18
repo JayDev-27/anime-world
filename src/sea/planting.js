@@ -61,6 +61,33 @@ function coastTree(k, limb, x, z, h, seed) {
       9,
     )
     const w = h * (0.16 + 0.101 * r())
+    // Wind-swept citrus trees. Anchor the fruit to the underside of the
+    // skirt, leaving the crown seed sequence unchanged across detail levels.
+    if (habit === 1 && j % 2 === 0) {
+      const stem = [tip[0] - v * w * 0.48, tip[1] - w * 0.15, tip[2] + u * w * 0.48]
+      const end = [stem[0] + u * w * 0.31, stem[1] - w * 0.33, stem[2] + v * w * 0.31]
+      limb([stem, end], [0.03, 0.009], bark)
+      for (const side of [-1, 1]) {
+        const size = side === 1 ? 0.172 : 0.139
+        const fruit = [
+          end[0] + v * 0.078 * side,
+          end[1] - 0.057 + 0.037 * side,
+          end[2] - u * 0.078 * side,
+        ]
+        part('bloom', side === 1 ? 0xfbb42b : 0xeb7a1a, ...fruit, size, 0.94 * size, size)
+        part(
+          'bloom',
+          0x8ebf2b,
+          fruit[0],
+          fruit[1] + size * 0.52,
+          fruit[2],
+          0.134,
+          0.035,
+          0.058,
+          a + side,
+        )
+      }
+    }
     // Smaller outward shoots break up the regular crown silhouette.
     if ((j + habit) % 3 === 0) {
       const shoot = [elbow[0] + v * w * 0.74, elbow[1] + 0.07, elbow[2] - u * w * 0.74]

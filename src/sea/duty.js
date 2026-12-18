@@ -3,6 +3,20 @@ import { streetProfile } from './routine.js'
 import { galleryHeight } from './steps.js'
 
 const trades = {
+  platform: [
+    'sailor',
+    'platform inspector',
+    'stamp',
+    'lantern',
+    [
+      'stamp the first tickets',
+      'check the mail sacks',
+      'count the return fares',
+      'light the signal lamp',
+    ],
+    'Hear those two short whistles? That’s my cue to meet the mail coach. Last week it brought us a sack of letters with no stamps and perfectly dry seals.',
+    'Board the green carriage at the centre of the platform. You can walk the aisle or switch to the exterior view once the doors close.',
+  ],
   harbour: [
     'sailor',
     'tide keeper',
@@ -155,6 +169,8 @@ export function dutyRoster() {
     post('diver', side * 27.45, 39, 0, 8)
     post('porter', side * 28.1, 68, 0, 4.5)
   }
+  // Append to keep existing journal identities stable.
+  post('platform', -6.24, 87.61, 1.84)
   return list
 }
 

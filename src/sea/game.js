@@ -1,3 +1,7 @@
+import { service, passenger, passengerCamera, passengerStep } from './express.js'
+import { whistle } from './whistle.js'
+import { detailedPort } from './visibility.js'
+import { portSilhouette } from './skyline.js'
 import { locomotion, follow } from './follow.js'
 import { civicEntry, civicPlan } from './precinct.js'
 import { justice } from './justice.js'
@@ -18,17 +22,7 @@ import { kit, gold, green } from './kit.js'
 import { city } from './city.js'
 import { ocean } from './water.js'
 import { railway, locomotive } from './line.js'
-import {
-  points,
-  berth,
-  landing,
-  streetHeight,
-  radius,
-  move,
-  trainX,
-  rideSeconds,
-  aboard,
-} from './route.js'
+import { points, berth, landing, streetHeight, radius, move, rideSeconds, aboard } from './route.js'
 import './sea.css'
 
 export function sail() {
@@ -71,6 +65,8 @@ export function sail() {
   const port = new T.Group()
   scene.add(port)
   const cityDetail = city(port, clock, directory)
+  const skyline = portSilhouette(port)
+  scene.add(skyline)
   const residents = population(scene)
   const traffic = harbour(scene)
   const avatar = travelerAvatar()
@@ -85,13 +81,27 @@ export function sail() {
   const wakes = Array.from({ length: 6 }, () => new T.Vector4())
   const swimmer = new T.Vector4(0, 0, 0, -1),
     light = { value: 1 }
-  const refresh = ocean(scene, clock, grain, wakes, swimmer, light, (view, mirror) => {
-    if (port.visible) cityDetail(view, mirror)
-    court.detail(view, mirror)
-  })
+  const railWake = new T.Vector3()
+  const refresh = ocean(
+    scene,
+    clock,
+    grain,
+    wakes,
+    swimmer,
+    light,
+    (view, mirror) => {
+      if (port.visible) cityDetail(view, mirror)
+      court.detail(view, mirror)
+    },
+    railWake,
+  )
   let swim = null,
     exitWater = null
   const train = locomotive(scene)
+  const whistleSound = whistle()
+  let rider = null,
+    steady = false,
+    volume = 0
   const launch = new T.Group()
   const planks = kit(launch)
   for (let i = -15; i <= 15; i++) {
@@ -126,7 +136,8 @@ export function sail() {
  <aside hidden></aside>
  <div class="guides"><span>WASD · Move</span><span>Drag · Look</span><span>Shift · Run</span><span>Space · Jump</span></div>
  <button id="sea-jump" hidden>Jump</button><button id="dive" hidden>R · Dive in</button><button id="travel" hidden></button><div id="pad"><i></i></div>
- <div id="journey" hidden><small>SEA TRAIN</small><strong></strong><progress max="1"></progress></div>`
+ <button id="coach-view" hidden></button>
+ <div id="journey" hidden><small>PUFFING TOM</small><strong></strong><progress max="1"></progress><span></span></div>`
   const find = (id) => root.querySelector(id)
   const title = find('h1'),
     travel = find('#travel'),
@@ -162,6 +173,9 @@ export function sail() {
     refresh()
   }
   onPreferences((q) => {
+    volume = q.volume
+    steady = q.steady
+    whistleSound.tune(volume)
     renderer.setPixelRatio(
       (Math.min(devicePixelRatio, 2, Math.sqrt(8294400 / (innerWidth * innerHeight))) *
         q.renderScale) /
@@ -309,6 +323,9 @@ export function sail() {
       return
     }
     if (ride !== null || !aboard(p, stop)) return
+    reset()
+    rider = passenger()
+    whistleSound.signal(volume)
     ride = 0
     menu.hidden = true
     p.yaw = stop ? 1.16 : -1.16
@@ -317,6 +334,14 @@ export function sail() {
   }
   const atStairs = () => room && !room.plan.civic && room.x > 1.46 && room.z < -0.76
   travel.onclick = board
+  const viewSwitch = find('#coach-view')
+  viewSwitch.onclick = () => {
+    if (ride === null || ride < 2.6 || ride > rideSeconds - 2.6) return
+    rider.external = !rider.external
+    rider.tilt = 0
+    rider.look = 0
+    rider.angle = 0
+  }
   find('#route').onclick = () => {
     if (!menu.hidden) {
       menu.hidden = true
@@ -384,6 +409,7 @@ export function sail() {
   addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]')) return
     if (chat.key(e)) return
+    if (e.code === 'KeyC' && !e.repeat) viewSwitch.onclick()
     if (e.code === 'KeyR' && !e.repeat) waterButton.onclick()
     if (e.code === 'KeyE' && !e.repeat) board()
     if (e.code === 'Space' && menu.hidden) {
@@ -416,6 +442,12 @@ export function sail() {
     }
   }
   drag(canvas, (x, y) => {
+    if (ride !== null) {
+      if (rider.external) rider.angle = T.MathUtils.clamp(rider.angle - x * 0.004, -1.07, 0.54)
+      else rider.look = T.MathUtils.clamp(rider.look + x * 0.005, -1.12, 1.12)
+      rider.tilt = T.MathUtils.clamp(rider.tilt - y * 0.004, -0.49, 1.09)
+      return
+    }
     if (overview) {
       orbit -= x * 0.005
       altitude = T.MathUtils.clamp(altitude + y * 0.003, 0.019, 1.42)
@@ -460,12 +492,15 @@ export function sail() {
     sun.intensity = 1.04 + day * 1.58
     p.yaw += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.65
     pitch = T.MathUtils.clamp(pitch + (key('ArrowUp') - key('ArrowDown')) * dt * 1.35, -1.45, 1.35)
-    let x = trainX(stop, 0),
-      speed = 0
+    let ridingPose
     if (ride !== null) {
+      const previous = ride
       ride += dt
-      x = trainX(stop, ride)
-      speed = (trainX(stop, ride + 0.01) - x) * 100
+      if (previous < rideSeconds - 2.6 && ride >= rideSeconds - 2.6) {
+        rider.external = false
+        rider.look = rider.tilt = 0
+        whistleSound.signal(volume, true)
+      }
       find('progress').value = ride / rideSeconds
       if (ride >= rideSeconds) {
         stop = 1 - stop
@@ -473,6 +508,8 @@ export function sail() {
         altitude = 0.21
         distance = 492
         ride = null
+        rider = null
+        reset()
         place(stop ? 4 : 2)
         remember()
         if (!stop) p.yaw = 0
@@ -481,7 +518,20 @@ export function sail() {
         renderer.shadowMap.needsUpdate = true
       }
     }
-    train(x + 11, clock.value, speed)
+    const trip = service(stop, ride ?? 0)
+    const separation = Math.hypot(p.x - trip.x, p.z - 96)
+    railWake.set(trip.engine, trip.dir, trip.speed / 50)
+    train(
+      trip,
+      clock.value,
+      ride !== null || overview || (!room && separation < 287),
+      ride !== null || separation < 64,
+    )
+    viewSwitch.hidden = ride === null || trip.boarding || trip.arrival
+    if (ride !== null) {
+      write(viewSwitch, rider.external ? 'C · Carriage' : 'C · Exterior')
+      write(find('#journey span'), trip.stage + ' · ' + Math.round(trip.speed * 3.6) + ' km/h')
+    }
     if (lift) {
       lift.time += dt
       if (lift.time >= 5.85) {
@@ -568,14 +618,17 @@ export function sail() {
           }
         }
       } else {
-        // Keep the locomotive and the ocean visible from outside the carriage.
-        const direction = stop ? -1 : 1
-        camera.position.set(
-          x - direction * 14,
-          10.8 + 1.7 * Math.sin(ride * 0.3),
-          114 + 2 * Math.cos(ride * 0.32),
+        const stride = dt * 1.9
+        const moving = !rider.external
+        ridingPose = passengerStep(
+          rider,
+          trip,
+          ride,
+          dt,
+          moving ? (key('KeyD') - key('KeyA') + stick.x) * stride : 0,
+          moving ? (key('KeyW') - key('KeyS') - stick.y) * stride : 0,
         )
-        camera.lookAt(x + 6, 3.43, 96)
+        passengerCamera(camera, rider, trip, ride, ridingPose, steady)
       }
       if (!swim && ride === null) camera.rotation.set(pitch, p.yaw, 0, 'YXZ')
     }
@@ -620,10 +673,22 @@ export function sail() {
     )
     write(
       find('.guides span'),
-      overview ? 'Scroll · Zoom' : swim ? 'WASD · Swim' : boat ? 'W / S · Sail' : 'WASD · Move',
+      rider
+        ? rider.external
+          ? 'Drag · Orbit'
+          : 'WASD · Walk aisle'
+        : overview
+          ? 'Scroll · Zoom'
+          : swim
+            ? 'WASD · Swim'
+            : boat
+              ? 'W / S · Sail'
+              : 'WASD · Move',
     )
+    find('.guides span:nth-child(2)').hidden = !!rider?.external
     for (const k of [3, 4])
-      find('.guides span:nth-child(' + k + ')').hidden = overview || !!boat || !!room || !!swim
+      find('.guides span:nth-child(' + k + ')').hidden =
+        overview || !!boat || !!room || !!swim || !!rider
     waterButton.hidden = !entry()
     jumpButton.hidden = !!(
       exitWater ||
@@ -685,7 +750,7 @@ export function sail() {
     canvas.dataset.swimming = String(!!swim)
     light.value = day
     swimmer.set(p.x, p.z, swim?.motion ?? 0, swim ? swim.elapsed - swim.duration : -1)
-    traffic(clock.value, !room && !stop, wakes, swim ? p : null, dt)
+    traffic(clock.value, !room && !stop && camera.position.x < 330, wakes, swim ? p : null, dt)
     const current = room ? rooms(room.plan) : scene
     let view = camera
     const mode = climbing
@@ -705,7 +770,10 @@ export function sail() {
                   : room
                     ? 'room'
                     : 'street'
-    if (climbing) {
+    if (rider) {
+      avatar(current, ridingPose, clock.value)
+      previousMode = 'train'
+    } else if (climbing) {
       follow(chase, boom, { ...climbing, reset: previousMode !== 'climbing' }, p.yaw, -0.18, dt)
       avatar(
         current,
@@ -752,7 +820,11 @@ export function sail() {
       avatar(current, strokePose, clock.value, swim)
     }
     canvas.dataset.view = mode
-    canvas.dataset.thirdPerson = String(view === chase || !!strokePose)
+    canvas.dataset.thirdPerson = String(
+      view === chase || !!strokePose || (!!rider && !rider.external),
+    )
+    canvas.dataset.train = rider ? (rider.external ? 'exterior' : trip.stage) : ''
+    canvas.dataset.aisle = rider ? rider.u.toFixed(2) : ''
     const pedestrian = residents(
       camera,
       townTime,
@@ -769,6 +841,7 @@ export function sail() {
       !!stop && !room && !overview && ride === null,
       chat,
       dt,
+      renderer.shadowMap.needsUpdate,
     )
     const person = room
       ? keeper
@@ -799,8 +872,10 @@ export function sail() {
       camera.position.y += (eyeY - camera.position.y) * mix
       camera.position.z += (target.z + distance * Math.cos(angle) - camera.position.z) * mix
       camera.lookAt(target.x, eyeY - (camera.aspect < 0.9 ? 0.301 : 0.206), target.z)
+      if (stop && !room) court.detail(camera, false, renderer.shadowMap.needsUpdate)
     }
-    port.visible = !stop || ride !== null || (swim && p.x < 520)
+    port.visible = detailedPort(view.position) || (!stop && overview)
+    skyline.visible = !port.visible && skyline.userData.inView(view)
     if (!room && port.visible) cityDetail(view, false, !renderer.shadowMap.needsUpdate)
     renderer.render(current, view)
     requestAnimationFrame(draw)

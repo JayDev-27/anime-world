@@ -165,7 +165,7 @@ export function aboard(p, stop) {
   return Math.abs(p.x - stops[stop]) <= 13 && p.z >= 84 && p.z <= 92
 }
 export function trainX(stop, t) {
-  const u = Math.min(1, Math.max(0, t / rideSeconds))
+  const u = Math.min(1, Math.max(0, (t - 2.6) / (rideSeconds - 5.2)))
   return stops[stop] + (stops[1 - stop] - stops[stop]) * u * u * (3 - 2 * u)
 }
 

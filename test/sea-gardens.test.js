@@ -5,14 +5,16 @@ import { gardens } from '../src/sea/planting.js'
 
 test('negative street seeds build finite branches, leaves and grass tiles', () => {
   const town = new Group()
-  let crowns = 0
+  let crowns = 0,
+    fruit = 0
   const update = gardens(
     town,
     {
       part(shape, ...attributes) {
-        assert.equal(shape, 'grove')
+        assert.ok(['grove', 'bloom'].includes(shape))
         assert.ok(attributes.every(Number.isFinite))
-        crowns++
+        if (shape === 'grove') crowns++
+        else fruit++
       },
       box(...attributes) {
         assert.ok(attributes.every(Number.isFinite))
@@ -20,7 +22,7 @@ test('negative street seeds build finite branches, leaves and grass tiles', () =
     },
     { value: 0 },
   )
-  assert.ok(crowns > 0)
+  assert.ok(crowns > 0 && fruit > 0)
   for (const mesh of town.children) {
     assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite))
     if (mesh.isInstancedMesh) assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))

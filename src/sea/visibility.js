@@ -49,3 +49,10 @@ export function envelope({ min, max }) {
     base: min.y - 0.22,
   }
 }
+
+// Distance to the nearest Water Seven promenade, not the active station.
+// Three.js skips only literal false. A nullable swim state here would make
+// the entire port render from the gallery with its last near detail levels.
+export function detailedPort({ x, z }) {
+  return Math.hypot(x, z - axis) < 549
+}

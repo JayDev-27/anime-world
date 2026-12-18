@@ -1,0 +1,173 @@
+{
+  "browser": "159.0.8154.110",
+  "samples": [
+    {
+      "name": "Judicial Avenue",
+      "start": "760.00,-46.00",
+      "end": "760.00,-59.00",
+      "intervals": 149,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8,
+      "stalls": 0,
+      "heapMiB": 99
+    },
+    {
+      "name": "Courthouse",
+      "start": "760.00,-128.00",
+      "end": "760.00,-128.00",
+      "intervals": 150,
+      "median": 16.7,
+      "p95": 49.9,
+      "max": 50,
+      "stalls": 0,
+      "heapMiB": 107
+    },
+    {
+      "name": "Court Lookout",
+      "start": "880.04,-123.00",
+      "end": "880.04,-123.00",
+      "intervals": 150,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 33.3,
+      "stalls": 0,
+      "heapMiB": 102
+    },
+    {
+      "name": "Judicial Avenue",
+      "start": "760.00,-46.00",
+      "end": "760.00,-59.00",
+      "intervals": 149,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8,
+      "stalls": 0,
+      "heapMiB": 95
+    },
+    {
+      "name": "Reporter to stairway",
+      "start": "782.75,-149.17",
+      "end": "782.75,-175.00",
+      "intervals": 153,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 33.3,
+      "stalls": 0,
+      "heapMiB": 91
+    },
+    {
+      "name": "Gallery descent",
+      "start": "782.75,-202.50",
+      "end": "782.75,-225.17",
+      "intervals": 81,
+      "median": 33.3,
+      "p95": 33.4,
+      "max": 50,
+      "stalls": 0,
+      "heapMiB": 101
+    },
+    {
+      "name": "East covered walk 1",
+      "start": "773.35,-53.17",
+      "end": "773.35,-78.00",
+      "intervals": 102,
+      "median": 16.7,
+      "p95": 33.4,
+      "max": 50,
+      "stalls": 0,
+      "heapMiB": 92
+    },
+    {
+      "name": "East covered walk 2",
+      "start": "773.35,-78.17",
+      "end": "773.35,-103.00",
+      "intervals": 110,
+      "median": 16.7,
+      "p95": 33.4,
+      "max": 33.4,
+      "stalls": 0,
+      "heapMiB": 112
+    },
+    {
+      "name": "East covered walk 3",
+      "start": "773.35,-103.00",
+      "end": "773.35,-128.16",
+      "intervals": 149,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 33.4,
+      "stalls": 0,
+      "heapMiB": 88
+    },
+    {
+      "name": "West covered walk 1",
+      "start": "746.65,-53.17",
+      "end": "746.65,-78.00",
+      "intervals": 107,
+      "median": 16.7,
+      "p95": 33.4,
+      "max": 50,
+      "stalls": 0,
+      "heapMiB": 112
+    },
+    {
+      "name": "West covered walk 2",
+      "start": "746.65,-78.00",
+      "end": "746.65,-103.00",
+      "intervals": 106,
+      "median": 16.7,
+      "p95": 33.4,
+      "max": 33.4,
+      "stalls": 0,
+      "heapMiB": 104
+    },
+    {
+      "name": "West covered walk 3",
+      "start": "746.65,-103.00",
+      "end": "746.65,-128.00",
+      "intervals": 115,
+      "median": 16.7,
+      "p95": 33.4,
+      "max": 33.4,
+      "stalls": 0,
+      "heapMiB": 100
+    },
+    {
+      "name": "Falls Gallery",
+      "start": "705.25,-204.00",
+      "end": "705.25,-204.00",
+      "intervals": 150,
+      "median": 16.7,
+      "p95": 50.1,
+      "max": 66.7,
+      "stalls": 0,
+      "heapMiB": 108
+    },
+    {
+      "name": "Return",
+      "start": "760.00,-46.09",
+      "end": "760.00,-59.09",
+      "intervals": 117,
+      "median": 16.7,
+      "p95": 49.9,
+      "max": 50.1,
+      "stalls": 0,
+      "heapMiB": 93
+    }
+  ],
+  "before": {
+    "median": 16.7,
+    "p95": 16.7
+  },
+  "gpu": [
+    2560,
+    1440,
+    "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+  ],
+  "crossing": "782.75,-229.33",
+  "after": {
+    "median": 16.7,
+    "p95": 16.8
+  }
+}

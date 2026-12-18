@@ -26,8 +26,17 @@ export function canopy(detail) {
     const span = 0.36 + 0.057 * Math.sin(a * 5)
     const normal = new T.Vector3()
     const point = (d, r) => center.clone().addScaledVector(d, r * span)
+    // IcosahedronGeometry is triangle soup. A shell has just twelve
+    // distinct directions (42 nearby), each with a single smooth normal.
+    const shared = new Map()
     for (let j = 0; j < attr.count; j++) {
       normal.fromBufferAttribute(attr, j)
+      const key = normal.x + ',' + normal.y + ',' + normal.z
+      if (shared.has(key)) {
+        indices.push(shared.get(key))
+        continue
+      }
+      shared.set(key, pos.length / 3)
       const p = point(normal, 0.91 + 0.093 * Math.sin(normal.x * 32 + normal.y * 5 + normal.z * 13))
       const shade = 0.41 + 0.31 * p.y + 0.11 * Math.sin(p.x * 18 + p.z * 7)
       indices.push(pos.length / 3)

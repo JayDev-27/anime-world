@@ -1,3 +1,4 @@
+import { insideLip, screened } from './courtVisibility.js'
 import { canopy } from './canopy.js'
 import { fanlights } from './fanlights.js'
 import { envelope, behindTerrace } from './visibility.js'
@@ -40,7 +41,15 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
   const leaf = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const luminous = new T.MeshBasicMaterial()
   leaf.customProgramCacheKey = () => (garden ? 'garden-leaf' : 'leaf')
-  leaf.onBeforeCompile = (s) => {
+  // Beyond the individual leaf range the closed crown has no cutouts.
+  // A discard-free variant lets the depth buffer reject hidden fragments.
+  const shell = garden ? new T.MeshLambertMaterial({ vertexColors: true }) : null
+  if (shell) {
+    shell.customProgramCacheKey = () => 'garden-shell'
+    shell.onBeforeCompile = (s) => shadeLeaves(s, true)
+  }
+  leaf.onBeforeCompile = (s) => shadeLeaves(s, false)
+  function shadeLeaves(s, shellOnly) {
     s.uniforms.wind = clock
     s.vertexShader =
       'uniform float wind; attribute vec3 blade; varying vec3 petal,leafSpace;\n' +
@@ -67,7 +76,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
         `
     #include <color_fragment>
     ${
-      garden
+      garden && !shellOnly
         ? `
     // Cut only the part of the canopy between a retracted camera and the
     // traveler. The rest of the crown and its ground shadow remain intact.
@@ -78,14 +87,18 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
     }`
         : ''
     }
-    if(petal.z>.5){
+    ${
+      shellOnly
+        ? ''
+        : `if(petal.z>.5){
       float width=pow(max(0.,sin(petal.y*3.14159)),.62);
       float curl=sin(petal.y*47.);
       if(abs(petal.x)>width*(.947+.053*curl))discard;
       float vein=abs(fract((petal.y-.21*abs(petal.x))*5.)-.5);
       diffuseColor.rgb*=vec3(.96+.29*petal.y,1.+.18*petal.y,.95)+.19*(1.-smoothstep(.02,.086,vein));
       diffuseColor.rgb*=1.26+.28*(1.-smoothstep(.0,.086,abs(petal.x)));
-    }else{
+    }else`
+    } {
       vec2 f=vec2(leafSpace.x+.65*leafSpace.z,leafSpace.y-.53*leafSpace.z)*12.;
       f.x+=.51*floor(f.y);
       vec2 oval=fract(f)-.5;
@@ -305,13 +318,14 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
         mesh.setMatrixAt(i, m)
         mesh.setColorAt(i, c)
       })
+      mesh.userData.form = type
       mesh.castShadow = type !== 'bay' && type !== 'fanlight' && type !== 'bloom'
       mesh.receiveShadow = true
       mesh.matrixAutoUpdate = false
       if (scaleDetail) {
         const firstFine = items.findIndex((item) => item[2])
         const firstTiny = items.findIndex((item) => item[2] === 2)
-        if (firstFine >= 0 || distant[type]) {
+        if (garden || firstFine >= 0 || distant[type]) {
           mesh.computeBoundingSphere()
           mesh.computeBoundingBox()
           if (type === 'grove' && !closeLeaves)
@@ -322,8 +336,11 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
                   extra: 6,
                   twigs: true,
                 })
+          const bounds = envelope(mesh.boundingBox)
+          if (garden) mesh.boundingBox.expandByScalar(0.27)
           batches.push({
-            bounds: envelope(mesh.boundingBox),
+            bounds,
+            interior: garden && insideLip(bounds.x, bounds.z, bounds.w, bounds.d),
             medium: firstTiny < 0 ? items.length : firstTiny,
             close: type === 'grove' ? closeLeaves : null,
             foliage: garden && (type === 'grove' || type === 'bloom'),
@@ -340,11 +357,18 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
     }
     groups.clear()
     const reflected = new T.Vector3()
-    return (camera, mirror = false, terrain = false) => {
+    return (camera, mirror = false, terrain = false, clip = null) => {
       const eye = mirror
         ? reflected.copy(camera.position).setY(-camera.position.y)
         : camera.position
+      const dry = garden && mirror && insideLip(eye.x, eye.z)
       for (const b of batches) {
+        if (garden) {
+          b.mesh.visible =
+            !(dry && b.interior) &&
+            (!clip || (clip.intersectsBox(b.mesh.boundingBox) && !screened(eye, b.bounds)))
+          if (!b.mesh.visible) continue
+        }
         const distance = b.mesh.boundingBox.distanceToPoint(eye)
         if (terrain && distance > 36 && behindTerrace(eye, b.bounds)) {
           b.mesh.count = 0
@@ -357,6 +381,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
         const round = b.curved && distance > (mirror ? 0 : b.foliage ? 32 : low ? 34 : 53)
         b.mesh.geometry =
           b.close && !mirror && distance < (b.foliage ? 10 : 24) ? b.close : round ? b.far : b.near
+        if (shell && b.close) b.mesh.material = round ? shell : leaf
         b.mesh.count = far ? b.coarse : distance > 72 ? b.medium : b.count
       }
     }

@@ -1,3 +1,8 @@
+import { saloon } from './coach.js'
+import { traction } from './traction.js'
+import { exhaust } from './exhaust.js'
+import { railPassengers } from './people.js'
+import { railZ, coach } from './express.js'
 import * as T from 'three'
 import { kit, pi, cream, iron, gold, green, brick } from './kit.js'
 import { stops } from './route.js'
@@ -22,6 +27,36 @@ export function railway(scene) {
           0.28,
         )
       }
+    }
+    // Glazed canopy pendants, brass rosettes and suspended route boards.
+    for (const side of [-1, 1]) {
+      for (const offset of [4, 12]) {
+        const x = side * offset
+        post(iron, x, 7.09, 2, 0.061, 2.78, 0.061)
+        post(gold, x, 5.71, 2, 0.74, 0.12, 0.74)
+        ball(0xffedbb, x, 5.37, 2, 0.55, 0.67, 0.55)
+        post(gold, x, 5.03, 2, 0.23, 0.13, 0.23)
+      }
+      for (const z of [-2, 6]) {
+        for (const offset of [8, 16]) {
+          const x = side * offset
+          post(gold, x, 4.68, z, 0.38, 0.16, 0.38)
+          for (const s of [-1, 1]) {
+            post(gold, x + s * 0.87, 5.28, z, 0.66, 0.13, 0.66, 0, pi / 2)
+            post(green, x + s * 0.87, 5.28, z, 0.49, 0.15, 0.49, 0, pi / 2)
+          }
+        }
+      }
+      for (const x of [-13.9, -10.1]) post(iron, x, 6.71, 2, 0.059, 3.86, 0.059)
+      sign(
+        i ? '01  ·  WATER SEVEN' : '01  ·  ENIES LOBBY',
+        -12,
+        4.47,
+        2 + side * 0.055,
+        4.52,
+        0.88,
+        side > 0 ? 0 : pi,
+      )
     }
     for (const z of [-2, 6]) box(iron, 0, 5.68, z, 35, 0.34, 0.38)
     for (let j = 0; j < 12; j++) {
@@ -48,15 +83,15 @@ export function railway(scene) {
     }
   }
   origin()
-  for (let x = 12; x <= 785; x += 4) {
+  for (let x = 4; x <= 796; x += 4) {
     for (const s of [-1, 1]) box(iron, x, 1, 96 + s * 1.07, 4.01, 0.19, 0.16)
     for (let i = 0; i < 4; i++) box(0x653b29, x + i - 1.5, 0.77, 96, 0.29, 0.3, 3.65)
     if (x % 16 === 0) for (const s of [-1, 1]) post(iron, x, 0.05, 96 + s, 0.53, 1.4, 0.53)
   }
   for (const x of [104, 240, 510, 660]) {
-    post(brick, x, 4, 102, 1.9, 9, 1.9)
-    post(cream, x, 6.5, 102, 2, 2, 2)
-    ball(gold, x, 9, 102, 1.5, 1.5, 1.5)
+    post(brick, x, 4, 88, 1.9, 9, 1.9)
+    post(cream, x, 6.5, 88, 2, 2, 2)
+    ball(gold, x, 9, 88, 1.5, 1.5, 1.5)
   }
   origin(760, 0, 0)
   box(cream, 0, 0.8, 82.5, 62, 3.48, 21)
@@ -67,7 +102,10 @@ export function railway(scene) {
 export function locomotive(scene) {
   const group = new T.Group()
   scene.add(group)
-  const { box, post, ball, sign, finish, part, beam } = kit(group)
+  const tools = kit(group)
+  const { box, post, ball, sign, finish, part, beam } = tools
+  const slide = saloon(group, tools)
+  const drive = traction(group, tools)
   const brass = 0xeaa94b,
     enamel = 0x14634d,
     black = 0x172831
@@ -113,7 +151,7 @@ export function locomotive(scene) {
   for (let j = 0; j < 3; j++) {
     const x = -8.1 - 11 * j
     box(black, x, 2.11, 0, 10.8, 0.58, 3.65)
-    box(j === 0 ? enamel : 0x165657, x, 3.85, 0, 10.35, 3.4, 3.68)
+    if (j !== 1) box(j === 0 ? enamel : 0x165657, x, 3.85, 0, 10.35, 3.4, 3.68)
     box(black, x, 5.64, 0, 10.9, 0.41, 4.12)
     // Raised roof ribs, service hatches and copper runs along the coaches.
     for (let k = -5; k <= 5; k++) box(0x365061, x + k, 5.87, 0, 0.09, 0.1, 4.16)
@@ -124,6 +162,7 @@ export function locomotive(scene) {
     for (const s of [-1, 1]) {
       post(brass, x, 5.97, s * 1.74, 0.088, 10.65, 0.088, 0, 0, pi / 2)
       for (let k = -5; k <= 5; k += 2) post(iron, x + k, 5.92, s * 1.74, 0.15, 0.26, 0.15)
+      if (j === 1) continue
       box(brass, x, 3.49, s * 1.86, 10.4, 0.12, 0.09)
       for (const y of [2.51, 5.28]) {
         box(brass, x, y, s * 1.87, 10.38, 0.074, 0.086)
@@ -159,17 +198,6 @@ export function locomotive(scene) {
       post(iron, x, 1.9, s * 1.73, 0.94, 0.12, 0.94, 0, pi / 2)
     }
   }
-  const rods = []
-  for (const side of [-1, 1]) {
-    const rig = new T.Group()
-    const link = kit(rig)
-    link.box(0xab6d36, 0, 0, 0, 6.24, 0.16, 0.12)
-    for (let i = -3; i <= 3; i += 2) link.post(brass, i, 0, 0, 0.33, 0.18, 0.33, 0, pi / 2)
-    link.finish()
-    rig.position.z = 1.9 * side
-    group.add(rig)
-    rods.push(rig)
-  }
   finish()
   group.traverse((o) => {
     o.castShadow = false
@@ -186,36 +214,19 @@ export function locomotive(scene) {
   )
   wake.frustumCulled = false
   group.add(wake)
-  const smoke = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshLambertMaterial({
-      color: 0xe0ecef,
-      transparent: true,
-      opacity: 0.56,
-      depthWrite: false,
-    }),
-    22,
-  )
-  smoke.frustumCulled = false
-  group.add(smoke)
+  const plume = exhaust(group)
+  const animate = railPassengers(group, coach)
   const m = new T.Matrix4()
-  return (x, t, speed) => {
-    group.position.set(x, 0, 96)
-    for (const rig of rods) {
-      rig.position.x = 6 + 0.48 * Math.sin(x / 0.88)
-      rig.position.y = 1.9 + 0.48 * Math.cos(x / 0.88)
-    }
-    for (let i = 0; i < 22; i++) {
-      const f = (i / 22 + t * 0.41) % 1,
-        r = (0.64 + f * 2.43 + 0.21 * Math.sin(i * 39)) * (1 - f ** 6)
-      m.makeScale(r, r, r).setPosition(
-        8.91 - f * (3 + speed * 0.8),
-        8.95 + f * 10,
-        0.64 * Math.sin(9 * f + t),
-      )
-      smoke.setMatrixAt(i, m)
-    }
-    smoke.instanceMatrix.needsUpdate = true
+  return (trip, t, visible, near) => {
+    group.visible = visible
+    if (!visible) return
+    const { engine, dir, speed, doors } = trip
+    group.position.set(engine, 0, railZ)
+    group.rotation.y = dir === 1 ? 0 : pi
+    slide(dir, doors)
+    drive(dir * engine)
+    plume(t, speed)
+    animate(t, near)
     wake.visible = Math.abs(speed) > 0.5
     if (wake.visible) {
       for (let j = 0; j < wake.count; j++) {

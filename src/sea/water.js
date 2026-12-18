@@ -1,11 +1,12 @@
+import { oceanSurface } from './oceanFloor.js'
 import { shorelineSplash } from './splash.js'
 import { axis } from './route.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
-export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
+export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, railWake) {
   const spray = shorelineSplash(scene, clock, swimmer)
-  const sea = new Reflector(new T.PlaneGeometry(2600, 2300, 340, 290), {
+  const sea = new Reflector(oceanSurface(), {
     textureWidth: 896,
     textureHeight: 504,
     multisample: 0,
@@ -15,6 +16,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   sea.position.x = 360
   const mat = sea.material
   mat.transparent = true
+  mat.uniforms.railWake = { value: railWake }
   mat.uniforms.time = clock
   mat.uniforms.wakes = { value: wakes }
   mat.uniforms.swimmer = { value: swimmer }
@@ -39,6 +41,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   mat.fragmentShader = `
  uniform float time;
  uniform sampler2D tDiffuse,grain;
+ uniform vec3 railWake;
  uniform vec4 wakes[6],swimmer,trail[5];
  uniform float sunlight;
  varying vec4 projected;
@@ -50,11 +53,17 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   vec2 p=point.xz;
   // Water plunges over the edge of the judicial basin.
   float brink=length(p-vec2(760.,-128.));
-  if(brink<150.)discard;
+  float d=distance(cameraPosition,point);
+  vec3 horizon=mix(vec3(.035,.085,.19),vec3(.56,.82,.97),sunlight);
+  // Past both fog ramps the final pixel is exactly the horizon colour.
+  if(d>=630. && brink>=540. && swimmer.w<0.){
+    gl_FragColor=vec4(horizon,1.);
+    #include <colorspace_fragment>
+    return;
+  }
   vec3 view=normalize(cameraPosition-point);
   float a=texture2D(grain,p*vec2(.025,.092)+time*.014).r;
   float b=texture2D(grain,p.yx*vec2(.051,.024)-time*.017).r;
-  float d=distance(cameraPosition,point);
   float fine=1.-smoothstep(24.,92.,d);
   // Two crossing swells with different phase speeds. Filter the short
   // wave where it covers less than a pixel at grazing angles.
@@ -162,6 +171,18 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
     foam+=wash*smoothstep(.27,.64,lace)+.58*(1.-smoothstep(.13,.5,pulse));
     color+=vec3(.07,.19,.2)*sunlight*surge*reef*lace;
   }
+  // Twin bow waves spread beyond the paddle spray and dissolve astern.
+  if(railWake.z>.005 && abs(p.y-96.)<24.){
+    float tail=11.-(p.x-railWake.x)*railWake.y;
+    float outboard=abs(p.y-96.)+.48*shift.x;
+    float edge=outboard-1.5-.165*tail;
+    float crest=1.-smoothstep(.08,1.17,abs(edge+.56*(lace-.5)));
+    float streaks=smoothstep(.46,.81,ripple+.16*sin(edge*6.+phase*3.+time*3.));
+    float churn=(1.-smoothstep(2.,4.3,outboard))*smoothstep(.26,.67,lace);
+    float fade=smoothstep(-1.,3.,tail)*(1.-smoothstep(39.,114.,tail))*railWake.z;
+    foam+=fade*(churn+crest*smoothstep(.16,.68,lace)+.57*streaks*(1.-smoothstep(-2.,.12,edge)));
+    color+=vec3(.02,.18,.19)*fade*(1.-smoothstep(0.,1.25,edge));
+  }
   float breakUp=lace+.16*swirl+.14*phase;
   float glitter=smoothstep(.825,.93,breakUp)*detail;
   float swellLine=texture2D(grain,vec2(waves.x*.052,waves.y*.27-time*.118)+slope*.018).r;
@@ -179,7 +200,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail) {
   foam+=smoothstep(.77,.89,band)+smoothstep(.63,.69,band)*smoothstep(.92,1.,phase)*.32;
   color=mix(color,vec3(.86,1.,.99)*mix(.27,1.,sunlight),clamp(lip+foam*(1.-smoothstep(72.,199.,d)),0.,1.));
   color+=glow*sunlight*(1.-shade)*(.2+.8*detail);
-  color=mix(color,mix(vec3(.035,.085,.19),vec3(.56,.82,.97),sunlight),smoothstep(190.,630.,d)*smoothstep(175.,540.,brink));
+  color=mix(color,horizon,smoothstep(190.,630.,d)*smoothstep(175.,540.,brink));
   float opacity=swimmer.w>=0.?mix(.51,1.,smoothstep(.6,1.47,length(p-swimmer.xy))):1.;
   gl_FragColor=vec4(color,opacity);
   #include <colorspace_fragment>
@@ -350,7 +371,9 @@ export function cascades(scene, clock) {
      #include <colorspace_fragment>
     }`,
     })
-    scene.add(new T.Mesh(g, water))
+    const falls = new T.Mesh(g, water)
+    falls.userData.cascade = true
+    scene.add(falls)
     const particles = new T.BufferGeometry()
     attribute(particles, 'position', spray)
     attribute(particles, 'velocity', velocity)

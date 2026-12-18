@@ -44,6 +44,17 @@ test('each duty route stays on the pavement with unique journal identity and a c
   }
 })
 
+test('the platform inspector alternates ticket checks and a lamp signal off the boarding path', () => {
+  const person = dutyRoster().find((p) => p.profile.job === 'platform inspector')
+  const actions = new Set()
+  for (let i = 0; i < 1800; i++) {
+    advanceDuty(person, 1 / 60)
+    actions.add(person.task)
+    assert.ok(person.x < -4 && person.z > 84 && person.z < 92)
+  }
+  assert.deepEqual(actions, new Set(['walk', 'stamp', 'lantern']))
+})
+
 test('movement, expressions and conversation track the same actor and resume without a stride jump', () => {
   const g = dutyRoster().find((g) => g.profile.job === 'dispatch runner')
   const near = { x: courtX + g.x + 1, z: g.z },

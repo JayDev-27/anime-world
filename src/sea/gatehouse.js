@@ -146,5 +146,22 @@ export function rearKeep(k, tower, flag) {
   k.ball(gold, 0, 23, -326.21, 3, 3, 0.72)
   for (let i = -2; i <= 2; i++) lancet(k, i * 4.31, 34.85, -330.36, 2.17, 5.27)
   box(stone, 0, 33.43, -343, 56.72, 1.2, 33.65)
+  // Sea-facing elevation. Leave the central passage open to the back walk.
+  k.origin(0, 0, -359, pi)
+  for (const side of [-1, 1]) {
+    box(green, 16.96 * side, 11.31, 0.09, 19.46, 16.63, 0.15)
+    for (let j = 0; j < 4; j++) {
+      const x = side * (9.54 + 4.98 * j)
+      lancet(k, x, 5.93, 0.24, 2.72, 8.95)
+      box(gold, x, 17.49, 0.23, 1.09, 1.09, 0.21, 0, 0, pi / 4)
+    }
+  }
+  for (let j = -5; j <= 5; j++) lancet(k, j * 4.76, 22.41, 0.1, 2.32, 5.61)
+  for (const y of [20.1, 31.16]) {
+    box(cool, 0, y, 0, 55.93, 0.74, 1.21)
+    box(gold, 0, y + 0.34, 0.18, 55.94, 0.14, 1.09)
+  }
+  for (let j = -2; j <= 2; j++) lancet(k, j * 4.31, 34.85, -1.4, 2.17, 5.27)
+  k.origin()
   flag(0, 45, -344)
 }

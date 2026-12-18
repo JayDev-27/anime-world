@@ -548,7 +548,34 @@ export function resident(k, role, index, x, y, z, seated = false) {
   }
 }
 
-function batches(scene, inside = false) {
+export function railPassengers(train, coach) {
+  const group = new T.Group()
+  train.add(group)
+  const batch = batches(group, true)
+  const seats = [-1, 1].map((s) => ({
+    actor: rig(532 + s, s > 0 ? 'sailor' : 'merchant', true),
+    x: -coach + s * 3.41,
+    y: 2.54,
+    z: s * 1.37,
+    yaw: s > 0 ? pi : 0,
+    gait: 0,
+    chair: true,
+    glance: 0,
+    task: s > 0 ? 'read' : 'drink',
+  }))
+  return (t, near) => {
+    group.visible = near
+    if (!near) return
+    batch.clear()
+    for (const person of seats) {
+      person.glance = Math.sin(t * 0.79 + person.z) * 0.17
+      batch.draw(person.actor, t, person)
+    }
+    batch.flush()
+  }
+}
+
+function batches(scene, inside = false, street = false) {
   const shapes = {
     ...cuts(),
     oval: new T.SphereGeometry(0.5, inside ? 19 : 10, inside ? 13 : 8),
@@ -556,6 +583,7 @@ function batches(scene, inside = false) {
     box: new T.BoxGeometry(),
     hoop: new T.TorusGeometry(0.5, 0.039, 6, 22),
   }
+  if (street) shapes.distantOval = new T.SphereGeometry(0.5, 7, 5)
   const material = costumeMaterial()
   const groups = []
   const matrix = new T.Matrix4()
@@ -567,7 +595,7 @@ function batches(scene, inside = false) {
         ? type === 'oval'
           ? 1150
           : 320
-        : ['oval', 'box', 'tube'].includes(type)
+        : ['distantOval', 'oval', 'box', 'tube'].includes(type)
           ? 4600
           : type === 'lock'
             ? 600
@@ -598,17 +626,18 @@ function batches(scene, inside = false) {
       for (const mesh of groups) mesh.count = 0
       contact.count = 0
     },
-    draw(actor, t, p) {
+    draw(actor, t, p, distant = false) {
       actor.pose(t, p)
       p.height = actor.height
       for (const part of actor.pieces) {
         if (!part.parent.visible) continue
-        const mesh = shapes[part.geometry]
+        const mesh =
+          distant && part.geometry === 'oval' ? shapes.distantOval : shapes[part.geometry]
         if (mesh.count >= mesh.instanceMatrix.count) continue
         mesh.setMatrixAt(mesh.count, matrix.multiplyMatrices(part.parent.matrixWorld, part.m))
         mesh.setColorAt(mesh.count++, part.color)
       }
-      if (!p.swimmer && contact.count < contact.instanceMatrix.count)
+      if (!p.swimmer && !p.chair && contact.count < contact.instanceMatrix.count)
         contact.setMatrixAt(
           contact.count++,
           matrix.makeRotationX(-pi / 2).setPosition(p.x, p.y + 0.044 - (p.altitude ?? 0), p.z),
@@ -899,7 +928,7 @@ export function travelerAvatar() {
 }
 
 export function watch(town) {
-  const batch = batches(town)
+  const batch = batches(town, false, true)
   const patrols = dutyRoster()
   const frustum = new T.Frustum(),
     view = new T.Matrix4()
@@ -942,7 +971,12 @@ export function watch(town) {
       const near = d < 18
       const slot = near ? 'actor' : 'far'
       g[slot] ??= rig(g.index, g.role, near, true)
-      batch.draw(g[slot], time, g)
+      batch.draw(
+        g[slot],
+        time,
+        g,
+        !near && bounds.center.distanceToSquared(camera.position) > 38 * 38,
+      )
     }
     if (upcoming) upcoming.actor = rig(upcoming.index, upcoming.role, true, true)
     batch.flush()

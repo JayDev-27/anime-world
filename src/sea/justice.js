@@ -1,3 +1,4 @@
+import { courtVisibility } from './courtVisibility.js'
 import { rimSpray } from './spray.js'
 import { arcadeFront } from './portico.js'
 import { streetFront, boulevard } from './civicStone.js'
@@ -599,20 +600,21 @@ export function justice(scene, clock, grain) {
   const grass = gardens(town, k, clock)
   const detail = k.finish(true)
   const guards = watch(town)
-  function update(camera, p, time, show, active, chat, dt) {
+  const viewBounds = courtVisibility()
+  function update(camera, p, time, show, active, chat, dt, shadows) {
     town.visible = show
     if (!show) return
     const open = 1 - T.MathUtils.smoothstep(Math.abs(p.z - 15), 4.2, 15)
     for (const { side, panel } of doors) panel.position.x = side * open * 6.08
-    update.detail(camera)
+    update.detail(camera, false, shadows)
     return guards(time, active, p, chat, dt, camera)
   }
   update.free = guards.free
-  update.detail = (camera, mirror = false) => {
+  update.detail = (camera, mirror = false, shadows = false) => {
     if (!town.visible) return
     local.copy(camera.position).sub(town.position)
     grass(local, mirror)
-    detail({ position: local }, mirror)
+    detail({ position: local }, mirror, false, mirror || shadows ? null : viewBounds(camera))
   }
   return update
 }

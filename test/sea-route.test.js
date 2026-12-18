@@ -1,3 +1,4 @@
+import { detailedPort } from '../src/sea/visibility.js'
 import { Group, PerspectiveCamera } from 'three'
 import { kit } from '../src/sea/kit.js'
 import test from 'node:test'
@@ -156,4 +157,13 @@ test('the reflected scene restores near fittings before drawing the main view', 
   detail(camera)
   assert.equal(mesh.count, 2)
   assert.equal(mesh.geometry, near)
+})
+
+test('the gallery uses the distant skyline without enabling Water Seven street batches', () => {
+  const position = { x: 705.25, z: -204 }
+  assert.equal(detailedPort(position), false)
+  assert.equal(detailedPort({ x: 40, z: 96 }), true)
+  assert.equal(detailedPort({ x: 0, z: -500 }), true)
+  assert.equal(detailedPort({ x: 760, z: 96 }), false)
+  assert.equal(detailedPort({ x: 40, z: 96 }), true)
 })
