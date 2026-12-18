@@ -169,7 +169,7 @@ Open the URL printed by Vite. Run `npm run check` for lint, tests and the produc
 
 ## Character design
 
-Use [Morphora](https://github.com/Arxana04/Morphora) by [Arxana04](https://github.com/Arxana04) to prototype character proportions, adjust height in metres and try outfits on a shared rig. [Open the studio](https://arxana04.github.io/Morphora/#/studio) to compare silhouettes from different angles or export a glTF for review.
+Use [Morphora](https://github.com/Arxana04/Morphora) by [Arxana04](https://github.com/Arxana04) to prototype character proportions, adjust height in metres and try outfits on a shared rig. Use the camera presets to compare silhouettes from different angles or export a glTF for review.
 
 For Anime World, share the measurements and front, side and back views with the character team. Build the in-game mesh and animation in Three.js. Morphora runs separately from the game.
 
