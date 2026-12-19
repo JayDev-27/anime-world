@@ -111,6 +111,7 @@ function choose(world) {
 }
 
 async function start() {
+  if (params.get('realm') === 'sand') return (await import('../sand/game.js')).start()
   if (params.get('realm') === 'water-seven') {
     find('status').textContent = 'Approaching Water Seven'
     const { sail } = await import('../sea/game.js')
