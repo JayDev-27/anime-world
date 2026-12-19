@@ -1,5 +1,5 @@
 import { mapCamera } from '../leaf/cartography.js'
-import { houses, sites, stops } from './route.js'
+import { houses, destinations, annexes } from './route.js'
 import { venues } from './districts.js'
 
 export function atlas(jump, close) {
@@ -19,7 +19,7 @@ export function atlas(jump, close) {
     e.preventDefault()
     close()
   }
-  const destinations = [...sites, ...stops]
+
   const point = (x, z) =>
     z <= 51 ? [x * 2 - 110, z * 2] : [185 + x * 1.5, (z - 130) * 1.5 - 30]
   const pin = (x, z, r, color) =>
@@ -37,7 +37,15 @@ export function atlas(jump, close) {
     pin(-110, -98, 26, '#c95231') +
     houses
       .map((a) =>
-        pin(...point(a.x, a.z), a.r * 2, a.venue ? '#367777' : '#cf9961'),
+        a.venue?.lot
+          ? '<g style="cursor:pointer" data-pin="' +
+            (13 + annexes.indexOf(a)) +
+            '"><title>' +
+            a.venue.name +
+            '</title>' +
+            pin(...point(a.x, a.z), a.r * 2, '#467c79') +
+            '</g>'
+          : pin(...point(a.x, a.z), a.r * 2, a.venue ? '#367777' : '#cf9961'),
       )
       .join('') +
     '<g font-size="10" fill="#fff4ce" text-anchor="middle"><text x="122" y="-103">Canyon</text><text x="122" y="-118">↑ Gate</text><text x="239" y="80">Camp</text><text x="117" y="80">Ruins · Cave</text><text x="-267" y="-130">N ↑</text></g>'
@@ -96,13 +104,14 @@ export function atlas(jump, close) {
       const index = i < 5 ? i + 1 : i - 4
       row.textContent =
         (i === data.checkpoint ? '◆ ' : '') +
-        index +
+        (i < 13 ? index : '↳') +
         '   ' +
         name +
         (visited ? '  ✓' : '') +
         (i === target ? '  • Mission' : '')
       row.hidden = !name.toLowerCase().includes(input.value.toLowerCase())
       row.style.display = i >= 5 === districts ? '' : 'none'
+      if (i >= 13) return
       markup +=
         '<g style="cursor:pointer" data-pin="' +
         i +

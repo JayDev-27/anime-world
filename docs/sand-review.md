@@ -1,4 +1,5 @@
 # Hidden Sand expansion review
+The following records the earlier vertical slice. [Neighborhoods and dome regression](sand-neighborhoods.md) supersedes its building, schedule, lighting and access notes.
 See the [scope and controls](hidden-sand.md), [district coordinates](sand-districts.md), [frame samples](sand-performance.md) and [flight video](captures/sand/flight.webm).
 
 ## Implemented and exercised

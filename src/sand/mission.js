@@ -1,3 +1,4 @@
+import { destinations, houses } from './route.js'
 import { venues } from './districts.js'
 const leads = [
   [
@@ -41,15 +42,16 @@ export function dispatch(storage, suffix = '') {
     cache: false,
     checkpoint: 0,
     visited: [],
+    jobs: [],
   }
   try {
     const raw = JSON.parse(storage.getItem(key))
     if (raw?.version === 1) {
       for (const [field, max] of Object.entries({
         stage: leads.length,
-        coins: 10,
+        coins: 10 + houses.length,
         dates: 4,
-        checkpoint: 12,
+        checkpoint: destinations.length - 1,
       }))
         if (
           Number.isInteger(raw[field]) &&
@@ -57,6 +59,10 @@ export function dispatch(storage, suffix = '') {
           raw[field] <= max
         )
           data[field] = raw[field]
+      if (Array.isArray(raw.jobs))
+        data.jobs = houses
+          .map((a) => a.venue.id)
+          .filter((id) => raw.jobs.includes(id))
       data.trained = raw.trained === true
       data.cache = raw.cache === true
       if (Array.isArray(raw.visited))
@@ -92,7 +98,10 @@ export function dispatch(storage, suffix = '') {
     if (lead?.[0] === name) {
       line = lead[2]
       data.stage++
-    } else if (name === 'Trader') {
+    } else if (
+      name === 'Trader' ||
+      (name.startsWith('Vendor ·') && name.endsWith('trading'))
+    ) {
       if (data.coins >= 2 && data.dates < 4) {
         data.coins -= 2
         data.dates++

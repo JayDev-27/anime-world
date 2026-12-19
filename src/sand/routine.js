@@ -1,0 +1,198 @@
+import { houses } from './route.js'
+import { venues } from './districts.js'
+
+export const dayLength = 360
+export const periods = ['Morning', 'Afternoon', 'Evening', 'Night']
+const specialties = {
+  Medic: ['Nurse', 'Medic trainee', 'Herbalist'],
+  Instructor: ['Student', 'Student', 'Coach'],
+  Teacher: ['Student', 'Tutor', 'Student'],
+  Artisan: ['Engineer', 'Engineer', 'Carver'],
+  Captain: ['Scout', 'Archivist aide', 'Clerk'],
+  Quartermaster: ['Loader', 'Loader', 'Supplier'],
+  Innkeeper: ['Cook', 'Cook', 'Host'],
+  Weaver: ['Dyer', 'Spinner', 'Tailor'],
+}
+const work = {
+  Medic: 'sorting herbs',
+  Instructor: 'training',
+  Teacher: 'studying',
+  Artisan: 'carving joints',
+  Captain: 'checking dispatches',
+  Quartermaster: 'unloading supplies',
+  Weaver: 'weaving',
+  Innkeeper: 'preparing meals',
+}
+function path(points) {
+  let length = 0
+  const legs = []
+  for (let i = 1; i < points.length; i++) {
+    const [x, z] = points[i - 1],
+      dx = points[i][0] - x,
+      dz = points[i][1] - z
+    const size = Math.hypot(dx, dz)
+    if (!size) continue
+    legs.push({ x, z, dx, dz, size, start: length, end: length + size })
+    length += size
+  }
+  return { legs, length }
+}
+function walk(route, distance, reverse, task) {
+  const d = reverse ? route.length - distance : distance
+  const leg = route.legs.find((l) => l.end >= d) ?? route.legs.at(-1)
+  const f = Math.min(1, Math.max(0, (d - leg.start) / leg.size))
+  return {
+    x: leg.x + leg.dx * f,
+    z: leg.z + leg.dz * f,
+    yaw: Math.atan2(leg.dx, leg.dz) + (reverse ? Math.PI : 0),
+    moving: true,
+    task,
+  }
+}
+function still([x, z], task, yaw) {
+  return { x, z, task, yaw, moving: false }
+}
+
+// Schedule distances are in metres. Every bend is on a cross street or at
+// the centre of a doorway. No interpolated shortcut through a round wall.
+export function population() {
+  return venues.flatMap((v, index) => {
+    const get = (lot) => houses.find((h) => h.venue?.id === v.id + '.' + lot)
+    const home = get(2),
+      store = get(3),
+      s = v.side,
+      z = v.z
+    return [
+      'Resident',
+      'Carrier',
+      'Vendor',
+      'Guard',
+      ...specialties[v.role],
+    ].map((role, i) => {
+      const id = v.id + '.person.' + i,
+        name = role + ' · ' + v.name + ' ' + (i + 1)
+      const lane = s * (34.45 + 0.26 * (i % 4)),
+        inner = s * (18.65 + 0.23 * (i % 3)),
+        cross = z - 7.5
+      const start = [home.x - s * (0.8 + 0.42 * (i % 4)), z]
+      const guard = i === 3
+      const porch = [lane, z]
+      const outer = [lane, z - 15]
+      const office = [inner, z]
+      const alley = [inner, z - 15]
+      const destinations = [
+        [porch, outer, [lane, z - 19]],
+        [porch, [lane, cross], [inner, cross], alley, [v.x - s * 1.15, z - 15]],
+        [porch, outer, [store.x - s * 0.6, z - 15]],
+        [
+          porch,
+          outer,
+          [lane, cross],
+          [inner, cross],
+          office,
+          [inner, z + 5],
+          office,
+          [inner, cross],
+          [lane, cross],
+          porch,
+        ],
+        [porch, [lane, cross], [inner, cross], office, [v.x - s * 1.4, z]],
+        [porch, [lane, cross], [inner, cross], alley, [v.x - s * 2.6, z - 15]],
+        [porch, outer, [store.x - s * 2.3, z - 15]],
+      ][i]
+      if (i === 2) {
+        // Walk around the counter at its open end before starting a shift.
+        destinations.push(
+          [store.x - s * 0.6, z - 13.43],
+          [store.x + s * 2.72, z - 13.43],
+          [store.x + s * 2.72, z - 15],
+        )
+      } else if (!guard && i > 0) {
+        const [ex, ez] = destinations.at(-1)
+        destinations.push([ex, ez + (i % 2 ? 1 : -1) * 1.1])
+      }
+      const route = path(guard ? destinations : [start, ...destinations])
+      const task = [
+        'visiting neighbours',
+        'delivering supplies',
+        'trading',
+        'on watch',
+        work[v.role],
+        work[v.role],
+        'assisting the vendor',
+      ][i]
+      return {
+        id,
+        name,
+        role,
+        route,
+        start,
+        end: destinations.at(-1),
+        task,
+        side: s,
+        guard,
+        offset: (index * 13 + i * 7) % 34,
+        zone: v.name,
+        home,
+        store,
+        index: i,
+      }
+    })
+  })
+}
+export function sample(person, seconds, storm = 0) {
+  const { route, start, end, side, offset, task, index, guard } = person
+  const time = (seconds + dayLength) % dayLength
+  if (guard) {
+    const d =
+      ((((time + offset) * Math.round((dayLength * 1.38) / route.length)) /
+        dayLength) %
+        1) *
+      route.length
+    return walk(
+      route,
+      d,
+      false,
+      storm > 0.65
+        ? 'watching the pass'
+        : time >= 270
+          ? 'night patrol'
+          : 'patrolling',
+    )
+  }
+  const elapsed = time - offset
+  if (elapsed < 0 || elapsed >= 238)
+    return still(start, 'resting', (side * Math.PI) / 2)
+  const speed = 1.45
+  if (elapsed < route.length / speed)
+    return walk(route, elapsed * speed, false, 'heading to work')
+  if (elapsed >= 238 - route.length / speed)
+    return walk(
+      route,
+      (elapsed - 238) * speed + route.length,
+      true,
+      'returning home',
+    )
+  if (index === 0 || index === 1) {
+    // Repeat a short walk and pause between deliveries.
+    const cycle = (elapsed - route.length / speed) % 72
+    const range = Math.min(13, route.length)
+    const back = Math.min(
+      range,
+      cycle * 1.1,
+      Math.max(0, (40 - cycle) * 1.1),
+      Math.max(0, (238 - route.length / speed - elapsed) * 1.1),
+    )
+    if (back > 0 && back < range)
+      return cycle < 20 && cycle < 238 - route.length / speed - elapsed
+        ? walk(route, back, true, task)
+        : walk(route, route.length - back, false, task)
+    if (back === range)
+      return { ...walk(route, range, true, 'waiting'), moving: false }
+  }
+  return still(
+    end,
+    storm > 0.65 ? 'sheltering' : task,
+    ((index === 2 ? -side : side) * Math.PI) / 2,
+  )
+}

@@ -1,3 +1,4 @@
+import { furnish } from './quarters.js'
 // Public ground floors sit under the same residential shell as their neighbours.
 export const venues = [
   ['Wind Clinic', 'Medic', -1, 12, 0x287966, 'Triage'],
@@ -19,16 +20,37 @@ export const venues = [
   id: 'sand.' + role.toLowerCase(),
 }))
 
-export function hall(k, a) {
+export function hall(k, a, contents) {
   const { origin, box, post, ball, sign } = k
-  const { x, z, r, side, venue } = a
+  const { x, z, r, venue } = a
   const { name, color, role } = venue
-  const yaw = (-side * Math.PI) / 2,
+  const yaw = (-a.entry * Math.PI) / 2,
     wood = 0x59332a,
     linen = 0xf7d9a4
   for (let i = 1; i < 16; i++) {
     origin(x, 0, z, yaw + (i * Math.PI) / 8)
     box(linen, 0, 1.85, r - 0.22, 2 * r * Math.tan(Math.PI / 16), 3.7, 0.45)
+    const span = 2 * r * Math.tan(Math.PI / 16)
+    box(wood, 0, 0.19, r + 0.045, span, 0.34, 0.16)
+    if (i % 2 === 0) {
+      box(wood, 0, 2.08, r + 0.02, 1.45, 1.22, 0.17)
+      box(0x283442, 0, 2.08, r + 0.13, 1.24, 1, 0.08)
+      for (let j = -2; j <= 2; j++)
+        box(color, j * 0.25, 2.08, r + 0.22, 0.063, 1.14, 0.11)
+      box(wood, 0, 1.46, r + 0.19, 1.64, 0.14, 0.44)
+      box(color, 0, 2.78, r + 0.19, 1.71, 0.14, 0.66, 0, 0.12)
+    } else {
+      for (let j = 0; j < 4; j++)
+        box(
+          0xd49a61,
+          Math.sin(i * j) * 0.46,
+          0.62 + j * 0.15,
+          r + 0.023,
+          0.48,
+          0.125,
+          0.065,
+        )
+    }
     box(color, 0, 0.55, r - 0.44, 2 * r * Math.tan(Math.PI / 16), 0.36, 0.1)
   }
   origin(x, 0, z, yaw)
@@ -49,6 +71,10 @@ export function hall(k, a) {
     )
   post(0xc99058, 0, 0.12, 0, 2 * r, 0.24, 2 * r)
   box(color, 0, 0.255, 1.6, 2.5, 0.035, 5.8)
+  if (a.venue.lot) {
+    contents.origin(x, 0, z, yaw)
+    return furnish(contents, a)
+  }
   box(wood, 0, 0.75, -1.6, 3, 1, 1)
   box(linen, 0, 1.28, -1.6, 3.1, 0.08, 1.1)
   sign(venue.activity, 0, 2.25, -r + 0.54, 3, 0.86, 0, '#' + color.toString(16))

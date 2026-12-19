@@ -15,3 +15,6 @@ About 50 seconds on foot. Test centre sweep, side obstacles, door return and ele
 
 ## Expansion pass
 Add free camera F / drone query at (0,63,48), looking down the avenue, independent of traveler. Compare same route and drone totals before and after reducing pebble triangles and bounding batches. Overlay wind ripples, plaster mottling, flags and street furniture. Fit public venues into existing rows at X ±27 facing the centre, with threshold return and local collision. Reserve outer apron for pursuit. Test each entrance, combat retry, reload, flight return and Leaf reward isolation. The eighth chapter already owns the first ring. Keep the Sand investigation independent.
+
+## Neighborhood and roof pass
+Compare the roof at (−11,27) from above and from the avenue. Test the shared surfaces at both detail levels. Keep every service stop fixed. Give each 30 m deep district a public counter, an annex, an outer home and a second trade or courtyard building. Use the lane at X ±35 for scheduled foot traffic and the 7.5 m offset cross streets to reach X ±19. Test every route against ground collision and revisit the corners in flight. District assignments, activities and buildings are original additions.

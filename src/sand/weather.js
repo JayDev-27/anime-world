@@ -3,7 +3,6 @@ import { random } from '../leaf/route.js'
 export function weather(scene, sun) {
   let storm = 0,
     mode = 0,
-    phase = 0,
     night = 0,
     source,
     gain,
@@ -19,9 +18,7 @@ export function weather(scene, sun) {
     get night() {
       return night
     },
-    toggleLight() {
-      phase = (phase + 1) % 3
-    },
+
     change() {
       mode = (mode + 1) % 3
       return ['Clear', 'Wind', 'Sandstorm'][mode]
@@ -51,7 +48,19 @@ export function weather(scene, sun) {
       else await audio.resume()
       return audio.state === 'running' ? 'Wind audio on' : 'Wind audio muted'
     },
-    tick(dt, t) {
+    tick(dt, t, time) {
+      const phase =
+        time < 165
+          ? 0
+          : time < 180
+            ? (time - 165) / 15
+            : time < 250
+              ? 1
+              : time < 270
+                ? 1 + (time - 250) / 20
+                : time < 345
+                  ? 2
+                  : (360 - time) / 7.5
       storm += (mode * 0.5 - storm) * Math.min(1, dt * 1.8)
       night += (phase * 0.5 - night) * Math.min(1, dt * 1.6)
       sun.intensity = 2.1 - night * 1.55 - storm * 0.42

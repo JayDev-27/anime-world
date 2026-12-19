@@ -1,3 +1,4 @@
+import { neighborhood } from './crowd.js'
 import { venues } from './districts.js'
 import * as T from 'three'
 import { kit } from '../sea/kit.js'
@@ -27,7 +28,8 @@ export function residents(scene) {
           : name.startsWith('Worker')
             ? 'worker'
             : 'resident'
-    const id = role + (i % 3)
+    const id =
+      (['Guard', 'Vendor', 'Student'].includes(name) ? name : role) + (i % 3)
     if (costumes.has(id)) return costumes.get(id).clone()
     const body = new T.Group()
     const { post, ball, box, finish } = kit(body)
@@ -47,7 +49,19 @@ export function residents(scene) {
     for (let j = 0; j < 4; j++)
       ball(0xf3d4a5, 0, 1.6 + j * 0.045, 0, 0.44 - j * 0.018, 0.14, 0.46)
     box(coat, 0, 1.61, 0.22, 0.22, 0.09, 0.03)
-    if (role === 'raider') {
+    if (name === 'Guard') {
+      box(0x445e46, 0, 1, 0.11, 0.48, 0.51, 0.28)
+      box(0xc4b596, 0, 1.61, 0.24, 0.21, 0.085, 0.025)
+      for (const s of [-1, 1])
+        box(0x604639, s * 0.125, 0.9, 0.27, 0.19, 0.19, 0.1)
+    } else if (name === 'Vendor') {
+      post(0xd3a358, 0, 1.77, 0, 0.82, 0.08, 0.82)
+      post(0x934427, 0, 1.84, 0, 0.44, 0.12, 0.44)
+      box(0xc58141, 0, 0.85, 0.195, 0.34, 0.67, 0.07)
+    } else if (name === 'Student') {
+      box(0x2d777d, 0, 1, -0.22, 0.45, 0.46, 0.21)
+      post(0xeab559, 0.19, 1.09, -0.23, 0.13, 0.69, 0.13)
+    } else if (role === 'raider') {
       box(0x34202a, 0, 1.39, 0.15, 0.37, 0.18, 0.15)
       box(0x7e2f24, 0, 0.94, -0.21, 0.61, 0.96, 0.12)
       for (let j = 0; j < 4; j++)
@@ -73,8 +87,9 @@ export function residents(scene) {
     body.traverse((m) => (m.castShadow = false))
     return { body, name, x, z }
   })
-  return (x, z, t, stage, night = 0) => {
-    let near
+  const crowd = neighborhood(scene, costume)
+  return (x, z, t, stage, night = 0, time = 0, storm = 0) => {
+    let near = crowd(x, z, time, storm)
     for (const a of actors) {
       const p = a.body.position
       a.body.visible = Math.abs(p.x - x) < 45 && Math.abs(p.z - z) < 45
@@ -114,6 +129,18 @@ export function errand(suffix = '') {
     /* Session only */
   }
   return (name) => {
+    if (name.includes(' — ')) {
+      const [speaker, task] = name.split(' — ')
+      return (
+        speaker +
+        '   ·   ' +
+        (task === 'night patrol'
+          ? 'The watch changes at sunrise.'
+          : task === 'sheltering'
+            ? 'Wait here until the sand clears.'
+            : 'I’m ' + task + '.')
+      )
+    }
     if (name.startsWith('Worker'))
       return (
         'Caravan crew   ·   ' +

@@ -12,4 +12,4 @@ In the original plan, the 118 × 125 m settlement leads south to a roughly 110 m
 |7|Caravan Depot|27, 12|Supply route directions|
 |8|Weavers’ Court|−27, −48|Residential artisan and route hint|
 
-Each public venue faces the centre and uses three steps to a furnished ground floor. Speak with staff to record a visit. The districts are represented by individual venues amid residential shells. They still need wider neighbourhoods and unique street plans. The central residence at (0, −49) has a separate office and archivist.
+Each public venue faces the centre and uses three steps to a furnished ground floor. Speak with staff to record a visit. Each destination anchors a [four-building neighborhood](sand-neighborhoods.md). The central residence at (0, −49) has a separate office and archivist.

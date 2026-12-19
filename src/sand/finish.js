@@ -19,14 +19,15 @@ export function plaster(scene) {
     shader.uniforms.lamps = lamps
     shader.uniforms.sandNoise = { value: noise }
     shader.vertexShader =
-      'varying vec3 sandPoint;\n' +
+      'varying vec3 sandPoint; varying float litPane;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `#include <project_vertex>
+ litPane=step(.26,fract(dot(instanceMatrix[3].xyz,vec3(.331,.537,.125))));
  sandPoint=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`,
       )
     shader.fragmentShader =
-      'uniform float lamps; uniform sampler2D sandNoise; varying vec3 sandPoint;\n' +
+      'uniform float lamps; uniform sampler2D sandNoise; varying vec3 sandPoint; varying float litPane;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -44,7 +45,7 @@ export function plaster(scene) {
         .replace(
           '#include <opaque_fragment>',
           `
-      outgoingLight+=vec3(1.,.49,.14)*lamps*pane*step(.35,patchValue);
+      outgoingLight+=vec3(1.,.49,.14)*lamps*pane*litPane;
       #include <opaque_fragment>`,
         )
   }

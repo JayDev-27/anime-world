@@ -13,7 +13,7 @@ export const cream = 0xffedc4,
   gold = 0xe6a443,
   green = 0x187877,
   brick = 0xbb4933
-export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, garden = false, cellSize = 0) {
+export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, garden = false, cellSize = 0, extraShapes = {}) {
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (a) => a[Math.floor(rand() * a.length)]
   const triangle = new T.Shape()
@@ -22,6 +22,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
   triangle.lineTo(0, 1)
   triangle.closePath()
   const shapes = {
+    ...extraShapes,
     pebble: cellSize ? new T.IcosahedronGeometry(0.5, 0) : null,
     gable: new T.ExtrudeGeometry(triangle, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
     arch: new T.TorusGeometry(0.5, 0.047, 6, 24, pi),
