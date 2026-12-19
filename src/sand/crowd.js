@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { population, sample } from './routine.js'
+import { population, sample, wardRoutes } from './routine.js'
 import { ground } from './route.js'
 
 // Bake each costume once. Local pivots on the legs and sleeves let a single
@@ -55,7 +55,7 @@ function uniforms(template, count) {
   return mesh
 }
 export function neighborhood(scene, costume) {
-  const people = population(),
+  const people = population().concat(wardRoutes()),
     batches = new Map(),
     pose = new T.Object3D()
   for (const person of people) {
@@ -88,10 +88,13 @@ export function neighborhood(scene, costume) {
     for (const batch of batches.values()) batch.count = 0
     for (const person of people) {
       if (
-        Math.abs(person.side * 28 - x) > 54 ||
+        Math.abs(
+          (person.ward === undefined ? person.side * 28 : person.home.x) - x,
+        ) > 54 ||
         Math.abs(person.home.z - z) > 64
       )
         continue
+      if (person.ward !== undefined && !person.guard && storm > 0.65) continue
       const state = sample(person, time, storm)
       if (state.task === 'resting') continue
       const dx = x - state.x,

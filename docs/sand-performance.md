@@ -35,3 +35,19 @@ Start Vite on port 5194 and run the following separately.
 Retained heap increased by 112 kB over the sampled interval. No growth in node or listener counts was observed. This short test does not exclude a slow leak or a GPU-side leak.
 
 The worktree passed npm ci, npm run check (178 tests plus lint and production build), and npm audit --audit-level=high. Vite warns about a chunk larger than 500 kB.
+
+## Phase 2 browser verification
+
+Chrome 159.0.8154.110, ANGLE Metal, Apple M3, WebGL2 at 2560 × 1440. Frame intervals in milliseconds from requestAnimationFrame. Final pass after the plaster shader correction.
+
+| Route | Samples | Median | p95 | Worst |
+|---|---:|---:|---:|---:|
+| Drone overview | 120 | 16.7 | 18.6 | 22.9 |
+| Archive approach | 100 | 16.8 | 19.3 | 60.2 |
+| Walking from the gate | 100 | 16.6 | 17.6 | 18.3 |
+
+The 16.67 ms target is not sustained at p95. The archive sample includes a 60.2 ms stall. The earlier expanded build measured 16.6 / 17.9 ms overhead and 16.6 / 18.7 ms moving. The runs do not isolate the cost of individual changes.
+
+Three desert, market, archive and gate circuits reported 55.29, 57.32 and 59.48 MB of used JavaScript heap without forced collection. The following walk ended at 64.18 MB. A rising short sample merits longer retention testing. GPU memory, other GPUs, mobile devices and long-session leakage remain unverified.
+
+The local worktree passed npm ci, npm run check with 192 tests and a production build, and npm audit --audit-level=high with no vulnerabilities reported. Vite warns about the shared trees chunk exceeding 500 kB. See the [review](sand-phase-2-review.md) for scripts and route coverage.

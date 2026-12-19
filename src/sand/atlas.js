@@ -21,7 +21,13 @@ export function atlas(jump, close) {
   }
 
   const point = (x, z) =>
-    z <= 51 ? [x * 2 - 110, z * 2] : [185 + x * 1.5, (z - 130) * 1.5 - 30]
+    Math.hypot(x, z + 500) > 700 && (Math.abs(x) > 60 || z > 396)
+      ? [83 + x * 0.04, -45 + (z + 500) * 0.04]
+      : z < -75 || Math.abs(x) > 60
+        ? [83 + x * 0.1, -45 + (z + 500) * 0.1]
+        : z <= 51
+          ? [x * 2 - 110, z * 2]
+          : [185 + x * 1.5, (z - 220) * 0.63 - 30]
   const pin = (x, z, r, color) =>
     '<circle cx="' +
     x +
@@ -35,6 +41,24 @@ export function atlas(jump, close) {
   const base =
     '<rect x="-304" y="-174" width="608" height="288" fill="#b97c50"/><path d="M-228 -148H8V102H-228Z M177 -151H193V21H287V97H83V21H177Z" fill="#f7d192"/><path d="M-110 -65V102 M-148 -140V95 M-72 -140V95 M185 -150V48H237" fill="none" stroke="#fff0bc" stroke-width="9"/>' +
     pin(-110, -98, 26, '#c95231') +
+    pin(83, -45, 59, '#f7d192') +
+    destinations
+      .slice(47, 107)
+      .map(
+        ([name, z, x], i) =>
+          '<g data-pin="' +
+          (47 + i) +
+          '" style="cursor:pointer"><title>' +
+          name +
+          '</title>' +
+          pin(
+            ...point(x, z),
+            i < 12 ? 3 : 1.3,
+            i < 12 ? '#ac432b' : '#246b6b',
+          ) +
+          '</g>',
+      )
+      .join('') +
     houses
       .map((a) =>
         a.venue?.lot
@@ -48,7 +72,7 @@ export function atlas(jump, close) {
           : pin(...point(a.x, a.z), a.r * 2, a.venue ? '#367777' : '#cf9961'),
       )
       .join('') +
-    '<g font-size="10" fill="#fff4ce" text-anchor="middle"><text x="122" y="-103">Canyon</text><text x="122" y="-118">↑ Gate</text><text x="239" y="80">Camp</text><text x="117" y="80">Ruins · Cave</text><text x="-267" y="-130">N ↑</text></g>'
+    '<g font-size="10" fill="#fff4ce" text-anchor="middle"><text x="85" y="-124">12 wards</text><text x="85" y="-139">Capital</text><text x="239" y="80">Camp</text><text x="117" y="80">Ruins · Cave</text><text x="-267" y="-130">N ↑</text></g>'
   let previous = ''
   const rows = destinations.map(([name], i) => {
     const row = document.createElement('button')

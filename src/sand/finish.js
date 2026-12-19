@@ -15,6 +15,9 @@ export function plaster(scene) {
   const material = scene.children.find(
     (m) => m.isInstancedMesh && m.userData.form === 'post',
   ).material
+  // The shared building kit caches a tiled waterfront shader as "outside".
+  // Give desert plaster its own program so draw order cannot put tiles on vaults.
+  material.customProgramCacheKey = () => 'wind-plaster-v1'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = lamps
     shader.uniforms.sandNoise = { value: noise }
@@ -49,6 +52,10 @@ export function plaster(scene) {
       #include <opaque_fragment>`,
         )
   }
+  scene.traverse((mesh) => {
+    if (mesh.isInstancedMesh && mesh.userData.form === 'vault')
+      mesh.material = material
+  })
   return lamps
 }
 

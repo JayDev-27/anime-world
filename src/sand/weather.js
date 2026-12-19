@@ -12,7 +12,7 @@ export function weather(scene, sun) {
   const day = new T.Color(0x93c9e2),
     evening = new T.Color(0x674457),
     dust = new T.Color(0xcc9868)
-  const haze = new T.Color(0xf6d6ae),
+  const haze = new T.Color(0xe4e5da),
     late = new T.Color(0xc37763)
   return {
     get night() {
@@ -70,7 +70,7 @@ export function weather(scene, sun) {
       scene.background.lerp(moon, darkness * 0.94)
       scene.fog.color.lerp(moon, darkness * 0.86)
       sky.intensity = 1.7 - night * 1.06
-      scene.fog.density = 0.006 + storm * 0.045
+      scene.fog.density = 0.00195 + storm * 0.045
       if (gain && audio.state === 'running')
         gain.gain.setTargetAtTime(
           0.055 + 0.015 * Math.sin(t * 0.001) + storm * 0.13,

@@ -1,3 +1,8 @@
+import { momentum, outposts } from './dunes.js'
+import { plots } from './basin.js'
+import { expedition } from './expedition.js'
+import { suite, doorAt } from './interiors.js'
+import { phases, defense } from './defense.js'
 import { activity, jobs } from './activities.js'
 import { advance } from './route.js'
 import { dayLength, periods } from './routine.js'
@@ -13,7 +18,7 @@ import { build } from './world.js'
 export function start() {
   const renderer = new T.WebGLRenderer({ antialias: false })
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(69, 1, 0.05, 600)
+    camera = new T.PerspectiveCamera(69, 1, 0.09, 3200)
   const canvas = renderer.domElement
   document.querySelector('#launch').remove()
   document.querySelector('#hud').hidden = true
@@ -47,7 +52,11 @@ export function start() {
   })
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.normalBias = 0.045
-  const refine = build(scene)
+  const refine = build(scene),
+    defend = defense(scene)
+  const trail = outposts(scene)
+  const rooftops = houses.concat(plots.filter((a) => a.family === 18))
+  let surf = 0
   const traveler = new URLSearchParams(location.search).get('traveler')
   const suffix = ['male', 'female'].includes(traveler) ? ':' + traveler : ''
   const tick = residents(scene),
@@ -80,12 +89,21 @@ export function start() {
   }
   const keys = new Set()
   let x = 0,
-    z = 182,
+    z = 362,
     y = 0,
     v = 0,
     yaw = 0,
     pitch = 0,
     map = false
+  let interior,
+    journey,
+    terrace = false
+  function enter(a, level = 0) {
+    interior?.dispose()
+    interior = a ? suite(a, level, data.phase >= 2 && data.phase <= 5) : null
+    yaw = pitch = until = 0
+    keys.clear()
+  }
   let drone = null,
     saved,
     clean = false
@@ -98,7 +116,7 @@ export function start() {
       drone = overlook ? flight() : flight(x, y + eye + 8, z)
       if (overlook) {
         yaw = 0
-        pitch = -0.76
+        pitch = -0.74
       }
     }
     map = false
@@ -107,11 +125,13 @@ export function start() {
   if (new URLSearchParams(location.search).has('drone')) toggleFlight(true)
   function travel(index) {
     const [, tz, tx = 0, angle = 0] = destinations[index] ?? sites[0]
+    terrace = false
     z = tz
     x = tx
-    y = v = 0
+    y = Math.max(0, ground(x, z))
+    v = surf = 0
     yaw = angle
-    pitch = z === -21 ? 0.51 : 0
+    pitch = index === 47 || index === 48 ? 0.36 : z === -21 ? 0.51 : 0
     near = roof = null
     map = false
     until = 0
@@ -143,6 +163,102 @@ export function start() {
     keys.add(e.code)
     if (e.repeat) return
     if (e.code === 'KeyH') clean = !clean
+    if (journey) {
+      if (e.code === 'KeyQ') {
+        journey.dispose()
+        journey = null
+        yaw = pitch = 0
+        keys.clear()
+      } else if (e.code === 'KeyE') journey.activate()
+      else if (e.code === 'KeyK') {
+        yaw = yaw ? 0 : 0.53
+        pitch = yaw ? 0.46 : 0
+      }
+      return
+    }
+    if (!interior && !drone && !map && e.code === 'KeyY') {
+      if (data.phase === 5 || data.stage === 6) {
+        journey = expedition(mission)
+        yaw = pitch = 0
+        keys.clear()
+      } else notify('Secure the raider map or select Rescue expedition with V')
+      return
+    }
+    if (interior) {
+      const { a, level, stairs, label } = interior
+      if (e.code === 'KeyK') {
+        yaw = yaw ? 0 : interior.view
+        pitch = yaw ? -0.14 : 0
+      }
+      if (e.code === 'KeyQ') enter()
+      else if (e.code === 'KeyR' && a.kind === 1 && level) {
+        enter()
+        terrace = true
+        x = 0
+        z = -557
+        y = 74
+        v = 0
+        yaw = Math.PI
+        pitch = -0.35
+      } else if (e.code === 'KeyE') {
+        if (stairs) enter(a, 1 - level)
+        else if (a.kind === 0) {
+          combat.heal()
+          notify(
+            label === 'Critical care'
+              ? 'Vital signs stable · Antidote tray ready'
+              : mission.speak('Medic', talk),
+          )
+        } else if (a.kind === 1) notify(mission.speak('Captain', talk))
+        else if (a.kind === 4) notify(mission.speak('Artisan', talk))
+        else if (a.kind === 5) notify(mission.speak('Instructor', talk))
+        else if (label === 'Home') {
+          combat.heal()
+          notify('Rested · Health restored')
+        } else
+          notify(
+            label +
+              ' · ' +
+              ([
+                '',
+                '',
+                'Courier birds return at dusk',
+                'Desert aloe · Used to dress burns',
+                '',
+                '',
+                'Reserve water for emergencies',
+                'Court records',
+                'The watch changes at sunrise',
+                'Caravans depart from the south pass',
+                'North is toward the observatory',
+                'Performance at sunset',
+              ][a.kind] || 'Local goods for the caravan'),
+          )
+      }
+      return
+    }
+    if (!map && e.code === 'KeyV') {
+      data.phase = (data.phase + 1) % phases.length
+      mission.save()
+      notify(phases[data.phase])
+      return
+    }
+    if (!map && !drone && terrace && e.code === 'KeyQ') {
+      travel(48)
+      return
+    }
+    if (!map && !drone && !terrace && e.code === 'KeyE' && doorAt(x, z)) {
+      enter(doorAt(x, z))
+      return
+    }
+    if (e.code === 'KeyU' && !drone) {
+      travel(47)
+      return
+    }
+    if (e.code === 'KeyO' && !drone) {
+      travel(48)
+      return
+    }
     if (e.code === 'KeyF') {
       toggleFlight()
       return
@@ -169,7 +285,7 @@ export function start() {
       if (e.code === 'Home') {
         drone = flight()
         yaw = 0
-        pitch = -0.76
+        pitch = -0.74
       }
       return
     }
@@ -245,11 +361,16 @@ export function start() {
     last = t
     time = (time + dt) % dayLength
     storm = sky.tick(dt, t, time)
+    const target = defend(data.phase, t / 1000, dt)
+    if (drone || terrace) scene.fog.density = 0.00079 + storm * 0.003
     status.hidden = clean || !!drone
     const room = inside(x, y, z)
     const info =
       (room ? room.name + '   ·   ' : '') +
       periods[Math.floor(time / 90)] +
+      '   ·   ' +
+      phases[data.phase] +
+      (data.phase === 5 || data.stage === 6 ? '   Y   Expedition' : '') +
       '   ·   ' +
       mission.goal() +
       '\n' +
@@ -258,7 +379,7 @@ export function start() {
       data.dates +
       ' dates    ' +
       data.visited.length +
-      '/8 districts    C  Checkpoint'
+      '/8 old town districts    C  Checkpoint    V  Defense'
     if (status.textContent !== info) status.textContent = info
     const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
     yaw += axis('ArrowLeft', 'ArrowRight') * dt * 2
@@ -270,11 +391,50 @@ export function start() {
     const f = map ? 0 : axis('KeyW', 'KeyS'),
       s = map ? 0 : axis('KeyD', 'KeyA'),
       step =
-        (dt * (keys.has('ShiftLeft') ? 10 : 4.5)) /
+        (dt *
+          (keys.has('ShiftLeft')
+            ? Math.abs(x) > 65 || z < -80 || z > 64
+              ? 29
+              : 10
+            : 4.5)) /
         Math.max(1, Math.hypot(f, s))
     showMap(map, districts, x, z, yaw, data)
     hud.hidden = clean || map
     document.getElementById('preferences-toggle').hidden = clean
+    if (journey) {
+      const speed = Math.min(0.64, step)
+      hud.textContent = journey.move(
+        camera,
+        speed * (s * Math.cos(yaw) - f * Math.sin(yaw)),
+        -speed * (f * Math.cos(yaw) + s * Math.sin(yaw)),
+        t / 1000,
+      )
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      renderer.render(journey.scene, camera)
+      return
+    }
+    if (interior) {
+      const speed = Math.min(step, 0.43)
+      interior.move(
+        camera,
+        speed * (s * Math.cos(yaw) - f * Math.sin(yaw)),
+        -speed * (f * Math.cos(yaw) + s * Math.sin(yaw)),
+      )
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      renderer.render(interior.scene, camera)
+      hud.textContent =
+        t < until
+          ? message
+          : interior.a.name +
+            ' · ' +
+            interior.label +
+            (interior.middle ? ' · Middle doors' : '') +
+            '    E   ' +
+            (interior.stairs ? 'Change floor' : 'Interact') +
+            (interior.level && interior.a.kind === 1 ? '    R   Terrace' : '') +
+            '    Q   Exit'
+      return
+    }
     if (drone) {
       fly(
         drone,
@@ -284,23 +444,50 @@ export function start() {
         axis('KeyE', 'KeyQ'),
         dt * (keys.has('ShiftLeft') ? 62 : 14),
       )
+      if (target && keys.has('KeyZ')) {
+        const dx = drone.x - target.x,
+          dz = drone.z - target.z
+        yaw = Math.atan2(dx, dz)
+        pitch = Math.atan2(target.y - drone.y, Math.hypot(dx, dz))
+        if (keys.has('KeyX') && defend.intercept(t / 1000)) {
+          data.phase = 3
+          mission.save()
+        }
+      }
       camera.position.copy(drone)
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
-      tick(drone.x, drone.z, t / 1000, data.stage, sky.night, time, storm)
+      tick(
+        drone.x,
+        drone.z,
+        t / 1000,
+        data.stage,
+        sky.night,
+        time,
+        data.phase === 2 || data.phase === 3 ? 1 : storm,
+      )
       refine(camera, storm, sky.night)
       renderer.render(scene, camera)
       hud.textContent =
         'DRONE   ' +
         [drone.x, drone.y, drone.z].map((n) => n.toFixed(1)).join('  ') +
-        ' m     WASD   Fly     Q / E   Down / Up     Home   Overview     H   HUD     F   Return'
+        (target
+          ? ' m    Z   Track     Z + X   Intercept     V   Phase     F   Return'
+          : ' m     WASD   Fly     Q / E   Down / Up     Home   Overview     H   HUD     F   Return')
       return
     }
+    surf = momentum(surf, dt, x, z, yaw, f > 0 && keys.has('KeyZ') && !terrace)
+    trail(x, y, z, surf)
     if (step && (s || f)) {
-      const dx = step * (s * Math.cos(yaw) - f * Math.sin(yaw))
-      const dz = -step * (f * Math.cos(yaw) + s * Math.sin(yaw))
-      ;({ x, y, z } = advance(x, z, y, dx, dz, data.stage === 4))
+      const dx = (step + surf * dt) * (s * Math.cos(yaw) - f * Math.sin(yaw))
+      const dz = -(step + surf * dt) * (f * Math.cos(yaw) + s * Math.sin(yaw))
+      if (terrace) {
+        if (Math.hypot(x + dx, z + dz + 562) < 6.5) {
+          x += dx
+          z += dz
+        }
+      } else ({ x, y, z } = advance(x, z, y, dx, dz, data.stage === 4))
     }
-    v -= 20 * dt
+    if (!terrace) v -= 20 * dt
     y += v * dt
     if (y <= ground(x, z, y)) {
       y = ground(x, z, y)
@@ -308,19 +495,30 @@ export function start() {
     }
     camera.position.set(x, y + eye, z)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
-    near = tick(x, z, t / 1000, data.stage, sky.night, time, storm)
+    near = tick(
+      x,
+      z,
+      t / 1000,
+      data.stage,
+      sky.night,
+      time,
+      data.phase === 2 || data.phase === 3 ? 1 : storm,
+    )
     if (y > 1 || near === 'Raider') near = null
-    if (Math.hypot(x + 55, z - 182) < 3) near = 'Supply cache'
+    if (Math.hypot(x + 55, z - 362) < 3) near = 'Supply cache'
     combatText = ''
-    if (data.stage === 4 && Math.hypot(x - 35, z - 182) < 5 && !map) {
+    if (data.stage === 4 && Math.hypot(x - 35, z - 362) < 5 && !map) {
       if (!engaged) {
-        yaw = Math.atan2(x - 35, z - 182)
+        yaw = Math.atan2(x - 35, z - 362)
         pitch = -0.09
+        // Auto-facing changes the movement frame. Consume the old strafe
+        // so it cannot carry the player out of combat before the next input.
+        keys.clear()
         engaged = true
       }
       const facing =
-        (x - 35) * Math.sin(yaw) + (z - 182) * Math.cos(yaw) >
-        0.6 * Math.hypot(x - 35, z - 182)
+        (x - 35) * Math.sin(yaw) + (z - 362) * Math.cos(yaw) >
+        0.6 * Math.hypot(x - 35, z - 362)
       combatText = combat.update(
         dt,
         keys.has('KeyB'),
@@ -337,24 +535,31 @@ export function start() {
         notify('Defeated   ·   Returned to checkpoint')
       }
     } else engaged = false
-    roof = houses.find(
+    roof = rooftops.find(
       (a) =>
         !a.dome &&
         y < a.h &&
         (!a.venue || Math.hypot(x - a.x, z - a.z) > a.r) &&
         Math.hypot(x - a.x, z - a.z) < a.r + 3,
     )
+    const door = doorAt(x, z)
     const action =
-      near === 'Supply cache'
-        ? 'E   Inspect cache'
-        : near === 'Trader' && time >= 210
-          ? 'Market closed · opens in the morning'
-          : near === 'Trader' ||
-              (near?.startsWith('Vendor ·') && near.endsWith('trading'))
-            ? 'E   Buy dates · 2 coins'
-            : near
-              ? 'E   Speak with ' + near
-              : ''
+      surf > 0
+        ? 'Sand surfing · ' + Math.round(surf + 4.5) + ' m/s'
+        : terrace
+          ? 'Q   Descend    V   Defense phase'
+          : door
+            ? 'E   Enter ' + door.name
+            : near === 'Supply cache'
+              ? 'E   Inspect cache'
+              : near === 'Trader' && time >= 210
+                ? 'Market closed · opens in the morning'
+                : near === 'Trader' ||
+                    (near?.startsWith('Vendor ·') && near.endsWith('trading'))
+                  ? 'E   Buy dates · 2 coins'
+                  : near
+                    ? 'E   Speak with ' + near
+                    : ''
     const activityText = work.update(room, map ? 0 : dt)
     if (activityText && !work.active) notify(activityText)
     const activityHint =
@@ -372,7 +577,7 @@ export function start() {
           : [action, activityHint, roof ? 'R   Climb roof' : '']
               .filter(Boolean)
               .join('     ') ||
-            'WASD   Move     Shift   Run     ↔   Look     M   Travel     F   Drone'
+            'WASD   Move     Shift   Run     ↔   Look     M   Travel     F   Drone     U   Hospital     O   Residence'
     if (hud.textContent !== prompt) hud.textContent = prompt
     refine(camera, storm, sky.night)
     renderer.render(scene, camera)

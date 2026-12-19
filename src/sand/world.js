@@ -1,3 +1,6 @@
+import { geology } from './geology.js'
+import { capital } from './capital.js'
+import { roomStream } from './stream.js'
 import { commons, hasSteps, steps } from './steps.js'
 import { skyline } from './quarters.js'
 import { roofShapes, vault } from './roofs.js'
@@ -13,59 +16,7 @@ const timber = 0x643b31,
   teal = 0x237576,
   dark = 0x283442
 const pi = Math.PI
-function cliffs(k) {
-  const { origin, box, post, rand, pick } = k
-  function stack(x, z, yaw, height) {
-    origin(x, 0, z, yaw)
-    for (let i = 0; i < 6; i++) {
-      const h = height * (0.26 + 0.8 * rand())
-      const dx = rand() * 12 - 6
-      const c = pick([0xc8885e, 0xbf7951, 0xe2a06a])
-      k.part(
-        'post',
-        c,
-        dx,
-        h / 2,
-        6 + rand(),
-        3 + rand() * 5,
-        h,
-        7,
-        0,
-        -0.04,
-        rand() * 0.08 - 0.04,
-      )
-      k.ball(c, dx, h, 5, 6, 5, 7)
-      k.ball(c, dx, 0, 8, 4, rand() * 5, 5)
-    }
-    let y = 0
-    while (y < height) {
-      const h = 3 + rand() * 6
-      const c = pick([0xbf7951, 0xd7945c, 0xe3a76c, 0xc8885e])
-      const d = 16 + rand() * 3 - y * 0.07
-      box(c, 0, y + h / 2, 0, 14 + rand() * 4, h + 0.25, d, rand() * 0.09)
-      post(c, 0, y + h / 2, 2, 13, h + 0.5, d * 0.8)
-      box(0xad684b, 0, y, 0, 16, 0.28, d + 0.35)
-      y += h
-    }
-  }
-  for (const s of [-1, 1]) {
-    for (let z = 57; z < 165; z += 11)
-      stack(s * 16, z, (-s * pi) / 2, 43 + rand() * 26)
-    for (let z = -81; z <= 57; z += 11)
-      stack(s * 69, z, (-s * pi) / 2, 42 + rand() * 30)
-    for (let x = 16; x < 72; x += 11) stack(s * x, 62, pi, 42 + rand() * 17)
-    for (let x = 0; x < 76; x += 11)
-      if (s > 0 || x) stack(s * x, -84, 0, 46 + rand() * 24)
-  }
-  origin()
-  for (let i = 0; i < 100; i++) {
-    const x = (rand() - 0.5) * 420,
-      z = 167 + rand() * 140
-    if (Math.abs(x) > 68 || z > 220)
-      k.ball(0xeec388, x, -1, z, 60, 6 + rand() * 21, 40)
-  }
-}
-function house(k, a, contents) {
+function house(k, a) {
   const { origin, post, box, part, pick } = k
   const { x, z, r, h, dome, side } = a,
     d = r * 2
@@ -73,7 +24,7 @@ function house(k, a, contents) {
     trim = a.venue?.color ?? pick([red, teal, timber])
   origin(x, 0, z)
   if (a.venue) {
-    hall(k, a, contents)
+    hall(k, a)
     origin(x, 0, z)
     part('shell', stone, 0, (h + 3.57) / 2, 0, d, h - 3.83, d)
   } else part('shell', stone, 0, (h - 0.13) / 2, 0, d, h - 0.13, d)
@@ -261,8 +212,9 @@ function residence(k) {
 }
 export function build(scene) {
   const k = kit(scene, 713, undefined, null, false, 40, roofShapes())
-  k.box(0xecc18b, 0, -0.5, 0, 800, 1, 800)
-  cliffs(k)
+  geology(scene)
+  const city = capital(scene)
+  k.origin(0, 0, 180)
   for (let i = 1; i <= 5; i++) {
     const x = i * 7
     k.post(timber, x, 1.8, 185, 0.13, 3.6, 0.13)
@@ -275,11 +227,9 @@ export function build(scene) {
     k.post(timber, 39, 1.95, 182, 0.2, 3.9, 0.2)
   }
   commons(k)
-  const interiors = new T.Group()
-  scene.add(interiors)
-  const contents = kit(interiors, 840, undefined, null, false, 16)
+  const interiors = roomStream(scene)
   for (const a of houses) {
-    house(k, a, contents)
+    house(k, a)
     if (hasSteps(a)) steps(k, a)
   }
   residence(k)
@@ -318,20 +268,15 @@ export function build(scene) {
     new T.PointsMaterial({ size: 0.048, color: 0xffefbe }),
   )
   scene.add(wind)
+  k.origin(0, 0, 180)
   west(k, scene)
-  contents.finish()
-  for (const m of interiors.children) {
-    m.castShadow = false
-    m.computeBoundingBox()
-  }
+  k.origin()
   const flutter = flags(scene, k)
   const refine = k.finish(true)
   const lamps = plaster(scene)
   return (camera, storm = 0, night = 0) => {
-    interiors.visible = camera.position.y < 6
-    if (interiors.visible)
-      for (const m of interiors.children)
-        m.visible = m.boundingBox.distanceToPoint(camera.position) < 24
+    city(camera)
+    interiors.update(camera.position)
     lamps.value = night * night
     flutter(performance.now(), storm)
     wind.material.size = 0.048 + storm * 0.13

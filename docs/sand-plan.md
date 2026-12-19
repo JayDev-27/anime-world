@@ -18,3 +18,14 @@ Add free camera F / drone query at (0,63,48), looking down the avenue, independe
 
 ## Neighborhood and roof pass
 Compare the roof at (−11,27) from above and from the avenue. Test the shared surfaces at both detail levels. Keep every service stop fixed. Give each 30 m deep district a public counter, an annex, an outer home and a second trade or courtyard building. Use the lane at X ±35 for scheduled foot traffic and the 7.5 m offset cross streets to reach X ±19. Test every route against ground collision and revisit the corners in flight. District assignments, activities and buildings are original additions.
+
+## Phase 2 audit and construction plan
+Reference milestone [district walk #46](https://github.com/JayDev-27/anime-world/issues/46). At the baseline the 43-address, roughly 118 by 125 metre core had continuous interiors but the walls were overlapping boxes, fog obscured long sight lines and the population was concentrated on repeated streets. Preserve old address IDs, courier desk, core controller, kit, atlas controls and rewards. Use the smaller tower for records. Extend the map north around a polar boundary with a separate southern breach. Use world-space ridges and erosion bands with a simpler radial walking test. Place settlement groups and curved paths from one seed. Stage the expedition separately. Test old saves, door returns, movement and matched drone distances.
+
+    Z -1100     north rim
+       -562     council (0) and observation deck
+       -440     hospital (-130) and civic square
+        -49     old town archive
+         52     gate
+        310     pass exit
+        362     desert convoy, cache to west

@@ -196,3 +196,44 @@ export function sample(person, seconds, storm = 0) {
     ((index === 2 ? -side : side) * Math.PI) / 2,
   )
 }
+
+export function wardRoutes() {
+  const workers = []
+  for (const [ward, road] of roads.slice(0, 12).entries()) {
+    const sites = []
+    for (let j = 3; j < 29; j++) {
+      const [x, z] = road[j],
+        [u, v] = road[j + 1]
+      if (
+        landmarks.some((a) => Math.hypot(a.x - x, a.z - z) < a.r + 24) ||
+        z > -84
+      )
+        continue
+      sites.push([
+        [x, z],
+        [u, v],
+      ])
+    }
+    for (let i = 0; i < 8; i++) {
+      const [start, end] = sites[Math.floor((i * sites.length) / 8)]
+      const guard = i % 3 === 0
+      const role = guard ? 'Guard' : i % 2 ? 'Carrier' : 'Vendor'
+      workers.push({
+        id: 'road.' + ward + '.' + i,
+        name: role + ' · ' + regions[ward],
+        role,
+        index: i,
+        guard,
+        start,
+        end,
+        home: { x: start[0], z: start[1] },
+        route: path(guard ? [start, end, start] : [start, end]),
+        offset: (ward * 13 + i * 9) % 31,
+        task: role === 'Vendor' ? 'trading' : 'sorting deliveries',
+        ward,
+      })
+    }
+  }
+  return workers
+}
+import { roads, landmarks, regions } from './basin.js'

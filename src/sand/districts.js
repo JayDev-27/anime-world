@@ -1,4 +1,3 @@
-import { furnish } from './quarters.js'
 // Public ground floors sit under the same residential shell as their neighbours.
 export const venues = [
   ['Wind Clinic', 'Medic', -1, 12, 0x287966, 'Triage'],
@@ -20,7 +19,7 @@ export const venues = [
   id: 'sand.' + role.toLowerCase(),
 }))
 
-export function hall(k, a, contents) {
+export function hall(k, a) {
   const { origin, box, post, ball, sign } = k
   const { x, z, r, venue } = a
   const { name, color, role } = venue
@@ -71,10 +70,7 @@ export function hall(k, a, contents) {
     )
   post(0xc99058, 0, 0.12, 0, 2 * r, 0.24, 2 * r)
   box(color, 0, 0.255, 1.6, 2.5, 0.035, 5.8)
-  if (a.venue.lot) {
-    contents.origin(x, 0, z, yaw)
-    return furnish(contents, a)
-  }
+  if (a.venue.lot) return
   box(wood, 0, 0.75, -1.6, 3, 1, 1)
   box(linen, 0, 1.28, -1.6, 3.1, 0.08, 1.1)
   sign(venue.activity, 0, 2.25, -r + 0.54, 3, 0.86, 0, '#' + color.toString(16))

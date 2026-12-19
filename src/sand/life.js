@@ -10,7 +10,7 @@ export function residents(scene) {
       (i % 2 ? 1 : -1) * (i < 4 ? 19 : 35),
       32 - 36 * (Math.floor(i / 2) % 2),
     ]),
-    ['Raider', 35, 182],
+    ['Raider', 35, 362],
     ['Sentry', -2, 48],
     ['Courier', 2, 10],
     ['Archivist', 0, -51.5],
@@ -100,7 +100,7 @@ export function residents(scene) {
         p.y = 0.025 * Math.abs(Math.sin(t * 6))
       }
       if (a.name === 'Raider') {
-        a.body.visible = stage === 4 && Math.hypot(x - 35, z - 182) < 55
+        a.body.visible = stage === 4 && Math.hypot(x - 35, z - 362) < 55
         if (!a.body.visible) continue
         a.body.rotation.y = Math.atan2(x - p.x, z - p.z)
         p.y = 0.09 * Math.abs(Math.sin(t * 5))

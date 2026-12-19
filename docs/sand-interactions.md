@@ -9,3 +9,6 @@ For the independent errand, visit market stop 3, speak with the courier, then wa
 
 ## Neighborhood update
 See the [address book](sand-neighborhoods.md) for the added rooms. J advances the schedule, P starts the local exercise or rests at home. Hold Shift with a number in flight for the second set of rooftop and district cameras. Checkpoints now include the new addresses. The atlas still accepts M, D and the original 1–8 district shortcuts.
+
+## Capital and expedition
+U and O travel to the hospital and residence. E enters, interacts and changes floors at the north staircase. Q exits. K toggles a room viewing angle. R opens the residence terrace upstairs. See [interiors](sand-interiors.md), [defense](sand-aerial-combat.md), [world states](sand-world-states.md), [desert](sand-desert.md) and [expedition](sand-hideout.md). V changes the saved test phase. Y departs once the route is available. The original district counter covers eight service districts.

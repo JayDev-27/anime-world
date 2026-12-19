@@ -42,7 +42,7 @@ export function west(k, scene) {
     p.setY(i, drift(p.getX(i), p.getZ(i) + 190) + 0.008)
   dune.computeVertexNormals()
   const sand = new T.Mesh(dune, new T.MeshLambertMaterial({ color: 0xeac08a }))
-  sand.position.z = 190
+  sand.position.z = 370
   sand.receiveShadow = true
   scene.add(sand)
   for (const [x, z, h] of columns) {
@@ -104,7 +104,7 @@ export function west(k, scene) {
     k.part('glass', 0xffac45, x, 1.68, 183.6, 0.38, 0.56, 0.38)
   }
   const glow = new T.PointLight(0xffad53, 17, 12)
-  glow.position.set(-52, 2.3, 183)
+  glow.position.set(-52, 2.3, 363)
   scene.add(glow)
   for (let j = 0; j < 120; j++) {
     const x = rand() * 120 - 60,

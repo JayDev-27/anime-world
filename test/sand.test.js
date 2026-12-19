@@ -4,7 +4,7 @@ import { layout, houses, floor, sites } from '../src/sand/route.js'
 test('Sand route, walls and stable plots', () => {
   assert.deepEqual(layout(), houses)
   assert.equal(new Set(houses.map((a) => a.id)).size, houses.length)
-  for (let z = 182; z >= -35; z -= 0.25) assert.equal(floor(0, z), 0)
+  for (let z = 362; z >= -35; z -= 0.25) assert.equal(floor(0, z), 0)
   for (const [, z] of sites) assert.equal(floor(0, z), 0)
   for (const a of houses) assert.equal(floor(a.x, a.z), a.h)
   assert.equal(floor(6, 90), Infinity)
@@ -106,9 +106,9 @@ test('Sand assignment keeps traveler slots and the Leaf journal independent', ()
   assert.equal(records.get('aw:arrival:male'), 'existing')
 })
 test('west ruins lead to one persistent cache', () => {
-  for (let x = 0; x >= -53; x -= 0.1) assert.equal(ground(x, 182), 0)
-  assert.equal(ground(-41, 185), Infinity)
-  assert.equal(ground(-55, 182), Infinity)
+  for (let x = 0; x >= -53; x -= 0.1) assert.equal(ground(x, 362), 0)
+  assert.equal(ground(-41, 365), Infinity)
+  assert.equal(ground(-55, 362), Infinity)
   const map = new Map()
   const store = { getItem: (k) => map.get(k), setItem: (k, s) => map.set(k, s) }
   dispatch(store).speak('Supply cache')
@@ -143,8 +143,8 @@ test('vault geometry stays fixed across silhouette and detail transitions', () =
 })
 test('four addresses per district plus ten avenue interiors and clear entry paths in both directions', () => {
   assert.equal(annexes.length, 34)
-  assert.equal(destinations.length, 47)
-  assert.equal(new Set(destinations.map((d) => d[0])).size, 47)
+  assert.equal(destinations.length, 113)
+  assert.equal(new Set(destinations.map((d) => d[0])).size, 113)
   for (const [i, a] of annexes.entries()) {
     const [name, z, x] = destinations[i + 13]
     assert.equal(name, a.venue.name)
@@ -244,4 +244,31 @@ test('shop and training challenges reset, time out, and pay once per address acr
     for (const c of activity(v)[1]) repeat.update(v, 0.5, c)
     assert.equal(loaded.data.coins, old + 1)
   }
+})
+import { roomStream } from '../src/sand/stream.js'
+test('room attachments load on approach, retain shared shapes, and release instance buffers', () => {
+  const scene = new Group(),
+    rooms = roomStream(scene)
+  const a = annexes[0]
+  rooms.update({ x: 0, y: 2, z: 362 })
+  assert.equal(scene.children.length, 0)
+  for (const room of annexes) {
+    rooms.update({ x: room.x - 8 * room.entry, y: 1.65, z: room.z })
+    assert.ok(scene.getObjectByName(room.venue.id)?.children.length)
+  }
+  rooms.update({ x: a.x, y: 1.65, z: a.z })
+  const before = scene.getObjectByName(a.venue.id)
+  const shape = before.children[0].geometry
+  let released = 0
+  for (const mesh of before.children)
+    mesh.addEventListener('dispose', () => released++)
+  rooms.update({ x: a.x, y: 1.65, z: a.z + 3 })
+  assert.equal(before, scene.getObjectByName(a.venue.id))
+  rooms.update({ x: 0, y: 60, z: 0 })
+  assert.equal(scene.children.length, 0)
+  assert.equal(released, before.children.length)
+  rooms.update({ x: a.x, y: 2, z: a.z })
+  assert.equal(scene.getObjectByName(a.venue.id).children[0].geometry, shape)
+  rooms.clear()
+  assert.equal(scene.children.length, 0)
 })

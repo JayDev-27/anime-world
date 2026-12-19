@@ -36,6 +36,8 @@ export function dispatch(storage, suffix = '') {
   const key = 'aw:sand:dispatch:1' + suffix
   const data = {
     stage: 0,
+    phase: 0,
+    seals: 0,
     coins: 4,
     dates: 0,
     trained: false,
@@ -49,6 +51,8 @@ export function dispatch(storage, suffix = '') {
     if (raw?.version === 1) {
       for (const [field, max] of Object.entries({
         stage: leads.length,
+        phase: 6,
+        seals: 31,
         coins: 10 + houses.length,
         dates: 4,
         checkpoint: destinations.length - 1,

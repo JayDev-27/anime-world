@@ -40,9 +40,9 @@ try {
   await page.keyboard.down('e')
   await page.waitForTimeout(450)
   await page.keyboard.up('e')
-  assert.doesNotMatch(await hud.innerText(), /63\.0/)
+  assert.doesNotMatch(await hud.innerText(), /330\.0/)
   await key('Home')
-  await page.getByText(/63\.0/).waitFor()
+  await page.getByText(/330\.0/).waitFor()
   await key('f')
   await page
     .getByText(/M +Travel/)

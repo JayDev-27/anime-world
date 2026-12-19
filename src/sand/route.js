@@ -1,3 +1,5 @@
+import { waystations } from './dunes.js'
+import { boundary, relief, lotAt, addresses } from './basin.js'
 import { blocked, hasSteps, stairHeight } from './steps.js'
 import { neighbor, frontage } from './quarters.js'
 import { domeRise } from './roofs.js'
@@ -43,10 +45,12 @@ export function layout() {
 }
 export const houses = layout()
 export const stairHomes = houses.filter(hasSteps)
-export const width = (z) => (z > 164 ? 68 : z > 51 ? 5 : 59)
 export function floor(x, z, elevation = Infinity) {
-  if (z < -74 || z > 214 || Math.abs(x) > width(z)) return Infinity
-  if (z > 164) return apron(x, z)
+  if (!boundary(x, z)) return Infinity
+  if (z > 344 && z < 397 && Math.abs(x) < 72) return apron(x, z - 180)
+  const outer = lotAt(x, z)
+  if (outer) return outer.h
+  if (z < -75 || z > 65 || Math.abs(x) > 64) return relief(x, z)
   if (blocked(x, z)) return Infinity
   if (Math.abs(x) > 46)
     for (const a of stairHomes) {
@@ -107,11 +111,11 @@ export function floor(x, z, elevation = Infinity) {
   return 0
 }
 export const sites = [
-  ['Desert', 182],
+  ['Desert', 362],
   ['Gate', 49],
   ['Market', 10],
   ['Plaza', -21],
-  ['Residence', -34],
+  ['Records Office', -34],
 ]
 
 export const stops = venues.map((v) => [
@@ -134,6 +138,8 @@ export const destinations = [
     a.x - a.entry * (a.r + 2.96),
     (-a.entry * Math.PI) / 2,
   ]),
+  ...addresses.map((a) => [a.name, a.z + a.r + (a.kind <= 1 ? 14 : 3), a.x, 0]),
+  ...waystations.map(([name, x, z]) => [name, z + 9, x, 0]),
 ]
 export function inside(x, y, z) {
   if (y >= 3.6) return
@@ -148,12 +154,12 @@ export function advance(x, z, y, dx, dz, encounter) {
     const nx = x + dx / count,
       nz = z + dz / count
     if (
-      (!encounter || Math.hypot(nx - 35, z - 182) > 1.35) &&
+      (!encounter || Math.hypot(nx - 35, z - 362) > 1.35) &&
       ground(nx, z, y) <= y + 0.21
     )
       x = nx
     if (
-      (!encounter || Math.hypot(x - 35, nz - 182) > 1.35) &&
+      (!encounter || Math.hypot(x - 35, nz - 362) > 1.35) &&
       ground(x, nz, y) <= y + 0.21
     )
       z = nz
