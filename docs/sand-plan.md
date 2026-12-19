@@ -12,3 +12,6 @@ Original compressed greybox, metres, north is decreasing Z
     162   canyon mouth
     182   spawn
 About 50 seconds on foot. Test centre sweep, side obstacles, door return and elevated view. Compare gate, street, market and office in daylight at 2560×1440 against 16.67 ms. Layer ochre strata, plaster, red bands, dark timber and oxidised metal.
+
+## Expansion pass
+Add free camera F / drone query at (0,63,48), looking down the avenue, independent of traveler. Compare same route and drone totals before and after reducing pebble triangles and bounding batches. Overlay wind ripples, plaster mottling, flags and street furniture. Fit public venues into existing rows at X ±27 facing the centre, with threshold return and local collision. Reserve outer apron for pursuit. Test each entrance, combat retry, reload, flight return and Leaf reward isolation. The eighth chapter already owns the first ring. Keep the Sand investigation independent.

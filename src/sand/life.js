@@ -1,7 +1,15 @@
+import { venues } from './districts.js'
 import * as T from 'three'
 import { kit } from '../sea/kit.js'
 export function residents(scene) {
   const roster = [
+    ...venues.map((v) => [v.role, v.x + v.side * 2.65, v.z]),
+    ...Array.from({ length: 8 }, (_, i) => [
+      'Worker ' + (i + 1),
+      (i % 2 ? 1 : -1) * (i < 4 ? 19 : 35),
+      32 - 36 * (Math.floor(i / 2) % 2),
+    ]),
+    ['Raider', 35, 182],
     ['Sentry', -2, 48],
     ['Courier', 2, 10],
     ['Archivist', 0, -51.5],
@@ -9,9 +17,19 @@ export function residents(scene) {
     ['Patrol', 4, -24],
     ['Porter', -4, 28],
   ]
-  const actors = roster.map(([name, x, z], i) => {
+  const costumes = new Map()
+  function costume(i, name) {
+    const role =
+      name === 'Raider'
+        ? 'raider'
+        : name === 'Medic'
+          ? 'medic'
+          : name.startsWith('Worker')
+            ? 'worker'
+            : 'resident'
+    const id = role + (i % 3)
+    if (costumes.has(id)) return costumes.get(id).clone()
     const body = new T.Group()
-    scene.add(body)
     const { post, ball, box, finish } = kit(body)
     const coat = [0x424655, 0xa74532, 0x356463][i % 3]
     for (const side of [-1, 1]) {
@@ -29,14 +47,49 @@ export function residents(scene) {
     for (let j = 0; j < 4; j++)
       ball(0xf3d4a5, 0, 1.6 + j * 0.045, 0, 0.44 - j * 0.018, 0.14, 0.46)
     box(coat, 0, 1.61, 0.22, 0.22, 0.09, 0.03)
+    if (role === 'raider') {
+      box(0x34202a, 0, 1.39, 0.15, 0.37, 0.18, 0.15)
+      box(0x7e2f24, 0, 0.94, -0.21, 0.61, 0.96, 0.12)
+      for (let j = 0; j < 4; j++)
+        box(0xb78c53, 0.18 - j * 0.12, 1.12 - j * 0.09, 0.2, 0.13, 0.11, 0.1)
+    } else if (role === 'medic') {
+      box(0xffecd2, 0, 1, 0.18, 0.37, 0.46, 0.07)
+      box(0xa93824, 0, 1.1, 0.22, 0.17, 0.05, 0.02)
+      box(0xa93824, 0, 1.1, 0.22, 0.05, 0.17, 0.02)
+    } else if (role === 'worker') {
+      box(0xb27b4c, 0, 1, -0.28, 0.53, 0.64, 0.31)
+      for (const s of [-1, 1])
+        box(0x71462b, 0.16 * s, 1, -0.28, 0.06, 0.69, 0.34)
+    }
     finish()
-    body.position.set(x, 0, z)
+    costumes.set(id, body.clone())
+    return body
+  }
+  const actors = roster.map(([name, x, z], i) => {
+    const body = costume(i, name)
+    scene.add(body)
+    body.position.set(x, i < venues.length ? 0.24 : 0, z)
+    if (i < venues.length) body.rotation.y = (-Math.sign(x) * Math.PI) / 2
+    body.traverse((m) => (m.castShadow = false))
     return { body, name, x, z }
   })
-  return (x, z, t) => {
+  return (x, z, t, stage, night = 0) => {
     let near
     for (const a of actors) {
       const p = a.body.position
+      a.body.visible = Math.abs(p.x - x) < 45 && Math.abs(p.z - z) < 45
+      if (a.name.startsWith('Worker')) {
+        const cycle = t * 0.14 + a.x * 0.32
+        p.z = a.z + Math.sin(cycle) * (8 - night * 6) - night * 7
+        a.body.rotation.y = Math.cos(cycle) > 0 ? 0 : Math.PI
+        p.y = 0.025 * Math.abs(Math.sin(t * 6))
+      }
+      if (a.name === 'Raider') {
+        a.body.visible = stage === 4 && Math.hypot(x - 35, z - 182) < 55
+        if (!a.body.visible) continue
+        a.body.rotation.y = Math.atan2(x - p.x, z - p.z)
+        p.y = 0.09 * Math.abs(Math.sin(t * 5))
+      }
       if (a.name === 'Patrol' || a.name === 'Porter') {
         p.z = a.z + Math.sin(t * 0.35) * 6
         p.y = 0.035 * Math.abs(Math.sin(t * 6))
@@ -50,8 +103,8 @@ export function residents(scene) {
     return near
   }
 }
-const key = 'aw:sand:v1'
-export function errand() {
+export function errand(suffix = '') {
+  const key = 'aw:sand:v1' + suffix
   let stage = 0
   try {
     stage = [0, 1, 2].includes(Number(localStorage.getItem(key)))
@@ -61,6 +114,13 @@ export function errand() {
     /* Session only */
   }
   return (name) => {
+    if (name.startsWith('Worker'))
+      return (
+        'Caravan crew   ·   ' +
+        (Number(name.split(' ')[1]) % 2
+          ? 'Watch for the red markers east of the pass.'
+          : 'The quartermaster takes stock before nightfall.')
+      )
     let line
     if (name === 'Courier' && !stage) {
       stage = 1

@@ -1,10 +1,14 @@
+import { atlas } from './atlas.js'
+import { dispatch, duel } from './mission.js'
+import { weather } from './weather.js'
+import { flight, fly, views } from './drone.js'
 import { residents, errand } from './life.js'
 import * as T from 'three'
 import { eye } from '../leaf/route.js'
-import { floor, sites, houses } from './route.js'
+import { ground, sites, houses, stops } from './route.js'
 import { build } from './world.js'
 export function start() {
-  const renderer = new T.WebGLRenderer({ antialias: true })
+  const renderer = new T.WebGLRenderer({ antialias: false })
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(69, 1, 0.05, 600)
   const canvas = renderer.domElement
@@ -41,12 +45,35 @@ export function start() {
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.normalBias = 0.045
   const refine = build(scene)
+  const traveler = new URLSearchParams(location.search).get('traveler')
+  const suffix = ['male', 'female'].includes(traveler) ? ':' + traveler : ''
   const tick = residents(scene),
-    talk = errand()
+    talk = errand(suffix)
   let near,
     roof,
     message = '',
     until = 0
+  let storage
+  try {
+    storage = localStorage
+  } catch {
+    /* Session only. */
+  }
+  const mission = dispatch(storage, suffix),
+    combat = duel(),
+    sky = weather(scene, sun)
+  const { data } = mission
+  let districts = false,
+    combatText = '',
+    storm = 0
+  const status = document.createElement('div')
+  status.style.cssText =
+    'position:fixed;left:2%;top:3%;font:15px Manrope;color:#fff2cd;background:#271b1bdd;padding:12px 18px;border-left:3px solid #e4ae5b;white-space:pre-line;pointer-events:none'
+  document.body.append(status)
+  const notify = (text) => {
+    message = text
+    until = performance.now() + 4200
+  }
   const keys = new Set()
   let x = 0,
     z = 182,
@@ -55,6 +82,48 @@ export function start() {
     yaw = 0,
     pitch = 0,
     map = false
+  let drone = null,
+    saved,
+    clean = false
+  function toggleFlight(overlook = false) {
+    if (drone) {
+      drone = null
+      ;({ yaw, pitch } = saved)
+    } else {
+      saved = { yaw, pitch }
+      drone = overlook ? flight() : flight(x, y + eye + 8, z)
+      if (overlook) {
+        yaw = 0
+        pitch = -0.76
+      }
+    }
+    map = false
+    keys.clear()
+  }
+  if (new URLSearchParams(location.search).has('drone')) toggleFlight(true)
+  function travel(index) {
+    const [, tz, tx = 0, angle = 0] = [...sites, ...stops][index] ?? sites[0]
+    z = tz
+    x = tx
+    y = v = 0
+    yaw = angle
+    pitch = z === -21 ? 0.51 : 0
+    near = roof = null
+    map = false
+    until = 0
+    combatText = ''
+  }
+  const showMap = atlas(travel, () => {
+    map = false
+  })
+  document.getElementById('village-view').onclick = () => {
+    districts = !districts
+  }
+  if (data.checkpoint) travel(data.checkpoint)
+  else if (suffix && !data.stage)
+    notify(
+      'Sai reports Akatsuki activity. Reach the sentry beyond the pass and ask about Gaara.',
+    )
   canvas.onclick = () => canvas.requestPointerLock()
   document.onmousemove = (e) => {
     if (document.pointerLockElement) {
@@ -65,14 +134,44 @@ export function start() {
   onblur = () => keys.clear()
   onkeyup = (e) => keys.delete(e.code)
   onkeydown = (e) => {
+    if (document.getElementById('preferences').open) return
+    if (map && e.target.id === 'find-site') return
     keys.add(e.code)
     if (e.repeat) return
+    if (e.code === 'KeyH') clean = !clean
+    if (e.code === 'KeyF') {
+      toggleFlight()
+      return
+    }
+    if (e.code === 'KeyL') sky.toggleLight()
+    if (e.code === 'KeyT') notify(sky.change())
+    if (e.code === 'KeyN')
+      sky
+        .sound()
+        .then(notify)
+        .catch(() => notify('Wind audio unavailable'))
+    if (drone) {
+      if (/^Digit/.test(e.code)) {
+        const [dx, dy, dz, heading, tilt] = views[Number(e.key)]
+        drone = flight(dx, dy, dz)
+        yaw = heading
+        pitch = tilt
+      }
+      if (e.code === 'Home') {
+        drone = flight()
+        yaw = 0
+        pitch = -0.76
+      }
+      return
+    }
     if (e.code === 'KeyM') {
+      districts = false
       map = !map
       until = 0
     }
     if (e.code === 'KeyE' && near && !map) {
-      message = talk(near)
+      if (near === 'Medic' || near === 'Innkeeper') combat.heal()
+      message = mission.speak(near, talk)
       until = performance.now() + 5000
     }
     if (e.code === 'KeyR' && roof && !map) {
@@ -81,24 +180,52 @@ export function start() {
       y = roof.h
       v = 0
     }
-    if (e.code === 'KeyL') {
-      const dusk = sun.intensity > 1
-      sun.intensity = dusk ? 0.55 : 2.1
-      scene.background.set(dusk ? 0x674457 : 0x93c9e2)
-      scene.fog.color.set(dusk ? 0xc37763 : 0xf6d6ae)
+    if (map) {
+      if (e.code === 'KeyD') districts = !districts
+      if ((districts ? stops : sites)[e.key - 1])
+        travel(Number(e.key) - 1 + (districts ? sites.length : 0))
+      return
     }
-    if (map && sites[e.key - 1]) {
-      z = sites[e.key - 1][1]
-      x = y = v = yaw = 0
-      pitch = z === -21 ? 0.51 : 0
-      map = false
+    if (e.code === 'KeyG' && data.dates && combat.health < 5) {
+      combat.heal()
+      data.dates--
+      mission.save()
+      notify('Health restored')
     }
-    if (e.code === 'Space' && y === floor(x, z)) v = 10
+    if (e.code === 'KeyC') {
+      data.checkpoint = [...sites, ...stops]
+        .map(([, tz, tx = 0], i) => ({ i, d: Math.hypot(tx - x, tz - z) }))
+        .sort((a, b) => a.d - b.d)[0].i
+      notify(
+        mission.save()
+          ? 'Checkpoint   ·   ' + [...sites, ...stops][data.checkpoint][0]
+          : 'Session checkpoint only',
+      )
+    }
+    if (e.code === 'Space' && y === ground(x, z, y)) v = 10
   }
+  let engaged = false
   let last = performance.now()
   renderer.setAnimationLoop((t) => {
+    if (document.hidden || document.getElementById('preferences').open) {
+      last = t
+      keys.clear()
+      return
+    }
     const dt = Math.min(0.06, (t - last) / 1000)
     last = t
+    storm = sky.tick(dt, t)
+    status.hidden = clean || !!drone
+    const info =
+      mission.goal() +
+      '\n' +
+      data.coins +
+      ' coins    ' +
+      data.dates +
+      ' dates    ' +
+      data.visited.length +
+      '/8 districts    C  Checkpoint'
+    if (status.textContent !== info) status.textContent = info
     const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
     yaw += axis('ArrowLeft', 'ArrowRight') * dt * 2
     pitch = T.MathUtils.clamp(
@@ -106,36 +233,108 @@ export function start() {
       -1.4,
       1.4,
     )
-    const f = axis('KeyW', 'KeyS'),
-      s = axis('KeyD', 'KeyA'),
+    const f = map ? 0 : axis('KeyW', 'KeyS'),
+      s = map ? 0 : axis('KeyD', 'KeyA'),
       step =
         (dt * (keys.has('ShiftLeft') ? 10 : 4.5)) /
         Math.max(1, Math.hypot(f, s))
+    showMap(map, districts, x, z, yaw, data)
+    hud.hidden = clean || map
+    document.getElementById('preferences-toggle').hidden = clean
+    if (drone) {
+      fly(
+        drone,
+        yaw,
+        f,
+        s,
+        axis('KeyE', 'KeyQ'),
+        dt * (keys.has('ShiftLeft') ? 62 : 14),
+      )
+      camera.position.copy(drone)
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      tick(drone.x, drone.z, t / 1000, data.stage, sky.night)
+      refine(camera, storm, sky.night)
+      renderer.render(scene, camera)
+      hud.textContent =
+        'DRONE   ' +
+        [drone.x, drone.y, drone.z].map((n) => n.toFixed(1)).join('  ') +
+        ' m     WASD   Fly     Q / E   Down / Up     Home   Overview     H   HUD     F   Return'
+      return
+    }
     const nx = x + step * (s * Math.cos(yaw) - f * Math.sin(yaw)),
       nz = z - step * (f * Math.cos(yaw) + s * Math.sin(yaw))
-    if (floor(nx, z) <= y + 0.1) x = nx
-    if (floor(x, nz) <= y + 0.1) z = nz
+    if (
+      (data.stage !== 4 || Math.hypot(nx - 35, z - 182) > 1.35) &&
+      ground(nx, z, y) <= y + 0.1
+    )
+      x = nx
+    if (
+      (data.stage !== 4 || Math.hypot(x - 35, nz - 182) > 1.35) &&
+      ground(x, nz, y) <= y + 0.1
+    )
+      z = nz
     v -= 20 * dt
     y += v * dt
-    if (y <= floor(x, z)) {
-      y = floor(x, z)
+    if (y <= ground(x, z, y)) {
+      y = ground(x, z, y)
       v = 0
     }
     camera.position.set(x, y + eye, z)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
-    near = y < 1 ? tick(x, z, t / 1000) : tick(999, 999, t / 1000)
+    near = tick(x, z, t / 1000, data.stage, sky.night)
+    if (y > 1 || near === 'Raider') near = null
+    if (Math.hypot(x + 55, z - 182) < 3) near = 'Supply cache'
+    combatText = ''
+    if (data.stage === 4 && Math.hypot(x - 35, z - 182) < 5 && !map) {
+      if (!engaged) {
+        yaw = Math.atan2(x - 35, z - 182)
+        pitch = -0.09
+        engaged = true
+      }
+      const facing =
+        (x - 35) * Math.sin(yaw) + (z - 182) * Math.cos(yaw) >
+        0.6 * Math.hypot(x - 35, z - 182)
+      combatText = combat.update(
+        dt,
+        keys.has('KeyB'),
+        facing && keys.has('KeyX') && !keys.has('KeyB'),
+      )
+      if (!facing && combatText !== 'lost')
+        combatText = 'Face the raider   ·   B   Guard'
+      if (combatText === 'won') {
+        notify(mission.speak('Raider', talk))
+        combatText = ''
+      }
+      if (combatText === 'lost') {
+        travel(data.checkpoint)
+        notify('Defeated   ·   Returned to checkpoint')
+      }
+    } else engaged = false
     roof = houses.find(
-      (a) => !a.dome && y < a.h && Math.hypot(x - a.x, z - a.z) < a.r + 3,
+      (a) =>
+        !a.dome &&
+        y < a.h &&
+        (!a.venue || Math.hypot(x - a.x, z - a.z) > a.r) &&
+        Math.hypot(x - a.x, z - a.z) < a.r + 3,
     )
-    hud.textContent = map
-      ? sites.map(([name], i) => i + 1 + '   ' + name).join('\n')
+    const action =
+      near === 'Supply cache'
+        ? 'E   Inspect cache'
+        : near === 'Trader'
+          ? 'E   Buy dates · 2 coins'
+          : near
+            ? 'E   Speak with ' + near
+            : ''
+    const prompt = combatText
+      ? combatText
       : t < until
         ? message
-        : [near ? 'E   Speak with ' + near : '', roof ? 'R   Climb roof' : '']
+        : [action, roof ? 'R   Climb roof' : '']
             .filter(Boolean)
             .join('     ') ||
-          'WASD   Move     Shift   Run     ↔   Look     M   Travel'
-    refine(camera)
+          'WASD   Move     Shift   Run     ↔   Look     M   Travel     F   Drone'
+    if (hud.textContent !== prompt) hud.textContent = prompt
+    refine(camera, storm, sky.night)
     renderer.render(scene, camera)
   })
 }

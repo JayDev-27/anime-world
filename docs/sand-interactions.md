@@ -1,6 +1,8 @@
-# Playing the route
-WASD moves, left Shift runs and Space jumps. Click for mouse look or use arrows. Escape releases the pointer. M opens five numbered destinations. L switches lighting. R near a flat building moves to its roof. Walk over an edge to descend.
+# Controls
+Move with WASD. Left Shift runs. Click for mouse look or use arrows. Space jumps. R near a flat building moves to its roof. Step off to descend. C saves the nearest travel stop. M opens the atlas. D switches between route and district lists. Press a number or click a pin. The two panels depict the village and south pass at different scales.
 
-M then 3 puts the courier within reach. Press E to collect the manifest, then M and 5. Walk straight through the door until the archivist prompt appears. Press E to deliver. This local errand uses aw:sand:v1 with values 0, 1 and 2. Storage failures fall back to session state. There is no reward or inventory mutation.
+F enters or leaves drone mode without teleporting the traveler. WASD flies, Q descends, E ascends, Shift accelerates, Home resets to the overview. H hides overlays. Drone digits 0 through 9 select the basin, apron, canyon, alley, depot, ruins, cave, avenue, skyline and plaster views. L cycles daylight, dusk and night. T cycles clear, wind and storm. N enables or mutes wind.
 
-Six conversation targets including two moving residents. No usable prop interactions, trade, branching dialogue, combat or training yet. Position, time and discovery are not saved.
+E interacts. To investigate, visit the sentry at gate stop 2, then districts 2, 1 and 3. Travel to desert stop 1. Follow the red flags east. Face the opponent, hold X to strike and B to guard. G consumes a date. Return the map to headquarters. The investigation ends before the rescue. Dates cost two local coins. Find extra coins in the western cave. Rest at the inn to reset health and checkpoint.
+
+For the independent errand, visit market stop 3, speak with the courier, then walk through the office at stop 5 and deliver to the archivist. Storage keys aw:sand:v1 and aw:sand:dispatch:1 use a traveler suffix when launched from the Leaf assignment. Interrupted storage falls back to the running session. Checkpoints are numbered travel stops. Exact coordinates and time of day are transient.

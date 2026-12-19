@@ -1,3 +1,6 @@
+import { west } from './west.js'
+import { hall } from './districts.js'
+import { plaster, flags } from './finish.js'
 import * as T from 'three'
 import { kit } from '../sea/kit.js'
 import { houses } from './route.js'
@@ -66,25 +69,81 @@ function house(k, a) {
   const stone = pick([0xe7ab72, 0xf1cf97, 0xf0bc85, 0xd99967]),
     trim = pick([red, teal, timber])
   origin(x, 0, z)
-  post(stone, 0, h / 2, 0, d, h, d)
-  for (const y of [0.35, h - 1, h]) {
+  if (a.venue) {
+    hall(k, a)
+    origin(x, 0, z)
+    post(stone, 0, (h + 3.7) / 2, 0, d, h - 3.7, d)
+  } else post(stone, 0, h / 2, 0, d, h, d)
+  for (const y of a.venue ? [4, h - 1, h] : [0.35, h - 1, h]) {
     post(y === h - 1 ? trim : cream, 0, y - 0.14, 0, d + 0.45, 0.28, d + 0.45)
     post(timber, 0, y - 0.31, 0, d + 0.18, 0.08, d + 0.18)
   }
-  if (dome) k.ball(stone, 0, h - 0.1, 0, d - 0.6, 5, d - 0.6)
+  if (dome) {
+    const rise = 2 + Math.abs(z % 4)
+    k.ball(stone, 0, h - 0.1, 0, d - 0.6, rise * 2, d - 0.6)
+    post(trim, 0, h + rise, 0, 1.4, 0.34, 1.4)
+    post(timber, 0, h + rise + 0.6, 0, 0.12, 1.2, 0.12)
+  } else {
+    for (let n = 0; n < 16; n++) {
+      const angle = (n * pi) / 8
+      origin(x, 0, z, angle)
+      if (n % 4 !== 0)
+        box(stone, 0, h + 0.33, r - 0.14, 2 * r * Math.tan(pi / 16), 0.66, 0.25)
+    }
+    origin(x, 0, z)
+    if (z % 2) {
+      post(teal, -2, h + 1, -1, 2, 2, 2)
+      for (const y of [0.2, 1.75, 2])
+        post(timber, -2, h + y, -1, 2.1, 0.12, 2.1)
+    } else {
+      for (const i of [-1, 1])
+        for (const j of [-1, 1])
+          post(timber, -2 + i * 1.3, h + 1.15, j * 1.5, 0.105, 2.3, 0.105)
+      box(trim, -2, h + 2.3, 0, 3.2, 0.14, 3.6, 0, 0.06)
+    }
+  }
   post(trim, 2, h + 0.8, 1, 0.6, 2, 0.6)
   post(timber, 2, h + 1.8, 1, 0.85, 0.25, 0.85)
   for (let i = 0; i < 12; i++) {
     origin(x, 0, z, (i * pi) / 6)
-    for (let y = 2.2; y < h - 1; y += 3) {
+    for (let y = a.venue ? 5.2 : 2.2; y < h - 1; y += 3) {
+      if (i % 3 === 1 && y > 3 && z % 2) {
+        box(timber, 0, y - 0.73, r + 0.32, 2.4, 0.16, 1.2)
+        for (let j = -3; j <= 3; j++)
+          box(trim, j * 0.34, y - 0.28, r + 0.85, 0.09, 0.88, 0.1)
+        box(timber, 0, y + 0.16, r + 0.85, 2.4, 0.12, 0.15)
+      }
       part('post', cream, 0, y, r - 0.07, 1.62, 0.31, 1.62, 0, pi / 2)
       part('post', dark, 0, y, r + 0.09, 1.23, 0.04, 1.23, 0, pi / 2)
       box(timber, 0, y, r + 0.13, 0.09, 1.23, 0.08)
       box(timber, 0, y - 0.6, r + 0.19, 1.55, 0.12, 0.45)
     }
-    if (i % 3 === 0) post(trim, 1.35, h / 2, r - 0.12, 0.2, h, 0.2)
+    if (!a.venue && i % 3 === 0) post(trim, 1.35, h / 2, r - 0.12, 0.2, h, 0.2)
   }
   origin(x, 0, z, (-side * pi) / 2)
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      const size = 0.48 + j * 0.13
+      k.ball(
+        j === 1 ? teal : stone,
+        s * 2.75,
+        size * 0.45,
+        r - 0.07 + j * 0.57,
+        size,
+        size,
+        size,
+      )
+      post(
+        timber,
+        s * 2.75,
+        size * 0.87,
+        r - 0.07 + j * 0.57,
+        size * 0.57,
+        0.09,
+        size * 0.57,
+      )
+    }
+  }
   for (let i = -3; i <= 3; i++) {
     box(i % 2 ? cream : trim, i * 0.68, 3, r + 0.95, 0.69, 0.1, 2.6, 0, 0.19)
     box(i % 2 ? cream : trim, i * 0.68, 2.6, r + 2.22, 0.69, 0.37, 0.1)
@@ -161,9 +220,20 @@ function residence(k) {
   }
 }
 export function build(scene) {
-  const k = kit(scene)
+  const k = kit(scene, 713, undefined, null, false, 40)
   k.box(0xecc18b, 0, -0.5, 0, 800, 1, 800)
   cliffs(k)
+  for (let i = 1; i <= 5; i++) {
+    const x = i * 7
+    k.post(timber, x, 1.8, 185, 0.13, 3.6, 0.13)
+    k.box(red, x + 0.8, 3.1, 185, 1.6, 0.84, 0.08)
+    for (let j = 0; j < 4; j++)
+      k.ball(0xb97547, x + j * 0.31, 0.15, 185, 0.65, 0.4, 0.64)
+  }
+  for (const s of [-1, 1]) {
+    k.box(cream, 39 + s * 1.5, 1.9, 182, 0.18, 5, 6, 0, 0, s * 0.59)
+    k.post(timber, 39, 1.95, 182, 0.2, 3.9, 0.2)
+  }
   for (const a of houses) house(k, a)
   residence(k)
   for (const side of [-1, 1]) {
@@ -171,7 +241,8 @@ export function build(scene) {
     k.box(red, side * 4.6, 7, 52, 2, 7, 0.12)
     for (let i = 0; i < 1500; i++) {
       const z = k.rand() * 205 - 31
-      k.ball(
+      k.part(
+        'pebble',
         k.pick([0xcb945e, 0xffdfa3]),
         side * (2.6 + k.rand() * 2),
         0,
@@ -200,8 +271,14 @@ export function build(scene) {
     new T.PointsMaterial({ size: 0.048, color: 0xffefbe }),
   )
   scene.add(wind)
+  west(k, scene)
+  const flutter = flags(scene, k)
   const refine = k.finish(true)
-  return (camera) => {
+  const lamps = plaster(scene)
+  return (camera, storm = 0, night = 0) => {
+    lamps.value = night * night
+    flutter(performance.now(), storm)
+    wind.material.size = 0.048 + storm * 0.13
     wind.position.x = Math.sin(performance.now() * 0.0005) * 10
     refine(camera)
   }

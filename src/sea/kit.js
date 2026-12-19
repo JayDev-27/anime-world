@@ -13,7 +13,7 @@ export const cream = 0xffedc4,
   gold = 0xe6a443,
   green = 0x187877,
   brick = 0xbb4933
-export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, garden = false) {
+export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, garden = false, cellSize = 0) {
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (a) => a[Math.floor(rand() * a.length)]
   const triangle = new T.Shape()
@@ -22,6 +22,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
   triangle.lineTo(0, 1)
   triangle.closePath()
   const shapes = {
+    pebble: cellSize ? new T.IcosahedronGeometry(0.5, 0) : null,
     gable: new T.ExtrudeGeometry(triangle, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
     arch: new T.TorusGeometry(0.5, 0.047, 6, 24, pi),
     disk: new T.CylinderGeometry(0.5, 0.5, 1, 192),
@@ -223,7 +224,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
     transform.scale.set(w, h, d)
     transform.updateMatrix()
     const m = transform.matrix.clone().premultiply(base)
-    const size =
+    const size = cellSize || (
       type === 'grove'
         ? garden
           ? 10
@@ -234,7 +235,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
             ? 40
             : !windows && Math.abs(m.elements[12]) < 130 && m.elements[14] >= 0
               ? 36
-              : 96
+              : 96)
     const key =
       type +
       ':' +
@@ -377,12 +378,12 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
         // Reflected fittings cover only a few pixels. Keep silhouettes in the
         // mirror and restore full detail before the main pass resumes.
         const low = camera.position.y < 2.3
-        const far = distance > (mirror ? 21 : low ? 88 : 142)
+        const far = distance > (cellSize ? 81 : mirror ? 21 : low ? 88 : 142)
         const round = b.curved && distance > (mirror ? 0 : b.foliage ? 32 : low ? 34 : 53)
         b.mesh.geometry =
           b.close && !mirror && distance < (b.foliage ? 10 : 24) ? b.close : round ? b.far : b.near
         if (shell && b.close) b.mesh.material = round ? shell : leaf
-        b.mesh.count = far ? b.coarse : distance > 72 ? b.medium : b.count
+        b.mesh.count = far ? b.coarse : distance > (cellSize ? 41 : 72) ? b.medium : b.count
       }
     }
   }

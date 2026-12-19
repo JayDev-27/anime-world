@@ -1,4 +1,6 @@
-# Hidden Sand • playable route
-Choose Hidden Sand on the title screen or open /?realm=sand. Desktop first-person free roam. The branch follows JayDev-27/anime-world b00bc16, separate from the local Sakura work. This is an original layout and optional errand in the Naruto setting. No campaign unlock, protagonist or ring changes.
+# Hidden Sand • field guide
+Start Vite with `npm run dev -- --port 5194`. Select Hidden Sand on the title screen, launch [free roam](http://localhost:5194/?realm=sand) or [start in flight](http://localhost:5194/?realm=sand&drone). The branch starts at JayDev-27/anime-world b00bc16 in a worktree separate from Sakura.
 
-[Study](sand-references.md) · [Audit and plan](sand-plan.md) · [Districts](sand-districts.md) · [Assets](sand-assets.md) · [Controls](sand-interactions.md) · [Measurements](sand-performance.md) · [Review](sand-review.md)
+The original investigation follows a lead on Gaara. The Leaf task panel offers travel for saved, non-legacy travelers. A separate dispatch record for each traveler preserves the established Leaf forest-road award. Plain free roam has its own progress. The project owner still needs to decide whether the rescue should ever change that first ring. No additional ring, new hero, new power or film clip was added.
+
+[Flight recording](captures/sand/flight.webm) · [Study](sand-references.md) · [Plan](sand-plan.md) · [Districts](sand-districts.md) · [Inventory](sand-assets.md) · [Controls](sand-interactions.md) · [Measurements](sand-performance.md) · [Review](sand-review.md)
