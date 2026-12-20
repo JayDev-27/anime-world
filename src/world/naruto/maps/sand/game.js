@@ -1,3 +1,6 @@
+import { approach } from './approach.js'
+import { chase } from './chase.js'
+import './sand.css'
 import { landings } from './links.js'
 import { detail, interact } from './streetDetail/index.js'
 import { momentum, outposts } from './dunes.js'
@@ -33,8 +36,7 @@ export function start() {
   document.querySelector('#launch').remove()
   document.querySelector('#hud').hidden = true
   const hud = document.createElement('div')
-  hud.style.cssText =
-    'position:fixed;bottom:5%;left:50%;transform:translateX(-50%);background:#28191ad9;color:#fff1d6;padding:12px 22px;border-top:2px solid #e2ad63;z-index:100;white-space:pre;text-align:center;font:16px Manrope'
+  hud.className = 'sand-hint'
   document.body.append(canvas, hud)
   function resize() {
     renderer.setSize(innerWidth, innerHeight)
@@ -73,6 +75,7 @@ export function start() {
   )
   const stats = new URLSearchParams(location.search).has('stats')
   scene.add(sun.target)
+  approach(scene)
   let shadowKey = ''
   function outside(t) {
     street.update(camera, t / 1000, storm, sky.night, data.phase, time)
@@ -135,8 +138,7 @@ export function start() {
     combatText = '',
     storm = 0
   const status = document.createElement('div')
-  status.style.cssText =
-    'position:fixed;left:2%;top:3%;font:15px Manrope;color:#fff2cd;background:#271b1bdd;padding:12px 18px;border-left:3px solid #e4ae5b;white-space:pre-line;pointer-events:none'
+  status.className = 'sand-status'
   document.body.append(status)
   const notify = (text) => {
     message = text
@@ -213,6 +215,30 @@ export function start() {
   document.getElementById('village-view').onclick = () => {
     districts = !districts
   }
+  const back = document.getElementById('forest-view')
+  back.hidden = false
+  back.textContent = 'Hidden Leaf ↗'
+  back.onclick = () =>
+    location.assign(suffix ? '?resume=' + traveler : '?view=market')
+  const follow = chase(scene, camera, street.layout.blocked)
+  let first = false
+  const controls = document.createElement('nav')
+  controls.className = 'sand-tools'
+  controls.innerHTML =
+    '<button><kbd>M</kbd> Atlas</button><button><kbd>I</kbd> First person</button>'
+  document.body.append(controls)
+  const toggleLens = () => {
+    first = !first
+    controls.lastChild.lastChild.textContent = first
+      ? ' Third person'
+      : ' First person'
+  }
+  controls.firstChild.onclick = () => {
+    districts = false
+    map = true
+    keys.clear()
+  }
+  controls.lastChild.onclick = toggleLens
   if (data.checkpoint) travel(data.checkpoint)
   else if (suffix && !data.stage)
     notify(
@@ -229,9 +255,18 @@ export function start() {
   onkeyup = (e) => keys.delete(e.code)
   onkeydown = (e) => {
     if (document.getElementById('preferences').open) return
-    if (map && e.target.id === 'find-site') return
+    if (map) {
+      if (e.target.id === 'find-site' || e.repeat) return
+      if (e.code === 'KeyM') map = false
+      if (e.code === 'KeyD') districts = !districts
+      if ((districts ? stops : sites)[e.key - 1])
+        travel(Number(e.key) - 1 + (districts ? sites.length : 0))
+      return
+    }
     keys.add(e.code)
     if (e.repeat) return
+    if (!map && !journey && !interior && !drone && e.code === 'KeyI')
+      toggleLens()
     if (e.code === 'KeyH') clean = !clean
     if (journey) {
       if (e.code === 'KeyQ') {
@@ -372,7 +407,8 @@ export function start() {
     }
     if (e.code === 'KeyM') {
       districts = false
-      map = !map
+      keys.clear()
+      map = true
       until = 0
     }
     if (!map && e.code === 'KeyP') {
@@ -412,12 +448,6 @@ export function start() {
       y = roof.h
       v = 0
     }
-    if (map) {
-      if (e.code === 'KeyD') districts = !districts
-      if ((districts ? stops : sites)[e.key - 1])
-        travel(Number(e.key) - 1 + (districts ? sites.length : 0))
-      return
-    }
     if (e.code === 'KeyG' && data.dates && combat.health < 5) {
       combat.heal()
       data.dates--
@@ -445,7 +475,7 @@ export function start() {
       keys.clear()
       return
     }
-    const dt = Math.min(0.06, (t - last) / 1000)
+    const dt = T.MathUtils.clamp((t - last) / 1000, 0, 0.06)
     last = t
     time = (time + dt) % dayLength
     storm = sky.tick(dt, t, time)
@@ -496,6 +526,7 @@ export function start() {
             : 4.5)) /
         Math.max(1, Math.hypot(f, s))
     showMap(map, districts, x, z, yaw, data)
+    controls.hidden = clean || map || !!drone || !!journey || !!interior
     hud.hidden = clean || map
     document.getElementById('preferences-toggle').hidden = clean
     if (journey) {
@@ -533,6 +564,7 @@ export function start() {
       return
     }
     if (drone) {
+      follow(dt, x, y, z, yaw, pitch, v, true)
       fly(
         drone,
         yaw,
@@ -599,8 +631,7 @@ export function start() {
       y = ground(x, z, y)
       v = 0
     }
-    camera.position.set(x, y + eye, z)
-    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    follow(dt, x, y, z, yaw, pitch, v, first || !!room)
     near = tick(
       x,
       z,

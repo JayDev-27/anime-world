@@ -35,7 +35,7 @@ test('The south avenue trial and the city retain varied deterministic silhouette
 test('Clay crowns retain their geometry and desert material across viewing distances', () => {
   const scene = new Scene(),
     shapes = roofShapes()
-  const k = kit(scene, 228, undefined, null, false, 128, shapes)
+  const k = kit(scene, 228, undefined, 128, shapes)
   masonry(k, dome, false)
   const refine = k.finish(true)
   const roof = scene.children.find((m) => m.userData.form === 'earthen')

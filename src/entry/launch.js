@@ -13,7 +13,8 @@ const find = (id) => document.getElementById(id)
 const stage = find('launch')
 const hud = find('hud')
 const params = new URLSearchParams(location.search)
-const skip = ['view', 'site', 'hero', 'clean', 'play', 'walk', 'portrait', 'dusk', 'form'].some(
+const resume = slots.find((slot) => slot.id === params.get('resume'))
+const skip = !!resume || ['view', 'site', 'hero', 'clean', 'play', 'walk', 'portrait', 'dusk', 'form'].some(
   (key) => params.has(key),
 )
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -165,7 +166,7 @@ async function start() {
     await paint()
   }
   const world = await import('../world/naruto/main.js')
-  if (skip) return open(world)
+  if (skip) return open(world, resume)
   find('progress').style.width = '100%'
   find('status').textContent = 'Village ready'
   await wait(800)

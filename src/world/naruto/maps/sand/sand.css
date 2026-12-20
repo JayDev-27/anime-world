@@ -1,0 +1,98 @@
+.sand-status,
+.sand-hint,
+.sand-tools button {
+  position: fixed;
+  z-index: 10;
+  background: linear-gradient(115deg, #191d24f5, #34232adc);
+  color: #fff5db;
+  border: 1px solid #ffd39065;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px #31130533;
+  font:
+    500 13px/1.65 Manrope,
+    sans-serif;
+  padding: 10px 18px;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+.sand-status {
+  left: 2vw;
+  top: 3vh;
+  border-left: 3px solid #edb364;
+  max-width: min(48vw, 520px);
+}
+.sand-status::before {
+  content: '◆   HIDDEN SAND    /    LAND OF WIND';
+  color: #ffd290;
+  display: block;
+  letter-spacing: 0.19em;
+  font:
+    600 13px Cinzel,
+    serif;
+  margin-bottom: 6px;
+}
+.sand-hint {
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+  border-bottom: 2px solid #edb364;
+}
+.sand-tools {
+  position: fixed;
+  right: max(120px, 10vw);
+  top: 3vh;
+  z-index: 12;
+}
+.sand-tools button {
+  position: static;
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  margin-left: 6px;
+  padding: 8px 12px;
+}
+.sand-tools kbd {
+  background: #ffe1ac;
+  color: #39211b;
+  border-radius: 4px;
+  padding: 2px 6px;
+  margin-right: 4px;
+  font-weight: bold;
+}
+.sand-tools button:hover {
+  background: #6c3924;
+}
+body:has(.sand-status) #atlas #destinations button {
+  display: block;
+  text-align: left;
+  padding: 9px 12px;
+}
+body:has(.sand-status) #atlas #destinations button[hidden] {
+  display: none;
+}
+@media (max-width: 800px) {
+  .sand-tools {
+    right: 2vw;
+    top: auto;
+    bottom: 20vh;
+  }
+  .sand-status,
+  .sand-hint {
+    font-size: 11px;
+    max-width: 76vw;
+    padding: 7px 10px;
+  }
+}
+body:has(.sand-status) #atlas button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}

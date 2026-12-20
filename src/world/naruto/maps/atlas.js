@@ -226,7 +226,13 @@ export function atlas(jump) {
   let inForest = false
   const village = get('village-view')
   const forest = get('forest-view')
+  // Saved campaigns use the dispatch in the journal.
+  const sand = document.createElement('button')
+  sand.textContent = 'Hidden Sand ↗'
+  sand.onclick = () => location.assign('?realm=sand')
+  forest.after(sand)
   function page(inWoods) {
+    sand.hidden = !!document.body.dataset.traveler
     select(null)
     const local = rows.filter((r) => r.outside === inWoods).map((r) => r.row)
     list.prepend(...local)

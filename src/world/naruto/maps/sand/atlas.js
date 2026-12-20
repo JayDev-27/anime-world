@@ -13,7 +13,11 @@ export function atlas(jump, close) {
   modal.querySelector('h2').textContent = 'Sunagakure'
   modal.querySelector('p').textContent =
     'Gold arrow • You     Red ring • Mission     Green • Visited     ◆ • Checkpoint'
-  const { fit } = mapCamera(modal.querySelector('svg'))
+  const { fit, look } = mapCamera(byId('atlas-map'), (unitsPerPixel) => {
+    byId('here').firstElementChild.setAttribute('transform', 'scale(' + 1.65 * unitsPerPixel + ')')
+  })
+  modal.querySelector('.atlas-keys span:nth-child(3)').lastChild.textContent =
+    'Travel'
   byId('forest-view').hidden = byId('village-view').hidden = true
   byId('close-map').onclick = close
   modal.oncancel = (e) => {
@@ -84,10 +88,20 @@ export function atlas(jump, close) {
     list.append(row)
     return { row, name }
   })
-  input.oninput = () => {
-    for (const { name, row } of rows)
-      row.hidden = !name.toLowerCase().includes(input.value.toLowerCase())
+  let districtList = false
+  function filter() {
+    const term = input.value.trim().toLowerCase()
+    let count = 0
+    rows.forEach(({ row, name }, i) => {
+      row.hidden = term
+        ? !name.toLowerCase().includes(term)
+        : i >= 5 !== districtList
+      if (!row.hidden) count++
+    })
+    byId('no-match').hidden = count !== 0
+    list.scrollTop = 0
   }
+  input.oninput = filter
   chart.onclick = (e) => {
     const id = e.target.closest('[data-pin]')?.dataset.pin
     if (id !== undefined) jump(Number(id))
@@ -104,6 +118,7 @@ export function atlas(jump, close) {
       modal.showModal()
       byId('close-map').focus()
       fit(false)
+      byId('map-here').onclick = () => look(...point(x, z), 2.4)
       previous = ''
       input.value = ''
     }
@@ -150,8 +165,7 @@ export function atlas(jump, close) {
         name +
         (visited ? '  ✓' : '') +
         (i === target ? '  • Mission' : '')
-      row.hidden = !name.toLowerCase().includes(input.value.toLowerCase())
-      row.style.display = i >= 5 === districts ? '' : 'none'
+
       if (i >= 13 || i >= 5 !== districts) return
       markup +=
         '<g style="cursor:pointer" data-pin="' +
@@ -176,6 +190,9 @@ export function atlas(jump, close) {
     if (target === -1)
       markup +=
         '<circle cx="256" cy="57" r="12" stroke="#d53223" stroke-width="2" fill="none"/>'
+    if (districtList !== districts) input.value = ''
+    districtList = districts
+    filter()
     chart.innerHTML = markup
     byId('village-view').hidden = false
     byId('village-view').textContent = districts

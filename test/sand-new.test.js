@@ -161,7 +161,7 @@ test('Dome shader does not alias the waterfront tile program', () => {
   const ward = new Group()
   scene.add(ward)
   const core = kit(scene),
-    city = kit(ward, 22, undefined, null, false, 128, roofShapes())
+    city = kit(ward, 22, undefined, 128, roofShapes())
   core.post(0xffbb88, 0, 1, 0, 2, 2, 2)
   city.part('vault', 0xffbb88, 0, 1, 0, 3, 2, 3)
   city.finish()

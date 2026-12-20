@@ -124,7 +124,7 @@ import { Group, PerspectiveCamera } from 'three'
 import { kit } from '../src/world/naruto/maps/sand/kit.js'
 test('vault geometry stays fixed across silhouette and detail transitions', () => {
   const group = new Group()
-  const k = kit(group, 713, undefined, null, false, 40, roofShapes())
+  const k = kit(group, 713, undefined, 40, roofShapes())
   const a = houses.find((a) => a.dome)
   vault(k, a, 0xee9977, 0x447777)
   const refine = k.finish(true)
