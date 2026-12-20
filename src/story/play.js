@@ -2,11 +2,11 @@ import { encounter, keysFor } from './battle.js'
 import { assignments } from './tasks.js'
 import { slots } from '../entry/portraits.js'
 import { preferences } from '../entry/settings.js'
-import { strike, crash, end } from './rescue.js'
+import { strike, crash, end } from '../world/naruto/maps/rescue.js'
 import { beats, chapter, chapters, dialogue, journal, skills } from './quest.js'
-import { stage } from './stages.js'
-import { cast } from '../leaf/cast/shinobi.js'
-import { clamp } from '../leaf/route.js'
+import { stage } from '../world/naruto/maps/stages.js'
+import { cast } from '../world/naruto/character/shinobi.js'
+import { clamp } from '../shared/math.js'
 
 function rumble(context, masonry = false) {
   if (!context || !preferences.volume) return

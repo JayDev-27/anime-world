@@ -10,12 +10,12 @@ import {
   skiffs,
   steps,
   wharf,
-} from '../src/leaf/quay.js'
-import { berths, bridges, levelAt, naka } from '../src/leaf/waterline.js'
-import { free, slide } from '../src/leaf/city.js'
-import { walkers, along } from '../src/leaf/footpaths.js'
-import { onQuay } from '../src/leaf/wharf.js'
-import { views } from '../src/leaf/route.js'
+} from '../src/world/naruto/maps/quay.js'
+import { berths, bridges, levelAt, naka } from '../src/world/naruto/maps/waterline.js'
+import { free, slide } from '../src/world/naruto/maps/city.js'
+import { walkers, along } from '../src/world/naruto/maps/footpaths.js'
+import { onQuay } from '../src/world/naruto/maps/wharf.js'
+import { views } from '../src/world/naruto/maps/route.js'
 
 test('quay walls stop short of bridges, piers and water steps', () => {
   for (const side of [-1, 1]) {

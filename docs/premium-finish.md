@@ -38,7 +38,7 @@ saved to the repository.
 
 ## What changed
 
-### Rendering (`src/leaf/finish.js`)
+### Rendering (`src/world/naruto/maps/finish.js`)
 
 - The scene now renders into a multisampled half-float (HDR) buffer instead of 8-bit sRGB,
   so lantern and sky highlights keep their energy.
@@ -52,7 +52,7 @@ saved to the repository.
   optional animated grain.
 - The contact-shadow ambient occlusion is unchanged and can be turned off.
 
-### Character detail (`src/leaf/residents.js`, `src/leaf/cast/resident.js`)
+### Character detail (`src/world/naruto/character/residents.js`, `src/world/naruto/character/resident.js`)
 
 The cause of the issue was three hard tiers: the full rig under 12 m, faces and hair only
 under 16 m, and a bare capsule body beyond that. Each tier switched in a single frame.
@@ -66,7 +66,7 @@ under 16 m, and a bare capsule body beyond that. Each tier switched in a single 
 - Each detailed rig stays bound to one walker, so its stride never jumps when the nearby
   set changes.
 
-### Trees (`src/leaf/trees.js`, `src/leaf/surfaces.js`, `src/leaf/build.js`)
+### Trees (`src/world/naruto/maps/trees.js`, `src/world/naruto/maps/surfaces.js`, `src/world/naruto/maps/build.js`)
 
 - Every crown has seven closed lobes instead of five. Leaf counts rise at each level of
   detail (near 34×58, middle 30×38, far 21×22, sparse 12×10, bush 14×40).

@@ -1,7 +1,7 @@
-import { shopRoute, shopActivity } from '../src/sea/shopLife.js'
-import { waterEntry, swimmable, climb, dive, stroke } from '../src/sea/swim.js'
-import { interiors } from '../src/sea/rooms.js'
-import { floorPlan, clearFloor, trades, household } from '../src/sea/households.js'
+import { shopRoute, shopActivity } from '../src/world/one-piece/character/shopLife.js'
+import { waterEntry, swimmable, climb, dive, stroke } from '../src/world/one-piece/maps/swim.js'
+import { interiors } from '../src/world/one-piece/maps/rooms.js'
+import { floorPlan, clearFloor, trades, household } from '../src/world/one-piece/maps/households.js'
 import {
   occupation,
   homeProfile,
@@ -11,7 +11,7 @@ import {
   streetProfile,
   activity,
   period,
-} from '../src/sea/routine.js'
+} from '../src/world/one-piece/character/routine.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three'
@@ -22,10 +22,10 @@ import {
   openSea,
   sailing,
   moveInside,
-} from '../src/sea/access.js'
-import { walkable, axis, points, jetties } from '../src/sea/route.js'
-import { city } from '../src/sea/city.js'
-import { neighbourhood, patrol } from '../src/sea/people.js'
+} from '../src/world/one-piece/maps/access.js'
+import { walkable, axis, points, jetties } from '../src/world/one-piece/maps/route.js'
+import { city } from '../src/world/one-piece/maps/city.js'
+import { neighbourhood, patrol } from '../src/world/one-piece/character/people.js'
 
 // Flood the connected streets at half-metre spacing from the actual spawn.
 // A walkable doorstep alone does not prove it is connected to the street network.
@@ -326,7 +326,7 @@ test('nine walkable jetties have a clear dive and return path', () => {
 })
 
 test('shipyard planks follow the bending hull and stay inside the collision footprint', async () => {
-  const { clinkerHull } = await import('../src/sea/hull.js')
+  const { clinkerHull } = await import('../src/world/one-piece/maps/hull.js')
   const plan = floorPlan(household(523, 1))
   const berth = plan.blocks.find((b) => b.type === 'drydock')
   const hull = clinkerHull(berth.w, berth.d, plan.trim)

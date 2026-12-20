@@ -9,11 +9,11 @@ import {
   civicPlan,
   courtStops,
   departments,
-} from '../src/sea/precinct.js'
-import { threshold, moveInside, returnToStreet } from '../src/sea/access.js'
-import { clearFloor } from '../src/sea/households.js'
-import { orchard, onKeep } from '../src/sea/greens.js'
-import { walkable, move } from '../src/sea/route.js'
+} from '../src/world/one-piece/maps/precinct.js'
+import { threshold, moveInside, returnToStreet } from '../src/world/one-piece/maps/access.js'
+import { clearFloor } from '../src/world/one-piece/maps/households.js'
+import { orchard, onKeep } from '../src/world/one-piece/maps/greens.js'
+import { walkable, move } from '../src/world/one-piece/maps/route.js'
 
 test('each of the 84 civic entrances has a safe exterior, open aisle and reversible exit', () => {
   assert.equal(civicDoors.length, 84)

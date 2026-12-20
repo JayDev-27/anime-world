@@ -2,7 +2,7 @@
 import { chromium } from 'playwright-core'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { courtStops } from '../src/sea/precinct.js'
+import { courtStops } from '../src/world/one-piece/maps/precinct.js'
 const dir = 'references/sea/' + (process.env.DIR || 'tidal-review')
 await mkdir(dir, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })

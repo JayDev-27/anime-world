@@ -1,5 +1,5 @@
 import { relic } from './relic.js'
-import { sites, groundLevel } from '../leaf/city.js'
+import { sites, groundLevel } from '../world/naruto/maps/city.js'
 import { errands } from './quest.js'
 
 const techniques = {

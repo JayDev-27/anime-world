@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera } from 'three'
-import { stepsOff, dive, stroke, swimView, waterEntry, swimmable, climb } from '../src/sea/swim.js'
-import { walkable, points } from '../src/sea/route.js'
-import { nearLift } from '../src/sea/canal.js'
-import { barracks, judicialWalk } from '../src/sea/precinct.js'
+import { stepsOff, dive, stroke, swimView, waterEntry, swimmable, climb } from '../src/world/one-piece/maps/swim.js'
+import { walkable, points } from '../src/world/one-piece/maps/route.js'
+import { nearLift } from '../src/world/one-piece/maps/canal.js'
+import { barracks, judicialWalk } from '../src/world/one-piece/maps/precinct.js'
 
 test('walking off a bridge, quay or jetty starts a swim; walls and bridge crossings stay dry', () => {
   for (const [x, z, dx, dz] of [

@@ -35,6 +35,6 @@ Verify deterministic generation, collision at both ends, camera switching and fr
 
 ## Implemented camera adjustments
 
-Final presets are defined in [route.js](../src/leaf/route.js) with the 48° lens. The overview moved west to (−21, 28, 71) to show both sides of the street. The gate eye moved out to Z 75 to fit the lintel. The plaza moved back to −25 to avoid cropping the sign. A sixth inspection pose at (1.9, 13.8, 41) looks across the west roof seam. The remaining two positions match the draft. Press 1–6 for the matching view or use the view ID, for example `?view=shop&clean`. Append `&dusk` for low sun.
+Final presets are defined in [route.js](../src/world/naruto/maps/route.js) with the 48° lens. The overview moved west to (−21, 28, 71) to show both sides of the street. The gate eye moved out to Z 75 to fit the lintel. The plaza moved back to −25 to avoid cropping the sign. A sixth inspection pose at (1.9, 13.8, 41) looks across the west roof seam. The remaining two positions match the draft. Press 1–6 for the matching view or use the view ID, for example `?view=shop&clean`. Append `&dusk` for low sun.
 
 Navigation is deliberately constrained to X ±3.61 and Z −43.15 through 77. The conservative buffer clears hanging fabric and the first step. Manual speed is 4 m/s, or 9 m/s with Shift. The route reverses at the far stop while the camera continues to face the tower. Side lots are outside the walkable boundary.

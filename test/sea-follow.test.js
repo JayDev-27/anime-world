@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, PerspectiveCamera, Vector3 } from 'three'
-import { follow, locomotion, blocksView } from '../src/sea/follow.js'
-import { travelerAvatar } from '../src/sea/people.js'
-import { canopy } from '../src/sea/canopy.js'
-import { courtStops } from '../src/sea/precinct.js'
-import { streetHeight } from '../src/sea/route.js'
+import { follow, locomotion, blocksView } from '../src/world/one-piece/maps/follow.js'
+import { travelerAvatar } from '../src/shared/traveler.js'
+import { canopy } from '../src/world/one-piece/maps/canopy.js'
+import { courtStops } from '../src/world/one-piece/maps/precinct.js'
+import { streetHeight } from '../src/world/one-piece/maps/route.js'
 
 test('turning the camera and pushing a wall do not slide the traveler', () => {
   const p = {}

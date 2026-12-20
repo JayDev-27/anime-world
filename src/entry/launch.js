@@ -111,9 +111,15 @@ function choose(world) {
 }
 
 async function start() {
+  if (params.get('realm') === 'demon-slayer') {
+    find('status').textContent = 'Entering Swordsmith Village'
+    const { explore } = await import('../world/demon-slayer/game.js')
+    explore()
+    return
+  }
   if (params.get('realm') === 'water-seven') {
     find('status').textContent = 'Approaching Water Seven'
-    const { sail } = await import('../sea/game.js')
+    const { sail } = await import('../world/one-piece/game.js')
     sail()
     return
   }
@@ -153,7 +159,7 @@ async function start() {
     find('progress').style.width = '72%'
     await paint()
   }
-  const world = await import('../main.js')
+  const world = await import('../world/naruto/main.js')
   if (skip) return open(world)
   find('progress').style.width = '100%'
   find('status').textContent = 'Village ready'

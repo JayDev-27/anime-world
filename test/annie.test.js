@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { femaleTitan } from '../src/story/annie.js'
-import { plaster } from '../src/story/fracture.js'
-import { actionAt, strike, end } from '../src/story/rescue.js'
-import { limb } from '../src/story/titan-motion.js'
-import { stage } from '../src/story/stages.js'
+import { femaleTitan } from '../src/world/attack-on-titan/character/annie.js'
+import { plaster } from '../src/world/naruto/maps/fracture.js'
+import { actionAt, strike, end } from '../src/world/naruto/maps/rescue.js'
+import { limb } from '../src/world/attack-on-titan/character/titan-motion.js'
+import { stage } from '../src/world/naruto/maps/stages.js'
 
 test('the planted feet stay fixed as weight transfers and the knuckles reach the interception', () => {
   const scene = new T.Scene(),

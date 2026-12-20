@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { studio, tau } from '../leaf/cast/sculpt.js'
+import { studio, tau } from '../world/naruto/character/sculpt.js'
 
 // A single rigid batch for each relic, plus the luminous tracer.
 export function relic(id) {

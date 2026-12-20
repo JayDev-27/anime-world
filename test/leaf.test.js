@@ -1,5 +1,5 @@
-import { centres } from '../src/leaf/monument.js'
-import { roofSeam } from '../src/leaf/architecture.js'
+import { centres } from '../src/world/naruto/maps/monument.js'
+import { roofSeam } from '../src/world/naruto/maps/architecture.js'
 import {
   buildings,
   sites,
@@ -9,11 +9,11 @@ import {
   bridges,
   groundLevel,
   approach,
-} from '../src/leaf/city.js'
+} from '../src/world/naruto/maps/city.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { eye, move, random, travel, views, carvingCamera } from '../src/leaf/route.js'
-import { noise } from '../src/leaf/surfaces.js'
+import { eye, move, random, travel, views, carvingCamera } from '../src/world/naruto/maps/route.js'
+import { noise } from '../src/world/naruto/maps/surfaces.js'
 
 test('viewpoints are unique and all walking starts are inside the route', () => {
   assert.equal(new Set(views.map((v) => v.id)).size, views.length)
@@ -116,7 +116,7 @@ test('wade off the banks and keep both railings of every arched crossing solid',
 })
 
 import { Vector3 } from 'three'
-import { roof, flight, nextRoof } from '../src/leaf/roofs.js'
+import { roof, flight, nextRoof } from '../src/world/naruto/maps/roofs.js'
 test('all roofs have safe landings and a reversible route to the door', () => {
   for (const a of buildings) {
     const [x, z] = a.door

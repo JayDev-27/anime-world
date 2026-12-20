@@ -12,8 +12,8 @@ import {
   sanitize,
   storageKey,
 } from '../src/entry/options.js'
-import { detailTargets, residents } from '../src/leaf/residents.js'
-import { walkers } from '../src/leaf/footpaths.js'
+import { detailTargets, residents } from '../src/world/naruto/character/residents.js'
+import { walkers } from '../src/world/naruto/maps/footpaths.js'
 
 function memory(entries = {}) {
   const data = new Map(Object.entries(entries))

@@ -102,12 +102,7 @@ const rows = [
   ['display', 'showFps', 'Performance overlay', 'Frame rate and frame time in the top corner.'],
   ['interface', 'hudScale', 'HUD scale', 'Size of the map, party and prompts.', percent],
   ['interface', 'compass', 'Compass', 'Heading strip at the top of the screen.'],
-  [
-    'interface',
-    'compact',
-    'Compact HUD',
-    'Hide the location card and party while exploring.',
-  ],
+  ['interface', 'compact', 'Compact HUD', 'Hide the location card and party while exploring.'],
   ['controls', 'sensitivity', 'Camera sensitivity', 'Speed of mouse and touch look.', percent],
   ['controls', 'invert', 'Invert vertical look', 'Drag up to look down.'],
   ['controls', 'steady', 'Reduce camera motion', 'Calmer story cameras and fewer shakes.'],
@@ -234,7 +229,9 @@ addEventListener(
     if (
       e.code === 'Escape' &&
       !e.repeat &&
-      !document.querySelector('dialog[open], #seaway.in-conversation') &&
+      !document.querySelector(
+        'dialog[open], #seaway.in-conversation, #valley #speech:not([hidden]), #valley aside:not([hidden])',
+      ) &&
       !document.getElementById('launch')
     ) {
       e.preventDefault()

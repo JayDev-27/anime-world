@@ -51,6 +51,8 @@ Follow Market Street to the Hokage Residence, swim across the Naka or head beyon
 
 ## Roadmap
 
+See the [ten world folders](src/world/README.md) for map and character ownership.
+
 The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Naruto has a playable campaign. Water Seven is open for free roam. Expand a realm to see its map concept. Each section will hold the map and cast together when it becomes playable.
 
 **01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
@@ -72,7 +74,11 @@ Swim the Grand Canal, take the lift to the upper terraces or visit the shipwrigh
 <details>
 <summary><strong>03 · Demon Slayer</strong> — Mountain trails and lantern towns</summary>
 
-Follow forest paths down the mountain as the town lights come on at dusk.
+Explore the snowy charcoal ridge, descend through cedar forest and cross the river to the hot springs. Run the game locally and select **Swordsmith Village** on the traveler screen. This preview is separate from campaign saves.
+
+[![Swordsmith Village in daylight](docs/captures/swordsmith/village-day.jpg)](docs/swordsmith.md)
+
+[Map study and route checks](docs/swordsmith.md) · [Inn at dusk](docs/captures/swordsmith/inn-dusk.jpg) · [Wisteria Hollow](docs/captures/swordsmith/grove-day.jpg)
 
 [Track realm 03 · #59](https://github.com/JayDev-27/anime-world/issues/59)
 

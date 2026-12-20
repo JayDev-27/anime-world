@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { beats, journal, ringIds, uniqueRings } from '../src/story/quest.js'
 import { encounter } from '../src/story/battle.js'
-import { performer, perform } from '../src/story/ensemble.js'
+import { performer, perform } from '../src/world/naruto/character/ensemble.js'
 const start = (data = null) => {
   let record = JSON.stringify(data)
   const storage = {

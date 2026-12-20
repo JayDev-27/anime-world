@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tile } from '../src/terrain.js'
+import { tile } from '../src/world/naruto/maps/terrain.js'
 
 test('adjacent tiles share a continuous elevation profile', () => {
   const left = tile().attributes.position

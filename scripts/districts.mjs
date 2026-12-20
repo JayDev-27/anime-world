@@ -1,5 +1,5 @@
 import { fixture } from './form-fixture.mjs'
-import { buildings, sites } from '../src/leaf/city.js'
+import { buildings, sites } from '../src/world/naruto/maps/city.js'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { argv } from 'node:process'

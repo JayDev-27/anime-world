@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { reflection } from '../src/leaf/water.js'
-import { naka, creek } from '../src/leaf/waterline.js'
+import { reflection } from '../src/world/naruto/maps/water.js'
+import { naka, creek } from '../src/world/naruto/maps/waterline.js'
 
 test('offscreen water skips the mirror and re-entry refreshes before the next interval', () => {
   const surfaces = [

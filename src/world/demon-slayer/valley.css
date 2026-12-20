@@ -1,0 +1,245 @@
+#valley {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  font:
+    500 14px Manrope,
+    sans-serif;
+  color: #fffaf0;
+  background: linear-gradient(#130e225e, transparent 17%, transparent 86%, #120c1a59);
+  text-shadow: 0 2px 6px #19111c;
+}
+#valley header {
+  position: absolute;
+  top: 4%;
+  left: 3.3%;
+  padding-left: 18px;
+  border-left: 2px solid #fada9c;
+}
+#valley small {
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: #fff1cc;
+}
+#valley strong {
+  display: block;
+  font:
+    600 clamp(18px, 2.2vw, 35px) Cinzel,
+    serif;
+}
+#valley nav,
+#valley aside {
+  position: absolute;
+  right: 3%;
+  top: 4%;
+  display: flex;
+  gap: 8px;
+}
+#valley :is(button, a) {
+  font: inherit;
+  width: auto;
+  height: auto;
+  pointer-events: auto;
+  touch-action: none;
+  padding: 10px 18px;
+  border: 1px solid #efd3a88c;
+  border-radius: 22px;
+  background: #201c2cbf;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+#valley :is(button, a):hover {
+  background: #804139;
+}
+#valley aside {
+  top: calc(4% + 52px);
+  flex-direction: column;
+  background: #191726ed;
+  border: 1px solid #f8d79b70;
+  border-radius: 16px;
+  padding: 12px;
+  max-height: 75vh;
+  overflow: auto;
+  pointer-events: auto;
+}
+#valley aside button {
+  text-align: left;
+  background: none;
+  border: none;
+}
+#valley aside[hidden],
+#valley #valley-pad {
+  display: none;
+}
+#valley footer {
+  position: absolute;
+  bottom: 4%;
+  left: 3%;
+  font-size: 12px;
+}
+@media (max-width: 740px), (pointer: coarse) {
+  #valley nav {
+    top: 15%;
+  }
+  #valley aside {
+    top: calc(15% + 46px);
+    z-index: 1;
+    max-height: 60vh;
+  }
+  #valley footer {
+    display: none;
+  }
+  #valley #valley-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 50px);
+    position: absolute;
+    bottom: 6%;
+    left: 5%;
+  }
+  #valley-pad button:first-child {
+    grid-column: 2 / 4;
+    width: 50px;
+  }
+  #valley-pad button:last-child {
+    position: fixed;
+    bottom: 6%;
+    right: 6%;
+  }
+}
+#valley nav {
+  align-items: center;
+  right: calc(var(--edge) + 65px);
+}
+body:has(#valley) #preferences-toggle {
+  top: 4%;
+}
+@media (max-width: 740px), (pointer: coarse) {
+  #valley nav {
+    right: 3%;
+  }
+}
+#valley footer {
+  white-space: pre-wrap;
+}
+#valley #valley-pad button {
+  min-height: 46px;
+}
+#valley button[data-key='Space'] {
+  width: 78px;
+}
+#valley #threshold {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #231e27e6;
+  color: #ffedc8;
+  border-color: #e7c387;
+  box-shadow: 0 4px 16px #18131e55;
+}
+#valley #threshold[hidden] {
+  display: none;
+}
+#valley #screen {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  background: #120e19;
+  pointer-events: none;
+  z-index: 2;
+}
+#valley aside {
+  overflow-y: auto;
+}
+#valley aside button {
+  flex-shrink: 0;
+}
+@media (max-width: 540px) {
+  #valley nav :is(button, a) {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  #valley #threshold {
+    bottom: 22%;
+  }
+}
+#valley #actions,
+#valley #speech {
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: min(90%, 760px);
+  pointer-events: none;
+}
+#valley #actions button {
+  pointer-events: auto;
+  position: static;
+  transform: none;
+  background: #201929ec;
+  color: #ffe5b4;
+  border-color: #c39c6f;
+}
+#valley #speech {
+  background: linear-gradient(130deg, #19131af5, #281926f2);
+  border: 1px solid #b99565;
+  border-radius: 14px;
+  display: block;
+  box-shadow: 0 15px 50px #160d1788;
+  padding: 20px 24px;
+  pointer-events: auto;
+  max-height: 60vh;
+  overflow: auto;
+}
+#valley #speech b {
+  font:
+    600 18px Cinzel,
+    serif;
+  color: #ffd89b;
+}
+#valley #speech p {
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 8px 0 16px;
+}
+#valley #speech div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#valley #speech button {
+  background: #ffffff0c;
+  border: 1px solid #ffe7ae55;
+  text-align: left;
+  padding: 9px 15px;
+}
+#valley #speech button:hover {
+  background: #81422c;
+}
+#valley #actions[hidden],
+#valley #actions [hidden],
+#valley #speech[hidden] {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 740px) {
+  #valley #actions {
+    bottom: 25%;
+  }
+  #valley #actions button {
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+  #valley #speech {
+    bottom: 4%;
+  }
+  #valley:has(#speech:not([hidden])) #valley-pad {
+    display: none;
+  }
+}

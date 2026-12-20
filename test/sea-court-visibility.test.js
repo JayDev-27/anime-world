@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, PerspectiveCamera, Vector3 } from 'three'
-import { courtVisibility, screened, insideLip } from '../src/sea/courtVisibility.js'
-import { courtX } from '../src/sea/precinct.js'
-import { canopy } from '../src/sea/canopy.js'
+import { courtVisibility, screened, insideLip } from '../src/world/one-piece/maps/courtVisibility.js'
+import { courtX } from '../src/world/one-piece/maps/precinct.js'
+import { canopy } from '../src/world/one-piece/maps/canopy.js'
 
 test('office culling keeps the street, recessed walk, roof and protruding edges visible', () => {
   const eye = { x: 0, z: -58, y: 4 }

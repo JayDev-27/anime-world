@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { heldView, holdView } from '../src/leaf/held-view.js'
-import { entranceAt, articulation } from '../src/story/acting.js'
-import { performer, perform } from '../src/story/ensemble.js'
+import { heldView, holdView } from '../src/world/naruto/maps/held-view.js'
+import { entranceAt, articulation } from '../src/world/naruto/character/acting.js'
+import { performer, perform } from '../src/world/naruto/character/ensemble.js'
 
 test('diagonal entrance covers its measured path, then comes to rest', () => {
   for (const rate of [24, 60, 120]) {

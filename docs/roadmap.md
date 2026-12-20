@@ -16,7 +16,7 @@ Realm numbers identify campaign settings. The numbered engineering milestones be
 | --- | --- | --- | --- |
 | 01 | Naruto Shippuden | Hidden Leaf Village and Training Ground 44 | [#46](https://github.com/JayDev-27/anime-world/issues/46) |
 | 02 | One Piece | Water Seven → sea train → Enies Lobby landing | [#58](https://github.com/JayDev-27/anime-world/issues/58) |
-| 03 | Demon Slayer | Mountain trails and lantern towns | [#59](https://github.com/JayDev-27/anime-world/issues/59) |
+| 03 | Demon Slayer | [Swordsmith Village and the mountain trail](swordsmith.md) · standalone preview | [#59](https://github.com/JayDev-27/anime-world/issues/59) |
 | 04 | Hunter × Hunter | Ruins and auction city | [#60](https://github.com/JayDev-27/anime-world/issues/60) |
 | 05 | Jujutsu Kaisen | Rural village | [#61](https://github.com/JayDev-27/anime-world/issues/61) |
 | 06 | Dragon Ball | Valleys and floating sanctuaries | [#62](https://github.com/JayDev-27/anime-world/issues/62) |

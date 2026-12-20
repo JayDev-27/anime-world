@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Vector3 } from 'three'
-import { gardens } from '../src/sea/planting.js'
+import { gardens } from '../src/world/one-piece/maps/planting.js'
 
 test('negative street seeds build finite branches, leaves and grass tiles', () => {
   const town = new Group()
