@@ -15,6 +15,7 @@ import { buildings, clear, ground, blocked, overlaps, stops, floor, clamp } from
 import './valley.css'
 
 export function explore() {
+  document.title = 'Anime World · Swordsmith Village'
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.06, 450)
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
