@@ -29,8 +29,10 @@ export function workshop(scene, shared) {
     canopy: 16,
     bush: 24,
     fern: 18,
+    runner: 24,
     grass: 18,
     bloom: 18,
+    flowers: 18,
     tuft: 18,
     oldTrunk: 34,
   }
@@ -172,6 +174,7 @@ export function workshop(scene, shared) {
         material !== 'light' &&
         shape !== 'grass' &&
         shape !== 'fern' &&
+        shape !== 'flowers' &&
         shape !== 'bloom' &&
         shape !== 'tuft'
       // Fixed instances live in world coordinates. Their parent still
@@ -192,9 +195,11 @@ export function workshop(scene, shared) {
       const d = bounds.distanceToPoint(position)
       if (shape === 'oldTrunk') {
         obj.geometry = d < 79 * f ? shapes.oldTrunk : shapes.farTrunk
+      } else if (shape === 'flowers') {
+        obj.visible = d < 34 * f
       } else if (shape === 'tuft') {
         obj.visible = d < 45 * v
-      } else if (shape === 'fern' || shape === 'grass' || shape === 'bloom') {
+      } else if (shape === 'runner' || shape === 'fern' || shape === 'grass' || shape === 'bloom') {
         obj.visible = d < (shape === 'grass' ? 47 : 62) * v
       } else if (shape === 'bush') {
         obj.visible = d < 103 * v

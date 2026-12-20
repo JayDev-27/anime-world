@@ -250,11 +250,68 @@ function tower(b, kit) {
   b.box(edge, x, 5.93, z - 11.46, 8.55, 0.4, 1.95, 'wood')
   kit.paint('第二試験場', x, 5.87, z - 12.47, 4.75, 1.11, Math.PI, '#523321', '#eaca87')
 }
+// A hanging runner is attached at both ends to the sloping vine. Each
+// folded blade receives the same edge and vein shading as the canopy.
+function runner() {
+  const p = [],
+    c = [],
+    blade = []
+  for (let i = 0; i < 27; i++) {
+    const t = i / 27,
+      a = i * 2.4,
+      x = 0.22 * t,
+      z = -0.29 * t
+    const w = 0.07 + 0.03 * Math.sin(i * 4.76),
+      dx = Math.sin(a) * w,
+      dz = Math.cos(a) * w
+    for (const side of [-1, 1]) {
+      p.push(
+        x,
+        -t,
+        z,
+        x + dx + dz * side,
+        -t - 0.009,
+        z + dz - dx * side,
+        x + dx * 2.4,
+        -t - 0.024,
+        z + dz * 2.4,
+      )
+      blade.push(0, 0, 1, side, 0.42, 1, 0, 1, 1)
+      c.push(0.31, 0.5, 0.22, 0.6, 0.8, 0.46, 0.92, 1, 0.61)
+    }
+  }
+  const g = geometry(p, null, null, c)
+  g.setAttribute('blade', new T.Float32BufferAttribute(blade, 3))
+  return g
+}
+
 function understory(b) {
   const rng = random(378)
   b.shapes.oldTrunk = trunk()
   b.shapes.farTrunk = trunk(6)
-  b.mat.bark = new T.MeshLambertMaterial({ map: surface('bark'), vertexColors: true })
+  b.shapes.runner = runner()
+  const bark = surface('bark')
+  b.mat.bark = new T.MeshStandardMaterial({
+    map: bark,
+    bumpMap: bark,
+    bumpScale: 0.055,
+    roughness: 0.96,
+    vertexColors: true,
+  })
+  b.mat.bark.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `
+      float grain=texture2D(map,vMapUv).r;
+      float plate=texture2D(map,vMapUv*vec2(3.,2.)+vec2(0.,grain*.04)).r;
+      float ridge=smoothstep(.18,.66,grain*.75+plate*.25);
+      diffuseColor.rgb*=mix(.39,1.64,ridge)*(.66+.63*plate);
+      float colony=texture2D(map,vMapUv.yx*vec2(2.,5.)+plate*.12).r;
+      float moss=smoothstep(.42,.79,colony+.21*plate-.38*vMapUv.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.31,.09)*(.45+plate),moss*.73);
+    `,
+    )
+  }
   for (const { x, z, r, h, y } of trees) {
     const habit = treeHabit(x, z),
       offset = habit.angle
@@ -323,7 +380,9 @@ function understory(b) {
       for (let j = 0; j < 3; j++) {
         const X = x + Math.sin(a) * r * 1.48 + j * 0.24,
           Z = z + Math.cos(a) * r * 1.5
-        b.beam(0x435133, [X, y + 14, Z], [X + 0.22, y + 3 + rng() * 4, Z - 0.29], 0.061, 'wood')
+        const length = 11 - rng() * 4
+        b.beam(0x435133, [X, y + 14, Z], [X + 0.22, y + 14 - length, Z - 0.29], 0.061, 'wood')
+        b.part('runner', 'leaf', j === 1 ? 0x91b147 : 0x658c36, X, y + 14, Z, 1, length, 1)
       }
     }
   }

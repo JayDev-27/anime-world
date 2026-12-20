@@ -1,3 +1,4 @@
+import { tempest } from './tempest.js'
 import { performer } from './ensemble.js'
 import { cast, shinobi } from './shinobi.js'
 import { duration, roster, transformation } from './roster.js'
@@ -88,6 +89,7 @@ export function roofFraming(distance) {
 }
 
 export function forms(onActivate, renderer) {
+  const training = tempest()
   const get = (id) => document.getElementById(id)
   const modal = get('wardrobe'),
     slot = get('model-slot'),
@@ -313,6 +315,7 @@ export function forms(onActivate, renderer) {
     }
     const body = active ?? traveler()
     if (!body || state?.elevated || state.talking) {
+      training.clear()
       body?.actor.removeFromParent()
       shadow.removeFromParent()
       fx.removeFromParent()
@@ -355,6 +358,8 @@ export function forms(onActivate, renderer) {
     actor.rotation.y = front ? yaw : heading
     gesture = Math.max(0, gesture - dt)
     body.animate(dt, speed, state.jump, gesture > 0 ? 4 : clip, state.motion)
+    if (front || close || clip >= 0 || document.querySelector('dialog[open]')) training.clear()
+    else training.step(scene, body, state, dt, yaw, state.lens || free, reset)
     shadow.position.copy(actor.position)
     shadow.position.y += (state.interior ? 0.064 : 0.022) - state.motion.height
     shadow.visible = !state.guided && !state.motion.water?.depth
@@ -376,6 +381,7 @@ export function forms(onActivate, renderer) {
     phase += dt * 6
     fx.visible = burst > 0
     camera.copy(view, false)
+    training.lens(camera)
     const open = state?.interior?.free || state.lens || free
     let distance = 0
     const giant = active?.forms?.[special - 1] === 'Susanoo'
@@ -428,7 +434,15 @@ export function forms(onActivate, renderer) {
       -1.28,
       0.98,
     )
+    training.finish(camera)
     return camera
+  }
+  follow.duelist = () => {
+    const body = active ?? traveler()
+    if (!body?.rig) return null
+    training.clear()
+    shadow.visible = fx.visible = false
+    return body
   }
   follow.assume = (id, mastered = false) => {
     active?.transform?.(0)

@@ -1,3 +1,4 @@
+import { blossomSpray } from './blossoms.js'
 import { treeHabit } from './species.js'
 import { radius } from './exam-ground.js'
 import { random } from './route.js'
@@ -11,6 +12,7 @@ export function grove(b) {
   const pick = (xs) => xs[Math.floor(rng() * xs.length)]
   // Extra leaves and twigs draw from their own streams, so tree placement
   // that follows on the main stream stays where it was.
+  shapes.flowers = blossomSpray()
   shapes.far = crown(rng, 21, 22)
   shapes.near = crown(rng, 34, 58, true, { rng: random(626), extra: 12, twigs: true })
   shapes.bush = crown(rng, 14, 40, true, { rng: random(627), extra: 14 })
@@ -91,6 +93,23 @@ export function grove(b) {
               Z + size * 0.65 * Math.sin(angle),
             ]
             beam(wood, elbow, tip, h * 0.009, 'trunk')
+            if (flowering) {
+              for (let j = 0; j < 3; j++) {
+                const direction = angle + j * 2.09
+                part(
+                  'flowers',
+                  'leaf',
+                  0xffecf1,
+                  tip[0] + size * 0.39 * Math.cos(direction),
+                  tip[1] + height * 0.26,
+                  tip[2] + size * 0.39 * Math.sin(direction),
+                  0.78,
+                  1,
+                  0.78,
+                  direction,
+                )
+              }
+            }
             part('bush', 'leaf', tint, ...tip, size * 0.51, height * 0.57, size * 0.48, angle)
           }
       }

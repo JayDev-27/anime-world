@@ -434,5 +434,5 @@ export function courier(index) {
     for (const r of resources) r.dispose()
   }
   animate(0, 0, false)
-  return { name, actor, animate, clips, dispose, color: glow }
+  return { name, actor, animate, clips, dispose, color: glow, rig: { body, head, limbs } }
 }

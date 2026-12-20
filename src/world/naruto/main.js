@@ -1,3 +1,7 @@
+import './maps/siege.css'
+import { siege } from './maps/siege.js'
+import './maps/drill.css'
+import { weather } from './maps/weather.js'
 import { traffic } from './maps/footpaths.js'
 import { campaign } from '../../story/play.js'
 import { terraces } from './maps/terraces.js'
@@ -46,6 +50,7 @@ const lighting = (dusk) => {
   b.mat.sunDir.value.copy(sun.position).sub(sun.target.position).normalize()
 }
 lighting(false)
+const forecast = weather(scene, b.mat)
 landscape(b)
 const kit = architecture(b)
 gate(b, kit)
@@ -106,6 +111,7 @@ const update = controls(
   pedestrians,
 )
 const follow = forms(update.onActivate, renderer)
+const fight = siege(scene, b, follow)
 const render = finish(renderer, camera)
 const hud = heads()
 // Graphics preferences apply live; shadow maps and buffers are reallocated
@@ -171,6 +177,19 @@ function draw(t) {
     return
   }
   prologue = null
+  const duelView = fight(dt, camera)
+  if (duelView) {
+    last = t
+    population.visible = false
+    b.mat.breeze.value = t * 0.001
+    forecast(dt)
+    b.refine(duelView.position)
+    forestVisibility(duelView.position, renderer.shadowMap.needsUpdate)
+    render(scene, duelView)
+    shown = { world: scene, view: duelView }
+    requestAnimationFrame(draw)
+    return
+  }
   const state = update(dt)
   visitors.update(
     current || state.elevated || state.roof || state.guided ? null : camera.position,
@@ -180,6 +199,7 @@ function draw(t) {
   state.talking = !!visitors.speaking
   last = t
   b.mat.breeze.value = t * 0.001
+  if (!current) forecast(dt)
   wind(t * 0.001)
   if (!current) {
     pedestrians.step(

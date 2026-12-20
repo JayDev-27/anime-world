@@ -103,6 +103,10 @@ export function materials() {
     diffuseColor.rgb*=.78+.22*smoothstep(-.5,-.25,barkLocal.y);`,
       )
   }
+  // The bark texture is already tiled around each stem. Use its height field
+  // for fine relief without increasing the geometry of distant trees.
+  result.trunk.bumpMap = result.trunk.map
+  result.trunk.bumpScale = .026
   result.trunk.customProgramCacheKey = () => 'trunk'
   result.leaf = new T.MeshLambertMaterial({
     side: T.DoubleSide,
@@ -130,10 +134,11 @@ export function materials() {
   // Layered sway and leaf flutter, a colour shift per plant, darker inner
   // foliage and sunlight scattered through leaves seen against the sun.
   result.leaf.onBeforeCompile = (s) => {
+    s.uniforms.cover = result.cover
     s.uniforms.breeze = result.breeze
     s.uniforms.sunDir = result.sunDir
     s.vertexShader =
-      'uniform float breeze;\nattribute vec3 blade;\nvarying vec3 vBlade;\nvarying vec3 leafWorld;\nvarying vec3 leafTint;\nvarying float leafDepth;\n' +
+      'uniform float breeze,cover;\nattribute vec3 blade;\nvarying vec3 vBlade;\nvarying vec3 leafWorld;\nvarying vec3 leafTint;\nvarying float leafDepth;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -143,7 +148,7 @@ export function materials() {
       root=instanceMatrix[3].xyz;
     #endif
     float phase=root.x*.37+root.z*.23;
-    float gust=.65+.35*sin(breeze*.31+phase*.2);
+    float gust=(.65+.35*sin(breeze*.31+phase*.2))*(1.+cover*.8);
     float tip=max(position.y,0.);
     transformed.x+=(sin(breeze*1.1+phase+position.y*3.)*.014+sin(breeze*2.7+phase*1.7)*.005)*tip*gust;
     transformed.z+=cos(breeze*.83+phase*1.3+position.y*2.)*.009*tip*gust;
@@ -151,6 +156,9 @@ export function materials() {
     transformed+=normal*flutter*.0045*tip;
     float h=fract(sin(dot(root.xz,vec2(12.9898,78.233)))*43758.5453);
     leafTint=mix(vec3(1.07,1.02,.84),vec3(.9,1.02,1.07),h);
+    // Shadowed undersides and small groups of warm new growth on exposed tips.
+    float exposure=smoothstep(-.57,.81,position.y+.21*sin(dot(position,vec3(7.,4.,8.))+phase));
+    leafTint*=mix(vec3(.67,.79,.97),vec3(1.27,1.12,.86),exposure);
     leafDepth=smoothstep(.05,.62,length(position.xz)*.9+position.y*.38);`,
       )
     s.vertexShader = s.vertexShader.replace(
@@ -208,6 +216,7 @@ export function materials() {
     #include <opaque_fragment>`,
         )
   }
+  result.cover = {value:0}
   result.breeze = { value: 0 }
   return result
 }
