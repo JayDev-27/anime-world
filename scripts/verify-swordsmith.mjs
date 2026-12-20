@@ -1,3 +1,4 @@
+import { doorway } from './swordsmith-walk.mjs'
 /* global process, console, window, requestAnimationFrame, document, performance */
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
@@ -24,24 +25,40 @@ try {
       return [canvas.width, canvas.height, info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)]
     }),
   )
-  const sample = async (count) =>
-    page.evaluate(async (n) => {
-      const frames = []
-      let last
-      for (let i = 0; i <= n; i++) {
-        const now = await new Promise((r) => requestAnimationFrame(r))
-        if (last) frames.push(now - last)
-        last = now
-      }
-      frames.sort((a, b) => a - b)
-      return {
-        median: frames[Math.floor(n / 2)],
-        p95: frames[Math.ceil(0.95 * n) - 1],
-        max: frames[n - 1],
-        heap: performance.memory?.usedJSHeapSize,
-        ...window.valleyStats(),
-      }
-    }, count)
+  // Use spatial endpoints so a slow outward frame cannot lengthen only one leg.
+  const sample = async (count, route = null) =>
+    page.evaluate(
+      async ([limit, route]) => {
+        const frames = []
+        let last
+        for (let i = 0; i <= limit; i++) {
+          const now = await new Promise((r) => requestAnimationFrame(r))
+          if (last) frames.push(now - last)
+          last = now
+          if (route && frames.length) {
+            const { x, z } = window.valleyStats()
+            if (
+              (route === 'w' && z <= 7) ||
+              (route === 's' && z >= 37) ||
+              (route === 'd' && x >= 0.55) ||
+              (route === 'a' && x <= -0.55)
+            )
+              break
+          }
+        }
+        const n = frames.length
+        frames.sort((a, b) => a - b)
+        return {
+          samples: n,
+          median: frames[Math.floor(n / 2)],
+          p95: frames[Math.ceil(0.95 * n) - 1],
+          max: frames[n - 1],
+          heap: performance.memory?.usedJSHeapSize,
+          ...window.valleyStats(),
+        }
+      },
+      [count, route],
+    )
   for (const phase of ['day', 'dusk']) {
     if (phase === 'dusk') {
       await page.click('#light')
@@ -64,19 +81,45 @@ try {
   await page.reload()
   await ready()
   assert.equal(await page.textContent('#light'), 'Daylight')
-  assert.equal((await sample(3)).x, 31)
+  const restored = await sample(3)
+  assert.deepEqual([restored.x, restored.z], stops.at(-1).slice(2, 4))
   await page.click('#route')
   await page.click('[data-stop="village"]')
   for (const key of ['w', 's']) {
     await page.keyboard.down('Shift')
     await page.keyboard.down(key)
     await page.keyboard.press('Space')
-    const report = await sample(210)
+    const report = await sample(900, key)
     await page.keyboard.up(key)
     await page.keyboard.up('Shift')
     console.log(key, report)
-    if (key === 'w') assert.ok(report.z < 25)
-    else assert.ok(report.z > 26)
+    if (key === 'w') assert.ok(report.z <= 7)
+    else assert.ok(report.z >= 37)
+  }
+  await page.click('#storm')
+  await page.waitForTimeout(3200)
+  await page.keyboard.down('w')
+  console.log('rain', await sample(180))
+  await page.keyboard.up('w')
+  await page.reload()
+  await ready()
+  assert.equal(await page.textContent('#storm'), 'Clear')
+  await page.evaluate(() => window.valleyDoor(0))
+  await doorway(page)
+  await page.waitForFunction(
+    () => window.valleyStats().room === 0 && !window.valleyStats().crossing,
+  )
+  for (const key of ['d', 'a']) {
+    await page.keyboard.down(key)
+    await page.waitForFunction(() => window.valleyStats().stairs)
+    const report = await sample(900, key)
+    console.log('stairs-' + key, report)
+    assert.ok(report.stairs)
+    await page.waitForFunction((key) => {
+      const { x, stairs } = window.valleyStats()
+      return !stairs && (key === 'd' ? x > 2.9 : x < -2.9)
+    }, key)
+    await page.keyboard.up(key)
   }
   assert.deepEqual(errors, [])
 } finally {

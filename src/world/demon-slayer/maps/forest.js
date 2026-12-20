@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { stops } from './route.js'
 
 const tau = Math.PI * 2
 const v = (x, y, z) => new T.Vector3(x, y, z)
@@ -32,7 +33,7 @@ function specimen(species, detail) {
     points.push(p.x, p.y, p.z)
     normals.push(n.x, n.y, n.z)
     const timber = color === bark || color === wood
-    const u = timber ? (p.x + p.z * 0.84) * 1.25 : p.x * 0.42 + p.y * 0.32
+    const u = timber ? (p.x + p.z * 0.84) * 1.65 : p.x * 0.42 + p.y * 0.32
     const w = timber ? p.y * 0.073 + p.z * 0.12 : p.z * 0.38 - p.y * 0.35
     texCoords.push(u, w)
     const gain = value * 1.6
@@ -395,7 +396,12 @@ function leafMaterial(time, dusk) {
           if(fade<1. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>=fade)discard;
           float fleck=texture2D(map,vMapUv).r;
           if(fleck < edgeFade * (1.0 - smoothstep(26.,90.,vViewPosition.z))) discard;
-          diffuseColor.rgb *= fleck;`,
+          float grain=texture2D(map,vMapUv*vec2(4.7,1.85)).r;
+          float sunlit=smoothstep(.74,.91,fleck*.77+grain*.23);
+          diffuseColor.rgb*=mix(.78,1.23,grain);
+          diffuseColor.rgb *= (.69+.32*sunlit+.14*fleck)*mix(vec3(.72,.89,1.12),vec3(1.17,1.09,.89),sunlit);
+          float glint=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),3.);
+          diffuseColor.rgb+=vec3(.13,.19,.11)*glint*sunlit;`,
         )
         .replace(
           '#include <emissivemap_fragment>',
@@ -474,6 +480,41 @@ export function buildForest(scene, ground, clear, camera) {
     coverRadius = 3
   const treeRange = treeRadius * tileWidth
   const grid = new Map()
+  // Cache only the finite union of named arrival views. A hike beyond them
+  // still releases old rows. Keep cover on a smaller footprint than trees.
+  const destinations = new Map()
+  const arrivals = new Set()
+  if (camera) {
+    for (const [, , x, z, yaw] of stops) {
+      const cx = Math.floor((x + Math.sin(yaw) * 5) / tileWidth)
+      const cz = Math.floor((z + Math.cos(yaw) * 5) / tileWidth)
+      arrivals.add(cx + ',' + cz)
+      for (let dx = -treeRadius; dx <= treeRadius; dx++)
+        for (let dz = -treeRadius; dz <= treeRadius; dz++) {
+          const key = cx + dx + ',' + (cz + dz)
+          const tile = destinations.get(key) ?? { x: cx + dx, z: cz + dz }
+          if (Math.max(Math.abs(dx), Math.abs(dz)) <= coverRadius) tile.keepCover = true
+          destinations.set(key, tile)
+        }
+    }
+  }
+  // Warm up to four small tiles per stable frame. Never append background work to
+  // visible batches or change collision until recenter selects that tile.
+  const waiting = [...destinations.values()].reverse()
+  function prepare() {
+    while (waiting.length) {
+      const tile = waiting[waiting.length - 1]
+      if (!tile.trees) {
+        tile.trees = growTile(tile.x, tile.z, false)
+        return
+      }
+      waiting.pop()
+      if (tile.keepCover && !tile.cover) {
+        tile.cover = growTile(tile.x, tile.z, true)
+        return
+      }
+    }
+  }
   const fixed = new Map([...batches].map(([species, plants]) => [species, plants.length]))
   function growTile(tx, tz, cover) {
     const seed = Math.imul(tx, 0x7feb352d) ^ Math.imul(tz, 0x846ca68b) ^ (cover ? 0xa721 : 0xcde9)
@@ -549,11 +590,18 @@ export function buildForest(scene, ground, clear, camera) {
     for (const [species, plants] of batches) plants.length = fixed.get(species)
     trunks.length = 0
     for (const stem of villageTrunks) {
-      if (!camera || (Math.abs(stem.x - x) < tileWidth * 2 && Math.abs(stem.z - z) < tileWidth * 2))
+      if (
+        !camera ||
+        (Math.abs(Math.floor(stem.x / tileWidth) - cx) <= 1 &&
+          Math.abs(Math.floor(stem.z / tileWidth) - cz) <= 1)
+      )
         trunks.push(stem)
     }
     for (const [key, tile] of grid) {
-      if (Math.max(Math.abs(tile.x - cx), Math.abs(tile.z - cz)) > treeRadius) grid.delete(key)
+      if (Math.max(Math.abs(tile.x - cx), Math.abs(tile.z - cz)) > treeRadius) {
+        if (!tile.keepCover) tile.cover = null
+        grid.delete(key)
+      }
     }
     for (let dx = -treeRadius; dx <= treeRadius; dx++)
       for (let dz = -treeRadius; dz <= treeRadius; dz++) {
@@ -562,7 +610,7 @@ export function buildForest(scene, ground, clear, camera) {
           key = tx + ',' + tz
         let tile = grid.get(key)
         if (!tile) {
-          tile = { x: tx, z: tz }
+          tile = destinations.get(key) ?? { x: tx, z: tz }
           grid.set(key, tile)
         }
         const ring = Math.max(Math.abs(dx), Math.abs(dz))
@@ -576,10 +624,12 @@ export function buildForest(scene, ground, clear, camera) {
         if (ring <= coverRadius) {
           if (tile.cover) for (const plant of tile.cover) batches.get(plant.species).push(plant)
           else queue.push({ tile, cover: true, cost: 196, ring })
-        } else tile.cover = null
+        } else if (!tile.keepCover) tile.cover = null
       }
     queue.sort((a, b) => a.ring - b.ring)
-    drain(camera ? 196 : Infinity)
+    // Bind a complete arrival view on the selection frame. A free hike still
+    // streams small rings and may cancel them on the very next frame.
+    drain(!camera || arrivals.has(cx + ',' + cz) ? Infinity : 196)
     return true
   }
 
@@ -587,7 +637,7 @@ export function buildForest(scene, ground, clear, camera) {
   for (const [species, plants] of batches) {
     const bands =
       species === 'grass'
-        ? [[2, 33]]
+        ? [[2, 42]]
         : species === 'shrub' || species === 'juniper'
           ? [
               [2, 20],
@@ -629,6 +679,7 @@ export function buildForest(scene, ground, clear, camera) {
     lastLens = new T.Matrix4()
   const probe = new T.Sphere()
   function update(t, night) {
+    const elapsed = t - time.value
     time.value = t
     dusk.value = Number(night)
     const { x, y, z } = camera?.position ?? { x: 0, y: 0, z: 0 }
@@ -636,8 +687,14 @@ export function buildForest(scene, ground, clear, camera) {
     const sameView =
       !cull ||
       (lastRotation.angleTo(camera.quaternion) < 0.065 && lastLens.equals(camera.projectionMatrix))
-    if (!queue.length && sameView && (x - lastX) ** 2 + (z - lastZ) ** 2 + (y - lastY) ** 2 < 2.25)
+    if (
+      !queue.length &&
+      sameView &&
+      (x - lastX) ** 2 + (z - lastZ) ** 2 + (y - lastY) ** 2 < 2.25
+    ) {
+      for (let i = 0; i < 4 && waiting.length; i++) prepare()
       return
+    }
     if (cull) {
       camera.updateWorldMatrix(true, false)
       lastRotation.copy(camera.quaternion)
@@ -651,7 +708,10 @@ export function buildForest(scene, ground, clear, camera) {
     lastZ = z
     let streamed = recenter(x, z)
     if (!streamed && queue.length) {
-      drain(784)
+      // Use spare frames at cached arrivals to finish distant rows sooner.
+      // Retain the smaller budget on slow frames and off the travel grid.
+      const cached = destinations.has(tileX + ',' + tileZ)
+      drain(cached && elapsed > 0 && elapsed < 0.0185 ? 1372 : 784)
       streamed = true
     }
     for (const { plants, meshes } of layers) {
@@ -687,6 +747,11 @@ export function buildForest(scene, ground, clear, camera) {
         mesh.computeBoundingSphere()
       }
     }
+  }
+  // Reuse terrain samples after the atlas has been built and before the
+  // first render. No generation work remains on named travel clicks.
+  update.prepareStops = () => {
+    while (waiting.length) prepare()
   }
   update.pending = () => queue.length
   update.trunks = trunks

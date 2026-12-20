@@ -134,3 +134,44 @@ test('slow frames cannot apply queued growth from an abandoned destination', () 
     }
   }
 })
+
+test('all twenty arrivals retain identical instance transforms, colors and collision after cancellation', () => {
+  const camera = new PerspectiveCamera(57, 16 / 9, 0.06, 450)
+  const scene = new Scene()
+  const update = buildForest(scene, ground, clear, camera)
+  function arrive([, , x, z, yaw]) {
+    camera.position.set(x + Math.sin(yaw) * 5, ground(x, z) + 2, z + Math.cos(yaw) * 5)
+    camera.lookAt(x, ground(x, z) + 1, z)
+    update(1, 0)
+  }
+  function snapshot() {
+    // Streaming order can differ. Compare the rendered plants as a set.
+    return {
+      trunks: update.trunks.map(({ x, z, r }) => [x, z, r]),
+      layers: scene.children.map((mesh) => {
+        const rows = []
+        for (let i = 0; i < mesh.count; i++) {
+          const m = mesh.instanceMatrix.array.subarray(i * 16, i * 16 + 16)
+          const c = mesh.instanceColor.array.subarray(i * 3, i * 3 + 3)
+          rows.push(m.join(',') + ':' + c.join(','))
+        }
+        return rows.sort()
+      }),
+    }
+  }
+  const initial = new Map()
+  for (const stop of stops) {
+    // Even the first selection sees the full detail set.
+    arrive(stop)
+    assert.equal(update.pending(), 0, stop[0])
+    initial.set(stop[0], snapshot())
+  }
+  for (const stop of [...stops].reverse()) {
+    arrive(['off-route', '', -620, 500, 0])
+    assert.ok(update.pending() > 0)
+    arrive(stop)
+    assert.equal(update.pending(), 0)
+    update(3, 1)
+    assert.deepEqual(snapshot(), initial.get(stop[0]), stop[0])
+  }
+})

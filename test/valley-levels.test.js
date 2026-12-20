@@ -50,3 +50,38 @@ test('ascending alternates lead knees and downhill motion remains finite', () =>
   assert.deepEqual(sample(0.5, 1), sample(1.5, 1).reverse())
   assert.ok(sample(0.5, -1).every(Number.isFinite))
 })
+
+test('only Jin has a readable ledger and all 64 rooms are accessible', () => {
+  const found = []
+  let count = 0
+  for (const door of doors) {
+    for (let i = 0; i < door.building.floors; i++) {
+      count++
+      const room = furnish(door, i)
+      if (room.ledger) {
+        const { x, z } = room.ledger
+        found.push([smithId(door.building), i])
+        assert.ok(room.blocked(x, z))
+        for (let u = 0; u < x - 1.5; u += 0.1) assert.ok(!room.blocked(u, z))
+        assert.ok(!room.blocked(x - 1.5, z))
+      }
+      room.dispose()
+    }
+  }
+  assert.equal(count, 64)
+  assert.deepEqual(found, [['jin', 1]])
+})
+
+test('the ledger changes Jin’s answer before Gen’s conclusion, scoped to one session', () => {
+  const heard = new Set(['gen.first'])
+  const initial = dialogue('gen').line
+  assert.match(dialogue('jin', 'start', heard).line, /two strokes/)
+  assert.match(dialogue('ledger').line, /dated tomorrow/)
+  heard.add('ledger.start')
+  assert.match(dialogue('jin', 'start', heard).line, /unsigned blade/)
+  assert.equal(dialogue('gen', 'start', heard).line, initial)
+  heard.add('jin.confirmed')
+  assert.match(dialogue('gen', 'start', heard).line, /forge cold/)
+  assert.equal(dialogue('gen').line, initial)
+  assert.throws(() => dialogue('ledger', 'more'), RangeError)
+})

@@ -1,3 +1,4 @@
+import { courts, point } from './practice.js'
 import * as T from 'three'
 import { walkers, smithId } from './conversation.js'
 import { buildings } from '../maps/route.js'
@@ -105,8 +106,8 @@ export function walkingRoute(i, t, player, avoid = 0) {
 }
 
 // Animate small joint trees first, then submit a single instanced batch per shape.
-function outfit(root, i, smith, part) {
-  const coat = dyes[i % dyes.length],
+function outfit(root, i, smith, part, uniform) {
+  const coat = uniform ?? dyes[i % dyes.length],
     scarf = dyes[(i + 2) % dyes.length]
   const chest = joint(root, 0, 0.88, 0)
   part(chest, 'coat', coat, 0, 0.275, 0, 0.476, 0.51, 0.31)
@@ -411,7 +412,20 @@ function outfit(root, i, smith, part) {
       part(chest, 'box', leather, s * 0.141, 0.361, 0.121, 0.041, 0.34, 0.048)
     }
   }
-  return (t, distance = 0, attention = 0, speech = 0, clock = t) => {
+  // Anchor the oiled-paper canopy at the posed palm. The other arm
+  // remains free for speech gestures, with the pole tilted over the head.
+  const canopy = joint(root, 0, 0, 0)
+  if (!smith) {
+    part(canopy, 'tube', leather, 0, 0.51, 0, 0.026, 1.38, 0.026)
+    part(canopy, 'shade', i % 2 ? lacquer : blue, 0, 1.035, 0, 1.61, 0.31, 1.61)
+    part(canopy, 'tube', copper, 0, 1.2, 0, 0.084, 0.077, 0.084)
+    for (let k = 0; k < 24; k++) {
+      const rib = joint(canopy, 0, 1.18, 0, 0, (k * pi) / 12, 0)
+      part(rib, 'box', leather, 0, -0.153, 0.402, 0.014, 0.013, 0.865, 0.36)
+      part(rib, 'box', linen, 0, -0.3, 0.801, 0.21, 0.019, 0.016)
+    }
+  }
+  return (t, distance = 0, attention = 0, speech = 0, clock = t, storm = 0) => {
     const stride = 1.093 + i * 0.006
     const phase = (distance / (stride * root.scale.y) + i * 0.278) % 1
     const beat = phase * 2 * pi
@@ -475,6 +489,7 @@ function outfit(root, i, smith, part) {
       spark.rotation.set(dt * 7 - 1, a, 0)
       spark.scale.setScalar(size * (1 - speech))
     }
+    const open = ease(clamp((storm - 0.12) / 0.48, 0, 1))
     for (const { arm, elbow, hand, s } of arms) {
       hand.rotation.x = 0
       if (smith) {
@@ -492,19 +507,28 @@ function outfit(root, i, smith, part) {
         elbow.rotation.x += (-0.19 - 1.18 * gesture - elbow.rotation.x) * speech
         hand.rotation.x += (0.2 * gesture - hand.rotation.x) * speech
       }
+      if (!smith && s < 0) {
+        arm.rotation.x += (-0.24 - arm.rotation.x) * open
+        elbow.rotation.x += (-1.63 - elbow.rotation.x) * open
+        canopy.scale.setScalar(Math.max(0.00001, open))
+        hand.getWorldPosition(canopy.position)
+        root.worldToLocal(canopy.position)
+        canopy.rotation.set(-0.28 + 0.027 * breath, 0, -0.205)
+      }
     }
   }
 }
 
 export function buildArtisans(scene) {
   const shapes = {
+    shade: new T.CylinderGeometry(0.021, 0.5, 1, 24),
     mask: carving(),
     box: new T.BoxGeometry(),
     oval: new T.SphereGeometry(0.5, 12, 8),
     coat: new T.CylinderGeometry(0.5, 0.356, 1, 10),
     tube: new T.CylinderGeometry(0.5, 0.5, 1, 10),
   }
-  const groups = { mask: [], box: [], oval: [], coat: [], tube: [] }
+  const groups = { shade: [], mask: [], box: [], oval: [], coat: [], tube: [] }
   function part(parent, shape, color, x, y, z, w, h, d, rx, ry, rz) {
     const obj = joint(parent, x, y, z, rx, ry, rz)
     obj.scale.set(w, h, d)
@@ -524,7 +548,7 @@ export function buildArtisans(scene) {
     actors.push({
       id,
       position: root.position,
-      update(t, player, activeId) {
+      update(t, player, activeId, storm) {
         const dt = Math.max(0, t - previous)
         previous = t
         const talking = activeId === id
@@ -545,7 +569,7 @@ export function buildArtisans(scene) {
         }
         const speech = ease(blend)
         root.rotation.y = yaw + turn * speech
-        animate(t - paused, route?.distance, route?.attention, speech, t)
+        animate(t - paused, route?.distance, route?.attention, speech, t, storm)
         root.updateMatrixWorld()
       },
     })
@@ -554,7 +578,7 @@ export function buildArtisans(scene) {
     const root = new T.Object3D()
     root.position.set(b.x, b.y + 0.384, b.z)
     root.rotation.y = b.yaw
-    root.translateX(b.w * 0.26 - 1.94)
+    root.translateX(Math.max(3.04, b.w * 0.26) - 1.94)
     root.translateZ(b.d * 0.5 - 0.6)
     root.rotateY(pi / 2)
     const animate = outfit(root, actors.length, true, part)
@@ -566,6 +590,15 @@ export function buildArtisans(scene) {
     const size = [0.91, 1.05, 0.98, 1.087, 0.947, 1.019][i]
     root.scale.set(size * (1 + 0.09 * Math.cos(i * 3)), size, size)
     register(root, walkers[i], animate, i)
+  }
+  for (const [i, b] of courts.entries()) {
+    const root = new T.Object3D()
+    const p = point(b, 2.04, 10)
+    root.position.set(p.x, b.y + 0.03, p.z)
+    root.rotation.y = b.yaw - pi / 2
+    root.scale.setScalar(0.96 + 0.035 * (i % 4))
+    const animate = outfit(root, i + 10, false, part, b.tint)
+    register(root, b.id, (t, d, a, speech, clock, storm) => animate(t, 0, 0.08, 1, clock, storm))
   }
   const cloth = new T.MeshLambertMaterial()
   const batches = Object.entries(groups).map(([shape, parts]) => {
@@ -581,13 +614,48 @@ export function buildArtisans(scene) {
       mesh.instanceMatrix.needsUpdate = true
     }
   })
-  const update = (t, night, player, activeId) => {
-    for (const actor of actors) actor.update(t, player, activeId)
-    for (const apply of batches) apply()
+  const shade = new T.MeshBasicMaterial({
+    color: 0x271823,
+    transparent: true,
+    opacity: 0.41,
+    depthWrite: false,
+  })
+  shade.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec2 radial;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nradial=uv-.5;',
+      )
+    shader.fragmentShader =
+      'varying vec2 radial;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        'diffuseColor.a*=1.-smoothstep(.06,.5,length(radial));\n#include <opaque_fragment>',
+      )
   }
+  const shadows = new T.InstancedMesh(
+    new T.PlaneGeometry(1.08, 0.77).rotateX(-pi / 2),
+    shade,
+    actors.length,
+  )
+  shadows.frustumCulled = false
+  shadows.name = 'Artisan foot contact'
+  scene.add(shadows)
+  const matrix = new T.Matrix4()
+  const update = (t, night, player, activeId, storm = 0) => {
+    for (const actor of actors) actor.update(t, player, activeId, storm)
+    for (const apply of batches) apply()
+    actors.forEach(({ position: p }, i) => {
+      const offset = p.y === 0 && p.z < -28 ? 0.043 : 0.009
+      shadows.setMatrixAt(i, matrix.makeTranslation(p.x, p.y + offset, p.z))
+    })
+    shadows.instanceMatrix.needsUpdate = true
+  }
+  update.speaker = (id) => actors.find((actor) => actor.id === id)?.position
   update.nearest = (x, z) => {
     let nearest = null,
-      range = 2.65 ** 2
+      range = (z < -65 ? 3.1 : 2.65) ** 2
     for (const { position, id } of actors) {
       const distance = (x - position.x) ** 2 + (z - position.z) ** 2
       if (distance < range) {

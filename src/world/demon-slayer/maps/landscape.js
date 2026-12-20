@@ -1,6 +1,7 @@
+import { courtyard } from './courtyard.js'
 import { highlands } from './highlands.js'
 import * as T from 'three'
-import { ground, path, plateau, river, span } from './route.js'
+import { ground, lamps, path, plateau, river, span } from './route.js'
 function grain() {
   const c = document.createElement('canvas')
   c.width = c.height = 1024
@@ -26,6 +27,10 @@ function grain() {
 }
 export function landscape(scene) {
   const map = grain()
+  const wetClock = { value: 0 },
+    rain = { value: 0 },
+    dusk = { value: 0 }
+  const lampRow = lamps.filter(([x]) => x === 3.88).map(([, z]) => z)
   const material = new T.MeshStandardMaterial({
     vertexColors: true,
     map,
@@ -48,6 +53,17 @@ export function landscape(scene) {
       float grain=texture2D(map,vMapUv*2.72).r;
       float stain=texture2D(map,vMapUv*.38).r;
       diffuseColor.rgb*=clamp(soil*1.72-.68+.75*(grain-.89)+.88*(stain-.89),.45,1.24);
+      float wet=rain*(1.-smoothstep(108.,128.,land.z))*(1.-smoothstep(70.,80.,land.y));
+      float lane=(1.-smoothstep(3.5,4.7,abs(land.x)))*(1.-smoothstep(45.,50.,abs(land.z)));
+      float film=wet*lane*smoothstep(.82,.96,stain*.65+grain*.35);
+      diffuseColor.rgb*=1.-.22*wet-.15*film;
+      vec2 wind=land.xz*.086+vec2(wetClock*.019,.0);
+      float canopy=texture2D(map,wind).r+.33*texture2D(map,wind*3.2).r;
+      float lightPatch=smoothstep(1.14,1.25,canopy)*(1.-rain)*(1.-dusk);
+      diffuseColor.rgb*=mix(vec3(.89,.94,1.04),vec3(1.26,1.15,.99),lightPatch);
+      // Catch the broken edges of high shelves above the cool valley light.
+      float crest=smoothstep(28.,74.,land.y+7.*sin(dot(land.xz,vec2(.23,.18))));
+      float facing=dot(normalize(nLand),normalize(vec3(-.69,.78,.49)));
       float steep=1.-smoothstep(.23,.91,nLand.y);
       if(steep>.001) {
         // Vary the projection around the mountain. Slanted fracture planes
@@ -69,11 +85,95 @@ export function landscape(scene) {
         float lichen=smoothstep(.94,1.13,.54*veins+.46*strata+.3*(nLand.y-.47));
         vec3 minerals=mix(stone*tint, vec3(.17,.266,.062),lichen);
         vec3 rock=minerals*max(.36,1.+2.46*(strata-.91))*(shade+rim);
-        diffuseColor.rgb=mix(diffuseColor.rgb,rock,steep*.87);
+        float flutes=sin(crossSlope.x*.74+crossSlope.y*.18+.83*sin(land.y*.32)+23.*(veins-.89));
+        float blockLight=.69+.34*smoothstep(-.13,.05,flutes)+.26*smoothstep(.65,.84,flutes);
+        rock*=blockLight*mix(vec3(.62,.72,1.14),vec3(1.1,1.04,.92),smoothstep(-.26,.19,nLand.x));
+        float ledge=smoothstep(.48,.72,nLand.y+.13*flutes)*smoothstep(41.,71.,land.y+5.*flutes);
+        rock=mix(rock,vec3(.73,.85,1.),ledge);
+        diffuseColor.rgb=mix(diffuseColor.rgb,rock,steep*.94);
+      }
+      if(crest>.0){
+        float snowline=land.y+9.*sin(land.x*.18+.42*sin(land.z*.62))+39.*(stain-.88);
+        float frost=smoothstep(67.,81.,snowline)*smoothstep(.21,.64,nLand.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.92,1.),frost);
+        vec3 split=mix(vec3(.58,.73,1.15),vec3(1.24,1.08,.92),smoothstep(.19,.32,facing));
+        diffuseColor.rgb*=mix(vec3(1.),split,crest*(1.-.65*rain));
+        diffuseColor.rgb+=vec3(.18,.105,.052)*crest*smoothstep(.70,.87,facing)*lightPatch;
       }
       `,
       )
+    rainFinish(shader)
   }
+  function rainFinish(shader) {
+    shader.uniforms.rain = rain
+    shader.uniforms.dusk = dusk
+    shader.uniforms.wetClock = wetClock
+    shader.uniforms.lampRow = { value: lampRow }
+    shader.fragmentShader =
+      `uniform float wetClock,rain,dusk,lampRow[${lampRow.length}];\n` + shader.fragmentShader
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `
+      #include <roughnessmap_fragment>
+      roughnessFactor=mix(roughnessFactor,.27,film);`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
+      if(land.z < -123. && land.z > -192. && abs(land.x-48.)<6.){
+        vec2 lightOffset=vec2(abs(land.x-48.)-2.46,mod(land.z+130.4,6.8)-3.4);
+        float pool=exp(-.79*dot(lightOffset,lightOffset));
+        outgoingLight+=vec3(.53,.215,.067)*pool*dusk*(.68+.36*grain+.074*sin(7.*wetClock));
+      }
+      float farRidge=smoothstep(42.,131.,length(cameraPosition-land));
+      float veil=exp(-.009*pow(abs(land.y-21.-4.*sin(land.x*.085+wetClock*.06)),2.));
+      outgoingLight=mix(outgoingLight, mix(vec3(.59,.79,1.),vec3(.094,.123,.26),dusk),farRidge*(.16+.42*veil));
+      if(film>.001){
+        // Mirror the two rows of lanterns across the wet road plane.
+        vec3 ray=land-cameraPosition;
+        vec2 reflection=land.xz+ray.xz*1.3/max(.35,-ray.y);
+        vec2 cell=land.xz*2.8;
+        float age=fract(wetClock*1.87+fract(sin(dot(floor(cell),vec2(34.23,73.77)))*213.7));
+        float wave=length(fract(cell)-.5)-age*.43;
+        float splash=(1.-smoothstep(.0,.044,abs(wave)))*(1.-age)*smoothstep(.07,.26,age);
+        splash*=1.-smoothstep(4.,14.,length(ray));
+        reflection.x+=(grain-.89)*1.7+.16*splash;
+        outgoingLight+=film*splash*vec3(.09,.116,.158);
+        float dx=abs(reflection.x)-3.88;
+        float glow=0.;
+        for(int i=0;i<${lampRow.length};i++){
+          float dz=(reflection.y-lampRow[i])*.42;
+          glow+=1./(1.+16.*dx*dx+5.*dz*dz);
+        }
+        float rim=pow(1.-clamp(-normalize(ray).y,0.,1.),3.);
+        outgoingLight+=film*(vec3(.13,.18,.23)*rim*(1.-.62*dusk)
+          +vec3(1.,.42,.12)*glow*(.09+.72*dusk));
+      }
+      #include <opaque_fragment>`,
+      )
+  }
+  const paving = new T.MeshStandardMaterial({ flatShading: true, map })
+  paving.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 land;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nland=(instanceMatrix*vec4(position,1.)).xyz;',
+      )
+    shader.fragmentShader =
+      'varying vec3 land;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
+      float grain=texture2D(map,land.xz*.42).r;
+      float veins=texture2D(map,land.xz*.12).r;
+      float film=rain*(1.-smoothstep(108.,128.,land.z))*smoothstep(.76,.96,veins);
+      diffuseColor.rgb*=clamp(1.+1.85*(grain-.89)+1.34*(veins-.89),.46,1.3)*(1.-.34*film);`,
+      )
+    rainFinish(shader)
+  }
+  courtyard(scene, paving)
   const update = highlands(scene, material)
   const dummy = new T.Object3D(),
     rocks = []
@@ -118,6 +218,7 @@ export function landscape(scene) {
   )
   // Blended moss and mineral seams at a fixed world scale across boulders.
   stones.material.onBeforeCompile = (shader) => {
+    shader.uniforms.rain = rain
     shader.vertexShader =
       'varying vec3 cliff;\n' +
       shader.vertexShader.replace(
@@ -125,7 +226,7 @@ export function landscape(scene) {
         '#include <begin_vertex>\ncliff=(instanceMatrix*vec4(position,1.)).xyz;',
       )
     shader.fragmentShader =
-      'varying vec3 cliff;\n' +
+      'varying vec3 cliff; uniform float rain;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -138,6 +239,14 @@ export function landscape(scene) {
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.109,.163,.052)*grit,moss*.83);
  `,
       )
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      `
+      #include <roughnessmap_fragment>
+      float wet=rain*(1.-smoothstep(108.,128.,cliff.z))*(1.-smoothstep(70.,80.,cliff.y));
+      diffuseColor.rgb*=1.-.27*wet;
+      roughnessFactor=mix(roughnessFactor,.31,wet);`,
+    )
   }
   rocks.forEach(([matrix, tint], i) => {
     stones.setMatrixAt(i, matrix)
@@ -148,9 +257,16 @@ export function landscape(scene) {
   const water = new T.ShaderMaterial({
     uniforms: T.UniformsUtils.merge([
       T.UniformsLib.fog,
-      { time: { value: 0 }, night: { value: 0 } },
+      {
+        time: { value: 0 },
+        night: { value: 0 },
+        storm: { value: 0 },
+        wake: { value: new T.Vector3() },
+      },
     ]),
     fog: true,
+    transparent: true,
+    depthWrite: false,
     side: T.DoubleSide,
     vertexShader: `#include <fog_pars_vertex>
  varying vec3 pos;
@@ -158,17 +274,32 @@ export function landscape(scene) {
  #include <fog_vertex>
  }`,
     fragmentShader: `#include <fog_pars_fragment>
- varying vec3 pos;uniform float time,night;
+ varying vec3 pos;uniform float time,night,storm;uniform vec3 wake;
  void main(){
  vec2 p=pos.xz; float t=time;
  float wave=sin(p.y*13.+cos(p.x*5.+t)+2.4*t)+.36*sin(p.x*19.+sin(p.y*9.-t)*3.)+.48*sin(p.y*23.+p.x*4.+t*5.);
- float fres=pow(1.-abs(normalize(cameraPosition-pos).y),3.);
+ vec2 drift=vec2(p.x+.28*sin(p.y*2.+t),p.y+t*.63);
+ vec3 eye=normalize(cameraPosition-pos);
  float shore=abs(p.x-31.-3.*sin(p.y*.08)-1.2*sin(p.y*.19));
  float edge=(p.x>40. && abs(p.y+39.)<6.)?length((p-vec2(49.,-39.))/vec2(6.,4.)):shore*.24;
- vec3 c=mix(vec3(.018,.18,.19),vec3(.14,.56,.48),clamp(edge*.85+wave*.08,0.,1.));
- c=mix(c,vec3(.68,.82,.94),fres*.82+smoothstep(1.49,1.85,wave)*.5);
- c+=smoothstep(.942,1.04,edge+wave*.026)*.24;
- gl_FragColor=vec4(c*mix(vec3(1.),vec3(.19,.25,.43),night),1.);
+ float radius=length(p-wake.xy);
+ float circle=sin(radius*18.-t*7.)*exp(-1.3*radius)*wake.z;
+ vec2 cell=p*2.1;
+ float age=fract(time*1.67+fract(sin(dot(floor(cell),vec2(41.,71.)))*2737.));
+ float rain=(1.-smoothstep(.01,.055,abs(length(fract(cell)-.5)-age*.44)))*(1.-age)*storm;
+ vec3 normal=normalize(vec3(.088*sin(drift.x*9.+wave)+circle,.99,.081*wave+rain*.39+circle));
+ float fres=pow(1.-abs(dot(eye,normal)),3.);
+ vec3 reflection=reflect(-eye,normal);
+ float tree=smoothstep(.16,.39,reflection.y+.064*sin(reflection.x*46.)+.12*cos(reflection.z*13.));
+ vec3 sky=mix(vec3(.026,.105,.105),vec3(.59,.84,1.),tree);
+ vec3 c=mix(vec3(.012,.128,.158),vec3(.102,.52,.355),smoothstep(.19,1.1,edge));
+ c=mix(c,sky,.18+.68*fres);
+ float glint=pow(max(0.,dot(reflection,normalize(vec3(-.69,.78,.49)))),118.);
+ float strand=sin(drift.x*17.+wave*.64)+cos(drift.y*11.+sin(drift.x*9.));
+ float foam=smoothstep(.77,1.05,edge)*smoothstep(.17,.88,strand*.44+wave*.32);
+ c+=vec3(.57,.88,.92)*(.52*foam+.19*rain+.58*abs(circle)+.12*smoothstep(1.83,2.,strand));
+ c+=vec3(1.,.87,.59)*glint*1.9*(1.-storm);
+ gl_FragColor=vec4(c*mix(vec3(1.),vec3(.19,.25,.43),night),clamp(.91-.39*edge+.4*fres+.33*foam,.48,1.));
  #include <colorspace_fragment>
  #include <fog_fragment>
  }`,
@@ -192,10 +323,19 @@ export function landscape(scene) {
   pool.position.set(49, -0.36, -39)
   pool.scale.set(6.8, 1, 4.5)
   scene.add(pool)
-  return (t, n, player) => {
+  return (t, n, player, shower = 0) => {
+    wetClock.value = t
+    rain.value = shower
+    dusk.value = n
     update(player)
     stream(player?.z ?? 0)
     water.uniforms.time.value = t
     water.uniforms.night.value = n
+    water.uniforms.storm.value = shower
+    water.uniforms.wake.value.set(
+      player?.x ?? 0,
+      player?.z ?? 0,
+      (player?.swim ?? 0) * (0.42 + 0.58 * (player?.gait ?? 0)),
+    )
   }
 }

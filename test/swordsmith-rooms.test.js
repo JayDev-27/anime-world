@@ -6,7 +6,7 @@ import { nearDoor, doors, furnish } from '../src/world/demon-slayer/maps/interio
 import { buildForest } from '../src/world/demon-slayer/maps/forest.js'
 test('All Swordsmith entries have a usable threshold, a furnished room and a clear exit', () => {
   const { trunks } = buildForest(new Scene(), ground, clear)
-  assert.equal(doors.length, 27)
+  assert.equal(doors.length, 36)
   const camera = new PerspectiveCamera()
   for (const d of doors) {
     assert.equal(d.building, buildings[d.index])

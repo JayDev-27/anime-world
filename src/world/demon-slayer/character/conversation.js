@@ -1,3 +1,4 @@
+import { lessons } from './practice.js'
 // Smiths keep their identities at their own workshops. Route indices belong
 // to walkers only, so changing the order of the buildings won't rename anyone.
 export const walkers = ['mio', 'ichi', 'chiyo', 'sora', 'natsu', 'ren']
@@ -149,14 +150,109 @@ const residents = {
   },
 }
 
-export function dialogue(id, node = 'start') {
+// Each account can be followed up without leaving the exchange. Only
+// topics actually heard affect later conversations in this preview.
+const followUp = {
+  mio: [
+    'How do I reach the view?',
+    'Take the cedar stairs twice. The room at the top is the Moon Pavilion. My father used to watch the first snow from there.',
+  ],
+  ichi: [
+    'What made you stop counting?',
+    'A light up by the pass. It kept pace with me, even when I stopped to catch my breath.',
+  ],
+  chiyo: [
+    'Does the spring ever go cold?',
+    'It did last night. Three knocks under the stone, then the steam just fell away.',
+  ],
+  sora: [
+    'May I take a closer look?',
+    'Hold it to the light. See that little crescent inside the burn? Somebody stamped this with a sword guard.',
+  ],
+  natsu: [
+    'What would you dye with it?',
+    'A curtain for the hall by the grove. The council upstairs keeps asking me for a purple that won’t fade.',
+  ],
+  ren: [
+    'Could the current have turned?',
+    'The leaves were still drifting downstream. Only the lantern went the other way.',
+  ],
+  gen: [
+    'When did it start?',
+    'When we hung the last blade in the east archive. Go across to Jin’s forge and take the stairs.',
+  ],
+  jin: [
+    'May I see the archive?',
+    'Upstairs. The old ledger is beside the blades. Look for the entry with no signature.',
+  ],
+  uta: [
+    'What do you see now?',
+    'A flame in the workshop opposite. Odd. They put that fire out an hour ago.',
+  ],
+  suzu: [
+    'Who taught you to cut guards?',
+    'Gen. He made me draw a hundred circles before he let me touch a file.',
+  ],
+}
+
+for (const [id, [name, title, line, tip, steps]] of Object.entries(lessons)) {
+  residents[id] = {
+    name: name + ' · ' + title,
+    line,
+    topics: [
+      [
+        'How do I begin?',
+        'Choose ' +
+          title +
+          ' in the court or press T. ' +
+          (Array.isArray(steps[0])
+            ? 'Follow the gold circles.'
+            : 'Tap again when the marker reaches gold.'),
+      ],
+      ['Any advice?', tip],
+    ],
+  }
+  followUp[id] = [
+    'Can I practise again?',
+    'As often as you like. A clean finish counts once for this visit.',
+  ]
+}
+export function dialogue(id, node = 'start', heard = new Set()) {
+  if (id === 'ledger' && node === 'start') {
+    return {
+      name: 'Blade Archive · Delivery ledger',
+      line: 'A fresh entry, dated tomorrow. One blade delivered before dawn. A ring of burned paper where the smith should have signed. Jin might know why.',
+      choices: [{ label: 'Close the ledger.', next: null }],
+    }
+  }
   if (!Object.hasOwn(residents, id)) throw new RangeError('Unknown village resident')
   const { name, line, topics } = residents[id]
-  if (!['start', 'first', 'second'].includes(node))
+  const options = { first: topics[0], second: topics[1], more: followUp[id] }
+  let greeting = line
+  if (id === 'jin' && heard.has('gen.first')) {
+    greeting =
+      'Three answers to two strokes? You heard Gen’s side, then. I felt the last one through the floor.'
+  }
+  if (id === 'gen' && heard.has('jin.first')) {
+    greeting = 'His hands were in the water? Then neither of us struck that third blow.'
+  }
+  if (id === 'suzu' && heard.has('sora.more')) {
+    greeting =
+      'A crescent on the seal? But my guard hasn’t left this bench. Look, the filings are still here.'
+  }
+  if (id === 'jin' && heard.has('ledger.start')) {
+    greeting = 'That unsigned blade was delivered tomorrow. I checked the date three times.'
+  }
+  if (id === 'gen' && heard.has('jin.confirmed')) {
+    greeting =
+      'A blade from tomorrow. Perhaps the hammer we heard was mine after all. I’ll leave the forge cold tonight.'
+  }
+  if (node !== 'start' && !Object.hasOwn(options, node))
     throw new RangeError('Unknown conversation topic')
   const choices = []
-  if (node !== 'first') choices.push({ label: topics[0][0], next: 'first' })
-  if (node !== 'second') choices.push({ label: topics[1][0], next: 'second' })
+  for (const [next, [label]] of Object.entries(options)) {
+    if (next !== node && !(node === 'start' && next === 'more')) choices.push({ label, next })
+  }
   choices.push({ label: node === 'start' ? 'Goodbye.' : 'Thank you.', next: null })
-  return { name, line: node === 'start' ? line : topics[node === 'first' ? 0 : 1][1], choices }
+  return { name, line: node === 'start' ? greeting : options[node][1], choices }
 }

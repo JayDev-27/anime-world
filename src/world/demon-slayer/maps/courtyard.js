@@ -2,7 +2,7 @@ import * as T from 'three'
 import { buildings, ground, trail } from './route.js'
 
 // Stone joints follow the grade. Reuse the same jointed paving for doorsteps.
-export function courtyard(scene) {
+export function courtyard(scene, paving) {
   const rng = T.MathUtils.seededRandom
   rng(5821)
   const part = new T.Object3D()
@@ -113,7 +113,9 @@ export function courtyard(scene) {
   for (const [shape, list] of groups) {
     const mesh = new T.InstancedMesh(
       shape,
-      new T.MeshStandardMaterial({ roughness: 0.8, flatShading: true }),
+      shape === slab && paving
+        ? paving
+        : new T.MeshStandardMaterial({ roughness: 0.8, flatShading: true }),
       list.length,
     )
     list.forEach(([m, c], i) => {

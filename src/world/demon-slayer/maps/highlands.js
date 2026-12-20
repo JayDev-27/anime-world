@@ -22,7 +22,7 @@ function paint(c, x, y, z, slope) {
   c.lerp(ochre, crag).lerp(slate, crag * (0.45 + 0.32 * Math.sin(y * 0.72 + x * 0.13 + z * 0.22)))
   const frost = Math.max(ease(108, 128, z + n * 5), ease(70, 80, y + n * 3))
   c.lerp(snow, frost * (1 - 0.88 * crag)).multiplyScalar(0.94 + n * 0.14)
-  if (z < 161 && z > -64 && Math.abs(x) < 68) {
+  if (z < 161 && z > -192 && Math.abs(x) < 68) {
     let shade = 1
     for (const b of buildings) {
       const gap = Math.max(Math.abs(x - b.x) - b.rx, Math.abs(z - b.z) - b.rz)

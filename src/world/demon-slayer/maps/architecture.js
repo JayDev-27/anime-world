@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // UVs measured in metres on each instance keep the grain and fired tile scale
 // constant across a lintel, a narrow sash and the entire inn roof.
-function finish(kind) {
+function finish(kind, weather) {
   const m = new T.MeshLambertMaterial()
   m.customProgramCacheKey = () => 'smith-' + kind
   m.onBeforeCompile = (s) => {
@@ -52,6 +52,21 @@ function finish(kind) {
       }
     `,
       )
+    if (kind === 'tile') {
+      s.uniforms.roofWeather = weather
+      s.fragmentShader =
+        'uniform vec2 roofWeather;\n' +
+        s.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+        float glancing=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+        float crest=.54+.46*cos(grain.x*25.13);
+        float highlight=glancing*(.3+.7*crest)*(.085+roofWeather.y*.14);
+        outgoingLight*=1.-.23*roofWeather.y;
+        outgoingLight+=mix(vec3(.62,.81,1.),vec3(.24,.48,1.),roofWeather.x)*highlight;
+        #include <opaque_fragment>`,
+        )
+    }
   }
   return m
 }
@@ -99,6 +114,39 @@ function batches(scene) {
       )
   }
   const paper = new T.MeshLambertMaterial({ emissive: 0xff9738 })
+  const lampTime = { value: 0 }
+  paper.onBeforeCompile = (shader) => {
+    shader.uniforms.lampTime = lampTime
+    shader.vertexShader =
+      'varying vec3 screenUV;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      // Use the fixed sill height and panel width so sliding leaves stay lit.
+      float seed = dot(vec2(instanceMatrix[3].y,length(instanceMatrix[0].xyz)),vec2(5.43,3.71));
+      if(abs(length(instanceMatrix[1].xyz)-1.559)>.001) seed+=dot(instanceMatrix[3].xz,vec2(.73,.37));
+      screenUV=vec3(uv,fract(sin(seed)*417.73));`,
+      )
+    shader.fragmentShader =
+      'varying vec3 screenUV; uniform float lampTime;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `
+      #include <emissivemap_fragment>
+      vec2 sheet=screenUV.xy;
+      float seed=screenUV.z;
+      vec2 center=sheet-vec2(.26+.48*seed,.43);
+      float glow=exp(-4.8*dot(center,center));
+      float edge=smoothstep(0.,.09,min(min(sheet.x,1.-sheet.x),min(sheet.y,1.-sheet.y)));
+      vec2 thread=floor(sheet*vec2(58.,312.));
+      float fiber=fract(dot(fract(thread*.1031),thread.yx+31.17))-.5;
+      float pulp=1.+.14*fiber*(1.-smoothstep(.002,.016,length(fwidth(sheet))));
+      diffuseColor.rgb*=pulp*(.81+.19*edge);
+      totalEmissiveRadiance*=mix(vec3(.48,.31,.24),vec3(1.3,1.27,1.48),seed)
+        *(.43+.68*glow+.09*edge+.024*sin(lampTime*4.+seed*30.))*pulp;`,
+      )
+  }
   const fire = new T.MeshBasicMaterial()
   const bulb = new T.LatheGeometry(
     Array.from({ length: 25 }, (_, i) => {
@@ -107,11 +155,12 @@ function batches(scene) {
     }),
     16,
   )
+  const weather = { value: new T.Vector2() }
   const types = {
     plain: [box, plain],
     plaster: [box, wall],
     wood: [box, finish('wood')],
-    tile: [box, finish('tile')],
+    tile: [box, finish('tile', weather)],
     end: [end, plain],
     paper: [box, paper],
     bulb: [bulb, paper],
@@ -169,7 +218,8 @@ function batches(scene) {
     }
     let current,
       previous = 0
-    return (t, night = 0, door) => {
+    return (t, night = 0, door, shower = 0) => {
+      weather.value.set(night, shower)
       const target = door?.building
       const amount = target ? T.MathUtils.smoothstep(door.open, 0, 1) : 0
       if (current !== target || amount !== previous) {
@@ -178,6 +228,7 @@ function batches(scene) {
         current = target
         previous = amount
       }
+      lampTime.value = t
       paper.emissiveIntensity = 0.08 + night * 0.92
       fire.color.setRGB(1.9, 0.85 + 0.25 * Math.sin(15 * t) + 0.12 * Math.sin(37 * t), 0.47)
     }
@@ -197,7 +248,7 @@ function lantern(add, x, y, z, shade) {
 }
 
 function forge(add, w) {
-  const x = w * 0.26
+  const x = Math.max(3.04, w * 0.26)
   add('plain', ash, x, 1.36, -0.022, w * 0.33, 2.1, 0.12)
   add('plain', iron, x, 0.66, 0.35, 1.42, 0.67, 1.09)
   for (let s of [-1, 1]) add('plain', 0x72544a, x + s * 0.56, 1.22, 0.31, 0.3, 0.56, 1.05)
@@ -366,15 +417,82 @@ function facade(add, b, width, front, variant, timber, cloth, slide) {
   add('pole', oak, 0, 2.52, 0.4, 0.056, bay * 1.45, 0.056, 0, 0, pi / 2)
   for (let i = -1; i <= 1; i++) {
     const x = i * bay * 0.389
-    add('plain', cloth, x, 2.274, 0.4, bay * 0.382, 0.534, 0.041)
-    add('badge', 0xffe6b9, x, 2.274, 0.425, 0.32, 0.32, 0.06)
-    add('plain', 0xffe6b9, x, 2.274, 0.433, 0.11, 0.11, 0.018, 0, 0, pi / 4)
-    add('plain', 0xeed5aa, x, 2.045, 0.425, bay * 0.382, 0.024, 0.015)
+    add('plain', cloth, x, 2.385, 0.4, bay * 0.382, 0.32, 0.041)
+    add('badge', 0xffe6b9, x, 2.385, 0.425, 0.235, 0.235, 0.06)
+    add('plain', 0xffe6b9, x, 2.385, 0.433, 0.11, 0.11, 0.018, 0, 0, pi / 4)
+    add('plain', 0xeed5aa, x, 2.246, 0.425, bay * 0.382, 0.024, 0.015)
   }
   for (const sign of [-1, 1]) {
     const x = sign * (large || kind === 'forge' ? l - 0.63 : bay * 0.77)
     lantern(add, x, 2, 0.72, large ? 0xff663e : 0xffb666)
     if (large) add('wood', timber, x + sign * 0.37, 1.55, 0.89, 0.19, 2.48, 0.19)
+  }
+  if (b.id) {
+    const slender = b.id === 'serpent' || b.id === 'mist'
+    const wide = b.id === 'estate' || b.id === 'butterfly'
+    const span = wide ? 3.24 : slender ? 1.58 : 2.28
+    // Projecting tiled portico. Edge posts carry hand-painted knotwork
+    // and alternating copper shoes outside the walkable opening.
+    for (const s of [-1, 1]) {
+      const x = s * span
+      add('wood', timber, x, 1.61, 1.27, 0.176, 2.56, 0.176)
+      for (const y of [0.49, 0.76, 2.32, 2.48])
+        add('plain', 0xc78c55, x, y, 1.27, 0.215, 0.054, 0.215)
+      add('wood', dark, x - s * 0.21, 2.48, 1.27, 0.09, 0.69, 0.12, 0, 0, -s * 0.8)
+      if (wide || b.id === 'love') lantern(add, x - s * 0.35, 2.07, 1.22, cloth)
+      for (let k = 0; k < (wide ? 3 : 1); k++) {
+        const a = s * (span + 0.63 + k * 1.03)
+        add('plain', cloth, a, 1.61, 0.276, 0.69, 1.82, 0.025)
+        add('wood', dark, a, 2.55, 0.29, 0.86, 0.058, 0.103)
+        for (const y of [0.8, 0.92, 2.39]) add('plain', 0xffdda2, a, y, 0.303, 0.69, 0.035, 0.018)
+        add('badge', 0xffe3aa, a, 1.78, 0.307, 0.417, 0.417, 0.038)
+        for (let j = 0; j < 3; j++)
+          add(
+            'plain',
+            0xffe3aa,
+            a,
+            1.69 + j * 0.089,
+            0.326,
+            0.24,
+            0.039,
+            0.023,
+            0,
+            0,
+            slender ? 0.3 : 0,
+          )
+      }
+    }
+    const length = span * 2 + 0.79
+    add('wood', dark, 0, 2.77, 0.87, length, 0.15, 1.92, 0.21)
+    add('tile', 0x38465b, 0, 2.87, 0.87, length + 0.12, 0.09, 2, 0.21)
+    for (let i = -12; i <= 12; i++)
+      add('pole', iron, (i * length) / 25, 2.93, 0.86, 0.074, 2.03, 0.074, pi / 2 + 0.21)
+    add('plain', 0xe3ad61, 0, 2.62, 1.828, length, 0.044, 0.053)
+  }
+  // Exposed rafters with wedge supports, copper shoes and rain chains.
+  for (const sign of [-1, 1]) {
+    const edge = sign * (l - 0.21)
+    add('wood', timber, edge, 1.57, 1.01, 0.125, 2.46, 0.13)
+    add('plain', iron, edge, 0.49, 1.01, 0.155, 0.24, 0.162)
+    add('plain', 0xc18746, edge, 0.603, 1.01, 0.158, 0.021, 0.166)
+    add('wood', timber, edge - sign * 0.224, 2.548, 1.01, 0.083, 0.69, 0.105, 0, 0, -sign * 0.76)
+    if (sign < 0 && variant % 3 !== 0) {
+      for (let i = 0; i < 28; i++)
+        add(
+          'badge',
+          0x805133,
+          edge + 0.19,
+          2.65 - i * 0.081,
+          1.09,
+          0.082,
+          0.116,
+          0.073,
+          0,
+          ((i % 2) * pi) / 2,
+        )
+      add('pole', 0x513c35, edge + 0.19, 0.449, 1.09, 0.253, 0.138, 0.253)
+      add('pole', 0x789396, edge + 0.19, 0.522, 1.09, 0.204, 0.011, 0.204)
+    }
   }
   if (kind === 'forge') forge(add, width)
   // The narrow guild sign is off the entrance axis. Its motif varies by
@@ -430,7 +548,7 @@ function clerestory(add, x, y, w, tint) {
   add('pole', iron, x, y + 1.472, 0, 0.146, w + 0.78, 0.146, 0, 0, pi / 2)
 }
 
-function roof(add, w, d, y, variant, kind) {
+function roof(add, w, d, y, variant, kind, id) {
   const cabin = kind === 'cabin'
   const run = d * 0.5 + (cabin ? 1.15 : 0.86)
   const slope = 0.39 + 0.026 * (variant % 4)
@@ -443,10 +561,15 @@ function roof(add, w, d, y, variant, kind) {
   } else if (kind === 'bath' || (kind === 'house' && variant % 5 === 1)) {
     clerestory(add, 0, ridge, w * 0.34, color)
   }
-  if (kind === 'inn' || kind === 'hall' || kind === 'bath') {
+  if (
+    kind === 'inn' ||
+    kind === 'hall' ||
+    kind === 'bath' ||
+    ['sound', 'water', 'mist', 'butterfly'].includes(id)
+  ) {
     // A second, street-facing gable above the gallery. Its rear half
     // terminates inside the main pitch.
-    const half = kind === 'inn' ? 3.72 : 2.39
+    const half = id === 'estate' ? 5.23 : kind === 'inn' ? 3.72 : 2.39
     const top = y + 0.32 + half * 0.55
     const z = run - 0.54
     add('end', 0xe8d6ae, 0, y - 0.09, z, half * 2, top - y + 0.09, 1.45)
@@ -607,7 +730,8 @@ export function buildArchitecture(scene, buildings) {
     const cabin = kind === 'cabin'
     const timber = [cedar, 0x663729, 0x84492b, 0x623635][variant % 4]
     const cloth =
-      kind === 'bath' ? 0x305473 : kind === 'forge' ? 0x33364b : noren[variant % noren.length]
+      b.tint ??
+      (kind === 'bath' ? 0x305473 : kind === 'forge' ? 0x33364b : noren[variant % noren.length])
     const root = new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z)
     const add = place.bind(null, root)
     const h = 3.2 * floors
@@ -648,6 +772,7 @@ export function buildArchitecture(scene, buildings) {
       h,
       variant,
       kind,
+      b.id,
     )
   }
   return flush()

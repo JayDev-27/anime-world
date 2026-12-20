@@ -49,8 +49,13 @@ void main(){
   float sunset=sin(night*3.14159);
   float sun=max(0.,dot(r,solar)), moon=max(0.,dot(r,lunar));
   vec3 horizon=mix(haze,vec3(1.,.40,.16),sunset*.74);
-  vec3 zenith=mix(vec3(.038,.267,.694),vec3(.005,.008,.046),night);
-  vec3 c=mix(horizon,zenith,1.-exp(-3.6*h));
+  vec3 zenith=mix(vec3(.009,.207,.642),vec3(.005,.008,.046),night);
+  vec3 c=mix(horizon,zenith,1.-exp(-4.8*h));
+  // Cirrus filaments above the lower cloud deck, stretched along the sun.
+  vec2 high=r.xz/(h+.16);
+  float silk=bank(high*vec2(.84,5.7)+vec2(time*.008,0.)+sin(high.x*2.)*.19);
+  c=mix(c,mix(vec3(.97,.81,.68),vec3(.34,.41,.64),night),
+    smoothstep(.52,.83,silk)*smoothstep(.06,.4,h)*.38*(1.-storm));
   c+=pow(sun,16.)*vec3(.93,.57,.27)*(1.-night);
   c+=vec3(.39,.6,1.)*night*(.093*pow(moon,28.)+.22*pow(moon,300.));
   vec2 st=r.xz/(h+.33)*176.;
@@ -74,7 +79,9 @@ void main(){
   vec3 bright=mix(vec3(1.03,.998,.953),vec3(.156,.167,.259),night);
   bright+=vec3(.3,-.18,-.3)*sunset;
   float light=clamp((volume-.37)*1.67+edge+.12*r.y,0.,1.);
-  vec3 clouds=mix(shadow,bright,light);
+  float paint=.65*light+.22*smoothstep(.44,.51,light)+.13*smoothstep(.7,.74,light);
+  vec3 clouds=mix(shadow,bright,paint);
+  clouds+=vec3(.26,.21,.14)*smoothstep(.21,.36,edge)*(1.-night);
   float rim=1.-smoothstep(.54,.632,volume);
   clouds+=rim*pow(max(sun*(1.-night),moon*night),7.)*bright*.48;
   float alpha=smoothstep(.492,.57,volume);
@@ -89,15 +96,15 @@ void main(){
 // A height field only for the built-up valley. Drops outside it wrap freely
 // around the camera. Avoid streaks sliding through the covered thresholds.
 function roofMap() {
-  const cover = new Uint8Array(256 * 256)
+  const cover = new Uint8Array(256 * 512)
   for (const b of buildings) {
     for (let i = Math.floor(b.x - b.rx); i <= Math.ceil(b.x + b.rx); i++)
       for (let j = Math.floor(b.z - b.rz); j <= Math.ceil(b.z + b.rz); j++) {
-        const k = (j + 64) * 256 + i + 128
+        const k = (j + 256) * 256 + i + 128
         cover[k] = Math.max(cover[k], Math.ceil(b.y + b.floors * 3.2))
       }
   }
-  const map = new T.DataTexture(cover, 256, 256, T.RedFormat)
+  const map = new T.DataTexture(cover, 256, 512, T.RedFormat)
   map.needsUpdate = true
   return map
 }
@@ -145,7 +152,7 @@ function precipitation(uniforms, snow) {
         #endif
         vec3 local=mod(p-cameraPosition+size*.5,size)-size*.5;
         vec3 world=local+cameraPosition;
-        vec2 uv=(world.xz+vec2(128.,64.))/256.;
+        vec2 uv=(world.xz+vec2(128.,256.))/vec2(256.,512.);
         if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))){
           float top=texture2D(roof,uv).r*255.;
           if(top>.5&&world.y<top) opacity=0.;
@@ -169,7 +176,7 @@ function precipitation(uniforms, snow) {
 }
 
 export function weather(scene, camera) {
-  const fog = new T.FogExp2(0xd7e7fa, 0.007)
+  const fog = new T.FogExp2(0xb5e3ff, 0.007)
   scene.fog = fog
   const solar = new T.Vector3(),
     lunar = new T.Vector3()
@@ -238,20 +245,60 @@ export function weather(scene, camera) {
     42,
   )
   mist.boundingSphere = new T.Sphere(new T.Vector3(49, 1, -39), 7)
-  scene.add(sky, sun, sun.target, hemi, snow, rain, mist)
+  // Contour-following strips of cloud. Keep the road and the nearest
+  // twenty metres clear even when walking above a bank of vapour.
+  const banks = new T.InstancedMesh(
+    new T.PlaneGeometry(1, 1),
+    new T.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `varying vec2 p; varying float phase,distanceFade; uniform float time;
+    void main(){
+      p=uv; phase=instanceMatrix[3].x;
+      vec4 eye=viewMatrix*instanceMatrix[3];
+      distanceFade=smoothstep(22.,54.,-eye.z)*(1.-smoothstep(135.,248.,-eye.z));
+      eye.xy+=position.xy*vec2(instanceMatrix[0].x,instanceMatrix[1].y);
+      eye.x+=sin(time*.047+phase)*5.;
+      gl_Position=projectionMatrix*eye;
+    }`,
+      fragmentShader: `varying vec2 p;varying float phase,distanceFade;
+    uniform float time,night,storm;uniform sampler2D lattice;
+    void main(){
+      vec2 uv=p*vec2(.26,.042)+vec2(phase,time*.002);
+      float d=texture2D(lattice,uv*.19).r*.65+texture2D(lattice,uv).r*.35;
+      float feather=1.-smoothstep(.0,.51,length(p-.5));
+      float a=feather*distanceFade*smoothstep(.22,.76,d)*(.33+.19*storm);
+      gl_FragColor=vec4(mix(vec3(.69,.88,1.),vec3(.18,.21,.45),night),a);
+      #include <colorspace_fragment>
+    }`,
+    }),
+    34,
+  )
+  const cloud = new T.Matrix4()
+  for (let i = 0; i < 34; i++) {
+    const a = i * 2.4
+    cloud.makeScale(52 + 21 * Math.sin(i), 7 + 4 * Math.sin(i * 17), 1)
+    cloud.setPosition(-18 + 78 * Math.cos(a), 25 + 16 * Math.sin(i * 3.1), -45 + 142 * Math.sin(a))
+    banks.setMatrixAt(i, cloud)
+  }
+  scene.add(banks, sky, sun, sun.target, hemi, snow, rain, mist)
   const tmp = new T.Object3D()
-  const dayHaze = new T.Color(0xd7e7fa),
-    nightHaze = new T.Color(0x43436b),
+  const dayHaze = new T.Color(0xb5e3ff),
+    nightHaze = new T.Color(0x35446f),
     flurry = new T.Color(0xe8f6ff),
     rainHaze = new T.Color(0x8595a5),
     rainTint = new T.Color(),
-    nightSky = new T.Color(0x989cfa),
-    moon = new T.Color(0xadc6ff),
+    nightSky = new T.Color(0x849fea),
+    moon = new T.Color(0xa6cfff),
     stormSky = new T.Color(0xadbdd0),
     sunset = new T.Color(0xffaa62)
   const anchor = new T.Vector3(),
     key = new T.Vector3(),
     previous = new T.Vector3()
+  // Submit zero-opacity precipitation once so the first snowy arrival
+  // does not compile a new shader and upload the roof map mid-trip.
+  let firstFrame = true
   return (t, n = 0, player = camera.position, storm = 0) => {
     const { x, y, z } = player
     const winter = Math.max(ease(108, 128, z), ease(70, 80, y + n * 1.6 + storm * 1.8))
@@ -266,13 +313,13 @@ export function weather(scene, camera) {
       .lerp(sunset, twilight * 0.38)
       .lerp(nightHaze, n)
       .lerp(rainTint.copy(rainHaze).lerp(nightHaze, n), storm * 0.83)
-    fog.density = 0.0067 - ease(38, 54, y) * 0.0029 + winter * 0.004 + n * 0.0026 + storm * 0.008
-    hemi.intensity = 1.54 - n * 0.81 + storm * 0.13
-    hemi.color.set(0xe4f3ff).lerp(stormSky, storm).lerp(nightSky, n)
+    fog.density = 0.0058 - ease(30, 64, y) * 0.0024 + winter * 0.0026 + n * 0.0026 + storm * 0.008
+    hemi.intensity = 1.61 - n * 0.74 + storm * 0.13
+    hemi.color.set(0xb9d6ff).lerp(stormSky, storm).lerp(nightSky, n)
     // A broad travelling band softens direct light independently of the sky tint.
     const shade = (0.5 + 0.5 * Math.sin(t * 0.133 - x * 0.027 + z * 0.01)) ** 3
-    sun.intensity = (2.42 - n * 1.88) * (1 - storm * 0.78) * (1 - shade * 0.16)
-    sun.color.set(0xffeacc).lerp(sunset, twilight).lerp(moon, n)
+    sun.intensity = (3.16 - n * 2.31) * (1 - storm * 0.78) * (1 - shade * 0.16)
+    sun.color.set(0xffda9e).lerp(sunset, twilight).lerp(moon, n)
     solar.set(-0.69, 0.78 - 0.93 * n, 0.49).normalize()
     lunar.set(-0.31, 0.71 * n - 0.15, -0.87).normalize()
     key
@@ -289,8 +336,9 @@ export function weather(scene, camera) {
       sun.shadow.needsUpdate = true
       previous.copy(key)
     }
-    snow.visible = winter > 0.002
-    rain.visible = storm * (1 - winter) > 0.002
+    snow.visible = firstFrame || winter > 0.002
+    rain.visible = firstFrame || storm * (1 - winter) > 0.002
+    firstFrame = false
     mist.visible = Math.hypot(x - 49, z + 39) < 83
     if (!mist.visible) return
     for (let i = 0; i < mist.count; i++) {

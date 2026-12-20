@@ -1,24 +1,44 @@
+import { grove } from './maps/orchard.js'
+import { practice } from './character/practice.js'
+import { anchors, portalPoint, portalStep, doorwayView } from './maps/threshold.js'
+import { ink } from './maps/ink.js'
+import { landmarks } from './maps/landmarks.js'
+import { verge } from './maps/verge.js'
+import { wildlife } from './character/wildlife.js'
 import { conversations } from './character/chat.js'
-import { climbing } from './character/climbing.js'
-import { stairwell } from './maps/stairs.js'
-import { furnish, nearDoor, doors } from './maps/interiors.js'
-import { courtyard } from './maps/courtyard.js'
+import { storey, roomCamera } from './maps/stairs.js'
+import { openHouse, nearDoor, doors } from './maps/interiors.js'
 import * as T from 'three'
-import { travelerAvatar } from '../../shared/traveler.js'
+import { company } from './character/swordsman.js'
+import { sparring } from './character/spar.js'
 import { buildArchitecture } from './maps/architecture.js'
 import { buildForest } from './maps/forest.js'
 import { buildStreet } from './maps/street.js'
 import { buildArtisans } from './character/artisans.js'
 import { landscape } from './maps/landscape.js'
 import { weather } from './maps/weather.js'
-import { buildings, clear, ground, blocked, overlaps, stops, floor, clamp } from './maps/route.js'
+import {
+  buildings,
+  nearSite,
+  courtWall,
+  gateCamera,
+  clear,
+  ground,
+  blocked,
+  overlaps,
+  stops,
+  floor,
+  plateau,
+  swimming,
+  clamp,
+} from './maps/route.js'
 import './valley.css'
 
 export function explore() {
   document.title = 'Anime World · Swordsmith Village'
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.06, 450)
-  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+  const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
   const canvas = renderer.domElement
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
@@ -33,14 +53,23 @@ export function explore() {
   const forest = buildForest(scene, ground, clear, camera)
   const architecture = buildArchitecture(scene, buildings)
   const artisans = buildArtisans(scene)
-  const effects = [landscape(scene), buildStreet(scene), weather(scene, camera), forest]
-  courtyard(scene)
-  const actor = travelerAvatar()
+  const effects = [
+    landscape(scene),
+    grove(scene),
+    buildStreet(scene),
+    weather(scene, camera),
+    forest,
+    wildlife(scene),
+    verge(scene),
+    landmarks(scene),
+  ]
+  forest.prepareStops()
+
   const ui = document.createElement('section')
   ui.id = 'valley'
   ui.innerHTML = `<header><small>REALM 03  /  DEMON SLAYER</small><strong></strong></header>
- <div id="actions"><button id="talk" hidden></button><button id="upstairs" hidden></button><button id="downstairs" hidden></button><button id="threshold" hidden></button></div>
- <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><div id="screen"></div><nav><button id="storm">Rain</button><button id="route" aria-expanded="false">Travel ⌄</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
+ <div id="practice" hidden><span></span><div><i></i></div></div><div id="bout" hidden></div><div id="actions"><button id="spar" hidden></button><button id="strike" hidden>J · Cut</button><button id="guard" hidden>K · Guard</button><button id="train" hidden></button><button id="talk" hidden></button><span id="threshold" hidden></span></div>
+ <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><nav><button id="storm">Rain</button><button id="route" aria-expanded="false">Travel ⌄</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
  <aside hidden>${stops.map(([id, label]) => '<button data-stop="' + id + '">' + label + '</button>').join('')}</aside>
  <footer>WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Travel</footer>
  <div id="valley-pad"><button data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button data-key="Space">Jump</button></div>`
@@ -59,68 +88,25 @@ export function explore() {
     distance = 5,
     night = 0
   const threshold = ui.querySelector('#threshold'),
-    screen = ui.querySelector('#screen'),
     rain = ui.querySelector('#storm')
   let room = null,
     crossing = null,
     shower = 0
   const keys = new Set(),
     body = {}
+  const duel = sparring(scene, ui)
+  const drill = practice(scene, ui)
   const chat = conversations(ui, keys)
-  const up = ui.querySelector('#upstairs'),
-    down = ui.querySelector('#downstairs')
-  let flight = null
-  function ascend(direction) {
-    if (!room || crossing || flight || lift || !panel.hidden) return
-    const level = room.level + direction
-    if (level < 0 || level >= room.door.building.floors) return
+  let house = null,
+    surface = null,
+    speaking = 0
+  const focus = new T.Vector3()
+  const busy = () => !!chat.id
+  function clearPrompt() {
+    duel.reset()
+    drill.reset()
+    chat.update(null)
     keys.clear()
-    flight = { ...stairwell(), direction, level, age: 0 }
-  }
-  up.onclick = () => ascend(1)
-  down.onclick = () => ascend(-1)
-  function stairFrame(dt) {
-    const { direction, level } = flight
-    flight.age += dt
-    const step = Math.min(16, flight.age * 6.4)
-    const at = direction === 1 ? step : 16 - step
-    const px = (at - 8) * 0.27,
-      py = at * 0.2
-    const view = flight.scene
-    actor(
-      view,
-      {
-        ...body,
-        x: px,
-        y: py,
-        z: 0,
-        yaw: (direction * Math.PI) / 2,
-        stride: step * Math.PI,
-        reset: step < 0.36,
-        terrainPose: climbing,
-        tread: step,
-        direction,
-        gait: 1,
-        run: 0,
-        air: 0,
-        altitude: 0,
-      },
-      t,
-    )
-    camera.position.set(px - direction * 1.22, py + 1.47, 3.41)
-    camera.lookAt(px, py + 1.01, 0)
-    renderer.render(view, camera)
-    if (step >= 16) {
-      const door = room.door
-      release()
-      room = furnish(door, level)
-      x = 0
-      z = room.spawn
-      yaw = 0
-      tilt = 0.17
-      Object.assign(body, { reset: true, yaw: Math.PI, gait: 0, grade: 0 })
-      keys.clear()
-    }
   }
   const url = new URL(location.href)
   let dark = url.searchParams.get('time') === 'night'
@@ -140,64 +126,75 @@ export function explore() {
   }
   function release() {
     if (!room) return
-    actor(scene, body, 0)
-    flight?.dispose()
-    flight = null
-    room.dispose()
+    scene.add(traveler)
+    house.dispose()
+    surface = house = null
     room = null
   }
-  function interact() {
-    if (crossing || flight || chat.id || !panel.hidden || lift > 0) return
-    const dest = room ? room.door : nearDoor(x, z)
-    if (!dest) return
-    keys.clear()
-    crossing = { ...dest, startX: x, startZ: z, progress: 0, leaving: !!room, open: 0 }
-    if (!room) {
-      yaw = dest.building.yaw
-      tilt = 0.13
-    }
+  function thresholdAt(dx, dz) {
+    if (!dx && !dz) return
+    if (lift || room?.level || surface?.at != null || !panel.hidden || chat.id) return
+    const door = room?.door ?? nearDoor(x, z)
+    if (!door) return
+    const d = { ...door, ...anchors(door, room ?? { depth: door.building.d / 2 - 0.18 }) }
+    const here = portalPoint(d, !!room, x, z)
+    const next = portalPoint(d, !!room, x + dx, z + dz)
+    if (Math.abs(next.across) > d.width * 0.5 - 0.34 || Math.abs(here.across) > d.width * 0.5 - 0.2)
+      return
+    if (
+      room
+        ? next.along <= -d.depth || here.along > 0 || next.along <= here.along
+        : next.along >= 1.71 || next.along >= here.along
+    )
+      return
+    return { ...d, house: house ?? openHouse(door), open: 1 }
   }
-  threshold.onclick = interact
-  function changeSpace(d) {
-    if (d.leaving) {
-      release()
-      x = d.x
-      z = d.z
-      yaw = d.building.yaw + Math.PI
-    } else {
-      room = furnish(d)
-      x = 0
-      z = room.spawn
-      yaw = 0
-    }
-    tilt = 0.17
-    Object.assign(body, { reset: true, yaw: yaw + Math.PI, gait: 0 })
-  }
+  const paint = ink(renderer)
+  const traveler = new T.Group()
+  const squad = company(traveler),
+    pose = squad.recruit(0x3b4a66),
+    flush = squad.seal()
+  const renderDoor = doorwayView(renderer, traveler)
   function menu(open) {
-    chat.close()
+    if (open && busy()) return
+    clearPrompt()
     panel.hidden = !open
     route.setAttribute('aria-expanded', String(open))
     keys.clear()
   }
   route.onclick = () => menu(panel.hidden)
   function travel(id) {
+    if (busy()) return
+    speaking = 0
+    if (crossing && !house) crossing.house.dispose()
     release()
     crossing = null
-    screen.style.opacity = 0
     const [key, , a, b, angle] = stops.find((s) => s[0] === id) ?? stops[0]
     x = a
     z = b
     yaw = angle
     tilt =
-      key === 'crown' || key === 'overlook'
-        ? 0.49
-        : key === 'pass'
-          ? 0.54
-          : key === 'summit'
-            ? 0.05
-            : 0.16
+      key === 'training'
+        ? -0.12
+        : key === 'falls'
+          ? -0.1
+          : key === 'crown' || key === 'overlook'
+            ? 0.451
+            : key === 'pass'
+              ? 0.39
+              : key === 'summit'
+                ? 0.05
+                : 0.16
     velocity = lift = 0
-    Object.assign(body, { yaw: yaw + Math.PI, stride: 0, reset: true, gait: 0 })
+    Object.assign(body, {
+      yaw: yaw + Math.PI,
+      stride: 0,
+      reset: true,
+      gait: 0,
+      grade: 0,
+      sprint: 0,
+      swim: 0,
+    })
     url.searchParams.set('stop', key)
     history.replaceState(null, '', url)
     menu(false)
@@ -216,11 +213,13 @@ export function explore() {
   }
   addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]')) return
-    if (chat.key(e) || flight) return
-    if (e.code === 'KeyR' && !e.repeat) ascend(1)
-    if (e.code === 'KeyG' && !e.repeat) ascend(-1)
-    if (e.code === 'KeyE' && !e.repeat) interact()
-    if (crossing) return
+    if (!panel.hidden && e.code === 'KeyF') return
+    if (!chat.id && panel.hidden && duel.key(e)) return
+    if (!chat.id && panel.hidden && drill.key(e)) return
+    if (chat.key(e)) {
+      if (e.code === 'Space' && !e.target.closest('#speech')) e.preventDefault()
+      return
+    }
     if (e.code === 'KeyM' && !e.repeat) menu(panel.hidden)
     if (e.code === 'Escape') menu(false)
     if (e.code === 'Space') {
@@ -233,22 +232,26 @@ export function explore() {
   addEventListener('blur', () => keys.clear())
   for (const button of ui.querySelectorAll('[data-key]')) {
     button.onpointerdown = (e) => {
+      if (busy() || !panel.hidden) return
       button.setPointerCapture(e.pointerId)
       keys.add(button.dataset.key)
     }
     button.onlostpointercapture = () => keys.delete(button.dataset.key)
   }
   canvas.onpointerdown = (e) => {
+    if (busy()) return
     canvas.setPointerCapture(e.pointerId)
-    menu(false)
+    if (!panel.hidden) menu(false)
   }
   canvas.onpointermove = (e) => {
-    if (crossing) return
+    if (busy()) return
     if (!canvas.hasPointerCapture(e.pointerId)) return
     yaw -= e.movementX * 0.004
     tilt = clamp(tilt + e.movementY * 0.004, -0.12, 1.05)
   }
-  canvas.onwheel = (e) => (distance = clamp(distance + 0.004 * e.deltaY, 2.8, 8))
+  canvas.onwheel = (e) => {
+    if (!busy()) distance = clamp(distance + 0.004 * e.deltaY, 2.8, 8)
+  }
   let last = performance.now(),
     t = 0
   const target = new T.Vector3()
@@ -259,39 +262,85 @@ export function explore() {
     night += (+dark - night) * (1 - Math.exp(-dt * 1.55))
     if (document.querySelector('dialog[open]')) keys.clear()
     shower += (+wet - shower) * (1 - Math.exp(-dt * 1.25))
-    if (flight) {
-      ui.querySelector('#actions').hidden = true
-      stairFrame(dt)
-      return
-    }
+    route.disabled = busy()
     ui.querySelector('#actions').hidden = !!chat.id
-    if (crossing || chat.id) keys.clear()
-    const run = keys.has('ShiftLeft') || keys.has('ShiftRight')
+    if (chat.id) keys.clear()
+    const run = !drill.carrying && (keys.has('ShiftLeft') || keys.has('ShiftRight'))
     const forward = keys.has('KeyW') - keys.has('KeyS'),
       right = keys.has('KeyD') - keys.has('KeyA')
-    const step = ((run ? 9 : 4.35) * dt) / Math.max(1, Math.hypot(forward, right))
+    const onSteps = surface?.at != null
+    const wetFeet = room || crossing ? 0 : swimming(x, z)
+    body.sprint += ((run && (forward || right) ? 1 : 0) - body.sprint) * (1 - Math.exp(-dt * 12))
+    const pace = drill.carrying
+      ? 2.46
+      : onSteps
+        ? run
+          ? 1.48
+          : 0.9
+        : room
+          ? run
+            ? 4.35
+            : 2.75
+          : T.MathUtils.lerp(4.35 + 4.65 * body.sprint, 2.15 + 1.13 * body.sprint, wetFeet)
+    const step = (pace * dt) / Math.max(1, Math.hypot(forward, right))
     const sx = Math.sin(yaw),
       cz = Math.cos(yaw)
     const dx = (right * cz - forward * sx) * step,
       dz = (-forward * cz - right * sx) * step
+    let a = x,
+      b = z,
+      deck = 0
+    crossing ??= thresholdAt(dx, dz)
     if (crossing) {
-      const prev = crossing.progress
-      const q = (crossing.progress = Math.min(1, prev + dt / (crossing.leaving ? 0.68 : 1.14)))
-      crossing.open = clamp((crossing.leaving ? 1 - q : q) * 3, 0, 1)
-      screen.style.opacity = String(clamp(1 - Math.abs(q - 0.69) * 6, 0, 1))
-      if (prev < 0.69 && q >= 0.69) changeSpace(crossing)
-      if (q >= 1) crossing = null
-    }
-    const a = x,
-      b = z
-    let deck = 0
-    if (crossing && !room && !crossing.leaving) {
-      const f = clamp((crossing.progress - 0.09) / 0.6, 0, 1)
-      x = T.MathUtils.lerp(crossing.startX, crossing.x - crossing.dx * 1.98, f)
-      z = T.MathUtils.lerp(crossing.startZ, crossing.z - crossing.dz * 1.98, f)
-      deck = 0.35 * T.MathUtils.smoothstep(f, 0.23, 0.67)
+      const d = crossing
+      const wasInside = !!room
+      const step = portalStep(d, wasInside, x, z, dx, dz)
+      Object.assign(d, step)
+      if (step.room !== wasInside) {
+        const turn = (wasInside ? 1 : -1) * d.building.yaw
+        yaw += turn
+        body.yaw += turn
+        const before = portalStep(d, wasInside, x, z, 0, 0)
+        const u = step.across - before.across,
+          v = step.along - before.along
+        a = step.x - (step.room ? u : u * d.dz + v * d.dx)
+        b = step.z - (step.room ? v : v * d.dz - u * d.dx)
+      }
+      x = step.x
+      z = step.z
+      house = step.room ? d.house : null
+      room = house?.rooms[0] ?? null
+      surface = room ? { level: 0, y: 0 } : null
+      if (!room)
+        deck = (d.outer.y - floor(x, z)) * (1 - T.MathUtils.smoothstep(d.along, 0.86, 1.71))
+      d.open = 1 - T.MathUtils.smoothstep(d.along, 0.65, 1.71)
+      d.yaw = yaw
+      d.tilt = tilt
+      if (d.along >= 1.71 || d.along <= -d.depth) {
+        if (!room) d.house.dispose()
+        crossing = null
+      }
+    } else if (!crossing && house) {
+      // Resolve axes separately so a diagonal input can slide along a rail.
+      const move = (u, v) => {
+        const next = house.surface(u, v, surface.y)
+        if (!next || (lift && next.at != null)) return
+        x = u
+        z = v
+        surface = next
+        room = house.rooms[next.level]
+      }
+      if (dx) move(x + dx, z)
+      if (dz) move(x, z + dz)
     } else if (!crossing) {
-      const collides = room ? room.blocked : (a, b) => blocked(a, b, forest.trunks)
+      const collides = (a, b) => {
+        const teacher = b < -65 && artisans.speaker(artisans.nearest(a, b))
+        return (
+          (teacher && Math.hypot(a - teacher.x, b - teacher.z) < 0.46) ||
+          duel.blocked(a, b) ||
+          blocked(a, b, forest.trunks)
+        )
+      }
       // Bound surface speed, including steep uphill and downhill sections.
       const horizontal = Math.hypot(dx, dz)
       const rise = room || !horizontal ? 0 : floor(x + dx, z + dz) - floor(x, z)
@@ -299,34 +348,53 @@ export function explore() {
       if (dx && !collides(x + dx * scale, z)) x += dx * scale
       if (dz && !collides(x, z + dz * scale)) z += dz * scale
     }
-    if (keys.delete('Space') && !crossing && lift === 0) velocity = room ? 5 : 7.2
+    if (keys.delete('Space') && wetFeet < 0.2 && !crossing && surface?.at == null && lift === 0)
+      velocity = room ? 5 : 7.2
     velocity -= 18 * dt
     lift = Math.max(0, lift + velocity * dt)
     if (!lift) velocity = 0
-    const y = (room ? 0 : floor(x, z)) + lift + deck,
+    const swim = room || crossing ? 0 : swimming(x, z)
+    body.swim = swim
+    const height = surface?.y ?? floor(x, z)
+    const y = T.MathUtils.lerp(height, plateau(z) - 1.72 + 0.397 * body.gait, swim) + lift + deck,
       len = Math.hypot(x - a, z - b)
     if (len > 0.00001) body.yaw = Math.atan2(x - a, z - b)
     const climb = room || crossing || !len ? 0 : floor(x, z) - floor(a, b)
     const grade = len > 0.00001 && !lift ? clamp(climb / len, -2, 2) : 0
     body.grade = ((body.grade ?? 0) - grade) * Math.exp(-dt * 12) + grade
-    body.terrainPose = climbing
     body.tread = null
-    body.stride += Math.hypot(len, climb) * (run ? 2.2 : 3.6)
+    if (surface?.at != null) {
+      if (Math.abs(x - a) > 0.00001) body.direction = Math.sign(x - a)
+      body.yaw = (body.direction * Math.PI) / 2
+      body.tread = body.direction > 0 ? surface.at : 16 - surface.at
+    }
+    body.stride += Math.hypot(len, climb) * (3.32 - 1.26 * body.sprint)
     body.gait += ((len > 0.00001 ? 1 : 0) - body.gait) * (1 - Math.exp(-dt * 19))
-    actor(
-      room?.scene ?? scene,
+    const speaker = chat.id && (chat.id === 'ledger' ? room?.ledger : artisans.speaker(chat.id))
+    if (speaker) {
+      body.yaw = Math.atan2(speaker.x - x, speaker.z - z)
+      focus.set(speaker.x, speaker.y ?? room.level * storey, speaker.z)
+    }
+    speaking = clamp(speaking + dt * (speaker ? 2.6 : -3.5), 0, 1)
+    const world = house?.scene ?? scene
+    if (traveler.parent !== world) world.add(traveler)
+    const opponent = duel.update(x, z, t, dt, !room && !crossing && !chat.id && panel.hidden)
+    body.combat = opponent?.combat
+    if (opponent) body.yaw = opponent.yaw
+    pose(
       Object.assign(body, {
         x,
         y,
         z,
         air: Math.min(lift * 4, 1),
         altitude: lift,
-        run: run ? body.gait : 0,
+        run: body.sprint * body.gait,
       }),
       t,
     )
+    flush()
     body.reset = false
-    target.set(x, y + 1.32, z)
+    target.set(x, y + 1.32 + 0.43 * swim, z)
     let boom = distance * Math.cos(tilt)
     let incline = Math.tan(tilt)
     for (let s = 0.4; !room && s < boom; s += 0.22) {
@@ -334,9 +402,12 @@ export function explore() {
         v = z + cz * s
       if (
         overlaps(u, v, 0.19) ||
+        nearSite(u, v, 0.16) ||
+        courtWall(u, v, 0.12) ||
+        gateCamera(u, v) ||
         forest.trunks.some((p) => (p.x - u) ** 2 + (p.z - v) ** 2 < (p.r + 0.23) ** 2)
       ) {
-        boom = s
+        boom = Math.max(0.4, s - 0.22)
         break
       }
       // Lift the camera over the hillside instead of pushing it into the traveler.
@@ -349,40 +420,112 @@ export function explore() {
       z + cz * boom,
     )
     if (room) {
-      const radius = Math.min(3.47, distance * 0.79)
-      camera.position.set(
-        x + sx * radius,
-        clamp(target.y + radius * Math.tan(tilt), 1.2, 3.06),
-        z + cz * radius,
+      target.y = y + 1.13
+      roomCamera(
+        camera.position,
+        target,
+        room,
+        surface,
+        sx,
+        cz,
+        Math.min(3.05, distance * 0.79),
+        tilt,
       )
+    }
+    if (speaking) {
+      // Swing around the traveler, staying on the street side of the shop.
+      const k = T.MathUtils.smoothstep(speaking, 0, 1)
+      const bearing = Math.atan2(x - focus.x, z - focus.z)
+      const turn = Math.atan2(Math.sin(bearing - yaw), Math.cos(bearing - yaw))
+      const angle = yaw + k * (turn + (turn > 0 ? -0.91 : 0.91))
+      let radius = T.MathUtils.lerp(
+        Math.hypot(camera.position.x - x, camera.position.z - z),
+        Math.max(2.45, 2.1 / camera.aspect),
+        k,
+      )
+      for (let s = 0.35; !room && s < radius; s += 0.15) {
+        if (overlaps(x + s * Math.sin(angle), z + s * Math.cos(angle), 0.22)) radius = s
+      }
+      camera.position.set(
+        x + radius * Math.sin(angle),
+        T.MathUtils.lerp(camera.position.y, y + (room ? 2.25 : 1.62), k),
+        z + radius * Math.cos(angle),
+      )
+      const weight = camera.aspect < 0.75 ? 0.48 : 0.55
+      target.x += (focus.x - x) * k * weight
+      target.z += (focus.z - z) * k * weight
+      target.y += ((focus.y - y) * 0.5 - (room ? 0.64 : 0.35)) * k
     }
     camera.lookAt(target)
     camera.updateMatrixWorld()
-    if (room) room.update(camera, t, night)
-    else {
-      architecture(t, night, crossing)
-      artisans(t, night, body, chat.id)
+    if (!crossing && house) house.update(camera, t, night, body)
+    else if (!crossing) {
+      architecture(t, night, crossing, shower)
+      artisans(t, night, body, chat.id, shower)
       for (const effect of effects) effect(t, night, body, shower)
     }
-    chat.update(!room && !crossing && !lift && panel.hidden ? artisans.nearest(x, z) : null)
-    up.hidden =
-      !room || room.level + 1 >= room.door.building.floors || !!crossing || !panel.hidden || !!lift
-    down.hidden = !room || room.level === 0 || !!crossing || !panel.hidden || !!lift
-    if (!up.hidden) up.textContent = 'R · Up to ' + (room.level + 2) + 'F'
-    if (!down.hidden) down.textContent = 'G · Down to ' + room.level + 'F'
+    drill.update(
+      dt,
+      x,
+      z,
+      lift > 0,
+      !duel.state && !room && !crossing && !chat.id && panel.hidden,
+      !!(forward || right || lift),
+      yaw,
+      body.yaw,
+    )
+    const ledger = room?.ledger
+    const readable = ledger && Math.hypot(x - ledger.x, z - ledger.z) <= 2
+    const nearbyId = room ? (readable ? 'ledger' : null) : artisans.nearest(x, z)
+    chat.update(!duel.state && !crossing && !lift && panel.hidden ? nearbyId : null)
     const nearby = room ? room.door : nearDoor(x, z)
-    threshold.hidden = !!crossing || !nearby || !panel.hidden || lift > 0
-    const prompt = room ? 'E  ·  Return outside' : 'E  ·  Enter ' + nearby?.name
+    const nearExit =
+      room &&
+      Math.abs(x - (house.rooms.length > 1 ? -3.06 : 0)) < 1.12 &&
+      z > room.depth + (house.rooms.length > 1 ? 0.05 : -1.8)
+    threshold.hidden =
+      !!room?.level ||
+      (room && !nearExit) ||
+      surface?.at != null ||
+      !!crossing ||
+      !nearby ||
+      !panel.hidden ||
+      lift > 0
+    const prompt = room ? 'Walk out through the screen' : 'Walk in  ·  ' + nearby?.name
     if (!threshold.hidden && threshold.textContent !== prompt) threshold.textContent = prompt
     const name = room
       ? room.name + ' · ' + (room.level + 1) + 'F'
-      : Math.abs(x) < 18 && z >= -19 && z < 52
-        ? 'Swordsmith Village'
-        : stops.reduce((p, q) =>
-            Math.hypot(x - q[2], z - q[3]) < Math.hypot(x - p[2], z - p[3]) ? q : p,
-          )[1]
+      : z < -160 && Math.abs(x + 20) < 14
+        ? 'Corps Meeting Estate'
+        : Math.abs(x) < 18 && z >= -19 && z < 52
+          ? 'Swordsmith Village'
+          : stops.reduce((p, q) =>
+              Math.hypot(x - q[2], z - q[3]) < Math.hypot(x - p[2], z - p[3]) ? q : p,
+            )[1]
     if (title.textContent !== name) title.textContent = name
-    renderer.render(room?.scene ?? scene, camera)
+    const hint = ui.querySelector('footer')
+    const controls = duel.state
+      ? 'J  Cut    K  Guard    B  Leave    First to three'
+      : swim > 0.2
+        ? 'WASD  Swim    Shift  Fast stroke    Drag  Look'
+        : room && house.rooms.length > 1
+          ? 'WASD  Walk   Drag  Look   Follow the wooden steps between floors'
+          : 'WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Travel'
+    if (hint.textContent !== controls) hint.textContent = controls
+    paint(night, shower, () => {
+      if (crossing) {
+        const door = crossing
+        renderDoor(camera, scene, door, t, night, (outside) => {
+          architecture(t, night, door, shower)
+          if (room) return
+          const active = camera.clone()
+          camera.copy(outside)
+          artisans(t, night, body, null, shower)
+          for (const effect of effects) effect(t, night, body, shower)
+          camera.copy(active)
+        })
+      } else renderer.render(house?.scene ?? scene, camera)
+    })
   }
   frame(last)
   document.getElementById('launch').remove()
@@ -399,16 +542,25 @@ export function explore() {
       const d = doors[i]
       window.valleyPose(d.x, d.z, d.building.yaw)
     }
+    window.valleySpeaker = (id) => artisans.speaker(id)?.clone()
     window.valleyStats = () => ({
       x,
       y: body.y,
       level: room?.level,
-      stairs: !!flight,
+      stairs: surface?.at != null,
+      tread: surface?.at,
+      depth: room?.depth,
+      yaw,
       conversation: chat.id,
+      practice: drill.state,
+      duel: duel.state,
+      swim: body.swim,
+      sprint: body.sprint,
       grade: body.grade,
       pending: forest.pending(),
       room: room?.door.index ?? null,
       crossing: !!crossing,
+      passage: crossing?.along,
       z,
       draws: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,

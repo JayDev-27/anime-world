@@ -1,0 +1,4182 @@
+{
+  "browser": "Chrome 159.0.8154.110 headless",
+  "renderer": "ANGLE Metal Apple M2",
+  "resolution": [
+    2560,
+    1440
+  ],
+  "columns": [
+    "stop",
+    "firstCallbackMs",
+    "maxCallbackMs",
+    "queueEmptyMs",
+    "frameCount",
+    "triangles"
+  ],
+  "roundFormat": "[rows,usedJSHeapSizeBytes]",
+  "before": [
+    [
+      [
+        [
+          "village",
+          17,
+          17,
+          17,
+          1,
+          1924318
+        ],
+        [
+          "summit",
+          25,
+          25,
+          185,
+          11,
+          2205250
+        ],
+        [
+          "pass",
+          19,
+          19,
+          101,
+          6,
+          2243486
+        ],
+        [
+          "grove",
+          19,
+          19,
+          185,
+          11,
+          2452014
+        ],
+        [
+          "inn",
+          19,
+          19,
+          135,
+          8,
+          1704674
+        ],
+        [
+          "spring",
+          21,
+          21,
+          69,
+          4,
+          1929966
+        ],
+        [
+          "overlook",
+          19,
+          19,
+          269,
+          16,
+          2046772
+        ],
+        [
+          "crown",
+          18,
+          18,
+          335,
+          20,
+          2079750
+        ],
+        [
+          "bridge",
+          18,
+          18,
+          219,
+          13,
+          1751502
+        ]
+      ],
+      69423088
+    ],
+    [
+      [
+        [
+          "village",
+          19,
+          19,
+          68,
+          4,
+          1924318
+        ],
+        [
+          "summit",
+          18,
+          18,
+          185,
+          11,
+          2205250
+        ],
+        [
+          "pass",
+          19,
+          19,
+          102,
+          6,
+          2243486
+        ],
+        [
+          "grove",
+          20,
+          20,
+          185,
+          11,
+          2452014
+        ],
+        [
+          "inn",
+          18,
+          18,
+          134,
+          8,
+          1704674
+        ],
+        [
+          "spring",
+          18,
+          18,
+          68,
+          4,
+          1929966
+        ],
+        [
+          "overlook",
+          18,
+          18,
+          269,
+          16,
+          2046772
+        ],
+        [
+          "crown",
+          18,
+          18,
+          336,
+          20,
+          2079750
+        ],
+        [
+          "bridge",
+          18,
+          18,
+          219,
+          13,
+          1751502
+        ]
+      ],
+      83373270
+    ],
+    [
+      [
+        [
+          "village",
+          19,
+          19,
+          68,
+          4,
+          1924318
+        ],
+        [
+          "summit",
+          17,
+          17,
+          186,
+          11,
+          2205250
+        ],
+        [
+          "pass",
+          18,
+          18,
+          101,
+          6,
+          2243486
+        ],
+        [
+          "grove",
+          19,
+          19,
+          186,
+          11,
+          2452014
+        ],
+        [
+          "inn",
+          18,
+          18,
+          134,
+          8,
+          1704674
+        ],
+        [
+          "spring",
+          18,
+          18,
+          69,
+          4,
+          1929966
+        ],
+        [
+          "overlook",
+          19,
+          19,
+          270,
+          16,
+          2046772
+        ],
+        [
+          "crown",
+          19,
+          19,
+          336,
+          20,
+          2079750
+        ],
+        [
+          "bridge",
+          20,
+          20,
+          219,
+          13,
+          1751502
+        ]
+      ],
+      70947969
+    ]
+  ],
+  "after": [
+    [
+      [
+        [
+          "village",
+          17,
+          17,
+          17,
+          1,
+          1934518
+        ],
+        [
+          "summit",
+          26,
+          26,
+          118,
+          7,
+          2215450
+        ],
+        [
+          "pass",
+          20,
+          20,
+          20,
+          1,
+          2253686
+        ],
+        [
+          "grove",
+          19,
+          19,
+          85,
+          5,
+          2462214
+        ],
+        [
+          "inn",
+          19,
+          19,
+          51,
+          3,
+          1714874
+        ],
+        [
+          "spring",
+          21,
+          21,
+          51,
+          3,
+          1940166
+        ],
+        [
+          "overlook",
+          19,
+          19,
+          101,
+          6,
+          2056972
+        ],
+        [
+          "crown",
+          19,
+          19,
+          85,
+          5,
+          2089950
+        ],
+        [
+          "bridge",
+          19,
+          19,
+          19,
+          1,
+          1761702
+        ]
+      ],
+      78157908
+    ],
+    [
+      [
+        [
+          "village",
+          18,
+          18,
+          18,
+          1,
+          1934518
+        ],
+        [
+          "summit",
+          18,
+          18,
+          18,
+          1,
+          2215450
+        ],
+        [
+          "pass",
+          19,
+          19,
+          19,
+          1,
+          2253686
+        ],
+        [
+          "grove",
+          19,
+          19,
+          19,
+          1,
+          2462214
+        ],
+        [
+          "inn",
+          19,
+          19,
+          19,
+          1,
+          1714874
+        ],
+        [
+          "spring",
+          18,
+          18,
+          18,
+          1,
+          1940166
+        ],
+        [
+          "overlook",
+          19,
+          19,
+          19,
+          1,
+          2056972
+        ],
+        [
+          "crown",
+          19,
+          19,
+          19,
+          1,
+          2089950
+        ],
+        [
+          "bridge",
+          18,
+          18,
+          18,
+          1,
+          1761702
+        ]
+      ],
+      91110858
+    ],
+    [
+      [
+        [
+          "village",
+          18,
+          18,
+          18,
+          1,
+          1934518
+        ],
+        [
+          "summit",
+          18,
+          18,
+          18,
+          1,
+          2215450
+        ],
+        [
+          "pass",
+          19,
+          19,
+          19,
+          1,
+          2253686
+        ],
+        [
+          "grove",
+          19,
+          19,
+          19,
+          1,
+          2462214
+        ],
+        [
+          "inn",
+          18,
+          18,
+          18,
+          1,
+          1714874
+        ],
+        [
+          "spring",
+          19,
+          19,
+          19,
+          1,
+          1940166
+        ],
+        [
+          "overlook",
+          18,
+          18,
+          18,
+          1,
+          2056972
+        ],
+        [
+          "crown",
+          19,
+          19,
+          19,
+          1,
+          2089950
+        ],
+        [
+          "bridge",
+          18,
+          18,
+          18,
+          1,
+          1761702
+        ]
+      ],
+      72484590
+    ]
+  ],
+  "repeatWithResourceCounts": [
+    {
+      "round": 1,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 17,
+          "maxMs": 17,
+          "settledMs": 17,
+          "triangles": 1934518
+        },
+        {
+          "key": "summit",
+          "frames": 7,
+          "firstMs": 23,
+          "maxMs": 23,
+          "settledMs": 117,
+          "triangles": 2215450
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2253686
+        },
+        {
+          "key": "grove",
+          "frames": 5,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 85,
+          "triangles": 2462214
+        },
+        {
+          "key": "inn",
+          "frames": 3,
+          "firstMs": 17,
+          "maxMs": 18,
+          "settledMs": 51,
+          "triangles": 1714874
+        },
+        {
+          "key": "spring",
+          "frames": 3,
+          "firstMs": 20,
+          "maxMs": 20,
+          "settledMs": 51,
+          "triangles": 1940166
+        },
+        {
+          "key": "overlook",
+          "frames": 6,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 101,
+          "triangles": 2056972
+        },
+        {
+          "key": "crown",
+          "frames": 5,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 85,
+          "triangles": 2089950
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 20,
+          "maxMs": 20,
+          "settledMs": 20,
+          "triangles": 1761702
+        }
+      ],
+      "geometries": 136,
+      "textures": 7,
+      "heap": 81028577
+    },
+    {
+      "round": 2,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 1934518
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2215450
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2253686
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2462214
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 17,
+          "maxMs": 17,
+          "settledMs": 17,
+          "triangles": 1714874
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 1940166
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2056972
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2089950
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 1761702
+        }
+      ],
+      "geometries": 136,
+      "textures": 7,
+      "heap": 67822178
+    },
+    {
+      "round": 3,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 1934518
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2215450
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2253686
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2462214
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 1714874
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 1940166
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2056972
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2089950
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 1761702
+        }
+      ],
+      "geometries": 136,
+      "textures": 7,
+      "heap": 75426206
+    }
+  ],
+  "walkableGalleries": [
+    {
+      "round": 1,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 17,
+          "maxMs": 17,
+          "settledMs": 17,
+          "triangles": 2190466
+        },
+        {
+          "key": "summit",
+          "frames": 7,
+          "firstMs": 23,
+          "maxMs": 23,
+          "settledMs": 118,
+          "triangles": 2313198
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2434594
+        },
+        {
+          "key": "grove",
+          "frames": 5,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 85,
+          "triangles": 2559962
+        },
+        {
+          "key": "inn",
+          "frames": 3,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 51,
+          "triangles": 1957886
+        },
+        {
+          "key": "spring",
+          "frames": 3,
+          "firstMs": 20,
+          "maxMs": 20,
+          "settledMs": 51,
+          "triangles": 2037914
+        },
+        {
+          "key": "overlook",
+          "frames": 6,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 101,
+          "triangles": 2154720
+        },
+        {
+          "key": "crown",
+          "frames": 5,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 85,
+          "triangles": 2187698
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2024118
+        }
+      ],
+      "geometries": 142,
+      "textures": 7,
+      "heap": 106686381
+    },
+    {
+      "round": 2,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2190466
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2313198
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2434594
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2559962
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 1957886
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2037914
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2154720
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2187698
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2024118
+        }
+      ],
+      "geometries": 142,
+      "textures": 7,
+      "heap": 91844171
+    },
+    {
+      "round": 3,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2190466
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2313198
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2434594
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2559962
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 1957886
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2037914
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2154720
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2187698
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2024118
+        }
+      ],
+      "geometries": 142,
+      "textures": 7,
+      "heap": 100556051
+    }
+  ],
+  "liveDoorsBusy": [
+    {
+      "round": 1,
+      "readyMs": 2927,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 17,
+          "maxMs": 17,
+          "settledMs": 17,
+          "triangles": 2245768
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 24,
+          "maxMs": 24,
+          "settledMs": 24,
+          "triangles": 2359144
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 22,
+          "maxMs": 22,
+          "settledMs": 22,
+          "triangles": 2509696
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 24,
+          "maxMs": 24,
+          "settledMs": 24,
+          "triangles": 2622920
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 22,
+          "maxMs": 22,
+          "settledMs": 22,
+          "triangles": 1982808
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 48,
+          "maxMs": 48,
+          "settledMs": 48,
+          "triangles": 2060068
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 12,
+          "maxMs": 12,
+          "settledMs": 12,
+          "triangles": 2238000
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 21,
+          "maxMs": 21,
+          "settledMs": 21,
+          "triangles": 2253620
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 15,
+          "maxMs": 15,
+          "settledMs": 15,
+          "triangles": 2062516
+        }
+      ],
+      "geometries": 156,
+      "textures": 9,
+      "heap": 100051865
+    },
+    {
+      "round": 2,
+      "readyMs": 2927,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 30,
+          "maxMs": 30,
+          "settledMs": 30,
+          "triangles": 2245768
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 16,
+          "maxMs": 16,
+          "settledMs": 16,
+          "triangles": 2359144
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 22,
+          "maxMs": 22,
+          "settledMs": 22,
+          "triangles": 2509696
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2622920
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 22,
+          "maxMs": 22,
+          "settledMs": 22,
+          "triangles": 1982808
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 24,
+          "maxMs": 24,
+          "settledMs": 24,
+          "triangles": 2060068
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 22,
+          "maxMs": 22,
+          "settledMs": 22,
+          "triangles": 2238000
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 16,
+          "maxMs": 16,
+          "settledMs": 16,
+          "triangles": 2253620
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 21,
+          "maxMs": 21,
+          "settledMs": 21,
+          "triangles": 2062516
+        }
+      ],
+      "geometries": 156,
+      "textures": 9,
+      "heap": 113187543
+    },
+    {
+      "round": 3,
+      "readyMs": 2927,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 15,
+          "maxMs": 15,
+          "settledMs": 15,
+          "triangles": 2245768
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 9,
+          "maxMs": 9,
+          "settledMs": 9,
+          "triangles": 2359144
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 21,
+          "maxMs": 21,
+          "settledMs": 21,
+          "triangles": 2509696
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 16,
+          "maxMs": 16,
+          "settledMs": 16,
+          "triangles": 2622920
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 22,
+          "maxMs": 22,
+          "settledMs": 22,
+          "triangles": 1982808
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 22,
+          "maxMs": 22,
+          "settledMs": 22,
+          "triangles": 2060068
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 29,
+          "maxMs": 29,
+          "settledMs": 29,
+          "triangles": 2238000
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 26,
+          "maxMs": 26,
+          "settledMs": 26,
+          "triangles": 2253620
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 23,
+          "maxMs": 23,
+          "settledMs": 23,
+          "triangles": 2062516
+        }
+      ],
+      "geometries": 156,
+      "textures": 9,
+      "heap": 123936919
+    }
+  ],
+  "liveDoors": [
+    {
+      "round": 1,
+      "readyMs": 942,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2245768
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 22,
+          "maxMs": 22,
+          "settledMs": 22,
+          "triangles": 2359144
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 20,
+          "maxMs": 20,
+          "settledMs": 20,
+          "triangles": 2509696
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 23,
+          "maxMs": 23,
+          "settledMs": 23,
+          "triangles": 2622920
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 1982808
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2060068
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2238000
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2253620
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 16,
+          "maxMs": 16,
+          "settledMs": 16,
+          "triangles": 2062516
+        }
+      ],
+      "geometries": 156,
+      "textures": 9,
+      "heap": 122723334
+    },
+    {
+      "round": 2,
+      "readyMs": 942,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2245768
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 17,
+          "maxMs": 17,
+          "settledMs": 17,
+          "triangles": 2359144
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2509696
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2622920
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 1982808
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2060068
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2238000
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2253620
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 19,
+          "maxMs": 19,
+          "settledMs": 19,
+          "triangles": 2062516
+        }
+      ],
+      "geometries": 156,
+      "textures": 9,
+      "heap": 108250736
+    },
+    {
+      "round": 3,
+      "readyMs": 942,
+      "rows": [
+        {
+          "key": "village",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2245768
+        },
+        {
+          "key": "summit",
+          "frames": 1,
+          "firstMs": 17,
+          "maxMs": 17,
+          "settledMs": 17,
+          "triangles": 2359144
+        },
+        {
+          "key": "pass",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2509696
+        },
+        {
+          "key": "grove",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2622920
+        },
+        {
+          "key": "inn",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 1982808
+        },
+        {
+          "key": "spring",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2060068
+        },
+        {
+          "key": "overlook",
+          "frames": 1,
+          "firstMs": 17,
+          "maxMs": 17,
+          "settledMs": 17,
+          "triangles": 2238000
+        },
+        {
+          "key": "crown",
+          "frames": 1,
+          "firstMs": 17,
+          "maxMs": 17,
+          "settledMs": 17,
+          "triangles": 2253620
+        },
+        {
+          "key": "bridge",
+          "frames": 1,
+          "firstMs": 18,
+          "maxMs": 18,
+          "settledMs": 18,
+          "triangles": 2062516
+        }
+      ],
+      "geometries": 156,
+      "textures": 9,
+      "heap": 118927872
+    }
+  ],
+  "training": [
+    [
+      [
+        [
+          "village",
+          17,
+          17,
+          17,
+          1,
+          3274480
+        ],
+        [
+          "summit",
+          20,
+          20,
+          20,
+          1,
+          2710944
+        ],
+        [
+          "pass",
+          19,
+          19,
+          19,
+          1,
+          3594236
+        ],
+        [
+          "grove",
+          19,
+          19,
+          19,
+          1,
+          3005564
+        ],
+        [
+          "inn",
+          19,
+          19,
+          19,
+          1,
+          3015764
+        ],
+        [
+          "spring",
+          19,
+          19,
+          19,
+          1,
+          3017724
+        ],
+        [
+          "overlook",
+          17,
+          17,
+          17,
+          1,
+          2886580
+        ],
+        [
+          "crown",
+          18,
+          18,
+          18,
+          1,
+          3322724
+        ],
+        [
+          "bridge",
+          16,
+          16,
+          16,
+          1,
+          2408248
+        ],
+        [
+          "training",
+          22,
+          22,
+          22,
+          1,
+          3217240
+        ],
+        [
+          "estate",
+          19,
+          19,
+          19,
+          1,
+          2351926
+        ],
+        [
+          "falls",
+          18,
+          18,
+          18,
+          1,
+          2233696
+        ],
+        [
+          "sound",
+          18,
+          18,
+          18,
+          1,
+          2677776
+        ],
+        [
+          "water",
+          18,
+          18,
+          18,
+          1,
+          2716904
+        ],
+        [
+          "mist",
+          18,
+          18,
+          18,
+          1,
+          2629264
+        ],
+        [
+          "love",
+          18,
+          18,
+          18,
+          1,
+          2673788
+        ],
+        [
+          "serpent",
+          17,
+          17,
+          17,
+          1,
+          2479152
+        ],
+        [
+          "wind",
+          18,
+          18,
+          18,
+          1,
+          2619268
+        ],
+        [
+          "stone",
+          18,
+          18,
+          18,
+          1,
+          2239260
+        ],
+        [
+          "butterfly",
+          17,
+          17,
+          17,
+          1,
+          2449696
+        ]
+      ],
+      115089228
+    ],
+    [
+      [
+        [
+          "village",
+          19,
+          19,
+          19,
+          1,
+          3274480
+        ],
+        [
+          "summit",
+          19,
+          19,
+          19,
+          1,
+          2710944
+        ],
+        [
+          "pass",
+          19,
+          19,
+          19,
+          1,
+          3594236
+        ],
+        [
+          "grove",
+          19,
+          19,
+          19,
+          1,
+          3005564
+        ],
+        [
+          "inn",
+          18,
+          18,
+          18,
+          1,
+          3015764
+        ],
+        [
+          "spring",
+          18,
+          18,
+          18,
+          1,
+          3017724
+        ],
+        [
+          "overlook",
+          18,
+          18,
+          18,
+          1,
+          2886580
+        ],
+        [
+          "crown",
+          19,
+          19,
+          19,
+          1,
+          3322724
+        ],
+        [
+          "bridge",
+          18,
+          18,
+          18,
+          1,
+          2408248
+        ],
+        [
+          "training",
+          19,
+          19,
+          19,
+          1,
+          3217240
+        ],
+        [
+          "estate",
+          18,
+          18,
+          18,
+          1,
+          2351926
+        ],
+        [
+          "falls",
+          17,
+          17,
+          17,
+          1,
+          2233696
+        ],
+        [
+          "sound",
+          18,
+          18,
+          18,
+          1,
+          2677776
+        ],
+        [
+          "water",
+          18,
+          18,
+          18,
+          1,
+          2716904
+        ],
+        [
+          "mist",
+          18,
+          18,
+          18,
+          1,
+          2629264
+        ],
+        [
+          "love",
+          17,
+          17,
+          17,
+          1,
+          2673788
+        ],
+        [
+          "serpent",
+          18,
+          18,
+          18,
+          1,
+          2479152
+        ],
+        [
+          "wind",
+          17,
+          17,
+          17,
+          1,
+          2619268
+        ],
+        [
+          "stone",
+          17,
+          17,
+          17,
+          1,
+          2239260
+        ],
+        [
+          "butterfly",
+          17,
+          17,
+          17,
+          1,
+          2449696
+        ]
+      ],
+      123060750
+    ],
+    [
+      [
+        [
+          "village",
+          19,
+          19,
+          19,
+          1,
+          3274480
+        ],
+        [
+          "summit",
+          17,
+          17,
+          17,
+          1,
+          2710944
+        ],
+        [
+          "pass",
+          19,
+          19,
+          19,
+          1,
+          3594236
+        ],
+        [
+          "grove",
+          18,
+          18,
+          18,
+          1,
+          3005564
+        ],
+        [
+          "inn",
+          19,
+          19,
+          19,
+          1,
+          3015764
+        ],
+        [
+          "spring",
+          18,
+          18,
+          18,
+          1,
+          3017724
+        ],
+        [
+          "overlook",
+          18,
+          18,
+          18,
+          1,
+          2886580
+        ],
+        [
+          "crown",
+          18,
+          18,
+          18,
+          1,
+          3322724
+        ],
+        [
+          "bridge",
+          19,
+          19,
+          19,
+          1,
+          2408248
+        ],
+        [
+          "training",
+          19,
+          19,
+          19,
+          1,
+          3217240
+        ],
+        [
+          "estate",
+          18,
+          18,
+          18,
+          1,
+          2351926
+        ],
+        [
+          "falls",
+          17,
+          17,
+          17,
+          1,
+          2233696
+        ],
+        [
+          "sound",
+          18,
+          18,
+          18,
+          1,
+          2677776
+        ],
+        [
+          "water",
+          18,
+          18,
+          18,
+          1,
+          2716904
+        ],
+        [
+          "mist",
+          18,
+          18,
+          18,
+          1,
+          2629264
+        ],
+        [
+          "love",
+          18,
+          18,
+          18,
+          1,
+          2673788
+        ],
+        [
+          "serpent",
+          17,
+          17,
+          17,
+          1,
+          2479152
+        ],
+        [
+          "wind",
+          17,
+          17,
+          17,
+          1,
+          2619268
+        ],
+        [
+          "stone",
+          18,
+          18,
+          18,
+          1,
+          2239260
+        ],
+        [
+          "butterfly",
+          18,
+          18,
+          18,
+          1,
+          2449696
+        ]
+      ],
+      121239608
+    ]
+  ],
+  "practice": [
+    [
+      [
+        [
+          "village",
+          16,
+          16,
+          16,
+          1,
+          3516356
+        ],
+        [
+          "summit",
+          21,
+          21,
+          21,
+          1,
+          2847224
+        ],
+        [
+          "pass",
+          19,
+          19,
+          19,
+          1,
+          3812196
+        ],
+        [
+          "grove",
+          19,
+          19,
+          19,
+          1,
+          3141844
+        ],
+        [
+          "inn",
+          19,
+          19,
+          19,
+          1,
+          3229500
+        ],
+        [
+          "spring",
+          20,
+          20,
+          20,
+          1,
+          3228836
+        ],
+        [
+          "overlook",
+          18,
+          18,
+          18,
+          1,
+          3105296
+        ],
+        [
+          "crown",
+          19,
+          19,
+          19,
+          1,
+          3565456
+        ],
+        [
+          "bridge",
+          17,
+          17,
+          17,
+          1,
+          2544528
+        ],
+        [
+          "training",
+          23,
+          23,
+          23,
+          1,
+          3481060
+        ],
+        [
+          "estate",
+          19,
+          19,
+          19,
+          1,
+          2557658
+        ],
+        [
+          "falls",
+          18,
+          18,
+          18,
+          1,
+          2428336
+        ],
+        [
+          "sound",
+          19,
+          19,
+          19,
+          1,
+          2879700
+        ],
+        [
+          "water",
+          18,
+          18,
+          18,
+          1,
+          2964736
+        ],
+        [
+          "mist",
+          18,
+          18,
+          18,
+          1,
+          2827032
+        ],
+        [
+          "love",
+          18,
+          18,
+          18,
+          1,
+          2905256
+        ],
+        [
+          "serpent",
+          18,
+          18,
+          18,
+          1,
+          2703648
+        ],
+        [
+          "wind",
+          18,
+          18,
+          18,
+          1,
+          2860656
+        ],
+        [
+          "stone",
+          18,
+          18,
+          18,
+          1,
+          2459304
+        ],
+        [
+          "butterfly",
+          17,
+          17,
+          17,
+          1,
+          2715096
+        ],
+        [
+          "bell",
+          17,
+          17,
+          17,
+          1,
+          2446356
+        ]
+      ],
+      119789261
+    ],
+    [
+      [
+        [
+          "village",
+          18,
+          18,
+          18,
+          1,
+          3516356
+        ],
+        [
+          "summit",
+          17,
+          17,
+          17,
+          1,
+          2847224
+        ],
+        [
+          "pass",
+          19,
+          19,
+          19,
+          1,
+          3812196
+        ],
+        [
+          "grove",
+          19,
+          19,
+          19,
+          1,
+          3141844
+        ],
+        [
+          "inn",
+          18,
+          18,
+          18,
+          1,
+          3229500
+        ],
+        [
+          "spring",
+          18,
+          18,
+          18,
+          1,
+          3228836
+        ],
+        [
+          "overlook",
+          18,
+          18,
+          18,
+          1,
+          3105296
+        ],
+        [
+          "crown",
+          18,
+          18,
+          18,
+          1,
+          3565456
+        ],
+        [
+          "bridge",
+          19,
+          19,
+          19,
+          1,
+          2544528
+        ],
+        [
+          "training",
+          19,
+          19,
+          19,
+          1,
+          3481060
+        ],
+        [
+          "estate",
+          16,
+          16,
+          16,
+          1,
+          2557658
+        ],
+        [
+          "falls",
+          18,
+          18,
+          18,
+          1,
+          2428336
+        ],
+        [
+          "sound",
+          18,
+          18,
+          18,
+          1,
+          2879700
+        ],
+        [
+          "water",
+          18,
+          18,
+          18,
+          1,
+          2964736
+        ],
+        [
+          "mist",
+          18,
+          18,
+          18,
+          1,
+          2827032
+        ],
+        [
+          "love",
+          18,
+          18,
+          18,
+          1,
+          2905256
+        ],
+        [
+          "serpent",
+          17,
+          17,
+          17,
+          1,
+          2703648
+        ],
+        [
+          "wind",
+          18,
+          18,
+          18,
+          1,
+          2860656
+        ],
+        [
+          "stone",
+          18,
+          18,
+          18,
+          1,
+          2459304
+        ],
+        [
+          "butterfly",
+          18,
+          18,
+          18,
+          1,
+          2715096
+        ],
+        [
+          "bell",
+          18,
+          18,
+          18,
+          1,
+          2446356
+        ]
+      ],
+      109586797
+    ],
+    [
+      [
+        [
+          "village",
+          19,
+          19,
+          19,
+          1,
+          3516356
+        ],
+        [
+          "summit",
+          17,
+          17,
+          17,
+          1,
+          2847224
+        ],
+        [
+          "pass",
+          20,
+          20,
+          20,
+          1,
+          3812196
+        ],
+        [
+          "grove",
+          18,
+          18,
+          18,
+          1,
+          3141844
+        ],
+        [
+          "inn",
+          19,
+          19,
+          19,
+          1,
+          3229500
+        ],
+        [
+          "spring",
+          18,
+          18,
+          18,
+          1,
+          3228836
+        ],
+        [
+          "overlook",
+          18,
+          18,
+          18,
+          1,
+          3105296
+        ],
+        [
+          "crown",
+          18,
+          18,
+          18,
+          1,
+          3565456
+        ],
+        [
+          "bridge",
+          19,
+          19,
+          19,
+          1,
+          2544528
+        ],
+        [
+          "training",
+          19,
+          19,
+          19,
+          1,
+          3481060
+        ],
+        [
+          "estate",
+          18,
+          18,
+          18,
+          1,
+          2557658
+        ],
+        [
+          "falls",
+          18,
+          18,
+          18,
+          1,
+          2428336
+        ],
+        [
+          "sound",
+          18,
+          18,
+          18,
+          1,
+          2879700
+        ],
+        [
+          "water",
+          18,
+          18,
+          18,
+          1,
+          2964736
+        ],
+        [
+          "mist",
+          18,
+          18,
+          18,
+          1,
+          2827032
+        ],
+        [
+          "love",
+          18,
+          18,
+          18,
+          1,
+          2905256
+        ],
+        [
+          "serpent",
+          18,
+          18,
+          18,
+          1,
+          2703648
+        ],
+        [
+          "wind",
+          18,
+          18,
+          18,
+          1,
+          2860656
+        ],
+        [
+          "stone",
+          18,
+          18,
+          18,
+          1,
+          2459304
+        ],
+        [
+          "butterfly",
+          18,
+          18,
+          18,
+          1,
+          2715096
+        ],
+        [
+          "bell",
+          18,
+          18,
+          18,
+          1,
+          2446356
+        ]
+      ],
+      117530048
+    ]
+  ],
+  "sparringBeforeLod": [
+    [
+      [
+        [
+          "village",
+          44,
+          44,
+          44,
+          1,
+          4745390
+        ],
+        [
+          "summit",
+          36,
+          36,
+          36,
+          1,
+          2787616
+        ],
+        [
+          "pass",
+          11,
+          11,
+          11,
+          1,
+          4135870
+        ],
+        [
+          "grove",
+          19,
+          19,
+          19,
+          1,
+          3116162
+        ],
+        [
+          "inn",
+          19,
+          19,
+          19,
+          1,
+          3567950
+        ],
+        [
+          "spring",
+          20,
+          20,
+          20,
+          1,
+          3561518
+        ],
+        [
+          "overlook",
+          17,
+          17,
+          17,
+          1,
+          3264132
+        ],
+        [
+          "crown",
+          19,
+          19,
+          19,
+          1,
+          4315194
+        ],
+        [
+          "bridge",
+          19,
+          19,
+          19,
+          1,
+          2499994
+        ],
+        [
+          "training",
+          26,
+          26,
+          26,
+          1,
+          4347994
+        ],
+        [
+          "estate",
+          18,
+          18,
+          18,
+          1,
+          2921784
+        ],
+        [
+          "falls",
+          17,
+          17,
+          17,
+          1,
+          2574298
+        ],
+        [
+          "sound",
+          18,
+          18,
+          18,
+          1,
+          3059768
+        ],
+        [
+          "water",
+          18,
+          18,
+          18,
+          1,
+          3157586
+        ],
+        [
+          "mist",
+          18,
+          18,
+          18,
+          1,
+          3005578
+        ],
+        [
+          "love",
+          17,
+          17,
+          17,
+          1,
+          3261922
+        ],
+        [
+          "serpent",
+          17,
+          17,
+          17,
+          1,
+          3055162
+        ],
+        [
+          "wind",
+          18,
+          18,
+          18,
+          1,
+          3207000
+        ],
+        [
+          "stone",
+          17,
+          17,
+          17,
+          1,
+          2637368
+        ],
+        [
+          "butterfly",
+          18,
+          18,
+          18,
+          1,
+          3158582
+        ],
+        [
+          "shallows",
+          18,
+          18,
+          18,
+          1,
+          2514514
+        ],
+        [
+          "orchard",
+          18,
+          18,
+          18,
+          1,
+          3133642
+        ],
+        [
+          "bell",
+          18,
+          18,
+          18,
+          1,
+          3149938
+        ]
+      ],
+      146408312
+    ],
+    [
+      [
+        [
+          "village",
+          18,
+          18,
+          18,
+          1,
+          4745390
+        ],
+        [
+          "summit",
+          17,
+          17,
+          17,
+          1,
+          2787616
+        ],
+        [
+          "pass",
+          20,
+          20,
+          20,
+          1,
+          4135870
+        ],
+        [
+          "grove",
+          18,
+          18,
+          18,
+          1,
+          3116162
+        ],
+        [
+          "inn",
+          18,
+          18,
+          18,
+          1,
+          3567950
+        ],
+        [
+          "spring",
+          18,
+          18,
+          18,
+          1,
+          3561518
+        ],
+        [
+          "overlook",
+          18,
+          18,
+          18,
+          1,
+          3264132
+        ],
+        [
+          "crown",
+          18,
+          18,
+          18,
+          1,
+          4315194
+        ],
+        [
+          "bridge",
+          19,
+          19,
+          19,
+          1,
+          2499994
+        ],
+        [
+          "training",
+          19,
+          19,
+          19,
+          1,
+          4347994
+        ],
+        [
+          "estate",
+          17,
+          17,
+          17,
+          1,
+          2921784
+        ],
+        [
+          "falls",
+          18,
+          18,
+          18,
+          1,
+          2574298
+        ],
+        [
+          "sound",
+          19,
+          19,
+          19,
+          1,
+          3059768
+        ],
+        [
+          "water",
+          18,
+          18,
+          18,
+          1,
+          3157586
+        ],
+        [
+          "mist",
+          18,
+          18,
+          18,
+          1,
+          3005578
+        ],
+        [
+          "love",
+          18,
+          18,
+          18,
+          1,
+          3261922
+        ],
+        [
+          "serpent",
+          18,
+          18,
+          18,
+          1,
+          3055162
+        ],
+        [
+          "wind",
+          17,
+          17,
+          17,
+          1,
+          3207000
+        ],
+        [
+          "stone",
+          17,
+          17,
+          17,
+          1,
+          2637368
+        ],
+        [
+          "butterfly",
+          17,
+          17,
+          17,
+          1,
+          3158582
+        ],
+        [
+          "shallows",
+          18,
+          18,
+          18,
+          1,
+          2514514
+        ],
+        [
+          "orchard",
+          18,
+          18,
+          18,
+          1,
+          3133642
+        ],
+        [
+          "bell",
+          17,
+          17,
+          17,
+          1,
+          3149938
+        ]
+      ],
+      121365118
+    ],
+    [
+      [
+        [
+          "village",
+          18,
+          18,
+          18,
+          1,
+          4745390
+        ],
+        [
+          "summit",
+          17,
+          17,
+          17,
+          1,
+          2787616
+        ],
+        [
+          "pass",
+          18,
+          18,
+          18,
+          1,
+          4135870
+        ],
+        [
+          "grove",
+          18,
+          18,
+          18,
+          1,
+          3116162
+        ],
+        [
+          "inn",
+          19,
+          19,
+          19,
+          1,
+          3567950
+        ],
+        [
+          "spring",
+          17,
+          17,
+          17,
+          1,
+          3561518
+        ],
+        [
+          "overlook",
+          17,
+          17,
+          17,
+          1,
+          3264132
+        ],
+        [
+          "crown",
+          18,
+          18,
+          18,
+          1,
+          4315194
+        ],
+        [
+          "bridge",
+          18,
+          18,
+          18,
+          1,
+          2499994
+        ],
+        [
+          "training",
+          18,
+          18,
+          18,
+          1,
+          4347994
+        ],
+        [
+          "estate",
+          17,
+          17,
+          17,
+          1,
+          2921784
+        ],
+        [
+          "falls",
+          18,
+          18,
+          18,
+          1,
+          2574298
+        ],
+        [
+          "sound",
+          18,
+          18,
+          18,
+          1,
+          3059768
+        ],
+        [
+          "water",
+          18,
+          18,
+          18,
+          1,
+          3157586
+        ],
+        [
+          "mist",
+          17,
+          17,
+          17,
+          1,
+          3005578
+        ],
+        [
+          "love",
+          18,
+          18,
+          18,
+          1,
+          3261922
+        ],
+        [
+          "serpent",
+          18,
+          18,
+          18,
+          1,
+          3055162
+        ],
+        [
+          "wind",
+          17,
+          17,
+          17,
+          1,
+          3207000
+        ],
+        [
+          "stone",
+          18,
+          18,
+          18,
+          1,
+          2637368
+        ],
+        [
+          "butterfly",
+          17,
+          17,
+          17,
+          1,
+          3158582
+        ],
+        [
+          "shallows",
+          17,
+          17,
+          17,
+          1,
+          2514514
+        ],
+        [
+          "orchard",
+          18,
+          18,
+          18,
+          1,
+          3133642
+        ],
+        [
+          "bell",
+          18,
+          18,
+          18,
+          1,
+          3149938
+        ]
+      ],
+      135053007
+    ]
+  ],
+  "sparringBusy": [
+    [
+      [
+        [
+          "village",
+          27,
+          27,
+          27,
+          1,
+          3715902
+        ],
+        [
+          "summit",
+          105,
+          105,
+          105,
+          1,
+          2787616
+        ],
+        [
+          "pass",
+          31,
+          31,
+          31,
+          1,
+          3693238
+        ],
+        [
+          "grove",
+          22,
+          22,
+          22,
+          1,
+          3116162
+        ],
+        [
+          "inn",
+          31,
+          31,
+          31,
+          1,
+          3200750
+        ],
+        [
+          "spring",
+          79,
+          79,
+          79,
+          1,
+          3194318
+        ],
+        [
+          "overlook",
+          23,
+          23,
+          23,
+          1,
+          3080532
+        ],
+        [
+          "crown",
+          16,
+          16,
+          16,
+          1,
+          3516274
+        ],
+        [
+          "bridge",
+          18,
+          18,
+          18,
+          1,
+          2499994
+        ],
+        [
+          "training",
+          107,
+          107,
+          107,
+          1,
+          3502106
+        ],
+        [
+          "estate",
+          33,
+          33,
+          33,
+          1,
+          2921784
+        ],
+        [
+          "falls",
+          17,
+          17,
+          17,
+          1,
+          2365554
+        ],
+        [
+          "sound",
+          23,
+          23,
+          23,
+          1,
+          2937368
+        ],
+        [
+          "water",
+          24,
+          24,
+          24,
+          1,
+          3157586
+        ],
+        [
+          "mist",
+          46,
+          46,
+          46,
+          1,
+          3005578
+        ],
+        [
+          "love",
+          31,
+          31,
+          31,
+          1,
+          3261922
+        ],
+        [
+          "serpent",
+          32,
+          32,
+          32,
+          1,
+          2871562
+        ],
+        [
+          "wind",
+          33,
+          33,
+          33,
+          1,
+          3023400
+        ],
+        [
+          "stone",
+          40,
+          40,
+          40,
+          1,
+          2637368
+        ],
+        [
+          "butterfly",
+          44,
+          44,
+          44,
+          1,
+          2863494
+        ],
+        [
+          "shallows",
+          33,
+          33,
+          33,
+          1,
+          2514514
+        ],
+        [
+          "orchard",
+          36,
+          36,
+          36,
+          1,
+          2924898
+        ],
+        [
+          "bell",
+          35,
+          35,
+          35,
+          1,
+          2916050
+        ]
+      ],
+      160072017
+    ],
+    [
+      [
+        [
+          "village",
+          49,
+          49,
+          49,
+          1,
+          3715902
+        ],
+        [
+          "summit",
+          35,
+          35,
+          35,
+          1,
+          2787616
+        ],
+        [
+          "pass",
+          48,
+          48,
+          48,
+          1,
+          3693238
+        ],
+        [
+          "grove",
+          42,
+          42,
+          42,
+          1,
+          3116162
+        ],
+        [
+          "inn",
+          55,
+          55,
+          55,
+          1,
+          3200750
+        ],
+        [
+          "spring",
+          33,
+          33,
+          33,
+          1,
+          3194318
+        ],
+        [
+          "overlook",
+          46,
+          46,
+          46,
+          1,
+          3080532
+        ],
+        [
+          "crown",
+          38,
+          38,
+          38,
+          1,
+          3516274
+        ],
+        [
+          "bridge",
+          22,
+          22,
+          22,
+          1,
+          2499994
+        ],
+        [
+          "training",
+          54,
+          54,
+          54,
+          1,
+          3502106
+        ],
+        [
+          "estate",
+          38,
+          38,
+          38,
+          1,
+          2921784
+        ],
+        [
+          "falls",
+          26,
+          26,
+          26,
+          1,
+          2365554
+        ],
+        [
+          "sound",
+          29,
+          29,
+          29,
+          1,
+          2937368
+        ],
+        [
+          "water",
+          37,
+          37,
+          37,
+          1,
+          3157586
+        ],
+        [
+          "mist",
+          39,
+          39,
+          39,
+          1,
+          3005578
+        ],
+        [
+          "love",
+          31,
+          31,
+          31,
+          1,
+          3261922
+        ],
+        [
+          "serpent",
+          46,
+          46,
+          46,
+          1,
+          2871562
+        ],
+        [
+          "wind",
+          34,
+          34,
+          34,
+          1,
+          3023400
+        ],
+        [
+          "stone",
+          52,
+          52,
+          52,
+          1,
+          2637368
+        ],
+        [
+          "butterfly",
+          33,
+          33,
+          33,
+          1,
+          2863494
+        ],
+        [
+          "shallows",
+          33,
+          33,
+          33,
+          1,
+          2514514
+        ],
+        [
+          "orchard",
+          27,
+          27,
+          27,
+          1,
+          2924898
+        ],
+        [
+          "bell",
+          26,
+          26,
+          26,
+          1,
+          2916050
+        ]
+      ],
+      154714614
+    ],
+    [
+      [
+        [
+          "village",
+          41,
+          41,
+          41,
+          1,
+          3715902
+        ],
+        [
+          "summit",
+          33,
+          33,
+          33,
+          1,
+          2787616
+        ],
+        [
+          "pass",
+          46,
+          46,
+          46,
+          1,
+          3693238
+        ],
+        [
+          "grove",
+          41,
+          41,
+          41,
+          1,
+          3116162
+        ],
+        [
+          "inn",
+          53,
+          53,
+          53,
+          1,
+          3200750
+        ],
+        [
+          "spring",
+          46,
+          46,
+          46,
+          1,
+          3194318
+        ],
+        [
+          "overlook",
+          28,
+          28,
+          28,
+          1,
+          3080532
+        ],
+        [
+          "crown",
+          34,
+          34,
+          34,
+          1,
+          3516274
+        ],
+        [
+          "bridge",
+          45,
+          45,
+          45,
+          1,
+          2499994
+        ],
+        [
+          "training",
+          40,
+          40,
+          40,
+          1,
+          3502106
+        ],
+        [
+          "estate",
+          34,
+          34,
+          34,
+          1,
+          2921784
+        ],
+        [
+          "falls",
+          20,
+          20,
+          20,
+          1,
+          2365554
+        ],
+        [
+          "sound",
+          38,
+          38,
+          38,
+          1,
+          2937368
+        ],
+        [
+          "water",
+          24,
+          24,
+          24,
+          1,
+          3157586
+        ],
+        [
+          "mist",
+          24,
+          24,
+          24,
+          1,
+          3005578
+        ],
+        [
+          "love",
+          38,
+          38,
+          38,
+          1,
+          3261922
+        ],
+        [
+          "serpent",
+          27,
+          27,
+          27,
+          1,
+          2871562
+        ],
+        [
+          "wind",
+          31,
+          31,
+          31,
+          1,
+          3023400
+        ],
+        [
+          "stone",
+          34,
+          34,
+          34,
+          1,
+          2637368
+        ],
+        [
+          "butterfly",
+          32,
+          32,
+          32,
+          1,
+          2863494
+        ],
+        [
+          "shallows",
+          25,
+          25,
+          25,
+          1,
+          2514514
+        ],
+        [
+          "orchard",
+          30,
+          30,
+          30,
+          1,
+          2924898
+        ],
+        [
+          "bell",
+          30,
+          30,
+          30,
+          1,
+          2916050
+        ]
+      ],
+      143195349
+    ]
+  ],
+  "sparringSolo": [
+    [
+      [
+        [
+          "village",
+          24,
+          24,
+          24,
+          1,
+          3715902
+        ],
+        [
+          "summit",
+          185,
+          185,
+          185,
+          1,
+          2787616
+        ],
+        [
+          "pass",
+          23,
+          23,
+          23,
+          1,
+          3693238
+        ],
+        [
+          "grove",
+          31,
+          31,
+          31,
+          1,
+          3116162
+        ],
+        [
+          "inn",
+          25,
+          25,
+          25,
+          1,
+          3200750
+        ],
+        [
+          "spring",
+          252,
+          252,
+          252,
+          1,
+          3194318
+        ],
+        [
+          "overlook",
+          14,
+          14,
+          14,
+          1,
+          3080532
+        ],
+        [
+          "crown",
+          19,
+          19,
+          19,
+          1,
+          3516274
+        ],
+        [
+          "bridge",
+          46,
+          46,
+          46,
+          1,
+          2499994
+        ],
+        [
+          "training",
+          199,
+          199,
+          199,
+          1,
+          3502106
+        ],
+        [
+          "estate",
+          21,
+          21,
+          21,
+          1,
+          2921784
+        ],
+        [
+          "falls",
+          37,
+          37,
+          37,
+          1,
+          2365554
+        ],
+        [
+          "sound",
+          26,
+          26,
+          26,
+          1,
+          2937368
+        ],
+        [
+          "water",
+          56,
+          56,
+          56,
+          1,
+          3157586
+        ],
+        [
+          "mist",
+          35,
+          35,
+          35,
+          1,
+          3005578
+        ],
+        [
+          "love",
+          42,
+          42,
+          42,
+          1,
+          3261922
+        ],
+        [
+          "serpent",
+          43,
+          43,
+          43,
+          1,
+          2871562
+        ],
+        [
+          "wind",
+          31,
+          31,
+          31,
+          1,
+          3023400
+        ],
+        [
+          "stone",
+          41,
+          41,
+          41,
+          1,
+          2637368
+        ],
+        [
+          "butterfly",
+          49,
+          49,
+          49,
+          1,
+          2863494
+        ],
+        [
+          "shallows",
+          50,
+          50,
+          50,
+          1,
+          2514514
+        ],
+        [
+          "orchard",
+          76,
+          76,
+          76,
+          1,
+          2924898
+        ],
+        [
+          "bell",
+          55,
+          55,
+          55,
+          1,
+          2916050
+        ]
+      ],
+      134430401
+    ],
+    [
+      [
+        [
+          "village",
+          42,
+          42,
+          42,
+          1,
+          3715902
+        ],
+        [
+          "summit",
+          54,
+          54,
+          54,
+          1,
+          2787616
+        ],
+        [
+          "pass",
+          49,
+          49,
+          49,
+          1,
+          3693238
+        ],
+        [
+          "grove",
+          51,
+          51,
+          51,
+          1,
+          3116162
+        ],
+        [
+          "inn",
+          43,
+          43,
+          43,
+          1,
+          3200750
+        ],
+        [
+          "spring",
+          38,
+          38,
+          38,
+          1,
+          3194318
+        ],
+        [
+          "overlook",
+          60,
+          60,
+          60,
+          1,
+          3080532
+        ],
+        [
+          "crown",
+          34,
+          34,
+          34,
+          1,
+          3516274
+        ],
+        [
+          "bridge",
+          51,
+          51,
+          51,
+          1,
+          2499994
+        ],
+        [
+          "training",
+          84,
+          84,
+          84,
+          1,
+          3502106
+        ],
+        [
+          "estate",
+          46,
+          46,
+          46,
+          1,
+          2921784
+        ],
+        [
+          "falls",
+          67,
+          67,
+          67,
+          1,
+          2365554
+        ],
+        [
+          "sound",
+          55,
+          55,
+          55,
+          1,
+          2937368
+        ],
+        [
+          "water",
+          64,
+          64,
+          64,
+          1,
+          3157586
+        ],
+        [
+          "mist",
+          44,
+          44,
+          44,
+          1,
+          3005578
+        ],
+        [
+          "love",
+          68,
+          68,
+          68,
+          1,
+          3261922
+        ],
+        [
+          "serpent",
+          43,
+          43,
+          43,
+          1,
+          2871562
+        ],
+        [
+          "wind",
+          39,
+          39,
+          39,
+          1,
+          3023400
+        ],
+        [
+          "stone",
+          64,
+          64,
+          64,
+          1,
+          2637368
+        ],
+        [
+          "butterfly",
+          47,
+          47,
+          47,
+          1,
+          2863494
+        ],
+        [
+          "shallows",
+          54,
+          54,
+          54,
+          1,
+          2514514
+        ],
+        [
+          "orchard",
+          54,
+          54,
+          54,
+          1,
+          2924898
+        ],
+        [
+          "bell",
+          31,
+          31,
+          31,
+          1,
+          2916050
+        ]
+      ],
+      123346193
+    ],
+    [
+      [
+        [
+          "village",
+          40,
+          40,
+          40,
+          1,
+          3715902
+        ],
+        [
+          "summit",
+          43,
+          43,
+          43,
+          1,
+          2787616
+        ],
+        [
+          "pass",
+          79,
+          79,
+          79,
+          1,
+          3693238
+        ],
+        [
+          "grove",
+          47,
+          47,
+          47,
+          1,
+          3116162
+        ],
+        [
+          "inn",
+          37,
+          37,
+          37,
+          1,
+          3200750
+        ],
+        [
+          "spring",
+          44,
+          44,
+          44,
+          1,
+          3194318
+        ],
+        [
+          "overlook",
+          66,
+          66,
+          66,
+          1,
+          3080532
+        ],
+        [
+          "crown",
+          43,
+          43,
+          43,
+          1,
+          3516274
+        ],
+        [
+          "bridge",
+          40,
+          40,
+          40,
+          1,
+          2499994
+        ],
+        [
+          "training",
+          43,
+          43,
+          43,
+          1,
+          3502106
+        ],
+        [
+          "estate",
+          61,
+          61,
+          61,
+          1,
+          2921784
+        ],
+        [
+          "falls",
+          28,
+          28,
+          28,
+          1,
+          2365554
+        ],
+        [
+          "sound",
+          49,
+          49,
+          49,
+          1,
+          2937368
+        ],
+        [
+          "water",
+          50,
+          50,
+          50,
+          1,
+          3157586
+        ],
+        [
+          "mist",
+          46,
+          46,
+          46,
+          1,
+          3005578
+        ],
+        [
+          "love",
+          41,
+          41,
+          41,
+          1,
+          3261922
+        ],
+        [
+          "serpent",
+          40,
+          40,
+          40,
+          1,
+          2871562
+        ],
+        [
+          "wind",
+          44,
+          44,
+          44,
+          1,
+          3023400
+        ],
+        [
+          "stone",
+          58,
+          58,
+          58,
+          1,
+          2637368
+        ],
+        [
+          "butterfly",
+          48,
+          48,
+          48,
+          1,
+          2863494
+        ],
+        [
+          "shallows",
+          48,
+          48,
+          48,
+          1,
+          2514514
+        ],
+        [
+          "orchard",
+          31,
+          31,
+          31,
+          1,
+          2924898
+        ],
+        [
+          "bell",
+          39,
+          39,
+          39,
+          1,
+          2916050
+        ]
+      ],
+      137493484
+    ]
+  ]
+}
