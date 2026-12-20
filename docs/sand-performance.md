@@ -51,3 +51,7 @@ The 16.67 ms target is not sustained at p95. The archive sample includes a 60.2 
 Three desert, market, archive and gate circuits reported 55.29, 57.32 and 59.48 MB of used JavaScript heap without forced collection. The following walk ended at 64.18 MB. A rising short sample merits longer retention testing. GPU memory, other GPUs, mobile devices and long-session leakage remain unverified.
 
 The local worktree passed npm ci, npm run check with 192 tests and a production build, and npm audit --audit-level=high with no vulnerabilities reported. Vite warns about the shared trees chunk exceeding 500 kB. See the [review](sand-phase-2-review.md) for scripts and route coverage.
+
+## Basin integration
+
+See the [urban review](sand-urban.md) for the previous 1,550-building layout, 1440p frame times, three travel circuits and limitations. Those measurements supersede the earlier 391-building pass.

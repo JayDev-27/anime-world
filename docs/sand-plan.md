@@ -1,3 +1,5 @@
+Current layout and verification are recorded in the [urban integration review](sand-urban.md). Earlier dimensions and coordinates below describe prior passes.
+
 # Sand route and reuse audit
 Use [district walk #46](https://github.com/JayDev-27/anime-world/issues/46) as a regression benchmark for doors, roof returns and repeated travel. No dedicated Sand issue identified.
 

@@ -1,5 +1,6 @@
+import { roads, rim, tau, polar, center, dome, plazaRadius } from './basin.js'
 import { mapCamera } from '../leaf/cartography.js'
-import { houses, destinations, annexes } from './route.js'
+import { destinations } from './route.js'
 import { venues } from './districts.js'
 
 export function atlas(jump, close) {
@@ -20,14 +21,13 @@ export function atlas(jump, close) {
     close()
   }
 
+  const basin = (x, z) => [-125 + x * 0.205, -36 + (z - center) * 0.205]
   const point = (x, z) =>
-    Math.hypot(x, z + 500) > 700 && (Math.abs(x) > 60 || z > 396)
-      ? [83 + x * 0.04, -45 + (z + 500) * 0.04]
-      : z < -75 || Math.abs(x) > 60
-        ? [83 + x * 0.1, -45 + (z + 500) * 0.1]
-        : z <= 51
-          ? [x * 2 - 110, z * 2]
-          : [185 + x * 1.5, (z - 220) * 0.63 - 30]
+    z > 51 && z < 399 && Math.abs(x) < 64
+      ? [213 + x * 1.22, -126 + (z - 52) * 0.59]
+      : Math.hypot(x, z - center) > 690
+        ? [90 + x * 0.058, -39 + (z - center) * 0.058]
+        : basin(x, z)
   const pin = (x, z, r, color) =>
     '<circle cx="' +
     x +
@@ -37,42 +37,46 @@ export function atlas(jump, close) {
     r +
     '" fill="' +
     color +
-    '" stroke="#643621" stroke-width="1"/>'
+    '" stroke="#643621" stroke-width=".58"/>'
+  const outline = Array.from({ length: 180 }, (_, i) => {
+    const angle = (tau * i) / 180
+    return basin(...polar(angle, rim(angle))).join(',')
+  }).join(' ')
   const base =
-    '<rect x="-304" y="-174" width="608" height="288" fill="#b97c50"/><path d="M-228 -148H8V102H-228Z M177 -151H193V21H287V97H83V21H177Z" fill="#f7d192"/><path d="M-110 -65V102 M-148 -140V95 M-72 -140V95 M185 -150V48H237" fill="none" stroke="#fff0bc" stroke-width="9"/>' +
-    pin(-110, -98, 26, '#c95231') +
-    pin(83, -45, 59, '#f7d192') +
-    destinations
-      .slice(47, 107)
+    '<rect x="-304" y="-174" width="608" height="288" fill="#b97c50"/><polygon points="' +
+    outline +
+    '" fill="#f7d192" stroke="#935d41" stroke-width="5"/>' +
+    roads
       .map(
-        ([name, z, x], i) =>
-          '<g data-pin="' +
-          (47 + i) +
-          '" style="cursor:pointer"><title>' +
-          name +
-          '</title>' +
-          pin(
-            ...point(x, z),
-            i < 12 ? 3 : 1.3,
-            i < 12 ? '#ac432b' : '#246b6b',
-          ) +
-          '</g>',
+        (trail) =>
+          '<polyline fill="none" stroke="#fff0bc" stroke-width="' +
+          (trail.kind === 'primary' ? 4.1 : trail.width * 0.35) +
+          '" points="' +
+          trail.map(([x, z]) => basin(x, z).join(',')).join(' ') +
+          '"/>',
       )
       .join('') +
-    houses
-      .map((a) =>
-        a.venue?.lot
-          ? '<g style="cursor:pointer" data-pin="' +
-            (13 + annexes.indexOf(a)) +
+    pin(...basin(dome.x, dome.z), plazaRadius * 0.205, '#ffeabc') +
+    pin(...basin(dome.x, dome.z), dome.r * 0.205, '#953d2f') +
+    '<path d="M213 -126V57H256 M213 57H145" fill="none" stroke="#ffe3ac" stroke-width="9"/>' +
+    destinations
+      .map(([name, z, x = 0], i) =>
+        i < 13
+          ? ''
+          : '<g style="cursor:pointer" data-pin="' +
+            i +
             '"><title>' +
-            a.venue.name +
+            name +
             '</title>' +
-            pin(...point(a.x, a.z), a.r * 2, '#467c79') +
-            '</g>'
-          : pin(...point(a.x, a.z), a.r * 2, a.venue ? '#367777' : '#cf9961'),
+            pin(
+              ...point(x, z),
+              i >= 47 && i < 59 ? 3.15 : 1.48,
+              i >= 47 && i < 59 ? '#b54124' : '#276c68',
+            ) +
+            '</g>',
       )
       .join('') +
-    '<g font-size="10" fill="#fff4ce" text-anchor="middle"><text x="85" y="-124">12 wards</text><text x="85" y="-139">Capital</text><text x="239" y="80">Camp</text><text x="117" y="80">Ruins · Cave</text><text x="-267" y="-130">N ↑</text></g>'
+    '<g font-size="10" fill="#fff4ce" text-anchor="middle"><text x="213" y="-143">South pass</text><text x="256" y="81">Camp</text><text x="139" y="81">Ruins · Cave</text><text x="79" y="-149">Desert</text><text x="-270" y="-133">N ↑</text></g>'
   let previous = ''
   const rows = destinations.map(([name], i) => {
     const row = document.createElement('button')
@@ -123,7 +127,20 @@ export function atlas(jump, close) {
     let markup = base
     rows.forEach(({ row, name }, i) => {
       const [, pz, px = 0] = destinations[i]
-      const [cx, cy] = point(px, pz)
+      const [cx, cy] = i > 0 && i < 5 ? [43, -5 - i * 23] : point(px, pz)
+      if (!districts && i > 0 && i < 5)
+        markup +=
+          '<path stroke="#915839" fill="none" d="M' +
+          point(px, pz).join(' ') +
+          ' L' +
+          cx +
+          ' ' +
+          cy +
+          '"/><text x="55" y="' +
+          (cy + 3) +
+          '" fill="#fff1cc" font-size="9">' +
+          name +
+          '</text>'
       const visited = data.visited.includes(venues[i - 5]?.id)
       const index = i < 5 ? i + 1 : i - 4
       row.textContent =
@@ -135,7 +152,7 @@ export function atlas(jump, close) {
         (i === target ? '  • Mission' : '')
       row.hidden = !name.toLowerCase().includes(input.value.toLowerCase())
       row.style.display = i >= 5 === districts ? '' : 'none'
-      if (i >= 13) return
+      if (i >= 13 || i >= 5 !== districts) return
       markup +=
         '<g style="cursor:pointer" data-pin="' +
         i +
@@ -158,7 +175,7 @@ export function atlas(jump, close) {
     })
     if (target === -1)
       markup +=
-        '<circle cx="237" cy="48" r="12" stroke="#d53223" stroke-width="2" fill="none"/>'
+        '<circle cx="256" cy="57" r="12" stroke="#d53223" stroke-width="2" fill="none"/>'
     chart.innerHTML = markup
     byId('village-view').hidden = false
     byId('village-view').textContent = districts

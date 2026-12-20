@@ -1,5 +1,7 @@
+import { landings } from './links.js'
+import { detail, interact } from './streetDetail/index.js'
 import { momentum, outposts } from './dunes.js'
-import { plots } from './basin.js'
+import { plots, dome } from './basin.js'
 import { expedition } from './expedition.js'
 import { suite, doorAt } from './interiors.js'
 import { phases, defense } from './defense.js'
@@ -9,7 +11,15 @@ import { dayLength, periods } from './routine.js'
 import { atlas } from './atlas.js'
 import { dispatch, duel } from './mission.js'
 import { weather } from './weather.js'
-import { flight, fly, views, inspections } from './drone.js'
+import {
+  flight,
+  fly,
+  views,
+  inspections,
+  streetViews as standardViews,
+  surveyViews,
+  frontageViews,
+} from './drone.js'
 import { residents, errand } from './life.js'
 import * as T from 'three'
 import { eye } from '../leaf/route.js'
@@ -37,7 +47,7 @@ export function start() {
   scene.fog = new T.FogExp2(0xf6d6ae, 0.006)
   const sun = new T.DirectionalLight(0xffebcd, 2.1)
   sun.position.set(48, 85, 35)
-  scene.add(sun, new T.HemisphereLight(0xfffaff, 0xe1abb0, 1.7))
+  scene.add(sun, new T.HemisphereLight(0xc1d4ff, 0xe8ae85, 1.7))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
@@ -50,16 +60,61 @@ export function start() {
     near: 0.1,
     far: 260,
   })
+  sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048, 2048)
-  sun.shadow.normalBias = 0.045
+  sun.shadow.normalBias = 0.065
+  sun.shadow.bias = -0.00022
+  renderer.shadowMap.type = T.PCFShadowMap
   const refine = build(scene),
     defend = defense(scene)
+  const street = detail(
+    scene,
+    new URLSearchParams(location.search).get('streets'),
+  )
+  const stats = new URLSearchParams(location.search).has('stats')
+  scene.add(sun.target)
+  let shadowKey = ''
+  function outside(t) {
+    street.update(camera, t / 1000, storm, sky.night, data.phase, time)
+    sky.street(
+      street.props.active,
+      camera.position,
+      yaw,
+      !drone &&
+        (keys.has('KeyW') ||
+          keys.has('KeyS') ||
+          keys.has('KeyD') ||
+          keys.has('KeyA')),
+    )
+    refine(camera, storm, sky.night)
+    const cx = Math.round(camera.position.x / 20) * 20,
+      cz = Math.round(camera.position.z / 20) * 20
+    const key = [cx, cz, Math.floor(camera.position.y / 24), data.phase].join()
+    if (key !== shadowKey) {
+      shadowKey = key
+      sun.position.set(cx + 76, 85, cz + 50)
+      sun.target.position.set(cx, 0, cz)
+      renderer.shadowMap.needsUpdate = true
+    }
+    renderer.render(scene, camera)
+    if (stats)
+      canvas.dataset.street = JSON.stringify({
+        npcs: tick.count,
+        active: street.props.active.length,
+        parts: street.props.count,
+        draws: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+      })
+  }
   const trail = outposts(scene)
-  const rooftops = houses.concat(plots.filter((a) => a.family === 18))
+  const rooftops = houses.concat(
+    landings,
+    plots.filter((a) => a.family === 18),
+  )
   let surf = 0
   const traveler = new URLSearchParams(location.search).get('traveler')
   const suffix = ['male', 'female'].includes(traveler) ? ':' + traveler : ''
-  const tick = residents(scene),
+  const tick = residents(scene, street.layout.objects),
     talk = errand(suffix)
   let near,
     roof,
@@ -104,6 +159,10 @@ export function start() {
     yaw = pitch = until = 0
     keys.clear()
   }
+  const streetViews = new URLSearchParams(location.search).has('radial')
+    ? surveyViews
+    : standardViews
+  let streetIndex = -1
   let drone = null,
     saved,
     clean = false
@@ -122,7 +181,18 @@ export function start() {
     map = false
     keys.clear()
   }
-  if (new URLSearchParams(location.search).has('drone')) toggleFlight(true)
+  const query = new URLSearchParams(location.search)
+  if (query.has('drone')) {
+    toggleFlight(true)
+    const stop = frontageViews[query.get('view')]
+    if (Array.isArray(stop)) {
+      const [dx, dy, dz, heading, tilt] = stop
+      drone = flight(dx, dy, dz)
+      yaw = heading
+      pitch = tilt
+      if (streetViews === surveyViews) streetIndex = surveyViews.indexOf(stop)
+    }
+  }
   function travel(index) {
     const [, tz, tx = 0, angle = 0] = destinations[index] ?? sites[0]
     terrace = false
@@ -195,7 +265,7 @@ export function start() {
         enter()
         terrace = true
         x = 0
-        z = -557
+        z = dome.z + 5
         y = 74
         v = 0
         yaw = Math.PI
@@ -274,6 +344,17 @@ export function start() {
         .then(notify)
         .catch(() => notify('Wind audio unavailable'))
     if (drone) {
+      if (e.code === 'BracketRight' || e.code === 'BracketLeft') {
+        streetIndex =
+          (streetIndex +
+            (e.code === 'BracketRight' ? 1 : -1) +
+            streetViews.length) %
+          streetViews.length
+        const [dx, dy, dz, heading, tilt] = streetViews[streetIndex]
+        drone = flight(dx, dy, dz)
+        yaw = heading
+        pitch = tilt
+      }
       if (/^Digit/.test(e.code)) {
         const [dx, dy, dz, heading, tilt] = (e.shiftKey ? inspections : views)[
           Number(e.code.slice(-1))
@@ -308,6 +389,13 @@ export function start() {
       const result = work.update(inside(x, y, z), 0, e.code.slice(-1))
       if (!work.active && result) notify(result)
       return
+    }
+    if (e.code === 'KeyE' && !near && !map) {
+      const prop = street.closest(x, y, z)
+      if (prop) {
+        notify(interact(prop, mission, combat, talk))
+        return
+      }
     }
     if (e.code === 'KeyE' && near && !map) {
       if (near === 'Trader' && time >= 210) {
@@ -362,7 +450,14 @@ export function start() {
     time = (time + dt) % dayLength
     storm = sky.tick(dt, t, time)
     const target = defend(data.phase, t / 1000, dt)
-    if (drone || terrace) scene.fog.density = 0.00079 + storm * 0.003
+    // High-altitude depth precision must resolve the sandstone margins.
+    const clipNear = drone?.y > 350 ? 38 : drone?.y > 100 ? 8 : 0.09
+    if (camera.near !== clipNear) {
+      camera.near = clipNear
+      camera.updateProjectionMatrix()
+    }
+    if (drone || terrace)
+      scene.fog.density = (drone?.y > 350 ? 0.00038 : 0.00079) + storm * 0.003
     status.hidden = clean || !!drone
     const room = inside(x, y, z)
     const info =
@@ -379,7 +474,7 @@ export function start() {
       data.dates +
       ' dates    ' +
       data.visited.length +
-      '/8 old town districts    C  Checkpoint    V  Defense'
+      '/8 service districts    C  Checkpoint    V  Defense'
     if (status.textContent !== info) status.textContent = info
     const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
     yaw += axis('ArrowLeft', 'ArrowRight') * dt * 2
@@ -393,7 +488,9 @@ export function start() {
       step =
         (dt *
           (keys.has('ShiftLeft')
-            ? Math.abs(x) > 65 || z < -80 || z > 64
+            ? (Math.abs(x) > 65 || z < -80 || z > 64) &&
+              !room &&
+              !houses.some((a) => Math.hypot(a.x - x, a.z - z) < 15)
               ? 29
               : 10
             : 4.5)) /
@@ -464,9 +561,9 @@ export function start() {
         sky.night,
         time,
         data.phase === 2 || data.phase === 3 ? 1 : storm,
+        data.phase,
       )
-      refine(camera, storm, sky.night)
-      renderer.render(scene, camera)
+      outside(t)
       hud.textContent =
         'DRONE   ' +
         [drone.x, drone.y, drone.z].map((n) => n.toFixed(1)).join('  ') +
@@ -481,11 +578,20 @@ export function start() {
       const dx = (step + surf * dt) * (s * Math.cos(yaw) - f * Math.sin(yaw))
       const dz = -(step + surf * dt) * (f * Math.cos(yaw) + s * Math.sin(yaw))
       if (terrace) {
-        if (Math.hypot(x + dx, z + dz + 562) < 6.5) {
+        if (Math.hypot(x + dx, z + dz - dome.z) < 6.5) {
           x += dx
           z += dz
         }
-      } else ({ x, y, z } = advance(x, z, y, dx, dz, data.stage === 4))
+      } else
+        ({ x, y, z } = advance(
+          x,
+          z,
+          y,
+          dx,
+          dz,
+          data.stage === 4,
+          street.layout.blocked,
+        ))
     }
     if (!terrace) v -= 20 * dt
     y += v * dt
@@ -503,6 +609,7 @@ export function start() {
       sky.night,
       time,
       data.phase === 2 || data.phase === 3 ? 1 : storm,
+      data.phase,
     )
     if (y > 1 || near === 'Raider') near = null
     if (Math.hypot(x + 55, z - 362) < 3) near = 'Supply cache'
@@ -543,23 +650,26 @@ export function start() {
         Math.hypot(x - a.x, z - a.z) < a.r + 3,
     )
     const door = doorAt(x, z)
+    const prop = street.closest(x, y, z)
     const action =
-      surf > 0
-        ? 'Sand surfing · ' + Math.round(surf + 4.5) + ' m/s'
-        : terrace
-          ? 'Q   Descend    V   Defense phase'
-          : door
-            ? 'E   Enter ' + door.name
-            : near === 'Supply cache'
-              ? 'E   Inspect cache'
-              : near === 'Trader' && time >= 210
-                ? 'Market closed · opens in the morning'
-                : near === 'Trader' ||
-                    (near?.startsWith('Vendor ·') && near.endsWith('trading'))
-                  ? 'E   Buy dates · 2 coins'
-                  : near
-                    ? 'E   Speak with ' + near
-                    : ''
+      !near && !door && prop
+        ? 'E   ' + prop.interaction
+        : surf > 0
+          ? 'Sand surfing · ' + Math.round(surf + 4.5) + ' m/s'
+          : terrace
+            ? 'Q   Descend    V   Defense phase'
+            : door
+              ? 'E   Enter ' + door.name
+              : near === 'Supply cache'
+                ? 'E   Inspect cache'
+                : near === 'Trader' && time >= 210
+                  ? 'Market closed · opens in the morning'
+                  : near === 'Trader' ||
+                      (near?.startsWith('Vendor ·') && near.endsWith('trading'))
+                    ? 'E   Buy dates · 2 coins'
+                    : near
+                      ? 'E   Speak with ' + near
+                      : ''
     const activityText = work.update(room, map ? 0 : dt)
     if (activityText && !work.active) notify(activityText)
     const activityHint =
@@ -579,7 +689,6 @@ export function start() {
               .join('     ') ||
             'WASD   Move     Shift   Run     ↔   Look     M   Travel     F   Drone     U   Hospital     O   Residence'
     if (hud.textContent !== prompt) hud.textContent = prompt
-    refine(camera, storm, sky.night)
-    renderer.render(scene, camera)
+    outside(t)
   })
 }

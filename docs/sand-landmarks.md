@@ -17,4 +17,4 @@ These are original placements. X increases east and Z increases south. Use M the
 | Sun Dial | −15 | −362 | Survey office |
 | Puppet Theatre | 321 | −553 | Stage |
 
-The old records office remains at the end of the original avenue. Wind Clinic and Shinobi HQ retain the original quest contacts. The [reference register](sand-references.md) separates evidence from the invented layout.
+The Records Office is west of the avenue at (−33, −49). The crest and rooftop observation deck belong to the central residence. Wind Clinic and Shinobi HQ retain the original quest contacts. The [reference register](sand-references.md) separates evidence from the invented layout.

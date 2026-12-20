@@ -1,3 +1,4 @@
+import { escarpment, currents } from './horizon.js'
 import { geology } from './geology.js'
 import { capital } from './capital.js'
 import { roomStream } from './stream.js'
@@ -9,7 +10,8 @@ import { hall } from './districts.js'
 import { plaster, flags } from './finish.js'
 import * as T from 'three'
 import { kit } from '../sea/kit.js'
-import { houses } from './route.js'
+import { city, avenues, dome, plazaRadius } from './basin.js'
+import { archive } from './precincts.js'
 const timber = 0x643b31,
   red = 0xb74833,
   cream = 0xffdfa0,
@@ -20,7 +22,7 @@ function house(k, a) {
   const { origin, post, box, part, pick } = k
   const { x, z, r, h, dome, side } = a,
     d = r * 2
-  const stone = pick([0xe7ab72, 0xf1cf97, 0xf0bc85, 0xd99967]),
+  const stone = pick([0xe2ae78, 0xeac393, 0xe6b880, 0xc89265]),
     trim = a.venue?.color ?? pick([red, teal, timber])
   origin(x, 0, z)
   if (a.venue) {
@@ -98,7 +100,7 @@ function house(k, a) {
         }
         continue
       }
-      part('post', cream, 0, y, r - 0.07, 1.62, 0.31, 1.62, 0, pi / 2)
+      part('reveal', cream, 0, y, r - 0.16, 1.84, 1.84, 0.51)
       part('post', dark, 0, y, r + 0.09, 1.23, 0.04, 1.23, 0, pi / 2)
       box(timber, 0, y, r + 0.13, 0.09, 1.23, 0.08)
       box(timber, 0, y - 0.6, r + 0.19, 1.55, 0.12, 0.45)
@@ -107,6 +109,7 @@ function house(k, a) {
       post(trim, 1.35, (h - 0.35) / 2, r - 0.12, 0.2, h - 0.35, 0.2)
   }
   origin(x, 0, z, (-side * pi) / 2)
+  part('arch', cream, 0, 2.72, r + 0.25, 3.32, 1.52, 4.5)
   for (const s of [-1, 1]) {
     for (let j = 0; j < 3; j++) {
       const size = 0.48 + j * 0.13
@@ -131,15 +134,26 @@ function house(k, a) {
     }
   }
   if (a.venue?.lot === 2 || a.venue?.lot === 1) {
-    box(timber, 0, 2.94, r + 0.88, 4.53, 0.2, 2.35)
+    box(timber, 0, 3.53, r + 0.88, 4.53, 0.2, 2.35)
     for (const j of [-2, -1, 0, 1, 2])
-      box(trim, j * 0.93, 3.1, r + 0.88, 0.16, 0.19, 2.56)
+      box(trim, j * 0.93, 3.69, r + 0.88, 0.16, 0.19, 2.56)
   } else
     for (let i = -3; i <= 3; i++) {
-      box(i % 2 ? cream : trim, i * 0.68, 3, r + 0.95, 0.69, 0.1, 2.6, 0, 0.19)
-      box(i % 2 ? cream : trim, i * 0.68, 2.6, r + 2.22, 0.69, 0.37, 0.1)
+      box(
+        i % 2 ? cream : trim,
+        i * 0.68,
+        3.6,
+        r + 0.95,
+        0.69,
+        0.1,
+        2.6,
+        0,
+        0.19,
+      )
+      box(i % 2 ? cream : trim, i * 0.68, 3.2, r + 2.22, 0.69, 0.37, 0.1)
     }
-  for (const i of [-1, 1]) post(timber, 2.29 * i, 1.4, r + 2.1, 0.11, 2.8, 0.11)
+  for (const i of [-1, 1])
+    post(timber, 2.29 * i, 1.68, r + 2.1, 0.11, 3.36, 0.11)
   if (Math.abs(x) < 16 && Math.abs(z) < 18) {
     box(timber, 0, 0.48, r + 1.7, 4, 0.95, 0.88)
     for (let i = -2; i <= 2; i++) {
@@ -157,63 +171,48 @@ function house(k, a) {
     }
   }
 }
-function residence(k) {
-  const { origin, post, box, part, sign } = k
-  origin(0, 0, -49)
-  post(0xd78750, 0, 8, 0, 26, 6, 26)
-  part('rotunda', 0xe7a463, 0, 17, 0, 32, 22, 32)
-  for (const [y, d] of [
-    [5, 27],
-    [11, 29],
-    [13, 31],
-    [21, 31],
-    [25, 24],
-    [27, 18],
-    [29, 13],
-  ]) {
-    part('shell', red, 0, y, 0, d, 0.86, d)
-    part('shell', cream, 0, y + 0.52, 0, d + 0.35, 0.25, d + 0.35)
+function records(k) {
+  const { origin, box, post, part, sign } = k
+  const { x, z } = archive
+  origin(x, 0, z)
+  part('shell', cream, 0, 5.13, 0, 26, 0.28, 26)
+  part('shell', teal, 0, 5.44, 0, 27, 0.37, 27)
+  post(0xce8957, 0, 6, 0, 18, 1, 18)
+  post(cream, 0, 6.61, 0, 18.6, 0.28, 18.6)
+  for (let i = 1; i < 32; i++) {
+    origin(x, 0, z, (i * pi) / 16)
+    box(0xe5aa71, 0, 2.5, 12.5, 2.57, 5, 1)
+    if (i % 2 === 0) box(timber, 0, 2.5, 13, 1.06, 2.4, 0.24)
+    if (i % 4 === 0) post(timber, 0, 2.5, 11.8, 0.4, 5, 0.4)
   }
-  part('shell', 0xd59760, 0, 27, 0, 12.86, 4, 12.86)
-  for (let i = 0; i < 32; i++) {
-    origin(0, 0, -49, (i * pi) / 16)
-    if (i) box(0xe5aa71, 0, 2.5, 12.5, 2.54, 5, 1)
-    for (const [y, r] of [
-      [8, 13],
-      [17, 16],
-      [23, 13.5],
-    ]) {
-      part('post', cream, 0, y, r - 0.25, 2, 0.75, 2, 0, pi / 2)
-      part('post', dark, 0, y, r + 0.15, 1.6, 0.14, 1.6, 0, pi / 2)
-    }
-    if (i % 4 === 0) post(timber, 0, 3, 11.8, 0.45, 6, 0.45)
-  }
-  origin()
-  sign('風', 0, 17, -32.5, 6, 6, 0, '#aa3926')
-  sign('風影', 0, 4, -35.7, 3.4, 1.1, 0, '#873325')
-  box(0xe7b879, 0, 0.01, -49, 13, 0.02, 17)
-  box(red, 0, 0.04, -45, 2.2, 0.04, 15)
-  box(timber, 0, 0.6, -50, 5, 1.2, 1.4)
-  sign('風の国', 0, 3, -60.4, 4, 2)
+  origin(x, 0, z)
+  sign('Records Office', 0, 4.25, 13.34, 6.1, 1.2)
+  box(0xe7b879, 0, 0.01, 0, 13, 0.02, 17)
+  box(red, 0, 0.04, 4, 2.2, 0.04, 15)
+  box(timber, 0, 0.6, -1, 5, 1.2, 1.4)
+  sign('風の国', 0, 3, -11.4, 4, 2)
   for (const s of [-1, 1]) {
-    box(timber, s * 5, 1.9, -56, 4, 3.8, 1)
+    box(timber, s * 5, 1.9, -7, 4, 3.8, 1)
     for (let j = 0; j < 4; j++)
       for (let i = 0; i < 14; i++)
         box(
           k.pick([cream, red, teal]),
           s * 5 + i * 0.26 - 1.7,
           0.54 + j * 0.88,
-          -55.46,
+          -6.46,
           0.21,
           0.76,
           0.3,
         )
   }
+  origin()
 }
 export function build(scene) {
   const k = kit(scene, 713, undefined, null, false, 40, roofShapes())
   geology(scene)
-  const city = capital(scene)
+  const shimmer = escarpment(scene, k)
+  const air = currents(scene)
+  const refineCapital = capital(scene)
   k.origin(0, 0, 180)
   for (let i = 1; i <= 5; i++) {
     const x = i * 7
@@ -228,11 +227,38 @@ export function build(scene) {
   }
   commons(k)
   const interiors = roomStream(scene)
-  for (const a of houses) {
+  for (const a of city) {
+    if (!a.venue) continue
     house(k, a)
     if (hasSteps(a)) steps(k, a)
   }
-  residence(k)
+  for (const road of avenues) {
+    k.origin(dome.x, 0, dome.z, road.angle)
+    const d = plazaRadius + 9
+    k.box(timber, -8, 2.38, d, 2.85, 0.77, 0.18)
+    k.sign(road.name + ' Avenue', -8, 2.38, d + 0.11, 2.78, 0.67)
+    k.sign('Central Plaza', -8, 2.38, d - 0.11, 2.78, 0.67, Math.PI)
+  }
+  k.origin()
+  records(k)
+  // Twin inspection halls frame the canyon mouth without closing the view north.
+  for (const side of [-1, 1]) {
+    const x = side * 10
+    k.post(0xc68452, x, 6.1, 53, 9, 12.2, 9)
+    for (const y of [1, 6, 11, 12.3])
+      k.post(y === 11 ? red : cream, x, y, 53, 9.65, 0.52, 9.65)
+    for (let i = 0; i < 12; i++) {
+      k.origin(x, 0, 53, (i * pi) / 6)
+      k.box(dark, 0, 9.4, 4.43, 0.8, 1.67, 0.19)
+      k.box(cream, 0, 12.88, 4.26, 1.31, 1, 0.49)
+    }
+    k.origin()
+    k.box(timber, side * 6.9, 1.66, 48.75, 3.6, 3.32, 2.3)
+    k.box(red, side * 6.9, 3.44, 48.75, 4, 0.26, 2.86)
+    k.box(cream, side * 6.9, 1.81, 47.55, 2.97, 1.35, 0.11)
+    k.sign(side < 0 ? 'Entry' : 'Cargo', side * 6.9, 2.5, 50, 3, 0.81)
+  }
+
   for (const side of [-1, 1]) {
     k.box(timber, side * 4.6, 4, 52, 0.7, 8, 0.8)
     k.box(red, side * 4.6, 7, 52, 2, 7, 0.12)
@@ -275,12 +301,19 @@ export function build(scene) {
   const refine = k.finish(true)
   const lamps = plaster(scene)
   return (camera, storm = 0, night = 0) => {
-    city(camera)
+    refineCapital(camera)
     interiors.update(camera.position)
     lamps.value = night * night
-    flutter(performance.now(), storm)
+    const t = performance.now()
+    shimmer(t * 0.001)
+    air(t * 0.001, storm)
+    flutter(t, storm)
     wind.material.size = 0.048 + storm * 0.13
-    wind.position.x = Math.sin(performance.now() * 0.0005) * 10
+    wind.position.set(
+      camera.position.x + Math.sin(t * 0.0005) * 10,
+      0,
+      camera.position.z - 65,
+    )
     refine(camera)
   }
 }

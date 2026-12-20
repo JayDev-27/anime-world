@@ -1,3 +1,4 @@
+/* global document, window, MutationObserver, KeyboardEvent */
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { addresses } from '../src/sand/basin.js'
@@ -17,6 +18,23 @@ try {
     await page.screenshot({ path: 'docs/captures/phase2/' + name + '.jpg' })
   }
   async function walk(k, text) {
+    // Stop on the first matching frame, even when a browser round trip
+    // would carry the player past the narrow middle doorway.
+    await page.evaluate(
+      ([key, pattern]) => {
+        const hud = document.querySelector('body > canvas + div')
+        const match = new RegExp(pattern)
+        const stop = new MutationObserver(() => {
+          if (!match.test(hud.textContent)) return
+          window.dispatchEvent(
+            new KeyboardEvent('keyup', { code: 'Key' + key.toUpperCase() }),
+          )
+          stop.disconnect()
+        })
+        stop.observe(hud, { childList: true })
+      },
+      [k, text.source],
+    )
     await page.keyboard.down(k)
     await wait(text)
     await page.keyboard.up(k)

@@ -1,4 +1,5 @@
-import { houses } from './route.js'
+import { bridges } from './links.js'
+import { houses, ground } from './route.js'
 import { venues } from './districts.js'
 
 export const dayLength = 360
@@ -71,8 +72,8 @@ export function population() {
     ].map((role, i) => {
       const id = v.id + '.person.' + i,
         name = role + ' · ' + v.name + ' ' + (i + 1)
-      const lane = s * (34.45 + 0.26 * (i % 4)),
-        inner = s * (18.65 + 0.23 * (i % 3)),
+      const lane = v.x + s * (7.45 + 0.26 * (i % 4)),
+        inner = v.x + s * (-8.35 + 0.23 * (i % 3)),
         cross = z - 7.5
       const start = [home.x - s * (0.8 + 0.42 * (i % 4)), z]
       const guard = i === 3
@@ -149,7 +150,7 @@ export function sample(person, seconds, storm = 0) {
         dayLength) %
         1) *
       route.length
-    return walk(
+    const patrol = walk(
       route,
       d,
       false,
@@ -159,6 +160,8 @@ export function sample(person, seconds, storm = 0) {
           ? 'night patrol'
           : 'patrolling',
     )
+    if (person.roof) patrol.y = person.roof.a.h
+    return patrol
   }
   const elapsed = time - offset
   if (elapsed < 0 || elapsed >= 238)
@@ -199,14 +202,18 @@ export function sample(person, seconds, storm = 0) {
 
 export function wardRoutes() {
   const workers = []
-  for (const [ward, road] of roads.slice(0, 12).entries()) {
+  for (const [ward, road] of patrolStreets.entries()) {
     const sites = []
-    for (let j = 3; j < 29; j++) {
+    for (let j = 3; j < road.length - 4; j++) {
       const [x, z] = road[j],
-        [u, v] = road[j + 1]
+        [u, v] = road[j + 4]
       if (
         landmarks.some((a) => Math.hypot(a.x - x, a.z - z) < a.r + 24) ||
-        z > -84
+        z > -84 ||
+        Math.hypot(x - u, z - v) < 9 ||
+        Array.from({ length: 32 }, (_, i) =>
+          ground(x + ((u - x) * i) / 31, z + ((v - z) * i) / 31),
+        ).some((y) => y !== 0)
       )
         continue
       sites.push([
@@ -215,11 +222,18 @@ export function wardRoutes() {
       ])
     }
     for (let i = 0; i < 8; i++) {
-      const [start, end] = sites[Math.floor((i * sites.length) / 8)]
+      const roof = i === 6 ? bridges.find((b) => b.a.ward === ward) : undefined
+      const [start, end] = roof
+        ? [
+            [roof.a.x, roof.a.z],
+            [roof.b.x, roof.b.z],
+          ]
+        : sites[Math.floor((i * sites.length) / 8)]
       const guard = i % 3 === 0
       const role = guard ? 'Guard' : i % 2 ? 'Carrier' : 'Vendor'
       workers.push({
         id: 'road.' + ward + '.' + i,
+        roof,
         name: role + ' · ' + regions[ward],
         role,
         index: i,
@@ -236,4 +250,4 @@ export function wardRoutes() {
   }
   return workers
 }
-import { roads, landmarks, regions } from './basin.js'
+import { patrolStreets, landmarks, regions } from './basin.js'

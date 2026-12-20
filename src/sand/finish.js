@@ -17,7 +17,7 @@ export function plaster(scene) {
   ).material
   // The shared building kit caches a tiled waterfront shader as "outside".
   // Give desert plaster its own program so draw order cannot put tiles on vaults.
-  material.customProgramCacheKey = () => 'wind-plaster-v1'
+  material.customProgramCacheKey = () => 'wind-plaster-v3'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.lamps = lamps
     shader.uniforms.sandNoise = { value: noise }
@@ -37,23 +37,49 @@ export function plaster(scene) {
           `#include <color_fragment>
  // The blue-grey window inserts are the only surfaces with this linear tint.
  float pane=1.-step(.002,distance(diffuseColor.rgb,vec3(.02122,.03434,.05448)));
+ pane=max(pane,1.-step(.002,distance(diffuseColor.rgb,vec3(.0331,.06125,.09759))));
  vec2 sandUV=sandPoint.xz+sandPoint.y*vec2(.63,-1.);
  float grain=texture2D(sandNoise,sandUV*.23).r;
  float patchValue=texture2D(sandNoise,sandUV*.007).r;
  float ripple=sin(sandUV.y*19.+sandUV.x*3.+patchValue*9.);
  float low=1.-smoothstep(.1,1.6,sandPoint.y);
- diffuseColor.rgb*=.865+.12*grain+.15*patchValue+low*(.035*ripple-.065);
+ float nearWall=1.-smoothstep(18.,95.,length(cameraPosition-sandPoint));
+ float stain=texture2D(sandNoise,vec2((sandPoint.x+sandPoint.z)*.036,sandPoint.y*.004)).r;
+ float repair=smoothstep(.61,.64,patchValue);
+ float timber=(1.-smoothstep(.11,.22,diffuseColor.g))*step(diffuseColor.b,diffuseColor.r);
+ float fissure=(1.-smoothstep(.003,.014,abs(stain-.43)))*smoothstep(.55,.74,patchValue);
+ diffuseColor.rgb*=1.-.16*fissure*nearWall;
+ float beds=1.-smoothstep(.012,.04,abs(fract(sandPoint.y*.75+stain*.035)-.5));
+ diffuseColor.rgb*=.84+.13*grain+.14*patchValue+.055*repair+low*(.025*ripple-.2)+nearWall*(.09*(stain-.5)-.075*beds+timber*.08*ripple);
  `,
         )
         .replace(
           '#include <opaque_fragment>',
           `
-      outgoingLight+=vec3(1.,.49,.14)*lamps*pane*litPane;
+      float edgeInk=1.-smoothstep(.025,.18,abs(dot(normal,normalize(vViewPosition))));
+ float band=smoothstep(.38,.48,dot(normal,normalize(mat3(viewMatrix)*vec3(.89,1.,.59))));
+ outgoingLight*=mix(vec3(.83,.87,.98),vec3(1.03,1.,.97),band)*(1.-.23*edgeInk*nearWall);
+ outgoingLight+=vec3(1.,.49,.14)*lamps*pane*litPane;
       #include <opaque_fragment>`,
         )
   }
   scene.traverse((mesh) => {
-    if (mesh.isInstancedMesh && mesh.userData.form === 'vault')
+    if (
+      mesh.isInstancedMesh &&
+      [
+        'vault',
+        'reveal',
+        'earthen',
+        'lancet',
+        'box',
+        'shell',
+        'post',
+        'batter',
+        'collar',
+        'rotunda',
+        'arch',
+      ].includes(mesh.userData.form)
+    )
       mesh.material = material
   })
   return lamps
@@ -68,8 +94,8 @@ export function flags(scene, k) {
   for (let j = 0; j < 3; j++) {
     const z = 35 - j * 21
     for (let i = 0; i < 8; i++) {
-      const x = (i - 3.5) * 1.38,
-        y = 5.3 + 0.05 * x * x
+      const x = (i - 3.5) * 2.25,
+        y = 5.3 + 0.019 * x * x
       mesh.setMatrixAt(j * 8 + i, new T.Matrix4().makeTranslation(x, y, z))
       mesh.setColorAt(
         j * 8 + i,
@@ -77,12 +103,12 @@ export function flags(scene, k) {
       )
       k.beam(
         0x503227,
-        [x - 0.69, 5.3 + 0.05 * (x - 0.69) ** 2, z],
-        [x + 0.69, 5.3 + 0.05 * (x + 0.69) ** 2, z],
+        [x - 1.125, 5.3 + 0.019 * (x - 1.125) ** 2, z],
+        [x + 1.125, 5.3 + 0.019 * (x + 1.125) ** 2, z],
         0.025,
       )
     }
-    for (const s of [-1, 1]) k.post(0x633a2a, s * 5.52, 3.5, z, 0.14, 7, 0.14)
+    for (const s of [-1, 1]) k.post(0x633a2a, s * 9, 3.5, z, 0.14, 7, 0.14)
   }
   const p = cloth.attributes.position
   return (t, strength) => {

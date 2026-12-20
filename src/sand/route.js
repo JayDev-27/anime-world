@@ -1,67 +1,44 @@
+import { terraceFloor } from './terraces.js'
+import { bridgeHeight } from './links.js'
 import { waystations } from './dunes.js'
 import { boundary, relief, lotAt, addresses } from './basin.js'
 import { blocked, hasSteps, stairHeight } from './steps.js'
-import { neighbor, frontage } from './quarters.js'
 import { domeRise } from './roofs.js'
 import { apron } from './west.js'
 import { venues } from './districts.js'
-import { random } from '../leaf/route.js'
-export function layout() {
-  const rand = random(407)
-  const blocks = []
-  for (const side of [-1, 1])
-    for (let row = 0; row < 3; row++)
-      for (let i = 0; i < 8; i++) {
-        if (!row && i > 4) continue
-        const z = 42 - 15 * i
-        const center = venues.find(
-          (v) => v.side === side && v.z === z + 15 * (i % 2),
-        )
-        const lot = row === 0 ? -1 : (row - 1) * 2 + (i % 2)
-        const venue =
-          lot < 0
-            ? frontage(side, i)
-            : lot === 0
-              ? center
-              : neighbor(center, lot)
-        const r = 5 + rand(),
-          h = 7 + Math.floor(rand() * 4) * 3,
-          dome = rand() > 0.55
-        blocks.push({
-          id: 'sand.' + [side, row, i].join('.'),
-          x:
-            side *
-            (11 + 16 * row + (row === 2 ? 1 + Math.sin(i * 2 + side) : 0)),
-          z,
-          venue,
-          entry: row === 0 && Math.abs(z) < 18 ? -side : side,
-          r: lot < 0 ? Math.min(5.14, r) : lot > 0 ? Math.min(5.32, r) : r,
-          h: lot === 2 ? Math.min(10, h) : lot === 1 ? Math.min(13, h) : h,
-          side,
-          dome: lot === 1 ? false : dome,
-        })
-      }
-  return blocks
-}
-export const houses = layout()
+import { houses, archive } from './precincts.js'
+export { houses, layout } from './precincts.js'
 export const stairHomes = houses.filter(hasSteps)
 export function floor(x, z, elevation = Infinity) {
   if (!boundary(x, z)) return Infinity
   if (z > 344 && z < 397 && Math.abs(x) < 72) return apron(x, z - 180)
+  const terrace = terraceFloor(x, z)
+  if (terrace !== undefined) return terrace
   const outer = lotAt(x, z)
   if (outer) return outer.h
-  if (z < -75 || z > 65 || Math.abs(x) > 64) return relief(x, z)
-  if (blocked(x, z)) return Infinity
-  if (Math.abs(x) > 46)
+  const deck = Number.isFinite(elevation)
+    ? bridgeHeight(x, z, elevation)
+    : undefined
+  if (deck !== undefined) return deck
+  if (z > 65 || z < -650 || Math.abs(x) > 250) return relief(x, z)
+  if (
+    blocked(x, z) ||
+    Math.hypot(Math.abs(x) - 10, z - 53) < 4.8 ||
+    (Math.abs(Math.abs(x) - 6.9) < 2.1 && Math.abs(z - 48.75) < 1.5)
+  )
+    return Infinity
+  if (Math.abs(x) > 30)
     for (const a of stairHomes) {
       const h = stairHeight(a, (x - a.x) * a.side, z - a.z, elevation)
       if (h !== null) return h
     }
-  const radius = Math.hypot(x, z + 49)
-  if (radius < 13.4 && radius > 11.5 && (Math.abs(x) > 1 || z < -49))
+  const ax = x - archive.x,
+    radius = Math.hypot(ax, z - archive.z)
+  if (radius < 13.4 && radius > 11.5 && (Math.abs(ax) > 1 || z < archive.z))
     return Infinity
-  if (Math.abs(x) < 2.75 && Math.abs(z + 50) < 1) return Infinity
-  if (Math.abs(Math.abs(x) - 5) < 2.3 && Math.abs(z + 56) < 0.9) return Infinity
+  if (Math.abs(ax) < 2.75 && Math.abs(z + 50) < 1) return Infinity
+  if (Math.abs(Math.abs(ax) - 5) < 2.3 && Math.abs(z + 56) < 0.9)
+    return Infinity
   if (Math.abs(Math.abs(x) - 4.6) < 0.65 && Math.abs(z - 52) < 0.7)
     return Infinity
   if (
@@ -80,12 +57,12 @@ export function floor(x, z, elevation = Infinity) {
       dist = dx * dx + dz * dz
     if (a.venue && elevation < 3.6 && dist < (a.r + 2) ** 2) {
       const local = -a.entry * dx
-      if (local > a.r - 0.8 && Math.abs(dz) < 0.87)
-        return local > a.r + 1.86
+      if (local > a.r - 1 && Math.abs(dz) < 1.1)
+        return local > a.r + 1.62
           ? 0
-          : local > a.r + 1.25
+          : local > a.r + 1.08
             ? 0.09
-            : local > a.r + 0.65
+            : local > a.r + 0.54
               ? 0.18
               : 0.27
       if (dist < (a.r - 0.8) ** 2) {
@@ -115,13 +92,13 @@ export const sites = [
   ['Gate', 49],
   ['Market', 10],
   ['Plaza', -21],
-  ['Records Office', -34],
+  [archive.name, archive.z + 15, archive.x],
 ]
 
 export const stops = venues.map((v) => [
   v.name,
   v.z,
-  18.6 * v.side,
+  v.x - 8.4 * v.side,
   ((v.side * Math.PI) / 2) * -1,
 ])
 export const ground = (x, z, y = 0) => floor(x, z, y)
@@ -138,7 +115,16 @@ export const destinations = [
     a.x - a.entry * (a.r + 2.96),
     (-a.entry * Math.PI) / 2,
   ]),
-  ...addresses.map((a) => [a.name, a.z + a.r + (a.kind <= 1 ? 14 : 3), a.x, 0]),
+  ...addresses.map((a) => {
+    const d = a.r + (a.kind <= 1 ? 14 : 3),
+      heading = a.yaw || 0
+    return [
+      a.name,
+      a.z + d * Math.cos(heading),
+      a.x + d * Math.sin(heading),
+      heading,
+    ]
+  }),
   ...waystations.map(([name, x, z]) => [name, z + 9, x, 0]),
 ]
 export function inside(x, y, z) {
@@ -148,18 +134,20 @@ export function inside(x, y, z) {
   )?.venue
 }
 
-export function advance(x, z, y, dx, dz, encounter) {
+export function advance(x, z, y, dx, dz, encounter, solid) {
   const count = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.16))
   for (let i = 0; i < count; i++) {
     const nx = x + dx / count,
       nz = z + dz / count
     if (
       (!encounter || Math.hypot(nx - 35, z - 362) > 1.35) &&
+      !solid?.(nx, z, y) &&
       ground(nx, z, y) <= y + 0.21
     )
       x = nx
     if (
       (!encounter || Math.hypot(x - 35, nz - 362) > 1.35) &&
+      !solid?.(x, nz, y) &&
       ground(x, nz, y) <= y + 0.21
     )
       z = nz

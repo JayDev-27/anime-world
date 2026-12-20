@@ -14,8 +14,14 @@ test('Basin plots and public entrances stay stable and unobstructed', () => {
   for (const [i, a] of addresses.entries()) {
     const [, z, x] = destinations[47 + i]
     assert.equal(doorAt(x, z), a)
-    for (let p = z; p > a.z + a.r + 0.45; p -= 0.12)
-      assert.equal(ground(x, p), 0, a.id)
+    for (let d = Math.hypot(x - a.x, z - a.z); d > a.r + 0.45; d -= 0.12)
+      assert.equal(
+        ground(a.x + d * Math.sin(a.yaw || 0), a.z + d * Math.cos(a.yaw || 0)),
+        a === landmarks[1]
+          ? Math.max(0, Math.min(8, Math.ceil((a.r + 8 - d) / 0.75))) * 0.16
+          : 0,
+        a.id,
+      )
   }
 })
 test('Road patrols and traders use paths clear of walls', () => {
@@ -23,8 +29,8 @@ test('Road patrols and traders use paths clear of walls', () => {
   assert.equal(people.length, 96)
   for (const person of people)
     for (let t = 0; t < 360; t += 0.5) {
-      const { x, z } = sample(person, t)
-      assert.equal(ground(x, z), 0, person.id)
+      const { x, z, y = 0 } = sample(person, t)
+      assert.equal(ground(x, z, y), person.roof?.a.h ?? 0, person.id)
     }
 })
 test('Five distinct locks, continuous dungeon and backward compatible persistence', () => {

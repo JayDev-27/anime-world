@@ -1,5 +1,5 @@
 # Neighborhood pass
-The eight district groups now have 32 walk-in ground floors. Ten additional avenue addresses and the Kazekage office bring the total to 43. Roof structures and upper stories are exterior massing. The circulation plan is an original extension of the basin study.
+The eight district groups now have 32 walk-in ground floors. Ten gate market addresses and the Records Office bring the original inventory to 43. See the [new locations](sand-districts.md). Roof structures and upper stories are exterior massing. The circulation plan is an original extension of the basin study.
 
 | Main destination | Workshop | Home | Supplier |
 |---|---|---|---|

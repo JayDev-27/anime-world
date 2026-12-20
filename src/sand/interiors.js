@@ -3,12 +3,18 @@ import { kit } from '../sea/kit.js'
 import { addresses } from './basin.js'
 
 export function doorAt(x, z) {
-  return addresses.find(
-    (a) =>
-      Math.abs(x - a.x) < 2.6 &&
-      z - a.z - a.r > 0 &&
-      z - a.z - a.r < (a.kind <= 1 ? 15 : 5),
-  )
+  return addresses.find((a) => {
+    const dx = x - a.x,
+      dz = z - a.z,
+      s = Math.sin(a.yaw || 0),
+      c = Math.cos(a.yaw || 0)
+    const depth = dx * s + dz * c - a.r
+    return (
+      Math.abs(dx * c - dz * s) < 2.6 &&
+      depth > 0 &&
+      depth < (a.kind <= 1 ? 15 : 5)
+    )
+  })
 }
 const plans = [
   [
@@ -187,9 +193,72 @@ export function suite(a, level, emergency) {
     } else if (name === 'Waiting' || name === 'Council') {
       for (const d of [-1, 1])
         solid(accent, x, 0.45, z + d * 1.74, 4, 0.9, 0.66)
-      if (name === 'Council') desk(x, z)
+      if (name === 'Council') {
+        post(wood, x, 0.45, z, 1.18, 0.9, 1.18)
+        post(brass, x, 0.88, z, 2.77, 0.13, 2.77)
+        post(wood, x, 0.98, z, 2.68, 0.1, 2.68)
+        post(accent, x, 1.04, z, 1.23, 0.04, 1.23)
+        walls.push([x, z, 1.65, 1.65])
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4
+          box(
+            linen,
+            x + Math.sin(a),
+            1.05,
+            z + Math.cos(a),
+            0.44,
+            0.025,
+            0.32,
+            a,
+          )
+        }
+        sign('風', x, 2.69, z - 3.44, 1.5, 1.5, 0, '#933429')
+      }
     } else {
-      desk(x, z - 1)
+      if (name === 'Pumps') {
+        // Water below the inspection grate, with the centre aisle left clear.
+        for (const side of [-1, 1]) {
+          const u = side * 2.49
+          solid(0xac815d, u, 0.42, -1.56, 1.84, 0.84, 3.5)
+          box(0x378990, u, 0.86, -1.56, 1.64, 0.06, 3.26)
+          for (let j = -4; j <= 4; j++)
+            box(wood, u, 0.94, -1.56 + j * 0.37, 1.82, 0.095, 0.075)
+          post(teal, u, 2.45, -2.86, 0.56, 3.22, 0.56)
+          for (let j = 0; j < 4; j++)
+            post(brass, u, 1.15 + j * 0.85, -2.86, 0.69, 0.14, 0.69)
+          for (let i = 0; i < 6; i++)
+            box(
+              accent,
+              u,
+              1.89,
+              -2.46,
+              0.082,
+              1.04,
+              0.1,
+              0,
+              0,
+              (i * Math.PI) / 6,
+            )
+          part('post', brass, u, 1.89, -2.39, 0.22, 0.19, 0.22, 0, Math.PI / 2)
+        }
+        box(teal, 0, 3.8, -2.86, 5, 0.39, 0.39)
+        sign('Water Reserve', 0, 2.64, -3.39, 3.15, 0.64)
+      } else desk(x, z - 1)
+      if (name === 'Stage') {
+        solid(wood, 0, 0.32, -3, 5.8, 0.64, 1.28)
+        for (const side of [-1, 1])
+          for (let j = 0; j < 4; j++)
+            post(
+              j % 2 ? accent : 0x733634,
+              side * (2.76 - 0.24 * j),
+              2.35,
+              -2.55,
+              0.32,
+              3.47,
+              0.32,
+            )
+        box(brass, 0, 4, -2.52, 6.06, 0.15, 0.18)
+      }
       if (name === 'Kazekage office') {
         solid(wood, x, 0.45, z - 2.36, 1.27, 0.86, 1.15)
         box(accent, x, 1.24, z - 2.9, 1.28, 1.4, 0.19)

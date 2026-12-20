@@ -1,21 +1,32 @@
 // Public ground floors sit under the same residential shell as their neighbours.
+// Stable service order is also the checkpoint and district hotkey order.
+const precincts = [
+  [-79, -461],
+  [45, -619],
+  [101, -318],
+  [173, -435],
+  [66, -195],
+  [-44, -93],
+  [46, -91],
+  [-106, -265],
+]
 export const venues = [
-  ['Wind Clinic', 'Medic', -1, 12, 0x287966, 'Triage'],
-  ['Shinobi HQ', 'Captain', 1, -48, 0x394566, 'Briefing'],
-  ['Puppet Works', 'Artisan', -1, -18, 0xaa552c, 'Repair'],
-  ['Academy', 'Teacher', 1, -18, 0x366b86, 'Lesson'],
-  ['Training Hall', 'Instructor', 1, 42, 0x8e3029, 'Spar'],
-  ['Dune Inn', 'Innkeeper', -1, 42, 0x893f54, 'Rest'],
-  ['Caravan Depot', 'Quartermaster', 1, 12, 0x936224, 'Supplies'],
-  ['Weavers’ Court', 'Weaver', -1, -48, 0x406f62, 'Weaving'],
-].map(([name, role, side, z, color, activity]) => ({
+  ['Wind Clinic', 'Medic', 0x287966, 'Triage'],
+  ['Shinobi HQ', 'Captain', 0x394566, 'Briefing'],
+  ['Puppet Works', 'Artisan', 0xaa552c, 'Repair'],
+  ['Academy', 'Teacher', 0x366b86, 'Lesson'],
+  ['Training Hall', 'Instructor', 0x8e3029, 'Spar'],
+  ['Dune Inn', 'Innkeeper', 0x893f54, 'Rest'],
+  ['Caravan Depot', 'Quartermaster', 0x936224, 'Supplies'],
+  ['Weavers’ Court', 'Weaver', 0x406f62, 'Weaving'],
+].map(([name, role, color, activity], index) => ({
   name,
   role,
-  side,
-  z,
+  side: Math.sign(precincts[index][0]),
+  z: precincts[index][1],
   color,
   activity,
-  x: 27 * side,
+  x: precincts[index][0],
   id: 'sand.' + role.toLowerCase(),
 }))
 
@@ -28,9 +39,14 @@ export function hall(k, a) {
     linen = 0xf7d9a4
   for (let i = 1; i < 16; i++) {
     origin(x, 0, z, yaw + (i * Math.PI) / 8)
-    box(linen, 0, 1.85, r - 0.22, 2 * r * Math.tan(Math.PI / 16), 3.7, 0.45)
-    const span = 2 * r * Math.tan(Math.PI / 16)
-    box(wood, 0, 0.19, r + 0.045, span, 0.34, 0.16)
+    // Shorten only the two panels bordering the entrance.
+    const edge = i === 1 ? 1 : i === 15 ? -1 : 0
+    const half = r * Math.tan(Math.PI / 16)
+    const cut = edge ? (1.5 - half) / Math.cos(Math.PI / 8) : 0
+    const span = 2 * half - cut
+    const shift = (edge * cut) / 2
+    box(linen, shift, 1.85, r - 0.22, span, 3.7, 0.45)
+    box(wood, shift, 0.19, r + 0.045, span, 0.34, 0.16)
     if (i % 2 === 0) {
       box(wood, 0, 2.08, r + 0.02, 1.45, 1.22, 0.17)
       box(0x283442, 0, 2.08, r + 0.13, 1.24, 1, 0.08)
@@ -50,23 +66,24 @@ export function hall(k, a) {
           0.065,
         )
     }
-    box(color, 0, 0.55, r - 0.44, 2 * r * Math.tan(Math.PI / 16), 0.36, 0.1)
+    box(color, shift, 0.55, r - 0.44, span, 0.36, 0.1)
   }
   origin(x, 0, z, yaw)
-  sign(name, 0, 3.12, r + 2.32, 4, 0.88, 0, '#' + color.toString(16))
+  box(wood, 0, 3.5, r, 3.85, 0.32, 0.65)
+  sign(name, 0, 3.68, r + 2.32, 4, 0.88, 0, '#' + color.toString(16))
   for (const s of [-1, 1]) {
-    box(wood, s * 1.05, 1.65, r, 0.19, 3.3, 0.45)
-    post(color, s * 1.52, 1.4, r + 0.47, 0.35, 2.8, 0.35)
+    box(wood, s * 1.5, 1.8, r - 0.13, 0.2, 3.6, 0.75)
+    post(color, s * 1.86, 1.72, r + 0.47, 0.35, 3.44, 0.35)
   }
   for (let j = 0; j < 3; j++)
     box(
       0xc8915e,
       0,
       0.045 * (j + 1),
-      r + 1.55 - j * 0.6,
-      2.2,
+      r + 1.35 - j * 0.54,
+      3.4,
       0.09 * (j + 1),
-      0.62,
+      0.54,
     )
   post(0xc99058, 0, 0.12, 0, 2 * r, 0.24, 2 * r)
   box(color, 0, 0.255, 1.6, 2.5, 0.035, 5.8)

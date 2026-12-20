@@ -1,22 +1,24 @@
+import { archive } from './precincts.js'
 import { neighborhood } from './crowd.js'
 import { venues } from './districts.js'
 import * as T from 'three'
 import { kit } from '../sea/kit.js'
-export function residents(scene) {
+export const serviceWorkers = venues.map((v, i) => [
+  'Worker ' + (i + 1),
+  v.x + v.side * 8.5,
+  v.z - 7.5,
+])
+export function residents(scene, objects) {
   const roster = [
     ...venues.map((v) => [v.role, v.x + v.side * 2.65, v.z]),
-    ...Array.from({ length: 8 }, (_, i) => [
-      'Worker ' + (i + 1),
-      (i % 2 ? 1 : -1) * (i < 4 ? 19 : 35),
-      32 - 36 * (Math.floor(i / 2) % 2),
-    ]),
+    ...serviceWorkers,
     ['Raider', 35, 362],
     ['Sentry', -2, 48],
     ['Courier', 2, 10],
-    ['Archivist', 0, -51.5],
+    ['Archivist', archive.x, archive.z - 2.5],
     ['Trader', -2, -3],
-    ['Patrol', 4, -24],
-    ['Porter', -4, 28],
+    ['Patrol', 3, -25],
+    ['Porter', -3, 28],
   ]
   const costumes = new Map()
   function costume(i, name) {
@@ -87,9 +89,9 @@ export function residents(scene) {
     body.traverse((m) => (m.castShadow = false))
     return { body, name, x, z }
   })
-  const crowd = neighborhood(scene, costume)
-  return (x, z, t, stage, night = 0, time = 0, storm = 0) => {
-    let near = crowd(x, z, time, storm)
+  const crowd = neighborhood(scene, costume, objects)
+  const tick = (x, z, t, stage, night = 0, time = 0, storm = 0, phase = 0) => {
+    let near = crowd(x, z, time, storm, phase)
     for (const a of actors) {
       const p = a.body.position
       a.body.visible = Math.abs(p.x - x) < 45 && Math.abs(p.z - z) < 45
@@ -115,8 +117,10 @@ export function residents(scene) {
         a.body.rotation.y = Math.atan2(x - p.x, z - p.z)
       }
     }
+    tick.count = crowd.count + actors.filter((a) => a.body.visible).length
     return near
   }
+  return tick
 }
 export function errand(suffix = '') {
   const key = 'aw:sand:v1' + suffix
@@ -151,7 +155,7 @@ export function errand(suffix = '') {
     let line
     if (name === 'Courier' && !stage) {
       stage = 1
-      line = 'Take this sealed manifest to the archivist inside the residence.'
+      line = 'Take this sealed manifest to the archivist at the Records Office.'
     } else if (name === 'Archivist' && stage === 1) {
       stage = 2
       line =

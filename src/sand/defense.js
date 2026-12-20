@@ -1,3 +1,4 @@
+import { center } from './basin.js'
 import * as T from 'three'
 import { kit } from '../sea/kit.js'
 export const phases = [
@@ -20,7 +21,7 @@ export function defense(scene) {
       side: T.DoubleSide,
     }),
   )
-  shield.position.z = -500
+  shield.position.z = center
   const damage = new T.Group(),
     k = kit(damage, 83)
   for (let i = 0; i < 72; i++)
@@ -61,7 +62,7 @@ export function defense(scene) {
       wing.position.set(
         225 * Math.sin(t * 0.18),
         255 + 32 * Math.cos(t * 0.28),
-        -500 + 225 * Math.cos(t * 0.18),
+        center + 225 * Math.cos(t * 0.18),
       )
       wing.rotation.set(0.13, t * 0.18 + Math.PI / 2, 0.32 * Math.sin(t))
       charge.position.copy(wing.position)

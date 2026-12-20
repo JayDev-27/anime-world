@@ -50,7 +50,7 @@ export function steps(k, a) {
 export function commons(k) {
   k.origin()
   for (const s of [-1, 1]) {
-    const x = 7.5 * s
+    const x = 14.5 * s
     // Cistern aprons sit outside the travel line and the patrol loop.
     k.post(0xc7814a, x, 0.34, -29, 3.65, 0.68, 3.65)
     k.post(0xf0c47d, x, 0.76, -29, 3.9, 0.22, 3.9)
@@ -87,8 +87,8 @@ export function commons(k) {
 export function blocked(x, z) {
   const u = Math.abs(x)
   return (
-    Math.hypot(u - 7.5, z + 29) < 2.16 ||
-    (Math.abs(u - 7.5) < 1.8 && Math.abs(z + 25) < 0.63) ||
+    Math.hypot(u - 14.5, z + 29) < 2.16 ||
+    (Math.abs(u - 14.5) < 1.8 && Math.abs(z + 25) < 0.63) ||
     (Math.abs(u - 4.35) < 1.3 && Math.abs(z - 58) < 2.32)
   )
 }
