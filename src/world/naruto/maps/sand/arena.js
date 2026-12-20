@@ -1,6 +1,7 @@
+import { techniques } from './techniques.js'
 import * as T from 'three'
 import { courier } from '../../character/courier.js'
-import { arts, cast, match, stepMatch } from './clash.js'
+import { arts, cast, match, stepMatch, hazard } from './clash.js'
 
 export function arena(scene, camera, hero) {
   const root = new T.Group()
@@ -45,6 +46,7 @@ export function arena(scene, camera, hero) {
   guard.material.wireframe = true
   const comet = new T.Group()
   root.add(comet)
+  const magic = techniques(root, comet, mesh)
   const seed = mesh(new T.IcosahedronGeometry(0.28, 2), 0xfffee1, comet)
   const ribbons = Array.from({ length: 5 }, (_, i) => {
     const arc = mesh(
@@ -101,10 +103,10 @@ export function arena(scene, camera, hero) {
   buttons.forEach((b, i) => (b.onclick = () => cast(m, i)))
   function fighter(unit, x, z, yaw, charge, move, fallen, stagger) {
     unit.actor.visible = true
-    unit.actor.position.set(x, 0, z)
+    unit.actor.position.set(x, unit === rival ? m.leap : 0, z)
     unit.actor.rotation.set(0, yaw, fallen ? 1.42 : 0)
     if (fallen) unit.actor.position.y = 0.24
-    unit.animate(delta, move ? 5 : 0, false)
+    unit.animate(delta, move ? 5 : 0, unit === rival && m.leap > 0)
     unit.rig.body.rotation.x -= stagger * 0.44
     const limb = unit.rig.limbs[1]
     limb.arm.rotation.x -= charge * 1.37
@@ -115,34 +117,38 @@ export function arena(scene, camera, hero) {
   let delta = 0
   function render(dt, keys) {
     delta = dt
+    const lastX = m.rivalX
     const dir = Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
-    shadows[0].position.set(m.x, 0.04, 362)
-    shadows[1].position.set(0, 0.04, 352)
     const shield = keys.has('KeyB')
     stepMatch(m, dt, dir, shield)
     const { x, time, beat, burst, cast: shot } = m
+    const attack = hazard(m)
+    shadows[0].position.set(m.x, 0.04, 362)
+    shadows[1].position.set(m.rivalX, 0.04, 352)
+    shadows[1].material.opacity = 0.32 - 0.08 * m.leap
     const impact = burst ? Math.max(0, 1 - burst.age * 3) : 0
     const art = shot && arts[shot.index]
     const elbow = fighter(
       hero,
       x,
       362,
-      Math.atan2(-x, -10),
+      Math.atan2(m.rivalX - x, -10),
       shot ? Math.min(1, shot.age * 9) : shield ? 0.6 : 0,
       dir && !m.result,
       !m.hp,
-      burst?.z === 362 ? impact : 0,
+      burst?.caught ? impact : 0,
     )
     const foe = fighter(
       rival,
-      0,
+      m.rivalX,
       352,
-      Math.atan2(x, 10),
+      Math.atan2(x - m.rivalX, 10),
       T.MathUtils.smoothstep(beat, 1.5, 2),
-      false,
+      Math.abs(lastX - m.rivalX) > dt * 0.55,
       !m.enemy,
       burst?.z === 352 ? impact : 0,
     )
+    warning.scale.setScalar(attack.radius / 1.25)
     warning.visible = beat >= 1.65 && !m.result
     warning.position.set(m.target, 0.08, 362)
     warning.material.opacity = 0.68 + 0.31 * Math.sin(time * 28)
@@ -154,23 +160,31 @@ export function arena(scene, camera, hero) {
       bolt.position
         .copy(foe.localToWorld(hand.set(0, -0.31, 0)))
         .lerp(aim.set(m.target, 0.85, 362), t)
-      bolt.scale.setScalar(0.7 + t)
+      bolt.scale.setScalar(((0.7 + t) * attack.radius) / 1.25)
     }
+    magic(shot, burst, time, art?.windup, m.rivalX)
     comet.visible = !!shot
     if (shot) {
       const t = T.MathUtils.clamp((shot.age - art.windup) / 0.32, 0, 1)
       comet.position
         .copy(elbow.localToWorld(hand.set(0, -0.31, 0)))
-        .lerp(aim.set(0, 1.22, 352), t)
+        .lerp(aim.set(m.rivalX, 1.22 + m.leap, 352), t)
       comet.position.y +=
         Math.sin(Math.PI * t) * (shot.index === 1 ? 2.3 : 0.38)
-      comet.rotation.set(shot.index === 1 ? 1.3 : 0.3, time * 5, time * 8)
+      comet.rotation.set(
+        shot.index === 1 ? 0.36 : 0,
+        shot.index === 3 ? -0.6 : Math.atan2(x - m.rivalX, 10),
+        shot.index === 0 ? 0 : time * 7,
+      )
+      seed.visible = shot.index !== 3
+      halo.visible = shot.index !== 2
       comet.scale.setScalar(
         (0.6 + shot.index * 0.43) * Math.min(1, shot.age / art.windup),
       )
       halo.material.color.setHex(art.color)
       seed.scale.set(1, 1, shot.index === 2 ? 4 : 1)
       for (const arc of ribbons) {
+        arc.visible = shot.index === 3 || shot.index === 2
         arc.material.color.setHex(art.color)
         arc.rotation.z += dt * 8
       }
@@ -203,10 +217,13 @@ export function arena(scene, camera, hero) {
       2.02 + 0.24 * Math.sin(time * 0.9) + impact * 0.13 * Math.sin(time * 115),
       365.25 - sweep * 2.2,
     )
-    camera.lookAt(x * 0.44, 1.03, 357)
+    camera.lookAt(x * 0.44 + m.rivalX * 0.28, 1.03 + 0.24 * m.leap, 357)
     function label(node, value) {
       if (node.textContent !== value) node.textContent = value
     }
+    player.style.setProperty('--hp', m.hp + '%')
+    enemy.style.setProperty('--hp', m.enemy / 1.8 + '%')
+    signal.classList.toggle('alert', warning.visible)
     label(player, 'REED  ·  ' + m.hp)
     label(enemy, 'EMBER  ·  ' + m.enemy)
     label(
@@ -214,7 +231,7 @@ export function arena(scene, camera, hero) {
       m.result
         ? m.result + '   R  Rematch   K  Return'
         : warning.visible
-          ? 'Incoming   ·   Dodge or guard'
+          ? attack.label
           : 'A / D   Dodge     B   Guard     K   Return',
     )
     buttons.forEach((b, i) => {

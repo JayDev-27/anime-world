@@ -122,5 +122,49 @@ test('flight reveals distant rings incrementally and cancels pending builds on l
   scene.fog.density = 0.00195
   update(camera)
   assert.ok(scene.children.length < 2 * core)
-  assert.ok(scene.children.every((m) => Math.hypot(m.userData.tx, m.userData.tz - 1) <= 8))
+  assert.ok(
+    scene.children.every(
+      (m) => Math.hypot(m.userData.tx, m.userData.tz - 1) <= 8,
+    ),
+  )
+})
+
+test('the rival changes sides, rises for the third strike and leaves safe ground outside the quake', () => {
+  const m = match()
+  run(m, 100)
+  assert.ok(m.rivalX < -2)
+  run(m, 160)
+  assert.ok(m.rivalX > 2)
+  run(m, 186)
+  assert.ok(m.leap > 2)
+  assert.equal(m.target, 0)
+  const dodge = { ...m, ready: [...m.ready] }
+  run(m, 35)
+  run(dodge, 35, 1)
+  assert.equal(dodge.hp - m.hp, 36)
+  assert.equal(m.leap, 0)
+})
+
+test('the suspended crossing leaves the trail clear and both ends meet the towers', async () => {
+  const { crossing } = await import('../src/world/naruto/maps/sand/crossing.js')
+  const scene = new T.Scene()
+  crossing(scene)
+  const extents = new T.Box3().setFromObject(scene)
+  const half = gap(254) - 1.05
+  assert.ok(extents.min.y > 7)
+  assert.ok(extents.min.x < -half && extents.max.x > half)
+  assert.ok(extents.min.z < 254 && extents.max.z > 254)
+  assert.equal(ground(0, 254), 0)
+})
+
+test('moving during a cast preserves its launch point and follows the opponent at impact', () => {
+  const m = match()
+  run(m, 20, -1)
+  const origin = m.x
+  assert.ok(cast(m, 2))
+  run(m, 45, 1)
+  assert.notEqual(m.x, origin)
+  assert.equal(m.burst.origin, origin)
+  assert.equal(m.burst.art, 2)
+  assert.equal(m.burst.x, m.rivalX)
 })

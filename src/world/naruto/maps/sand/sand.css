@@ -156,3 +156,48 @@ body:has(.sand-status) #atlas button svg {
   color: #ff9e6d;
   border-bottom: 3px solid currentColor;
 }
+.wind-duel strong {
+  min-width: clamp(100px, 18vw, 340px);
+  text-align: center;
+  position: relative;
+}
+.wind-duel strong::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  height: 4px;
+  background: currentColor;
+  width: var(--hp);
+  box-shadow: 0 0 12px currentColor;
+  transition: width 0.2s ease;
+}
+.wind-duel header strong:first-child,
+.wind-duel header strong:last-child {
+  border-bottom-color: #562e2c;
+}
+.wind-duel header strong:last-child::after {
+  right: 0;
+  left: auto;
+}
+.wind-duel .alert {
+  background: #70241ded;
+  border-color: #ff9757;
+  color: #fff1bf;
+}
+.wind-duel footer button {
+  border-bottom: 3px solid var(--aura);
+  font-size: clamp(13px, 0.82vw, 19px);
+}
+.wind-duel footer button:nth-child(1) {
+  --aura: #61f0d9;
+}
+.wind-duel footer button:nth-child(2) {
+  --aura: #ff8852;
+}
+.wind-duel footer button:nth-child(3) {
+  --aura: #c599ff;
+}
+.wind-duel footer button:nth-child(4) {
+  --aura: #ffcf64;
+}

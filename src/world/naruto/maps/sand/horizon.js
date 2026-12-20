@@ -1,3 +1,4 @@
+import { crossing } from './crossing.js'
 import { sandstone } from './strata.js'
 import * as T from 'three'
 import { random } from '../route.js'
@@ -85,6 +86,28 @@ export function escarpment(scene, k) {
       }
       k.box(0x59372b, -side * 1.94, 14.75, 0, 0.27, 0.25, 10)
       k.box(0xa44830, -side * 2, 11.25, 0, 0.11, 3, 1.65)
+    }
+  }
+  crossing(scene)
+  // A harder, broken layer of sandstone at the mouth of the cut.
+  for (const [x, z, r, h] of [
+    [-37, 292, 10, 58],
+    [-47, 304, 8, 39],
+    [-30, 305, 6, 27],
+    [-24, 302, 3, 15],
+    [34, 293, 7, 44],
+    [41, 300, 9, 32],
+    [50, 303, 8, 27],
+    [60, 305, 4, 12],
+  ]) {
+    stack(x, z, r, h)
+    for (let j = 0; j < 4; j++) {
+      stack(
+        x + (rand() - 0.5) * r,
+        Math.min(308, z + 3 + rand() * 2),
+        r * (0.27 + 0.13 * rand()),
+        h * (0.25 + 0.42 * rand()),
+      )
     }
   }
   // Embedded scree skirts break up the long floor contact line.

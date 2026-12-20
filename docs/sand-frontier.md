@@ -34,3 +34,13 @@ The four square barriers are removed. The desert streams on a shared height grid
 | After repeat trips | 240 | 16.7 | 16.7 | 16.8 | 116.8 |
 
 The table covers settled views and motion. A separate cold takeoff probe exposed one 183.4 ms frame. After limiting distant ring construction to six tiles per frame and revealing the horizon as each ring fills, the same probe recorded a 16.8 ms maximum for takeoff over 80 frames, 16.7 ms for landing over 80 frames and 16.8 ms for duel entry over 81 frames. No frame exceeded 25 ms in those three retests. The view distance expands during takeoff. No render resolution reduction was applied. Mobile, other GPUs, extreme-distance precision, uninterrupted long runs and GPU memory were not measured.
+
+## Second pass
+
+From the [approach](captures/sand-frontier/approach.jpg), paired bed silhouettes repeated too closely. Offset the erosion profiles, break the southern ends into buttresses and place a sagging rope crossing between the existing posts at z 254. Keep all spans above the walkable route. Test frontal and lateral views. For the [sparring ring](captures/sand-frontier/eclipse.jpg), preserve the four slots and controls. Differentiate wind blades, a fire wheel, rising glass and the eclipse. Use the opponent's current position for impacts, test dodging a second attack pattern and check a full rematch at 1440p.
+
+The [second approach](captures/sand-frontier/review/approach.jpg) separates the silhouettes and the [arrival view](captures/sand-frontier/review/arrival.jpg) shows the crossing. This is an overhead watch bridge with no player access. The new ring encounter alternates sides and telegraphs a jumping quake every third strike. Evade it by moving to either edge. Health bars shrink toward the outside of the screen.
+
+[Second production sample](captures/sand-frontier/review/profile.json) on the same hardware and settings recorded 16.7 ms median and 16.8 ms p95 across the seven views. No animation interval exceeded 25 ms in the 1,530 sampled frames. JS heap after backtracking was 122.6 MB. This is a short run and excludes loading and scripted waits.
+
+Clicked all four techniques in Chrome while guarding. [Gale lance](captures/sand-frontier/review/gale.jpg), [Sun wheel](captures/sand-frontier/review/sun.jpg), [Glass thorn](captures/sand-frontier/review/glass.jpg) and [Eclipse](captures/sand-frontier/review/eclipse.jpg) all landed. Victory left 94 health. R restarted the match and K exited. The market courier was available after travel.

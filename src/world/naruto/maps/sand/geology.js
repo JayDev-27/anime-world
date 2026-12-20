@@ -36,7 +36,7 @@ const profile = [
   [94, 0.17],
   [101, -0.06],
 ]
-function ridge(scene, material, n, curve) {
+function ridge(scene, material, n, curve, phase = 0) {
   const pos = [],
     col = [],
     idx = []
@@ -47,7 +47,7 @@ function ridge(scene, material, n, curve) {
   ]
   for (let i = 0; i <= n; i++) {
     const t = i / n,
-      u = t * (n === 42 ? 3.5 : n === 520 ? 17 : 94)
+      u = phase + t * (n === 42 ? 3.5 : n === 520 ? 17 : 94)
     const erosion =
       Math.sin(u * 2.8) + 0.6 * Math.sin(u * 8.7) + 0.3 * Math.sin(u * 19)
     const height = Math.max(
@@ -121,14 +121,20 @@ export function geology(scene) {
     return [...polar(a, rim(a) + d), 1]
   })
   for (const s of [-1, 1])
-    ridge(scene, material, 520, (t, d) => {
-      const z = 53 + 260 * t
-      return [
-        s * (gap(z) + 0.35 + Math.max(0, d)),
-        z,
-        Math.min(1, 0.06 + t * 9, 0.05 + (1 - t) * 6),
-      ]
-    })
+    ridge(
+      scene,
+      material,
+      520,
+      (t, d) => {
+        const z = 53 + 260 * t
+        return [
+          s * (gap(z) + 0.35 + Math.max(0, d)),
+          z,
+          Math.min(1, 0.06 + t * 9, 0.018 + (1 - t) * (s > 0 ? 4.75 : 7.9)),
+        ]
+      },
+      s > 0 ? 4.2 : 0,
+    )
   // Short offset spurs interrupt the rim silhouette and expose separate beds.
   for (let i = 1; i < 27; i++) {
     const start = (i * tau) / 27,
