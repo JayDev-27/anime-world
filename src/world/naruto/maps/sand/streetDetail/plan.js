@@ -324,8 +324,20 @@ export function plan(slice = false) {
     }
     if (old && !(central && a.profile === 'trade'))
       put(a, 'porch', 'threshold', 0, a.r + 1.94, 0, 'ground')
-    if (central && a.x < 0 && [12, -18, 42].includes(a.z))
-      put({ ...a, x: 0, yaw: 0 }, 'arcade', 'sail', 0, 0, 0, 'overhead', 6.15)
+    if (central && a.x < 0 && [12, -18, 42].includes(a.z)) {
+      const sail = put(
+        { ...a, x: 0, yaw: 0 },
+        'arcade',
+        'sail',
+        0,
+        0,
+        0,
+        'overhead',
+        6.15,
+      )
+      if (sail)
+        sail.other = buildings.find((b) => b.x === -a.x && b.z === a.z)?.id
+    }
     const sideRadius = a.r,
       frontRadius = a.r
     for (const side of [-1, 1]) {
@@ -566,6 +578,7 @@ export function plan(slice = false) {
       for (const side of [-1, 1])
         blockers.add({
           ...local(a, side * 2.19, -1.88),
+          building: a.building,
           yaw: a.yaw,
           w: 0.33,
           d: 0.33,
@@ -574,10 +587,11 @@ export function plan(slice = false) {
         })
   }
   const solid = engine.blocked
-  engine.blocked = (x, z, y = 0) => {
-    if (y <= 1.5 && solid(x, z)) return true
+  engine.blocked = (x, z, y = 0, broken) => {
+    if (y <= 1.5 && solid(x, z, broken)) return true
     return blockers.around(x, z, 4).some((b) => {
-      if (y < b.y - 0.15 || y > b.y + b.h) return false
+      if (broken?.has(b.building) || y < b.y - 0.15 || y > b.y + b.h)
+        return false
       const dx = x - b.x,
         dz = z - b.z,
         c = Math.cos(b.yaw),

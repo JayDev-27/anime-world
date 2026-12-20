@@ -5,7 +5,7 @@ import { annexes } from './route.js'
 
 // The building envelope remains visible. Furniture is built on the approach
 // side only and unloaded beyond a wider radius to avoid doorway churn.
-export function roomStream(scene) {
+export function roomStream(scene, damage) {
   const stage = new Group()
   const builder = kit(stage, 840, undefined, 32)
   const live = new Map()
@@ -34,6 +34,10 @@ export function roomStream(scene) {
         dz = z - a.z,
         d2 = dx * dx + dz * dz
       const group = live.get(a.id)
+      if (damage?.broken.has(a.id)) {
+        if (group) release(a.id, group)
+        continue
+      }
       if (group) {
         if (d2 > 35 ** 2 || y > 16) release(a.id, group)
         else group.visible = y < 6 && (d2 < 49 || -a.entry * dx > 0)

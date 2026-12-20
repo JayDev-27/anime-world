@@ -9,13 +9,13 @@ import { venues } from './districts.js'
 import { houses, archive } from './precincts.js'
 export { houses, layout } from './precincts.js'
 export const stairHomes = houses.filter(hasSteps)
-export function floor(x, z, elevation = Infinity) {
+export function floor(x, z, elevation = Infinity, broken) {
   if (!boundary(x, z)) return Infinity
   if (z > 344 && z < 397 && Math.abs(x) < 72) return apron(x, z - 180)
   const terrace = terraceFloor(x, z)
   if (terrace !== undefined) return terrace
   const outer = lotAt(x, z)
-  if (outer) return outer.h
+  if (outer) return broken?.has(outer.id) ? 0 : outer.h
   const deck = Number.isFinite(elevation)
     ? bridgeHeight(x, z, elevation)
     : undefined
@@ -44,6 +44,7 @@ export function floor(x, z, elevation = Infinity) {
   if (
     houses.some(
       (a) =>
+        !broken?.has(a.id) &&
         Math.abs(a.x) < 16 &&
         Math.abs(a.z) < 18 &&
         Math.abs(z - a.z) < 2.3 &&
@@ -52,6 +53,7 @@ export function floor(x, z, elevation = Infinity) {
   )
     return Infinity
   for (const a of houses) {
+    if (broken?.has(a.id)) continue
     const dx = x - a.x,
       dz = z - a.z,
       dist = dx * dx + dz * dz
@@ -101,7 +103,7 @@ export const stops = venues.map((v) => [
   v.x - 8.4 * v.side,
   ((v.side * Math.PI) / 2) * -1,
 ])
-export const ground = (x, z, y = 0) => floor(x, z, y)
+export const ground = (x, z, y = 0, broken) => floor(x, z, y, broken)
 
 export const annexes = houses
   .filter((a) => a.venue.lot && a.venue.lot !== 4)
@@ -127,14 +129,17 @@ export const destinations = [
   }),
   ...waystations.map(([name, x, z]) => [name, z + 9, x, 0]),
 ]
-export function inside(x, y, z) {
+export function inside(x, y, z, broken) {
   if (y >= 3.6) return
   return houses.find(
-    (a) => a.venue && (a.x - x) ** 2 + (a.z - z) ** 2 < (a.r - 0.8) ** 2,
+    (a) =>
+      !broken?.has(a.id) &&
+      a.venue &&
+      (a.x - x) ** 2 + (a.z - z) ** 2 < (a.r - 0.8) ** 2,
   )?.venue
 }
 
-export function advance(x, z, y, dx, dz, encounter, solid) {
+export function advance(x, z, y, dx, dz, encounter, solid, sample = ground) {
   const count = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.16))
   for (let i = 0; i < count; i++) {
     const nx = x + dx / count,
@@ -142,16 +147,16 @@ export function advance(x, z, y, dx, dz, encounter, solid) {
     if (
       (!encounter || Math.hypot(nx - 35, z - 362) > 1.35) &&
       !solid?.(nx, z, y) &&
-      ground(nx, z, y) <= y + 0.21
+      sample(nx, z, y) <= y + 0.21
     )
       x = nx
     if (
       (!encounter || Math.hypot(x - 35, nz - 362) > 1.35) &&
       !solid?.(x, nz, y) &&
-      ground(x, nz, y) <= y + 0.21
+      sample(x, nz, y) <= y + 0.21
     )
       z = nz
-    const top = ground(x, z, y)
+    const top = sample(x, z, y)
     if (top > y && top <= y + 0.21) y = top
   }
   return { x, z, y }

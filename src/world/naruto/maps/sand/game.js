@@ -1,3 +1,6 @@
+import { structures } from './damage.js'
+import { traversal } from './collision.js'
+import { invasion } from './invasion.js'
 import { arena } from './arena.js'
 import { gusts } from './gusts.js'
 import { approach } from './approach.js'
@@ -6,7 +9,7 @@ import './sand.css'
 import { landings } from './links.js'
 import { detail, interact } from './streetDetail/index.js'
 import { momentum, outposts } from './dunes.js'
-import { plots, dome } from './basin.js'
+import { plots, dome, relief } from './basin.js'
 import { expedition } from './expedition.js'
 import { suite, doorAt } from './interiors.js'
 import { phases, defense } from './defense.js'
@@ -28,7 +31,7 @@ import {
 import { residents, errand } from './life.js'
 import * as T from 'three'
 import { eye } from '../route.js'
-import { ground, sites, houses, stops, destinations, inside } from './route.js'
+import { sites, houses, stops, destinations } from './route.js'
 import { build } from './world.js'
 export function start() {
   const renderer = new T.WebGLRenderer({ antialias: false })
@@ -69,12 +72,17 @@ export function start() {
   sun.shadow.normalBias = 0.065
   sun.shadow.bias = -0.00022
   renderer.shadowMap.type = T.PCFShadowMap
-  const refine = build(scene),
+  const damage = structures()
+  const refine = build(scene, damage),
     defend = defense(scene)
   const street = detail(
     scene,
     new URLSearchParams(location.search).get('streets'),
+    damage,
   )
+  const world = traversal(damage, street.layout)
+  const { sample, blocked } = world
+  const currentDoor = () => doorAt(x, z, y, damage.broken)
   const blow = gusts(scene)
   const stats = new URLSearchParams(location.search).has('stats')
   scene.add(sun.target)
@@ -95,7 +103,13 @@ export function start() {
     refine(camera, storm, sky.night)
     const cx = Math.round(camera.position.x / 20) * 20,
       cz = Math.round(camera.position.z / 20) * 20
-    const key = [cx, cz, Math.floor(camera.position.y / 24), data.phase].join()
+    const key = [
+      cx,
+      cz,
+      Math.floor(camera.position.y / 24),
+      data.phase,
+      damage.revision,
+    ].join()
     if (key !== shadowKey) {
       shadowKey = key
       sun.position.set(cx + 76, 85, cz + 50)
@@ -129,7 +143,7 @@ export function start() {
   let surf = 0
   const traveler = new URLSearchParams(location.search).get('traveler')
   const suffix = ['male', 'female'].includes(traveler) ? ':' + traveler : ''
-  const tick = residents(scene, street.layout.objects),
+  const tick = residents(scene, street.layout.objects, damage.broken),
     talk = errand(suffix)
   let near,
     roof,
@@ -208,11 +222,12 @@ export function start() {
     }
   }
   function travel(index) {
+    raid.pause()
     const [, tz, tx = 0, angle = 0] = destinations[index] ?? sites[0]
     terrace = false
     z = tz
     x = tx
-    y = Math.max(0, ground(x, z))
+    y = sample(x, z)
     v = surf = 0
     yaw = angle
     pitch =
@@ -239,7 +254,8 @@ export function start() {
   back.textContent = 'Hidden Leaf ↗'
   back.onclick = () =>
     location.assign(suffix ? '?resume=' + traveler : '?view=market')
-  const { hero, shade, follow } = chase(scene, camera, street.layout.blocked)
+  const { hero, shade, follow } = chase(scene, camera, blocked, sample)
+  const raid = invasion(scene, hero, world, damage, notify, camera)
   let first = false,
     sparring = false,
     ring
@@ -312,6 +328,10 @@ export function start() {
       return
     }
     if (e.repeat) return
+    if (!drone && !interior && !journey && /^Digit[1-4]$/.test(e.code)) {
+      raid.cast(Number(e.key) - 1)
+      return
+    }
     if (!map && !journey && !interior && !drone && e.code === 'KeyI')
       toggleLens()
     if (e.code === 'KeyH') clean = !clean
@@ -399,8 +419,8 @@ export function start() {
       travel(48)
       return
     }
-    if (!map && !drone && !terrace && e.code === 'KeyE' && doorAt(x, z)) {
-      enter(doorAt(x, z))
+    if (!map && !drone && !terrace && e.code === 'KeyE' && currentDoor()) {
+      enter(currentDoor())
       return
     }
     if (e.code === 'KeyU' && !drone) {
@@ -459,7 +479,7 @@ export function start() {
       until = 0
     }
     if (!map && e.code === 'KeyP') {
-      const room = inside(x, y, z)
+      const room = world.room(x, y, z)
       if (room?.role === 'Home') {
         combat.heal()
         notify('Rested · Health restored')
@@ -469,7 +489,7 @@ export function start() {
       }
     }
     if (!map && work.active && ['KeyX', 'KeyB', 'KeyZ'].includes(e.code)) {
-      const result = work.update(inside(x, y, z), 0, e.code.slice(-1))
+      const result = work.update(world.room(x, y, z), 0, e.code.slice(-1))
       if (!work.active && result) notify(result)
       return
     }
@@ -511,7 +531,8 @@ export function start() {
           : 'Session checkpoint only',
       )
     }
-    if (e.code === 'Space' && y === ground(x, z, y)) v = 10
+    if (e.code === 'Space' && !world.room(x, y, z) && y === sample(x, z, y))
+      v = 10
   }
   let time = 48
   let engaged = false
@@ -527,7 +548,9 @@ export function start() {
     time = (time + dt) % dayLength
     storm = sky.tick(dt, t, time)
     blow(dt, storm, camera)
+    raid.collapse.update(dt, x, z)
     if (sparring) {
+      raid.pause()
       hud.hidden = status.hidden = true
       shade.visible = false
       tick(0, 362, t / 1000, 0, sky.night, time, storm, data.phase)
@@ -545,7 +568,7 @@ export function start() {
     if (drone || terrace)
       scene.fog.density = (drone?.y > 350 ? 0.00038 : 0.00079) + storm * 0.003
     status.hidden = clean || !!drone
-    const room = inside(x, y, z)
+    const room = world.room(x, y, z)
     const info =
       (room ? room.name + '   ·   ' : '') +
       periods[Math.floor(time / 90)] +
@@ -586,6 +609,7 @@ export function start() {
     duelButton.hidden = !!work.active
     hud.hidden = clean || map
     document.getElementById('preferences-toggle').hidden = clean
+    if (map || journey || interior || drone) raid.pause()
     if (journey) {
       const speed = Math.min(0.64, step)
       hud.textContent = journey.move(
@@ -679,16 +703,38 @@ export function start() {
           dx,
           dz,
           data.stage === 4,
-          street.layout.blocked,
+          blocked,
+          sample,
         ))
     }
     if (!terrace) v -= 20 * dt
     y += v * dt
-    if (y <= ground(x, z, y)) {
-      y = ground(x, z, y)
+    if (y <= sample(x, z, y)) {
+      y = sample(x, z, y)
       v = 0
     }
     follow(dt, x, y, z, yaw, pitch, v, first || !!room)
+    if (
+      !map &&
+      raid.tick(dt, {
+        x,
+        y,
+        z,
+        yaw,
+        guard: keys.has('KeyB'),
+        open:
+          !terrace &&
+          !room &&
+          !work.active &&
+          y < relief(x, z) + 3 &&
+          !(data.stage === 4 && Math.hypot(x - 35, z - 362) < 6),
+        hide: clean,
+      })
+    ) {
+      travel(data.checkpoint)
+      notify('Fallen in battle · Checkpoint restored')
+      return
+    }
     near = tick(
       x,
       z,
@@ -732,12 +778,13 @@ export function start() {
     } else engaged = false
     roof = rooftops.find(
       (a) =>
+        !damage.broken.has(a.id) &&
         !a.dome &&
         y < a.h &&
         (!a.venue || Math.hypot(x - a.x, z - a.z) > a.r) &&
         Math.hypot(x - a.x, z - a.z) < a.r + 3,
     )
-    const door = doorAt(x, z)
+    const door = currentDoor()
     const prop = street.closest(x, y, z)
     const action =
       !near && !door && prop

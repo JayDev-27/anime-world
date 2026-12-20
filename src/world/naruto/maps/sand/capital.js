@@ -42,7 +42,10 @@ function traditional(k, a, landing) {
     for (const s of [-1, 1])
       post(trim, s * (w * 0.5 + 0.72), 2.4, r + 1.52, 0.42, 4.8, 0.42)
     box(trim, 0, 4.61, r + 0.54, w + 3, 0.35, 3.9)
-    if (kind !== undefined)
+    if (kind !== undefined) {
+      box(wood, 0, 5.86, r + 1.53, 10.36, 2.29, 0.42)
+      for (const s of [-1, 1])
+        box(wood, 4 * s, 5.82, r + 0.59, 0.52, 1.91, 2.05)
       k.sign(
         a.name,
         0,
@@ -53,10 +56,13 @@ function traditional(k, a, landing) {
         0,
         kind === 0 ? '#226c6d' : '#793a2a',
       )
+    }
   }
   if (kind === 0) {
     for (const s of [-1, 1]) {
       post(bone, s * 14, 7, 3, 16, 14, 16)
+      box(wood, s * 11, 11, 19, 4.6, 4.61, 3.03)
+      box(bone, s * 11, 11, 20.51, 4.53, 4.53, 0.16)
       box(0xb44332, s * 11, 11, 21, 4, 1.4, 1)
       box(0xb44332, s * 11, 11, 21, 1.4, 4, 1)
       box(wood, s * 10, 0.55, 28, 6, 1, 1.15)
@@ -88,15 +94,17 @@ function traditional(k, a, landing) {
   }
 }
 
-export function capital(scene) {
+export function capital(scene, damage) {
   const group = new T.Group()
   scene.add(group)
   const k = kit(group, 228, undefined, 128, roofShapes())
   const flat = new Set(landings)
   for (const a of city) {
     if (a.ward === undefined && a.kind === undefined) continue
+    k.site(a, damage?.bind)
     traditional(k, a, flat.has(a))
   }
+  k.site(null, damage?.bind)
   drawTerraces(k)
   drawLinks(k)
   // Simple occluders avoid redrawing the city detail into the shadow map.
@@ -114,6 +122,7 @@ export function capital(scene) {
     pose.scale.set(a.r * 0.94, a.h * 0.98, a.r * 0.94)
     pose.updateMatrix()
     proxy.setMatrixAt(i, pose.matrix)
+    damage?.bind(a, proxy, i)
   })
   proxy.castShadow = true
   group.add(proxy)

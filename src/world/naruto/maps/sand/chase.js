@@ -17,7 +17,7 @@ export function clearance(x, y, z, yaw, blocked, floor = ground) {
   return 4.2
 }
 
-export function chase(scene, camera, blocked) {
+export function chase(scene, camera, blocked, sample = ground) {
   const hero = courier(0)
   const { actor, animate } = hero
   // The city caches its sun map. A moving rig would leave a frozen silhouette.
@@ -44,7 +44,7 @@ export function chase(scene, camera, blocked) {
       dz = z - actor.position.z
     const distance = Math.hypot(dx, dz)
     actor.position.set(x, y, z)
-    const limit = first ? 0 : clearance(x, y, z, yaw, blocked)
+    const limit = first ? 0 : clearance(x, y, z, yaw, blocked, sample)
     reach = Math.min(limit, reach + dt * 6)
     actor.visible = reach > 1.15
     shade.visible = actor.visible && !v

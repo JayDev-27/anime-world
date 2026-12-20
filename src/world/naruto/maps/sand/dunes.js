@@ -1,3 +1,4 @@
+import { grow, well } from './oasis.js'
 import * as T from 'three'
 import { relief } from './basin.js'
 import { kit } from './kit.js'
@@ -19,26 +20,30 @@ export function outposts(scene) {
   const group = new T.Group(),
     k = kit(group, 64)
   scene.add(group)
+  let clock
+  grow(k)
   for (const [i, [name, x, z]] of waystations.entries()) {
     k.origin(x, relief(x, z), z)
-    k.sign(name, 0, 3.1, 2, 5, 1)
+    const offset = i === 0 ? -5 : 0
+    k.sign(name, offset, 3.1, 2.13, 5, 1)
     for (const s of [-1, 1]) {
-      k.post(0x59372c, s * 2, 1, 2, 0.21, 6, 0.21)
-      for (let j = 0; j < 5; j++)
+      k.post(0x59372c, offset + s * 2, 1, 2, 0.21, 6, 0.21)
+      for (let j = 0; j < 5; j++) {
+        const u = s * (6 + k.rand() * 4)
         k.part(
           'ball',
           0xc78e61,
-          s * (6 + k.rand() * 4),
-          -0.5,
+          u,
+          relief(x + u, z + j * 3) - relief(x, z) - 0.5,
           j * 3,
           6,
           3 + k.rand() * 4,
           5,
         )
+      }
     }
     if (i === 0) {
-      k.post(0x997153, 0, 0.3, -1, 5, 2, 5)
-      k.post(0x247889, 0, 1.31, -1, 4, 0.05, 4)
+      clock = well(k, group, x, z)
     } else if (i % 2) {
       for (const s of [-1, 1]) k.post(0xcd956f, s * 4, 3, -2, 3.5, 11, 3.5)
       k.part('arch', 0xcd956f, 0, 8, -2, 8, 9, 30)
@@ -60,6 +65,7 @@ export function outposts(scene) {
   let i = 0
   trail.count = 0
   return (x, y, z, speed) => {
+    clock.value = performance.now() * 0.001
     if (!speed) {
       trail.count = 0
       i = 0

@@ -77,9 +77,11 @@ export function streets({ height, allowed, clear }) {
       .around(x, z, r)
       .filter((a) => (a.x - x) ** 2 + (a.z - z) ** 2 < r * r)
   }
-  const blocked = (x, z) =>
+  const blocked = (x, z, broken) =>
     nearby(x, z).some(
-      (a) => (x - a.x) ** 2 + (z - a.z) ** 2 < (a.r + 0.24) ** 2,
+      (a) =>
+        !broken?.has(a.building) &&
+        (x - a.x) ** 2 + (z - a.z) ** 2 < (a.r + 0.24) ** 2,
     )
   return { place, objects, tiles, nearby, blocked }
 }

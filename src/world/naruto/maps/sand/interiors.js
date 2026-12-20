@@ -1,20 +1,29 @@
 import * as T from 'three'
 import { kit } from './kit.js'
-import { addresses } from './basin.js'
+import { addresses, outer } from './basin.js'
 
-export function doorAt(x, z) {
-  return addresses.find((a) => {
+const privateDoors = outer.filter((a) => !a.open)
+export function doorAt(x, z, y = 0, broken) {
+  if (y > 2) return
+  function matches(a) {
+    if (
+      broken?.has(a.id) ||
+      Math.abs(a.x - x) > a.r + 15 ||
+      Math.abs(a.z - z) > a.r + 15
+    )
+      return false
     const dx = x - a.x,
       dz = z - a.z,
       s = Math.sin(a.yaw || 0),
       c = Math.cos(a.yaw || 0)
     const depth = dx * s + dz * c - a.r
     return (
-      Math.abs(dx * c - dz * s) < 2.6 &&
+      Math.abs(dx * c - dz * s) < (a.open ? 2.6 : 1.78) &&
       depth > 0 &&
-      depth < (a.kind <= 1 ? 15 : 5)
+      depth < (a.kind <= 1 ? 15 : a.open ? 5 : 3.6)
     )
-  })
+  }
+  return addresses.find(matches) ?? privateDoors.find(matches)
 }
 const plans = [
   [
@@ -107,9 +116,45 @@ export function suite(a, level, emergency) {
     post(accent, x, 0.78, z, 0.6, 1.37, 0.46)
     part('ball', 0xc98664, x, 1.64, z, 0.49, 0.55, 0.46)
     post(wood, x, 1.84, z, 0.52, 0.2, 0.49)
+    part('ball', wood, x, 1.89, z - 0.055, 0.55, 0.27, 0.46)
+    part('ball', wood, x, 2.05, z - 0.146, 0.24, 0.23, 0.24)
+    post(brass, x, 1.804, z, 0.53, 0.043, 0.51)
+    post(wood, x, 0.91, z, 0.624, 0.125, 0.49)
+    post(linen, x, 1.39, z, 0.62, 0.174, 0.52)
+    box(wood, x, 1.545, z + 0.218, 0.11, 0.017, 0.022)
+    box(0xe6a377, x, 1.604, z + 0.224, 0.041, 0.065, 0.04)
     for (const s of [-1, 1]) {
       post(linen, x + s * 0.32, 1, z, 0.19, 0.68, 0.22)
-      box(wood, x + s * 0.1, 1.65, z + 0.212, 0.06, 0.05, 0.05)
+      box(
+        wood,
+        x + s * 0.096,
+        1.705,
+        z + 0.214,
+        0.107,
+        0.021,
+        0.022,
+        0,
+        0,
+        0.14 * s,
+      )
+      box(linen, x + s * 0.096, 1.65, z + 0.214, 0.103, 0.047, 0.026)
+      box(wood, x + s * 0.096, 1.65, z + 0.231, 0.049, 0.052, 0.012)
+      box(linen, x + s * 0.088, 1.66, z + 0.241, 0.012, 0.012, 0.01)
+      post(brass, x + s * 0.32, 0.75, z, 0.21, 0.09, 0.239)
+      part('ball', 0xc98664, x + s * 0.32, 0.61, z, 0.153, 0.25, 0.189)
+      box(
+        brass,
+        x + s * 0.144,
+        1.19,
+        z + 0.204,
+        0.035,
+        0.336,
+        0.049,
+        0,
+        0,
+        s * 0.56,
+      )
+      box(wood, x + s * 0.151, 0.084, z, 0.224, 0.168, 0.49)
     }
   }
   if (hero) {
@@ -167,8 +212,14 @@ export function suite(a, level, emergency) {
       box(linen, x, 0.78, z, 1.65, 0.19, 3.17)
       box(teal, x, 0.91, z + 0.51, 1.67, 0.1, 2)
       box(linen, x, 1, z - 1.07, 1.2, 0.26, 0.63)
-      post(wood, x + 1.18, 1.15, z - 0.64, 0.07, 2.3, 0.07)
-      post(0xa9dfdf, x + 1, 2, z - 0.64, 0.28, 0.53, 0.28)
+      if (hospital) {
+        post(wood, x + 1.18, 1.15, z - 0.64, 0.07, 2.3, 0.07)
+        post(0xa9dfdf, x + 1, 2, z - 0.64, 0.28, 0.53, 0.28)
+      } else {
+        solid(wood, x + 1.53, 0.38, z - 0.74, 0.86, 0.76, 0.95)
+        post(brass, x + 1.53, 0.95, z - 0.74, 0.2, 0.4, 0.2)
+        post(linen, x + 1.53, 1.23, z - 0.74, 0.52, 0.35, 0.52)
+      }
       if (name === 'Critical care') {
         attendant(x - 1.41, z)
         solid(teal, x - 2.55, 0.82, z + 1, 1.34, 0.15, 0.75)

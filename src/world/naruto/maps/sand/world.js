@@ -207,12 +207,12 @@ function records(k) {
   }
   origin()
 }
-export function build(scene) {
+export function build(scene, damage) {
   const k = kit(scene, 713, undefined, 40, roofShapes())
   const groundTiles = geology(scene)
   escarpment(scene, k)
-  const air = currents(scene)
-  const refineCapital = capital(scene)
+  const air = currents(scene, damage?.broken)
+  const refineCapital = capital(scene, damage)
   k.origin(0, 0, 180)
   for (let i = 1; i <= 5; i++) {
     const x = i * 7
@@ -226,15 +226,18 @@ export function build(scene) {
     k.post(timber, 39, 1.95, 182, 0.2, 3.9, 0.2)
   }
   commons(k)
-  const interiors = roomStream(scene)
+  const interiors = roomStream(scene, damage)
   for (const a of city) {
     if (!a.venue) continue
+    k.site(a, damage?.bind)
     house(k, a)
     if (hasSteps(a)) steps(k, a)
   }
+  k.site(null, damage?.bind)
   for (const road of avenues) {
     k.origin(dome.x, 0, dome.z, road.angle)
     const d = plazaRadius + 9
+    k.post(timber, -8, 1.26, d, 0.18, 2.52, 0.18)
     k.box(timber, -8, 2.38, d, 2.85, 0.77, 0.18)
     k.sign(road.name + ' Avenue', -8, 2.38, d + 0.11, 2.78, 0.67)
     k.sign('Central Plaza', -8, 2.38, d - 0.11, 2.78, 0.67, Math.PI)

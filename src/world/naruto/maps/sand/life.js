@@ -8,7 +8,7 @@ export const serviceWorkers = venues.map((v, i) => [
   v.x + v.side * 8.5,
   v.z - 7.5,
 ])
-export function residents(scene, objects) {
+export function residents(scene, objects, broken) {
   const roster = [
     ...venues.map((v) => [v.role, v.x + v.side * 2.65, v.z]),
     ...serviceWorkers,
@@ -47,6 +47,43 @@ export function residents(scene, objects) {
     ball(0xbc8057, 0, 1.48, 0, 0.36, 0.47, 0.35)
     const iris = [0x285245, 0x643021, 0x303c54][i % 3]
     for (const s of [-1, 1]) {
+      for (let finger = 0; finger < 4; finger++)
+        box(
+          0xc68b63,
+          s * (0.237 + finger * 0.029),
+          0.565,
+          0.042,
+          0.026,
+          0.082 - 0.009 * Math.abs(1 - finger),
+          0.052,
+        )
+      for (let j = 0; j < 3; j++) {
+        box(
+          j === 0 ? 0xe6af63 : 0x56353a,
+          s * (0.221 - j * 0.036),
+          1.197 - j * 0.044,
+          0.112 + j * 0.031,
+          0.082,
+          0.027,
+          0.054,
+          0,
+          0,
+          s * 0.3,
+        )
+        box(
+          0x51332a,
+          s * (0.15 - j * 0.025),
+          1.59 + j * 0.022,
+          0.088 + j * 0.025,
+          0.042,
+          0.139,
+          0.056,
+          0,
+          0,
+          s * 0.31,
+        )
+      }
+      box(0xd7b179, 0.121 * s, 0.88, 0.199, 0.067, 0.09, 0.047)
       ball(0xad6e4e, s * 0.172, 1.476, 0, 0.061, 0.103, 0.055)
       box(0xffe6c5, s * 0.068, 1.488, 0.165, 0.071, 0.032, 0.017)
       box(iris, s * 0.068, 1.487, 0.176, 0.031, 0.034, 0.009)
@@ -106,7 +143,7 @@ export function residents(scene, objects) {
     body.traverse((m) => (m.castShadow = false))
     return { body, name, x, z }
   })
-  const crowd = neighborhood(scene, costume, objects)
+  const crowd = neighborhood(scene, costume, objects, broken)
   const tick = (x, z, t, stage, night = 0, time = 0, storm = 0, phase = 0) => {
     let near = crowd(x, z, time, storm, phase)
     for (const a of actors) {

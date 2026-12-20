@@ -72,7 +72,7 @@ export function uniforms(template, count) {
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return mesh
 }
-export function neighborhood(scene, costume, objects = []) {
+export function neighborhood(scene, costume, objects = [], broken) {
   const people = population().concat(wardRoutes(), assignments(objects)),
     batches = new Map(),
     pose = new T.Object3D()
@@ -132,6 +132,7 @@ export function neighborhood(scene, costume, objects = []) {
       best = 2.3
     for (const batch of batches.values()) batch.count = 0
     for (const person of people) {
+      if (person.anchor && broken?.has(person.anchor.building)) continue
       const base =
         person.seat && time >= 30 && time < 65
           ? person.seat
@@ -148,7 +149,7 @@ export function neighborhood(scene, costume, objects = []) {
         dz = z - state.z,
         distance = Math.hypot(dx, dz)
       if (distance > 64) continue
-      const y = state.y ?? ground(state.x, state.z)
+      const y = state.y ?? ground(state.x, state.z, 0, broken)
       if (!Number.isFinite(y)) continue
       const vendor = state.task === 'trading'
       const talking =

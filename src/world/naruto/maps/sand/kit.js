@@ -10,6 +10,7 @@ export function kit(
   cellSize = 0,
   extraShapes = {},
 ) {
+  let owner, register
   const rand = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (a) => a[Math.floor(rand() * a.length)]
@@ -176,6 +177,7 @@ export function kit(
         m,
         new T.Color(c),
         fine ? (Math.max(w, h, d) < 0.9 ? 2 : 1) : 0,
+        owner,
       ])
   }
   const box = (...args) => part('box', ...args)
@@ -224,6 +226,7 @@ export function kit(
     o.position.set(x, y, z)
     o.rotation.y = yaw
     o.applyMatrix4(base)
+    if (owner) register?.(owner, o)
     parent.add(o)
   }
   function finish(scaleDetail = false) {
@@ -248,7 +251,8 @@ export function kit(
         items.length,
       )
       if (scaleDetail) items.sort((a, b) => Number(a[2]) - Number(b[2]))
-      items.forEach(([m, c], i) => {
+      items.forEach(([m, c, , site], i) => {
+        if (site) register?.(site, mesh, i)
         mesh.setMatrixAt(i, m)
         mesh.setColorAt(i, c)
       })
@@ -308,6 +312,10 @@ export function kit(
     return { x: m[12], y: m[13], z: m[14], dx: m[8], dz: m[10] }
   }
   return {
+    site(a, bind) {
+      owner = a
+      register = bind
+    },
     frame,
     origin,
     part,

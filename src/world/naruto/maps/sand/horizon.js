@@ -129,7 +129,7 @@ export function escarpment(scene, k) {
   scene.add(mesh)
 }
 
-export function currents(scene) {
+export function currents(scene, broken) {
   const sky = new T.Mesh(
     new T.SphereGeometry(2400, 32, 16),
     new T.ShaderMaterial({
@@ -223,7 +223,7 @@ export function currents(scene) {
       p.setXYZ(
         i,
         a.x - v * Math.sin(a.yaw) + (4 + strength * 12) * f * f,
-        a.h + a.r * 1.08 + f * 9,
+        broken?.has(a.id) ? -10000 : a.h + a.r * 1.08 + f * 9,
         a.z - v * Math.cos(a.yaw) + f * Math.sin(i + seconds),
       )
     }

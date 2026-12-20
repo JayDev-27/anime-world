@@ -70,6 +70,9 @@ export function hall(k, a) {
   }
   origin(x, 0, z, yaw)
   box(wood, 0, 3.5, r, 3.85, 0.32, 0.65)
+  // Hang each fascia from its awning instead of leaving the board unsupported.
+  box(wood, 0, 3.65, r + 2.24, 4.08, 0.97, 0.14)
+  for (const s of [-1, 1]) box(wood, s * 1.48, 3.59, r + 1.04, 0.15, 0.17, 2.46)
   sign(name, 0, 3.68, r + 2.32, 4, 0.88, 0, '#' + color.toString(16))
   for (const s of [-1, 1]) {
     box(wood, s * 1.5, 1.8, r - 0.13, 0.2, 3.6, 0.75)

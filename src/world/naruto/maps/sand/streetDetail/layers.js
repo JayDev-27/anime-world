@@ -106,6 +106,29 @@ export function layer(add, a, lod) {
         2.58,
       )
       if (!lod) {
+        const bend = t + (i % 2 ? 0.61 : -0.61)
+        post(
+          wood,
+          x * 0.89 + Math.sin(bend) * 0.39,
+          3.32,
+          z * 0.89 + Math.cos(bend) * 0.39,
+          0.09,
+          1.06,
+          0.09,
+          0,
+          -0.94,
+          bend - Math.PI / 2,
+        )
+        add(
+          'sprout',
+          i % 2 ? 0x9ca74d : 0x536d32,
+          x * 0.92 + Math.sin(bend) * 0.94,
+          3.58 + 0.22 * Math.cos(t),
+          z * 0.92 + Math.cos(bend) * 0.94,
+          1.55,
+          0.77,
+          1.37,
+        )
         post(
           0x624331,
           x * 0.27,

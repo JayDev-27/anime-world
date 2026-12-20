@@ -35,7 +35,7 @@ function canopy() {
   geo.computeVertexNormals()
   return geo
 }
-export function stream(scene, plan, compose) {
+export function stream(scene, plan, compose, damage) {
   const root = new T.Group()
   scene.add(root)
   const wind = { value: 0 },
@@ -208,6 +208,7 @@ export function stream(scene, plan, compose) {
       phase,
       day,
       lit,
+      damage?.revision,
     ].join()
     if (k === previous) return
     previous = k
@@ -215,6 +216,8 @@ export function stream(scene, plan, compose) {
     active = []
     count = 0
     for (const a of plan.tiles.around(x, z, 150)) {
+      if (damage?.broken.has(a.building) || damage?.broken.has(a.other))
+        continue
       const d = Math.hypot(x - a.x, y - a.y, z - a.z)
       if (d > a.lod[2] || (!a.r && d > a.lod[1])) continue
       current = a

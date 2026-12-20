@@ -1,7 +1,7 @@
 import { plan } from './plan.js'
 import { stream } from './render.js'
 import { compose } from './assets.js'
-export function detail(scene, slice = false) {
+export function detail(scene, slice = false, damage) {
   const layout =
       slice === 'before'
         ? { objects: [], blocked: () => false, nearby: () => [] }
@@ -9,7 +9,7 @@ export function detail(scene, slice = false) {
     props =
       slice === 'before'
         ? { active: [], count: 0, update() {} }
-        : stream(scene, layout, compose)
+        : stream(scene, layout, compose, damage)
   let day = true
   function update(camera, t, storm, night, phase, time) {
     day = time < 210 && phase !== 2 && phase !== 3
@@ -19,7 +19,10 @@ export function detail(scene, slice = false) {
     if (y > 0.7) return
     return layout
       .nearby(x, z, 2.48)
-      .filter((a) => day || a.profile !== 'trade')
+      .filter(
+        (a) =>
+          !damage?.broken.has(a.building) && (day || a.profile !== 'trade'),
+      )
       .sort(
         (a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z),
       )[0]
