@@ -146,7 +146,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       lighting(false)
       renderer.shadowMap.needsUpdate = true
       update.startStreet()
-      bindBookmarks(log, follow, visitors, update, world, camera)
+      bindBookmarks(log, follow, visitors, update, world, camera, slot)
       return
     }
     region = chapter(i)
@@ -412,7 +412,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
   }
 }
 
-function bindBookmarks(log, follow, visitors, update, world, camera) {
+function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
   const { data } = log
   const menu = document.createElement('div')
   menu.id = 'bookmarks'
@@ -436,7 +436,7 @@ function bindBookmarks(log, follow, visitors, update, world, camera) {
     list.hidden = true
   }
   basic.onclick = pulse
-  const tasks = assignments(log, world, camera, menu, list, update)
+  const tasks = assignments(log, world, camera, menu, list, update, slot)
   const options = [...cast, { id: 'annie', name: 'Annie', forms: ['Titan stride'] }].map((hero) => {
     const btn = document.createElement('button')
     list.append(btn)

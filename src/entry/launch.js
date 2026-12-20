@@ -112,6 +112,10 @@ function choose(world) {
 }
 
 async function start() {
+  if (params.get('realm') === 'sand') {
+    find('status').textContent = 'Crossing the Land of Wind'
+    return (await import('../world/naruto/maps/sand/game.js')).start()
+  }
   if (params.get('realm') === 'demon-slayer') {
     find('status').textContent = 'Entering Swordsmith Village'
     const { explore } = await import('../world/demon-slayer/game.js')

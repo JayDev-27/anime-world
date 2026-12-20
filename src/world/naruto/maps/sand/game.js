@@ -1,0 +1,694 @@
+import { landings } from './links.js'
+import { detail, interact } from './streetDetail/index.js'
+import { momentum, outposts } from './dunes.js'
+import { plots, dome } from './basin.js'
+import { expedition } from './expedition.js'
+import { suite, doorAt } from './interiors.js'
+import { phases, defense } from './defense.js'
+import { activity, jobs } from './activities.js'
+import { advance } from './route.js'
+import { dayLength, periods } from './routine.js'
+import { atlas } from './atlas.js'
+import { dispatch, duel } from './mission.js'
+import { weather } from './weather.js'
+import {
+  flight,
+  fly,
+  views,
+  inspections,
+  streetViews as standardViews,
+  surveyViews,
+  frontageViews,
+} from './drone.js'
+import { residents, errand } from './life.js'
+import * as T from 'three'
+import { eye } from '../route.js'
+import { ground, sites, houses, stops, destinations, inside } from './route.js'
+import { build } from './world.js'
+export function start() {
+  const renderer = new T.WebGLRenderer({ antialias: false })
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(69, 1, 0.09, 3200)
+  const canvas = renderer.domElement
+  document.querySelector('#launch').remove()
+  document.querySelector('#hud').hidden = true
+  const hud = document.createElement('div')
+  hud.style.cssText =
+    'position:fixed;bottom:5%;left:50%;transform:translateX(-50%);background:#28191ad9;color:#fff1d6;padding:12px 22px;border-top:2px solid #e2ad63;z-index:100;white-space:pre;text-align:center;font:16px Manrope'
+  document.body.append(canvas, hud)
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight)
+    camera.aspect = innerWidth / innerHeight
+    camera.updateProjectionMatrix()
+  }
+  resize()
+  addEventListener('resize', resize)
+  scene.background = new T.Color(0x93c9e2)
+  scene.fog = new T.FogExp2(0xf6d6ae, 0.006)
+  const sun = new T.DirectionalLight(0xffebcd, 2.1)
+  sun.position.set(48, 85, 35)
+  scene.add(sun, new T.HemisphereLight(0xc1d4ff, 0xe8ae85, 1.7))
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, {
+    left: -100,
+    right: 100,
+    bottom: -100,
+    top: 100,
+    near: 0.1,
+    far: 260,
+  })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.normalBias = 0.065
+  sun.shadow.bias = -0.00022
+  renderer.shadowMap.type = T.PCFShadowMap
+  const refine = build(scene),
+    defend = defense(scene)
+  const street = detail(
+    scene,
+    new URLSearchParams(location.search).get('streets'),
+  )
+  const stats = new URLSearchParams(location.search).has('stats')
+  scene.add(sun.target)
+  let shadowKey = ''
+  function outside(t) {
+    street.update(camera, t / 1000, storm, sky.night, data.phase, time)
+    sky.street(
+      street.props.active,
+      camera.position,
+      yaw,
+      !drone &&
+        (keys.has('KeyW') ||
+          keys.has('KeyS') ||
+          keys.has('KeyD') ||
+          keys.has('KeyA')),
+    )
+    refine(camera, storm, sky.night)
+    const cx = Math.round(camera.position.x / 20) * 20,
+      cz = Math.round(camera.position.z / 20) * 20
+    const key = [cx, cz, Math.floor(camera.position.y / 24), data.phase].join()
+    if (key !== shadowKey) {
+      shadowKey = key
+      sun.position.set(cx + 76, 85, cz + 50)
+      sun.target.position.set(cx, 0, cz)
+      renderer.shadowMap.needsUpdate = true
+    }
+    renderer.render(scene, camera)
+    if (stats)
+      canvas.dataset.street = JSON.stringify({
+        npcs: tick.count,
+        active: street.props.active.length,
+        parts: street.props.count,
+        draws: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+      })
+  }
+  const trail = outposts(scene)
+  const rooftops = houses.concat(
+    landings,
+    plots.filter((a) => a.family === 18),
+  )
+  let surf = 0
+  const traveler = new URLSearchParams(location.search).get('traveler')
+  const suffix = ['male', 'female'].includes(traveler) ? ':' + traveler : ''
+  const tick = residents(scene, street.layout.objects),
+    talk = errand(suffix)
+  let near,
+    roof,
+    message = '',
+    until = 0
+  let storage
+  try {
+    storage = localStorage
+  } catch {
+    /* Session only. */
+  }
+  const mission = dispatch(storage, suffix),
+    combat = duel(),
+    sky = weather(scene, sun)
+  const { data } = mission
+  const work = jobs(mission)
+  let districts = false,
+    combatText = '',
+    storm = 0
+  const status = document.createElement('div')
+  status.style.cssText =
+    'position:fixed;left:2%;top:3%;font:15px Manrope;color:#fff2cd;background:#271b1bdd;padding:12px 18px;border-left:3px solid #e4ae5b;white-space:pre-line;pointer-events:none'
+  document.body.append(status)
+  const notify = (text) => {
+    message = text
+    until = performance.now() + 4200
+  }
+  const keys = new Set()
+  let x = 0,
+    z = 362,
+    y = 0,
+    v = 0,
+    yaw = 0,
+    pitch = 0,
+    map = false
+  let interior,
+    journey,
+    terrace = false
+  function enter(a, level = 0) {
+    interior?.dispose()
+    interior = a ? suite(a, level, data.phase >= 2 && data.phase <= 5) : null
+    yaw = pitch = until = 0
+    keys.clear()
+  }
+  const streetViews = new URLSearchParams(location.search).has('radial')
+    ? surveyViews
+    : standardViews
+  let streetIndex = -1
+  let drone = null,
+    saved,
+    clean = false
+  function toggleFlight(overlook = false) {
+    if (drone) {
+      drone = null
+      ;({ yaw, pitch } = saved)
+    } else {
+      saved = { yaw, pitch }
+      drone = overlook ? flight() : flight(x, y + eye + 8, z)
+      if (overlook) {
+        yaw = 0
+        pitch = -0.74
+      }
+    }
+    map = false
+    keys.clear()
+  }
+  const query = new URLSearchParams(location.search)
+  if (query.has('drone')) {
+    toggleFlight(true)
+    const stop = frontageViews[query.get('view')]
+    if (Array.isArray(stop)) {
+      const [dx, dy, dz, heading, tilt] = stop
+      drone = flight(dx, dy, dz)
+      yaw = heading
+      pitch = tilt
+      if (streetViews === surveyViews) streetIndex = surveyViews.indexOf(stop)
+    }
+  }
+  function travel(index) {
+    const [, tz, tx = 0, angle = 0] = destinations[index] ?? sites[0]
+    terrace = false
+    z = tz
+    x = tx
+    y = Math.max(0, ground(x, z))
+    v = surf = 0
+    yaw = angle
+    pitch = index === 47 || index === 48 ? 0.36 : z === -21 ? 0.51 : 0
+    near = roof = null
+    map = false
+    until = 0
+    combatText = ''
+  }
+  const showMap = atlas(travel, () => {
+    map = false
+  })
+  document.getElementById('village-view').onclick = () => {
+    districts = !districts
+  }
+  if (data.checkpoint) travel(data.checkpoint)
+  else if (suffix && !data.stage)
+    notify(
+      'Sai reports Akatsuki activity. Reach the sentry beyond the pass and ask about Gaara.',
+    )
+  canvas.onclick = () => canvas.requestPointerLock()
+  document.onmousemove = (e) => {
+    if (document.pointerLockElement) {
+      yaw -= e.movementX * 0.002
+      pitch = T.MathUtils.clamp(pitch - e.movementY * 0.002, -1.4, 1.4)
+    }
+  }
+  onblur = () => keys.clear()
+  onkeyup = (e) => keys.delete(e.code)
+  onkeydown = (e) => {
+    if (document.getElementById('preferences').open) return
+    if (map && e.target.id === 'find-site') return
+    keys.add(e.code)
+    if (e.repeat) return
+    if (e.code === 'KeyH') clean = !clean
+    if (journey) {
+      if (e.code === 'KeyQ') {
+        journey.dispose()
+        journey = null
+        yaw = pitch = 0
+        keys.clear()
+      } else if (e.code === 'KeyE') journey.activate()
+      else if (e.code === 'KeyK') {
+        yaw = yaw ? 0 : 0.53
+        pitch = yaw ? 0.46 : 0
+      }
+      return
+    }
+    if (!interior && !drone && !map && e.code === 'KeyY') {
+      if (data.phase === 5 || data.stage === 6) {
+        journey = expedition(mission)
+        yaw = pitch = 0
+        keys.clear()
+      } else notify('Secure the raider map or select Rescue expedition with V')
+      return
+    }
+    if (interior) {
+      const { a, level, stairs, label } = interior
+      if (e.code === 'KeyK') {
+        yaw = yaw ? 0 : interior.view
+        pitch = yaw ? -0.14 : 0
+      }
+      if (e.code === 'KeyQ') enter()
+      else if (e.code === 'KeyR' && a.kind === 1 && level) {
+        enter()
+        terrace = true
+        x = 0
+        z = dome.z + 5
+        y = 74
+        v = 0
+        yaw = Math.PI
+        pitch = -0.35
+      } else if (e.code === 'KeyE') {
+        if (stairs) enter(a, 1 - level)
+        else if (a.kind === 0) {
+          combat.heal()
+          notify(
+            label === 'Critical care'
+              ? 'Vital signs stable · Antidote tray ready'
+              : mission.speak('Medic', talk),
+          )
+        } else if (a.kind === 1) notify(mission.speak('Captain', talk))
+        else if (a.kind === 4) notify(mission.speak('Artisan', talk))
+        else if (a.kind === 5) notify(mission.speak('Instructor', talk))
+        else if (label === 'Home') {
+          combat.heal()
+          notify('Rested · Health restored')
+        } else
+          notify(
+            label +
+              ' · ' +
+              ([
+                '',
+                '',
+                'Courier birds return at dusk',
+                'Desert aloe · Used to dress burns',
+                '',
+                '',
+                'Reserve water for emergencies',
+                'Court records',
+                'The watch changes at sunrise',
+                'Caravans depart from the south pass',
+                'North is toward the observatory',
+                'Performance at sunset',
+              ][a.kind] || 'Local goods for the caravan'),
+          )
+      }
+      return
+    }
+    if (!map && e.code === 'KeyV') {
+      data.phase = (data.phase + 1) % phases.length
+      mission.save()
+      notify(phases[data.phase])
+      return
+    }
+    if (!map && !drone && terrace && e.code === 'KeyQ') {
+      travel(48)
+      return
+    }
+    if (!map && !drone && !terrace && e.code === 'KeyE' && doorAt(x, z)) {
+      enter(doorAt(x, z))
+      return
+    }
+    if (e.code === 'KeyU' && !drone) {
+      travel(47)
+      return
+    }
+    if (e.code === 'KeyO' && !drone) {
+      travel(48)
+      return
+    }
+    if (e.code === 'KeyF') {
+      toggleFlight()
+      return
+    }
+    if (e.code === 'KeyL') {
+      time = [180, 180, 270, 45][Math.floor(time / 90)]
+    }
+    if (e.code === 'KeyJ') time = (Math.floor(time / 90) * 90 + 135) % dayLength
+    if (e.code === 'KeyT') notify(sky.change())
+    if (e.code === 'KeyN')
+      sky
+        .sound()
+        .then(notify)
+        .catch(() => notify('Wind audio unavailable'))
+    if (drone) {
+      if (e.code === 'BracketRight' || e.code === 'BracketLeft') {
+        streetIndex =
+          (streetIndex +
+            (e.code === 'BracketRight' ? 1 : -1) +
+            streetViews.length) %
+          streetViews.length
+        const [dx, dy, dz, heading, tilt] = streetViews[streetIndex]
+        drone = flight(dx, dy, dz)
+        yaw = heading
+        pitch = tilt
+      }
+      if (/^Digit/.test(e.code)) {
+        const [dx, dy, dz, heading, tilt] = (e.shiftKey ? inspections : views)[
+          Number(e.code.slice(-1))
+        ]
+        drone = flight(dx, dy, dz)
+        yaw = heading
+        pitch = tilt
+      }
+      if (e.code === 'Home') {
+        drone = flight()
+        yaw = 0
+        pitch = -0.74
+      }
+      return
+    }
+    if (e.code === 'KeyM') {
+      districts = false
+      map = !map
+      until = 0
+    }
+    if (!map && e.code === 'KeyP') {
+      const room = inside(x, y, z)
+      if (room?.role === 'Home') {
+        combat.heal()
+        notify('Rested · Health restored')
+      } else {
+        work.begin(room)
+        until = 0
+      }
+    }
+    if (!map && work.active && ['KeyX', 'KeyB', 'KeyZ'].includes(e.code)) {
+      const result = work.update(inside(x, y, z), 0, e.code.slice(-1))
+      if (!work.active && result) notify(result)
+      return
+    }
+    if (e.code === 'KeyE' && !near && !map) {
+      const prop = street.closest(x, y, z)
+      if (prop) {
+        notify(interact(prop, mission, combat, talk))
+        return
+      }
+    }
+    if (e.code === 'KeyE' && near && !map) {
+      if (near === 'Trader' && time >= 210) {
+        notify('Market closed until morning.')
+        return
+      }
+      if (near === 'Medic' || near === 'Innkeeper') combat.heal()
+      message = mission.speak(near, talk)
+      until = performance.now() + 5000
+    }
+    if (e.code === 'KeyR' && roof && !map) {
+      x = roof.x
+      z = roof.z
+      y = roof.h
+      v = 0
+    }
+    if (map) {
+      if (e.code === 'KeyD') districts = !districts
+      if ((districts ? stops : sites)[e.key - 1])
+        travel(Number(e.key) - 1 + (districts ? sites.length : 0))
+      return
+    }
+    if (e.code === 'KeyG' && data.dates && combat.health < 5) {
+      combat.heal()
+      data.dates--
+      mission.save()
+      notify('Health restored')
+    }
+    if (e.code === 'KeyC') {
+      data.checkpoint = destinations
+        .map(([, tz, tx = 0], i) => ({ i, d: Math.hypot(tx - x, tz - z) }))
+        .sort((a, b) => a.d - b.d)[0].i
+      notify(
+        mission.save()
+          ? 'Checkpoint   ·   ' + destinations[data.checkpoint][0]
+          : 'Session checkpoint only',
+      )
+    }
+    if (e.code === 'Space' && y === ground(x, z, y)) v = 10
+  }
+  let time = 48
+  let engaged = false
+  let last = performance.now()
+  renderer.setAnimationLoop((t) => {
+    if (document.hidden || document.getElementById('preferences').open) {
+      last = t
+      keys.clear()
+      return
+    }
+    const dt = Math.min(0.06, (t - last) / 1000)
+    last = t
+    time = (time + dt) % dayLength
+    storm = sky.tick(dt, t, time)
+    const target = defend(data.phase, t / 1000, dt)
+    // High-altitude depth precision must resolve the sandstone margins.
+    const clipNear = drone?.y > 350 ? 38 : drone?.y > 100 ? 8 : 0.09
+    if (camera.near !== clipNear) {
+      camera.near = clipNear
+      camera.updateProjectionMatrix()
+    }
+    if (drone || terrace)
+      scene.fog.density = (drone?.y > 350 ? 0.00038 : 0.00079) + storm * 0.003
+    status.hidden = clean || !!drone
+    const room = inside(x, y, z)
+    const info =
+      (room ? room.name + '   ·   ' : '') +
+      periods[Math.floor(time / 90)] +
+      '   ·   ' +
+      phases[data.phase] +
+      (data.phase === 5 || data.stage === 6 ? '   Y   Expedition' : '') +
+      '   ·   ' +
+      mission.goal() +
+      '\n' +
+      data.coins +
+      ' coins    ' +
+      data.dates +
+      ' dates    ' +
+      data.visited.length +
+      '/8 service districts    C  Checkpoint    V  Defense'
+    if (status.textContent !== info) status.textContent = info
+    const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
+    yaw += axis('ArrowLeft', 'ArrowRight') * dt * 2
+    pitch = T.MathUtils.clamp(
+      pitch + axis('ArrowUp', 'ArrowDown') * dt,
+      -1.4,
+      1.4,
+    )
+    const f = map ? 0 : axis('KeyW', 'KeyS'),
+      s = map ? 0 : axis('KeyD', 'KeyA'),
+      step =
+        (dt *
+          (keys.has('ShiftLeft')
+            ? (Math.abs(x) > 65 || z < -80 || z > 64) &&
+              !room &&
+              !houses.some((a) => Math.hypot(a.x - x, a.z - z) < 15)
+              ? 29
+              : 10
+            : 4.5)) /
+        Math.max(1, Math.hypot(f, s))
+    showMap(map, districts, x, z, yaw, data)
+    hud.hidden = clean || map
+    document.getElementById('preferences-toggle').hidden = clean
+    if (journey) {
+      const speed = Math.min(0.64, step)
+      hud.textContent = journey.move(
+        camera,
+        speed * (s * Math.cos(yaw) - f * Math.sin(yaw)),
+        -speed * (f * Math.cos(yaw) + s * Math.sin(yaw)),
+        t / 1000,
+      )
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      renderer.render(journey.scene, camera)
+      return
+    }
+    if (interior) {
+      const speed = Math.min(step, 0.43)
+      interior.move(
+        camera,
+        speed * (s * Math.cos(yaw) - f * Math.sin(yaw)),
+        -speed * (f * Math.cos(yaw) + s * Math.sin(yaw)),
+      )
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      renderer.render(interior.scene, camera)
+      hud.textContent =
+        t < until
+          ? message
+          : interior.a.name +
+            ' · ' +
+            interior.label +
+            (interior.middle ? ' · Middle doors' : '') +
+            '    E   ' +
+            (interior.stairs ? 'Change floor' : 'Interact') +
+            (interior.level && interior.a.kind === 1 ? '    R   Terrace' : '') +
+            '    Q   Exit'
+      return
+    }
+    if (drone) {
+      fly(
+        drone,
+        yaw,
+        f,
+        s,
+        axis('KeyE', 'KeyQ'),
+        dt * (keys.has('ShiftLeft') ? 62 : 14),
+      )
+      if (target && keys.has('KeyZ')) {
+        const dx = drone.x - target.x,
+          dz = drone.z - target.z
+        yaw = Math.atan2(dx, dz)
+        pitch = Math.atan2(target.y - drone.y, Math.hypot(dx, dz))
+        if (keys.has('KeyX') && defend.intercept(t / 1000)) {
+          data.phase = 3
+          mission.save()
+        }
+      }
+      camera.position.copy(drone)
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      tick(
+        drone.x,
+        drone.z,
+        t / 1000,
+        data.stage,
+        sky.night,
+        time,
+        data.phase === 2 || data.phase === 3 ? 1 : storm,
+        data.phase,
+      )
+      outside(t)
+      hud.textContent =
+        'DRONE   ' +
+        [drone.x, drone.y, drone.z].map((n) => n.toFixed(1)).join('  ') +
+        (target
+          ? ' m    Z   Track     Z + X   Intercept     V   Phase     F   Return'
+          : ' m     WASD   Fly     Q / E   Down / Up     Home   Overview     H   HUD     F   Return')
+      return
+    }
+    surf = momentum(surf, dt, x, z, yaw, f > 0 && keys.has('KeyZ') && !terrace)
+    trail(x, y, z, surf)
+    if (step && (s || f)) {
+      const dx = (step + surf * dt) * (s * Math.cos(yaw) - f * Math.sin(yaw))
+      const dz = -(step + surf * dt) * (f * Math.cos(yaw) + s * Math.sin(yaw))
+      if (terrace) {
+        if (Math.hypot(x + dx, z + dz - dome.z) < 6.5) {
+          x += dx
+          z += dz
+        }
+      } else
+        ({ x, y, z } = advance(
+          x,
+          z,
+          y,
+          dx,
+          dz,
+          data.stage === 4,
+          street.layout.blocked,
+        ))
+    }
+    if (!terrace) v -= 20 * dt
+    y += v * dt
+    if (y <= ground(x, z, y)) {
+      y = ground(x, z, y)
+      v = 0
+    }
+    camera.position.set(x, y + eye, z)
+    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+    near = tick(
+      x,
+      z,
+      t / 1000,
+      data.stage,
+      sky.night,
+      time,
+      data.phase === 2 || data.phase === 3 ? 1 : storm,
+      data.phase,
+    )
+    if (y > 1 || near === 'Raider') near = null
+    if (Math.hypot(x + 55, z - 362) < 3) near = 'Supply cache'
+    combatText = ''
+    if (data.stage === 4 && Math.hypot(x - 35, z - 362) < 5 && !map) {
+      if (!engaged) {
+        yaw = Math.atan2(x - 35, z - 362)
+        pitch = -0.09
+        // Auto-facing changes the movement frame. Consume the old strafe
+        // so it cannot carry the player out of combat before the next input.
+        keys.clear()
+        engaged = true
+      }
+      const facing =
+        (x - 35) * Math.sin(yaw) + (z - 362) * Math.cos(yaw) >
+        0.6 * Math.hypot(x - 35, z - 362)
+      combatText = combat.update(
+        dt,
+        keys.has('KeyB'),
+        facing && keys.has('KeyX') && !keys.has('KeyB'),
+      )
+      if (!facing && combatText !== 'lost')
+        combatText = 'Face the raider   ·   B   Guard'
+      if (combatText === 'won') {
+        notify(mission.speak('Raider', talk))
+        combatText = ''
+      }
+      if (combatText === 'lost') {
+        travel(data.checkpoint)
+        notify('Defeated   ·   Returned to checkpoint')
+      }
+    } else engaged = false
+    roof = rooftops.find(
+      (a) =>
+        !a.dome &&
+        y < a.h &&
+        (!a.venue || Math.hypot(x - a.x, z - a.z) > a.r) &&
+        Math.hypot(x - a.x, z - a.z) < a.r + 3,
+    )
+    const door = doorAt(x, z)
+    const prop = street.closest(x, y, z)
+    const action =
+      !near && !door && prop
+        ? 'E   ' + prop.interaction
+        : surf > 0
+          ? 'Sand surfing · ' + Math.round(surf + 4.5) + ' m/s'
+          : terrace
+            ? 'Q   Descend    V   Defense phase'
+            : door
+              ? 'E   Enter ' + door.name
+              : near === 'Supply cache'
+                ? 'E   Inspect cache'
+                : near === 'Trader' && time >= 210
+                  ? 'Market closed · opens in the morning'
+                  : near === 'Trader' ||
+                      (near?.startsWith('Vendor ·') && near.endsWith('trading'))
+                    ? 'E   Buy dates · 2 coins'
+                    : near
+                      ? 'E   Speak with ' + near
+                      : ''
+    const activityText = work.update(room, map ? 0 : dt)
+    if (activityText && !work.active) notify(activityText)
+    const activityHint =
+      room?.role === 'Home'
+        ? 'P   Rest'
+        : activity(room)
+          ? 'P   ' + activity(room)[0]
+          : ''
+    const prompt = work.active
+      ? activityText
+      : combatText
+        ? combatText
+        : t < until
+          ? message
+          : [action, activityHint, roof ? 'R   Climb roof' : '']
+              .filter(Boolean)
+              .join('     ') ||
+            'WASD   Move     Shift   Run     ↔   Look     M   Travel     F   Drone     U   Hospital     O   Residence'
+    if (hud.textContent !== prompt) hud.textContent = prompt
+    outside(t)
+  })
+}

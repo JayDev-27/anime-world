@@ -1,0 +1,6 @@
+# Procedural inventory
+Forty-two seeded plots plus the residence. All 43 have connected ground floors. The 34 newly opened rooms have distance-culling for furniture. Four produce counters, striped canopies, circular openings, cornices, balconies, flues, water tanks, roof shelters, 24 moving pennants, airborne grit, layered rock stacks, clinic beds, puppet frames, practice targets, cabinets, ruins, cave and a tent use generated geometry. No external textures or extracted assets.
+
+Seventy-eight friendly actors including 56 scheduled residents, eight existing workers, the two original patrollers and twelve original contacts. One additional opponent appears for the pursuit. One interactive cache persists. Stall stock, furniture and targets are scenery. Merchant interaction is through the trader. Repeated actor costumes share geometry. The Sea kit has opt-in smaller cells and pebble geometry. Leaf supplies map navigation, eye height and seeded random. The generated grain texture and time-dependent window lighting modify the Sand material only.
+
+Wind uses a locally synthesized four-second noise buffer and low-pass filter. Playback is opt-in and loops the whole buffer. No Google Flow track or licensed music is included. One scene lives for the page lifetime. No background streaming or asynchronous tile cancellation.
