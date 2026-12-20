@@ -1,13 +1,16 @@
+import { legs } from '../scripts/village-route.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Vector3 } from 'three'
-import { buildings, free, groundLevel } from '../src/leaf/city.js'
-import { roof, flight } from '../src/leaf/roofs.js'
-import { locomotion, streetLanding } from '../src/leaf/locomotion.js'
-import { eye, summit } from '../src/leaf/route.js'
-import { courier } from '../src/leaf/courier.js'
-import { ridgePoint } from '../src/leaf/highlands.js'
-import { displayScale } from '../src/leaf/finish.js'
+import { buildings, free, groundLevel } from '../src/world/naruto/maps/city.js'
+import { gateMotion } from '../src/world/naruto/maps/gates.js'
+import { traffic } from '../src/world/naruto/maps/footpaths.js'
+import { roof, flight } from '../src/world/naruto/maps/roofs.js'
+import { locomotion, streetLanding } from '../src/world/naruto/character/locomotion.js'
+import { eye, summit } from '../src/world/naruto/maps/route.js'
+import { courier } from '../src/world/naruto/character/courier.js'
+import { ridgePoint } from '../src/world/naruto/maps/highlands.js'
+import { displayScale } from '../src/world/naruto/maps/finish.js'
 
 for (const hz of [30, 60, 120]) {
   test('jump, steer and land on level ground at ' + hz + ' Hz', () => {
@@ -136,5 +139,47 @@ test('hospital transfers clear the 3.8 m sign and both fence rails', () => {
       }
     }
     assert.ok(count > 0)
+  }
+})
+
+test('one continuous Hidden Leaf walk reaches the arena over all three bridges', () => {
+  const p = new Vector3(0, eye + groundLevel(0, 75), 75)
+  const motor = locomotion()
+  for (const [name, points] of Object.entries(legs)) {
+    for (const [x, z] of points) {
+      const distance = () => Math.hypot(x - p.x, z - p.z)
+      const limit = Math.ceil((distance() + 3) * 60)
+      for (let i = 0; i < limit && distance() > 0.025; i++) {
+        motor.step(p, 1 / 60, 0, p.z - z, x - p.x, false)
+        assert.ok(free(p.x, p.z))
+        assert.equal(p.y, eye + groundLevel(p.x, p.z))
+      }
+      assert.ok(distance() <= 0.025, name + ' blocked at ' + [p.x, p.z])
+    }
+  }
+})
+
+test('the gate-to-arena route stays open across pedestrian timings and update rates', () => {
+  for (const hz of [10, 30, 60, 120]) {
+    for (let phase = 0; phase < 6; phase++) {
+      const p = new Vector3(0, eye + groundLevel(0, 75), 75)
+      const gates = gateMotion()
+      const crowd = traffic()
+      for (const a of crowd.bodies) a.clock = phase * 0.75
+      const motor = locomotion((x, z) => free(x, z) && gates.clear(x, z) && crowd.clear(x, z, p))
+      const input = d => Math.abs(d) > 0.14 ? Math.sign(d) : 0
+      for (const [name, points] of Object.entries(legs)) {
+        for (const [x, z] of points) {
+          const distance = () => Math.hypot(x - p.x, z - p.z)
+          const limit = Math.ceil((distance() / 6 + 5) * hz)
+          for (let frame = 0; frame < limit && distance() >= 0.21; frame++) {
+            gates.advance(1 / hz, p)
+            motor.step(p, 1 / hz, 0, input(p.z - z), input(x - p.x), distance() > 1.35)
+            crowd.step(1 / hz, p, free, motor.motion)
+          }
+          assert.ok(distance() < 0.21, name + ' blocked at ' + hz + ' Hz, phase ' + phase)
+        }
+      }
+    }
   }
 })

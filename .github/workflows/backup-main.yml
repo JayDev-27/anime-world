@@ -1,0 +1,42 @@
+name: Keep previous main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: previous-main
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: ${{ !github.event.deleted && !github.event.created }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Point backup-main to the previous push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS: ${{ github.event.before }}
+          CURRENT: ${{ github.event.after }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/git"
+          # A delayed run must not overwrite a newer backup.
+          if [[ "$(gh api "$api/ref/heads/main" --jq .object.sha)" != "$CURRENT" ]]; then
+            echo "A newer push owns the backup."
+            exit 0
+          fi
+          backup="refs/heads/backup-main"
+          existing=$(gh api "$api/matching-refs/heads/backup-main" \
+            --jq '.[] | select(.ref == "refs/heads/backup-main") | .object.sha')
+          if [[ -z "$existing" ]]; then
+            gh api --silent -X POST "$api/refs" -f ref="$backup" -f sha="$PREVIOUS"
+          elif [[ "$existing" != "$PREVIOUS" ]]; then
+            gh api --silent -X PATCH "$api/$backup" -f sha="$PREVIOUS" -F force=true
+          fi
+          test "$(gh api "$api/ref/heads/backup-main" --jq .object.sha)" = "$PREVIOUS"
+          echo "backup-main now points to $PREVIOUS"

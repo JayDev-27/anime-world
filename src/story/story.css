@@ -349,3 +349,300 @@ body:has(#mission) #preferences-toggle {
     margin-top: -44px;
   }
 }
+
+#battle:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #09142791, transparent 30%);
+}
+#mission:has(#battle:not([hidden])) .quest-heading {
+  display: none;
+}
+.meters {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  transform: translateX(-50%);
+  width: min(56vw, 430px);
+  text-shadow: 0 1px 3px black;
+  text-align: center;
+  display: grid;
+  gap: 4px;
+  font:
+    700 14px Manrope,
+    sans-serif;
+}
+.meters b {
+  font:
+    600 19px Cinzel,
+    serif;
+}
+.meters progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #12192b;
+}
+.meters progress::-webkit-progress-bar {
+  background: #12192b;
+}
+.meters progress::-webkit-progress-value {
+  background: #f18065;
+}
+.meters progress:nth-of-type(2)::-webkit-progress-value {
+  background: #bde67a;
+}
+.meters progress:nth-of-type(3)::-webkit-progress-value {
+  background: #7ddaff;
+}
+#battle output,
+#award {
+  position: absolute;
+  bottom: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #151729e8;
+  border: 1px solid #eec784;
+  color: #fff4d3;
+  border-radius: 6px;
+  text-align: center;
+  padding: 10px 17px;
+  font:
+    600 15px Manrope,
+    sans-serif;
+}
+#battle output {
+  width: min(38vw, 460px);
+}
+#battle .pad,
+#battle .moves {
+  position: absolute;
+  display: grid;
+  gap: 5px;
+  bottom: 5%;
+}
+.pad {
+  left: 4%;
+  grid-template-columns: repeat(3, 45px);
+}
+.pad button:first-child {
+  grid-column: 2;
+}
+.pad button:nth-child(2) {
+  grid-column: 1;
+}
+.moves {
+  right: 4%;
+  grid-template-columns: repeat(2, 1fr);
+}
+#battle button {
+  border-radius: 12px;
+  background: #161c2ad9;
+  color: #ffedc3;
+  border: 1px solid #ffedc394;
+  touch-action: none;
+  pointer-events: auto;
+  min-height: 45px;
+  width: auto;
+  padding: 8px;
+  font:
+    600 14px Manrope,
+    sans-serif;
+}
+#battle button:active {
+  background: #94612b;
+}
+#award {
+  width: min(94vw, 470px);
+  padding: 28px;
+  background: linear-gradient(135deg, #15243cef, #221b32fa);
+  box-shadow: 0 10px 50px #130c20aa;
+}
+#award h2 {
+  font:
+    600 25px Cinzel,
+    serif;
+  margin: 18px auto;
+}
+#award div {
+  padding: 12px;
+  border-top: 1px solid #f2bc6852;
+}
+#chapter-title {
+  font-size: clamp(24px, 5vw, 68px) !important;
+}
+#bookmarks #objective {
+  font-size: 12px;
+  max-width: 222px;
+  white-space: normal;
+  line-height: 1.5;
+  background: #151d30ea;
+  color: #ffdd9f;
+  margin-bottom: 5px;
+}
+#techniques {
+  display: grid;
+  gap: 3px;
+  grid-template-columns: repeat(2, 1fr);
+  margin-top: 5px;
+}
+#techniques button {
+  font-size: 12px;
+  padding: 6px;
+  width: 100%;
+}
+#dispatch p {
+  font-size: 13px;
+  margin: 8px auto;
+}
+#dispatch {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #c59a63;
+  margin-bottom: 12px;
+}
+#bond-list {
+  max-height: 54vh;
+  color: #fff2df;
+}
+#bookmarks:has(#bond-list:not([hidden])) #techniques {
+  display: none;
+}
+@media (max-width: 760px) {
+  #battle output {
+    bottom: 26%;
+    width: 88%;
+    font-size: 13px;
+  }
+  #battle button {
+    font-size: 11px;
+    padding: 5px;
+  }
+  #battle .pad {
+    left: 1%;
+    grid-template-columns: repeat(3, 35px);
+  }
+  #battle .moves {
+    right: 1%;
+  }
+  #bookmarks #objective {
+    max-width: 160px;
+    font-size: 11px;
+    padding: 5px;
+  }
+  #bookmarks {
+    top: 24vh;
+  }
+  #techniques {
+    grid-template-columns: 1fr;
+  }
+  #award {
+    padding: 10px;
+  }
+  #award h2 {
+    font-size: 17px;
+    margin: 8px auto;
+  }
+}
+@media (max-height: 520px) {
+  #battle output {
+    bottom: 1%;
+    width: 36%;
+    font-size: 12px;
+  }
+  #bookmarks {
+    /* Keep the first ring objective below the settings and map controls. */
+    top: calc(var(--edge) + 64px);
+  }
+  #bookmarks:has(#bond-list:not([hidden])) #objective {
+    display: none;
+  }
+  #bond-list {
+    max-height: calc(100vh - var(--edge) - 170px);
+  }
+  #techniques {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .meters span {
+    font-size: 11px;
+  }
+  .meters b {
+    font-size: 13px;
+  }
+}
+#battle .meters {
+  left: 4%;
+  transform: none;
+  width: min(27vw, 320px);
+  text-align: left;
+}
+#battle output {
+  bottom: 5%;
+  width: min(31vw, 360px);
+}
+@media (max-width: 760px) {
+  #battle .meters {
+    width: 40vw;
+  }
+  #battle .meters b {
+    font-size: 13px;
+  }
+  #battle .meters span {
+    font-size: 11px;
+  }
+  #battle output {
+    width: 83%;
+    bottom: 23%;
+  }
+}
+@media (max-height: 520px) {
+  #battle output {
+    bottom: 1%;
+    width: 38%;
+  }
+}
+
+/* Keep the last line actionable even after the scene has faded out. */
+#mission[data-step='bookmark-2'] .quest-dialogue {
+  z-index: 1;
+}
+
+/* Stack the two panels in flow so text wrapping cannot obscure Continue. */
+#mission[data-step='unlocks'] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(8px, 3vh, 28px);
+  padding-bottom: 5vh;
+}
+#mission[data-step='unlocks'] :is(#award, .quest-dialogue) {
+  position: static;
+  transform: none;
+  flex: none;
+}
+#mission[data-step='unlocks'] #award {
+  order: -1;
+}
+@media (max-height: 660px) {
+  #mission[data-step='unlocks'] .quest-heading {
+    display: none;
+  }
+  #mission[data-step='unlocks'] {
+    padding-bottom: 2vh;
+    gap: 8px;
+  }
+  #award {
+    padding: 10px;
+    width: min(76vw, 470px);
+  }
+  #award h2 {
+    font-size: 17px;
+    margin: 6px auto;
+  }
+  #award div {
+    padding: 6px;
+  }
+}

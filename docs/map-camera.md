@@ -36,7 +36,7 @@ The map is a full-screen dialog. The painted chart fills the screen. Glass panel
 | Phone | The index becomes a bottom sheet. The pin card sits above it, and the zoom rail hides while the card is open. |
 
 **Pins**
-- Waypoints are lit diamonds. Other places are teardrop pins in one of six categories, each with its own icon. The categories are defined in `src/leaf/legend.js`.
+- Waypoints are lit diamonds. Other places are teardrop pins in one of six categories, each with its own icon. The categories are defined in `src/world/naruto/maps/legend.js`.
 - Pins and district labels keep a constant size on screen at every zoom.
 - Southern pins draw over northern ones.
 

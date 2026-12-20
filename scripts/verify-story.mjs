@@ -6,7 +6,7 @@ import { mkdir } from 'node:fs/promises'
 import console from 'node:console'
 import assert from 'node:assert/strict'
 import { argv, env } from 'node:process'
-const dir = 'docs/captures/arrival'
+const dir = 'docs/captures/episode'
 const server = env.LAUNCH_URL ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = env.LAUNCH_URL || server.resolvedUrls.local[0]
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
@@ -51,12 +51,45 @@ try {
     if (b.line !== undefined)
       assert.equal(await p.locator('#mission p').textContent(), dialogue[chapter(i)][b.line][1])
     if (
-      ['wake', 'recognize', 'sage-0', 'focus', 'question-0', 'question-2', 'title'].includes(b.id)
+      [
+        'wake',
+        'leap',
+        'sage-0',
+        'question-0',
+        'question-2',
+        'question-4',
+        'question-8',
+        'witness',
+        'meeting-1',
+        'titan-4',
+        'titan-5',
+        'unlocks',
+        'title',
+        'request-0',
+      ].includes(b.id)
     ) {
       await wait(1100)
       await capture(b.id)
     }
-    if (b.id === 'silence') continue
+    if (b.id === 'blast') continue
+    if (b.fight) {
+      await capture(b.id)
+      await p.keyboard.down('w')
+      await wait(735)
+      await press('Space')
+      await wait(440)
+      await p.keyboard.up('w')
+      await p.keyboard.down('f')
+      for (let strike = 0; strike < 85; strike++) {
+        if ((await p.locator('#mission').getAttribute('data-step')) !== b.id) break
+        await press(strike % 4 === 0 ? 'k' : 'j')
+        await wait(310)
+        if (strike === 6) await capture(b.id + '-strike')
+      }
+      await p.keyboard.up('f')
+      assert.notEqual(await p.locator('#mission').getAttribute('data-step'), b.id)
+      continue
+    }
     if (b.id === 'focus')
       for (let n = 0; n < 2; n++) {
         await press('e')
@@ -70,8 +103,48 @@ try {
     } else await press('e')
   }
   await p.waitForSelector('#book-toggle')
-  await press('m')
-  await p.click('[data-site="ichiraku"]')
+  console.log('The Hokage has issued the ring assignment')
+  const travel = async (site) => {
+    await press('m')
+    await p.click('[data-site="' + site + '"]')
+    await wait(600)
+  }
+  await travel('memorial')
+  await press('i')
+  await wait(500)
+  await travel('forest-road')
+  await p.keyboard.down('w')
+  await p.waitForFunction(
+    () => document.querySelector('#objective').textContent.includes('Recover ring'),
+    null,
+    { timeout: 11000 },
+  )
+  await p.keyboard.up('w')
+  await capture('ring')
+  await press('i')
+  await wait(500)
+  await travel('field')
+  await capture('kit')
+  await press('i')
+  await wait(500)
+  await press('j')
+  await capture('missions')
+  assert.match(await p.locator('#dispatch').innerText(), /1 \/ 10/)
+  assert.ok(await p.locator('#bond-list button').filter({ hasText: 'Sakura' }).isEnabled())
+  await p.locator('#bond-list button').filter({ hasText: 'Annie' }).click()
+  await wait(600)
+  assert.equal(await p.locator('#model-slot').inputValue(), '5')
+  assert.equal(await p.locator('#techniques button').count(), 4)
+  await press('1')
+  await capture('annie-form')
+  await open()
+  await p.waitForSelector('#book-toggle')
+  assert.equal(await p.locator('#model-slot').inputValue(), '5')
+  await p.waitForFunction(() => document.querySelector('#model-slot').value === '-1', null, {
+    timeout: 36000,
+  })
+  console.log('Annie expired after reload')
+  await travel('ichiraku')
   await p.keyboard.down('w')
   await p.locator('#action').filter({ hasText: 'Talk' }).waitFor({ timeout: 4500 })
   await p.keyboard.up('w')
@@ -80,7 +153,7 @@ try {
   await p.locator('#conversation').waitFor()
   await press('e')
   await press('j')
-  await p.locator('#bond-list button').filter({ hasText: 'Naruto' }).click()
+  await p.locator('#bond-list button').filter({ hasText: 'Naruto' }).click({ timeout: 16000 })
   await wait(700)
   await capture('bookmark')
   assert.equal(await p.locator('#model-slot').inputValue(), '0')
@@ -88,10 +161,10 @@ try {
   await p.waitForSelector('#book-toggle')
   assert.equal(await p.locator('#model-slot').inputValue(), '0')
   await p.waitForFunction(() => document.querySelector('#model-slot').value === '-1', null, {
-    timeout: 36000,
+    timeout: 52000,
   })
   assert.deepEqual(errors, [])
-  console.log('Verified 22 lines, checkpoints and Bookmark')
+  console.log('Verified 49 lines, both battles, ring, mission rewards and timed Bookmarks')
 } finally {
   await browser.close()
   await server?.close()

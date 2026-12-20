@@ -1,0 +1,357 @@
+#seaway {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  color: #fff9db;
+  font:
+    600 14px Manrope,
+    sans-serif;
+  text-shadow: 0 2px 5px #102d49;
+  background: linear-gradient(#07234166, transparent 19%, transparent 84%, #041d3170);
+  --panel: #082638d9;
+}
+#seaway [hidden] {
+  display: none;
+}
+#seaway header,
+#seaway nav,
+#seaway .guides {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: absolute;
+  top: 4vh;
+  left: 3vw;
+}
+#seaway .rose {
+  font-size: 43px;
+  color: #ffdb93;
+  line-height: 1;
+}
+#seaway h1 {
+  margin: 0;
+  font:
+    600 clamp(22px, 2.5vw, 42px) / 1.1 Cinzel,
+    Georgia,
+    serif;
+}
+#seaway small {
+  font-size: 10px;
+  letter-spacing: 0.26em;
+}
+#seaway nav {
+  right: 3vw;
+  left: auto;
+}
+#seaway button,
+#seaway a {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  background: var(--panel);
+  border: 1px solid #eed49c99;
+  border-radius: 25px;
+  width: auto;
+  height: auto;
+  padding: 11px 18px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#seaway button:hover,
+#seaway a:hover {
+  background: #155067;
+}
+#seaway aside {
+  max-height: calc(100dvh - 162px);
+  overflow-y: auto;
+  pointer-events: auto;
+  display: grid;
+  gap: 6px;
+  position: absolute;
+  right: 3vw;
+  top: calc(4vh + 56px);
+}
+#seaway .guides {
+  top: auto;
+  bottom: 4vh;
+  font-size: 12px;
+  gap: 20px;
+}
+#seaway #travel,
+#seaway #journey {
+  position: absolute;
+  bottom: 10vh;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 25px;
+  background: #102c3bef;
+  color: #ffe3a5;
+  white-space: nowrap;
+  border: 1px solid #ffdc92;
+  border-radius: 30px;
+}
+#seaway #journey {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  padding: 14px 34px;
+}
+#seaway progress {
+  width: 180px;
+  height: 6px;
+  accent-color: #ffc970;
+}
+#pad {
+  display: none;
+}
+@media (pointer: coarse) {
+  #seaway .guides {
+    display: none;
+  }
+  #pad {
+    display: grid;
+    position: absolute;
+    left: 28px;
+    bottom: 36px;
+    width: 96px;
+    height: 96px;
+    place-items: center;
+    background: #16294355;
+    border: 1px solid #fff9;
+    border-radius: 50%;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  #pad i {
+    background: #ffedc2aa;
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 760px) {
+  #seaway nav {
+    gap: 4px;
+    top: 18px;
+  }
+  #seaway button,
+  #seaway a {
+    font-size: 11px;
+    padding: 9px;
+  }
+  #seaway small {
+    font-size: 8px;
+  }
+  #seaway .rose {
+    display: none;
+  }
+  #seaway #travel {
+    bottom: 21vh;
+  }
+}
+@media (max-width: 560px) {
+  #seaway nav {
+    top: 83px;
+    left: 3vw;
+    right: auto;
+  }
+  #seaway aside {
+    top: 128px;
+    left: 3vw;
+    right: auto;
+  }
+  #seaway .guides {
+    font-size: 10px;
+    gap: 8px;
+  }
+}
+#seaway nav {
+  right: calc(3vw + 66px);
+}
+body:has(#seaway) #preferences-toggle {
+  top: 4vh;
+  right: 3vw;
+}
+@media (max-width: 560px) {
+  #seaway nav {
+    right: auto;
+  }
+}
+
+#seaway .port-clock {
+  color: #ffdb91;
+  letter-spacing: 0.09em;
+}
+#seaway #hail {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(10vh + 56px);
+  color: #ffe7aa;
+  background: linear-gradient(115deg, #13253afa, #173944ed);
+  white-space: nowrap;
+}
+#seaway.in-conversation :is(header, nav, .guides, #travel, #pad, aside) {
+  display: none;
+}
+#seaway .exchange {
+  box-sizing: border-box;
+  pointer-events: auto;
+  position: absolute;
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, 93vw);
+  max-height: 48dvh;
+  overflow: auto;
+  padding: clamp(14px, 2.1vw, 25px);
+  border-radius: 9px 9px 19px 19px;
+  border: 1px solid #e6bc6d9c;
+  border-top: 3px solid #f3c979;
+  box-shadow: 0 12px 42px #05162480;
+  background: linear-gradient(120deg, #0d2137f7, #0e3542f5);
+  text-align: left;
+}
+#seaway .exchange div,
+#seaway .exchange .replies {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+#seaway .exchange strong {
+  font:
+    600 clamp(18px, 2vw, 25px) Cinzel,
+    Georgia,
+    serif;
+  color: #ffdb91;
+}
+#seaway .exchange small {
+  margin-left: auto;
+  text-transform: uppercase;
+  color: #b9d9da;
+  letter-spacing: 0.14em;
+}
+#seaway .exchange p {
+  margin: 10px 0 18px;
+  font-size: clamp(14px, 1.4vw, 17px);
+  color: #fff6e7;
+  line-height: 1.5;
+}
+#seaway .exchange button {
+  flex: 1 1 auto;
+  padding: 9px 13px;
+  font-size: 13px;
+  background: #164153;
+  border-color: #82acaf70;
+}
+#seaway .exchange button:focus-visible,
+#seaway .exchange button:hover {
+  color: #082638;
+  background: #f3d395;
+  outline: none;
+}
+@media (max-width: 600px) {
+  #seaway .exchange {
+    bottom: 12px;
+  }
+  #seaway .exchange .replies {
+    gap: 5px;
+  }
+  #seaway .exchange button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  #seaway #hail {
+    bottom: calc(10vh + 48px);
+  }
+}
+#seaway #dive {
+  position: absolute;
+  right: 4vw;
+  bottom: max(6vh, 36px);
+  color: #e6fffa;
+  background: #0a4057ee;
+  border: 1px solid #9edacb;
+  padding: 12px 20px;
+}
+@media (min-width: 740px) {
+  #seaway #travel.return-from-vista {
+    left: auto;
+    right: 3vw;
+    bottom: 4vh;
+    transform: none;
+  }
+}
+#seaway #sea-jump {
+  display: none;
+  position: absolute;
+  bottom: max(6vh, 36px);
+  right: 4vw;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+@media (pointer: coarse) {
+  #seaway #sea-jump:not([hidden]) {
+    display: inline-flex;
+  }
+  #seaway #dive {
+    bottom: calc(max(6vh, 36px) + 78px);
+  }
+  #seaway #travel {
+    max-width: calc(100vw - 190px);
+    white-space: normal;
+    padding: 10px 14px;
+  }
+}
+#seaway #coach-view {
+  position: absolute;
+  top: calc(4vh + 56px);
+  right: 3vw;
+}
+#seaway #journey {
+  left: auto;
+  right: 3vw;
+  bottom: 4vh;
+  transform: none;
+  border-radius: 16px;
+  padding: 12px 18px;
+  justify-items: start;
+  background: linear-gradient(110deg, #0a2438ee, #103b43ef);
+}
+#seaway #journey small {
+  letter-spacing: 0.22em;
+  color: #ffce73;
+  font-size: 10px;
+}
+#seaway #journey span {
+  font-variant-numeric: tabular-nums;
+  color: #e0edec;
+  font-size: 12px;
+}
+#seaway #journey strong {
+  font:
+    600 17px Cinzel,
+    serif;
+}
+
+@media (max-width: 600px) {
+  #seaway #journey {
+    padding: 9px 12px;
+  }
+  #seaway #journey strong {
+    font-size: 14px;
+  }
+  #seaway #journey progress {
+    width: 128px;
+  }
+  #seaway #coach-view {
+    font-size: 12px;
+  }
+}

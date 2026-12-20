@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { URL } from 'node:url'
-import { categories, category, describe, regionName, distanceLabel } from '../src/leaf/legend.js'
-import { frame } from '../src/leaf/cartography.js'
-import { sites, buildings } from '../src/leaf/city.js'
+import { categories, category, describe, regionName, distanceLabel } from '../src/world/naruto/maps/legend.js'
+import { frame } from '../src/world/naruto/maps/cartography.js'
+import { sites, buildings } from '../src/world/naruto/maps/city.js'
 
 test('every place on the map has a category, an icon and its own description', () => {
   for (const a of [...sites, ...buildings]) {
@@ -64,7 +64,7 @@ test('the map is a full-screen dialog with a pin card, filters and zoom rail', (
     'destinations',
   ])
     assert.ok(map.includes('id="' + id + '"'), id)
-  const css = readFileSync(new URL('../src/entry/atlas.css', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('../src/world/naruto/maps/atlas.css', import.meta.url), 'utf8')
   assert.match(css, /#atlas \{[^}]*width: 100vw;[^}]*height: 100dvh;/)
 })
 

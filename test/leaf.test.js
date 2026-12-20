@@ -1,5 +1,5 @@
-import { centres } from '../src/leaf/monument.js'
-import { roofSeam } from '../src/leaf/architecture.js'
+import { centres } from '../src/world/naruto/maps/monument.js'
+import { roofSeam } from '../src/world/naruto/maps/architecture.js'
 import {
   buildings,
   sites,
@@ -9,11 +9,11 @@ import {
   bridges,
   groundLevel,
   approach,
-} from '../src/leaf/city.js'
+} from '../src/world/naruto/maps/city.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { eye, move, random, travel, views, carvingCamera } from '../src/leaf/route.js'
-import { noise } from '../src/leaf/surfaces.js'
+import { eye, move, random, travel, views, carvingCamera } from '../src/world/naruto/maps/route.js'
+import { noise } from '../src/world/naruto/maps/surfaces.js'
 
 test('viewpoints are unique and all walking starts are inside the route', () => {
   assert.equal(new Set(views.map((v) => v.id)).size, views.length)
@@ -116,7 +116,7 @@ test('wade off the banks and keep both railings of every arched crossing solid',
 })
 
 import { Vector3 } from 'three'
-import { roof, flight, nextRoof } from '../src/leaf/roofs.js'
+import { roof, flight, nextRoof } from '../src/world/naruto/maps/roofs.js'
 test('all roofs have safe landings and a reversible route to the door', () => {
   for (const a of buildings) {
     const [x, z] = a.door
@@ -188,5 +188,21 @@ test('the monument panorama projects all five eye centres onto the supplied stud
   for (const [x, y] of centres) {
     assert.ok(Math.abs(1086 + ((x - 1120) * 0.094 - cx) * pixels - x) < 0.001)
     assert.ok(Math.abs(362 - (85 - y * 0.094 - cy) * pixels - y) < 0.001)
+  }
+})
+
+test('roof cameras clear open edges and respect fixtures beyond walking limits', () => {
+  const at = (id) => roof(buildings.find((a) => a.id === id))
+  const hospital = at('hospital')
+  assert.ok(hospital.obstructed(46, -56.4))
+  assert.ok(!hospital.obstructed(49, -56.4))
+  for (const x of [39, 53]) assert.ok(hospital.obstructed(x, -67))
+  const tower = at('exam-tower')
+  const { x, z } = tower.a
+  assert.ok(!tower.free(x + 1.6, z + 1.6))
+  assert.ok(!tower.obstructed(x + 1.6, z + 1.6))
+  assert.ok(tower.obstructed(x - 1.15, z + 0.7))
+  for (const deck of [hospital, tower, at('ichiraku'), at('tower')]) {
+    assert.ok(!deck.obstructed(deck.at[0], deck.at[2]))
   }
 })

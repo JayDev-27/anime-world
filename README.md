@@ -1,98 +1,196 @@
-# Anime World
+<div align="center">
+  <img src="assets/logo.svg" width="96" alt="Anime World ten-ring crest">
+  <h1>Anime World</h1>
+  <p><strong>Ten realms. Ten lost rings. A story you remember differently.</strong></p>
+  <p>
+    <a href="https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml"><img src="https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and browser checks"></a>
+    <a href="https://jaydev-27.github.io/anime-world/"><img src="https://img.shields.io/badge/Play-Episode_1-d9b573?style=flat" alt="Play Episode 1"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/Code-MIT-586780?style=flat" alt="MIT code license"></a>
+  </p>
+  <p>
+    <a href="https://jaydev-27.github.io/anime-world/"><strong>Play in browser</strong></a> ·
+    <a href="https://jaydev-27.github.io/anime-world/?play">Free roam</a> ·
+    <a href="#maps-and-cast">Maps and cast</a> ·
+    <a href="#roadmap">Roadmap</a> ·
+    <a href="docs/playing.md">Controls</a>
+  </p>
+  <a href="https://jaydev-27.github.io/anime-world/media/arrival.mp4"><img src="assets/arrival.gif" width="640" alt="Opening film excerpt showing the rings, the collapsing village and the traveler arriving among the ruins"></a>
+  <p><a href="https://jaydev-27.github.io/anime-world/media/arrival.mp4">Watch the full opening with sound · 45 seconds</a></p>
+</div>
 
-[![CI](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml) · [Roadmap](docs/roadmap.md) · [Open issues](https://github.com/JayDev-27/anime-world/issues) · [MIT](LICENSE)
+## Episode 1 · The Collision of Worlds
 
-[![The ten realms collide. Watch the opening film.](docs/captures/street/opening.jpg)](https://jaydev-27.github.io/anime-world/media/arrival.mp4)
+You wake up in the ruins of the Hidden Leaf Village. You think you know who attacked it. Then the Female Titan steps into the street.
 
-**[Play the browser preview](https://jaydev-27.github.io/anime-world/)**  ·  [Watch the opening · 0:45](https://jaydev-27.github.io/anime-world/media/arrival.mp4)  ·  [Replay the opening missions](https://jaydev-27.github.io/anime-world/?rehearse)
+Choose **Alex** or **Anya** in this single-player Three.js RPG. Rescue Hinata, face the village’s questions and earn the Sage’s **Bookmark** ability. Build trust with allies to borrow their forms and techniques. Tsunade’s investigation leads to the first of ten Dimensional Rings.
 
-An ordinary human wakes up in a story they know by heart. The Sage has lost ten rings, the realms are merging, and the villain waiting around the next corner belongs to a different world.
+[Replay the episode without changing your save](https://jaydev-27.github.io/anime-world/?rehearse) · [Read the campaign brief](docs/campaign.md)
 
-Anime World is a single-player browser RPG built with Three.js. The **Hidden Leaf Village preview** lets you roam the streets, enter buildings, climb to the summit and swim across the Naka. Finding the rings, absorbing up to four powers and uncovering the altered timelines are [campaign goals](docs/campaign.md).
+## Maps and cast
 
-## Start exploring
+### Naruto · Hidden Leaf Village and Training Ground 44
 
-Choose **Alex** or **Anya** and press **Play Story** to start [the three playable opening missions](docs/arrival.md). Your browser saves a checkpoint for each traveler. The film plays once per tab. Use **Replay intro** on the selection screen to watch again. The [mission replay](https://jaydev-27.github.io/anime-world/?rehearse) leaves your regular saves untouched.
+Follow Market Street to the Hokage Residence, swim across the Naka or head beyond the gates into the Forest of Death. Press **M** to search both maps. Select any capture to open the full 2560 × 1440 view.
 
-- **Esc** or the sliders button opens camera, volume and HUD settings. The film has its own sound control and starts muted.
+<table>
+  <tr>
+    <td width="50%"><a href="assets/leaf-skyline.webp"><img src="assets/leaf-skyline.webp" width="480" alt="Hokage Rock above the village rooftops"></a><br><a href="https://jaydev-27.github.io/anime-world/?view=skyline">Village overlook</a></td>
+    <td width="50%"><a href="assets/leaf-market.webp"><img src="assets/leaf-market.webp" width="480" alt="Lanterns and shopfronts along Market Street"></a><br><a href="https://jaydev-27.github.io/anime-world/?view=market">Market Street</a></td>
+  </tr>
+  <tr>
+    <td><a href="assets/leaf-canal.webp"><img src="assets/leaf-canal.webp" width="480" alt="A boat moored beneath the red bridge at Naka wharf"></a><br><a href="https://jaydev-27.github.io/anime-world/?view=canal">Naka wharf</a></td>
+    <td><a href="assets/leaf-exam-tower.webp"><img src="assets/leaf-exam-tower.webp" width="480" alt="The red exam tower between the trees of Training Ground 44"></a><br><a href="https://jaydev-27.github.io/anime-world/?site=exam-tower">Forest of Death</a></td>
+  </tr>
+</table>
 
-- Press **E** to speak, **W** to follow the objective and **Space** to jump into the rescue. On touchscreens use the action below the dialogue.
-- Channel three pulses with the Sage. In the interrogation, use **A**, **W** and **D** or choose the speaker by name.
-- After the title, press **P** for Chakra Step or **J** for Bookmark. Find Naruto at Ichiraku, walk close enough to talk, then press **E** to start and finish the conversation. Two affinity points let you borrow his appearance and movement for 30 seconds. Three points grant his first special form for 45 seconds. Bookmark cools down for ten seconds.
-- Choose [Free roam](https://jaydev-27.github.io/anime-world/?play) for unrestricted character selection, with no changes to campaign progress.
+**Episode cast** · The five shinobi on the left are selectable in free roam. Hinata and Tsunade appear in the story. Annie joins the Bookmark roster after the duel.
 
-[![The rescue on Market Street](docs/captures/street/jump.jpg)](docs/street-rescue.md)
+<a href="assets/leaf-cast.jpg"><img src="assets/leaf-cast.jpg" width="960" alt="Naruto, Sasuke, Kakashi, Sakura, Itachi, Hinata, Tsunade and human Annie in their in-game outfits"></a>
 
-[![Choose Alex or Anya](docs/captures/street/selection.jpg)](docs/launch.md)
+[Village map](docs/captures/detail/atlas.jpg) · [Forest map](docs/captures/forest/forest-map.jpg) · [Character studies](docs/episode-cast.md) · [Movement reel](docs/captures/motion/shinobi.mp4)
 
-| Start here | Try this |
-| --- | --- |
-| [Hokage Residence](https://jaydev-27.github.io/anime-world/?site=tower&hero=naruto) | Walk up the steps and through the sliding doors into the office. |
-| [Forest road](https://jaydev-27.github.io/anime-world/?site=forest-road&hero=naruto) | Follow the path beyond the wall toward Training Ground 44. |
-| [Naka River](https://jaydev-27.github.io/anime-world/?site=river&hero=sasuke) | Wade into the current, swim under the bridge and watch your clothes dry on the bank. |
+## Roadmap
 
-## Village and cast
+See the [ten world folders](src/world/README.md) for map and character ownership.
 
-[![The village, Hokage Rock and hillside galleries](docs/captures/detail/skyline.jpg)](https://jaydev-27.github.io/anime-world/?view=skyline)
+The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Naruto has a playable campaign. Water Seven is open for free roam. Expand a realm to see its map concept. Each section will hold the map and cast together when it becomes playable.
 
-[West reading hall](https://jaydev-27.github.io/anime-world/?site=west-lane-8) · [East courtyard inn](https://jaydev-27.github.io/anime-world/?site=east-lane-28) · [Boat landing](https://jaydev-27.github.io/anime-world/?view=canal) · [Ramen counter](https://jaydev-27.github.io/anime-world/?view=counter)
+**01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
 
-![Naruto, Sasuke, Kakashi, Sakura and Itachi in the same camera and light](docs/captures/motion/lineup.jpg)
+<details>
+<summary><strong>02 · One Piece</strong> — Water Seven and the sea train</summary>
 
-In free roam you start on Market Street as Naruto. Use the portraits at the right to switch between five playable characters. Each has a base outfit and one or two temporary special forms. See the [animation reel](docs/captures/motion/shinobi.mp4), [reference study](docs/shinobi-study.md) and [playtest results](docs/shinobi-review.md).
+[Explore Water Seven](https://jaydev-27.github.io/anime-world/?realm=water-seven) · [Map study and route](docs/water-seven.md)
 
-[Explore the village on video](docs/captures/forest/route.mp4) · [Village map](docs/captures/detail/atlas.jpg) · [Hokage Rock](docs/captures/river/panorama.jpg) · [Ichiraku](docs/captures/detail/counter.jpg) · [Forest of Death](docs/captures/forest/forest-map.jpg)
+Swim the Grand Canal, take the lift to the upper terraces or visit the shipwrights at Dock One. Choose **Destinations → Blue Station** and press **E** to ride to Enies Lobby. Enter signed buildings with **E** and talk to staff with **F**. [See the streets, shops and courts](docs/captures/water-seven/civic/port-and-courts.jpg) · [Enies Lobby panorama](docs/captures/enies/panorama.jpg) · [Gatehouse and lookout](docs/enies-approach.md).
 
-The village prototype has **45 marked destinations** and **151 buildings with enterable rooms**. The [village expansion](docs/river-detail.md) adds curved lanes, reading halls and courtyard inns east and west of the old center. Follow the market to the civic quarter, take a side street into the residential districts or cross the Naka River. Outside the wall, walk through the north gate of Training Ground 44. From there, you can reach the central tower, enter the exam hall and explore three stream crossings. The [district review](docs/leaf-district-review.md) and [forest review](docs/forest-review.md) cover the inferred street plan, the compressed forest, repeated rooms and remaining visual work.
+![Water Seven from the Grand Canal](docs/captures/water-seven/start.jpg)
 
-To talk to a visitor, play as a different hero and walk up to them. Naruto is by Ichiraku, Sasuke by the Naka, Kakashi at the Academy, Sakura outside the hospital and Itachi at the Uchiha family home.
+[Track realm 02 · #58](https://github.com/JayDev-27/anime-world/issues/58)
 
-| Controls | Action |
-| --- | --- |
-| WASD or arrows, Shift | Walk or run. Moving from a fixed elevated view starts at the market. |
-| Drag | Look around. Use the movement pad on touchscreens. |
-| M or map | Switch between Village and Ground 44 or search both. Zoom with the wheel or +/− and drag to pan. Choose the name for the approach or **Door** for the entrance. |
-| E or the doorway prompt | Talk to a visitor, enter or leave a room, or take the trail at Hokage Rock. |
-| Space | Jump freely and steer in the air. Walk off a roof to drop to the street. |
-| Q, X | Leap to a roof in view or descend to its door. |
-| V or a portrait | Switch between Naruto, Sasuke, Kakashi, Sakura and Itachi. |
-| Y or the special form button | Cycle through each character’s 30-second forms and return to base. |
-| G | Perform the character’s signature gesture while standing still. |
-| B, N, 0 | Show the front, inspect the face or return to first person. Movement cancels inspection. |
-| C | Select a form or animation. Optionally open a self-contained local GLB pack. |
-| 1–8 or the on-screen arrows | Overlook, gate, market, tea house, square, terrace, monument panorama and summit trail |
-| R or footsteps | Follow the avenue and backtrack. Move to take control. |
-| T, H, F | Toggle dusk, hide controls or toggle fullscreen. |
+<!-- One Piece map gallery, then cast lineup -->
+</details>
 
-Use `?site=tower&hero=naruto`, `?site=forest-road&hero=naruto`, `?site=woods`, `?site=exam-tower`, `?site=ichiraku&door`, `?site=river` or `?view=monument&clean` on the development URL to start at a specific location. The [village study](docs/hidden-leaf.md), [district plan](docs/leaf-districts.md), [forest study](docs/forest-study.md) and [motion study](docs/leaf-forms.md) distinguish observed features from original design. The five stone reliefs use geometric measurements from the owner's panorama. The [five shinobi](docs/shinobi-study.md) use new procedural geometry based on the supplied turnarounds. Try `?hero=itachi&form=2` or `?hero=sakura&portrait`. The original courier costumes remain available in C under Local character files. The two ordinary protagonists remain with the collaborator. The special forms are visual and time-limited. The prologue saves dialogue progress, affinity and Bookmark expiry. Later quests and ring collection remain planned.
+<details>
+<summary><strong>03 · Demon Slayer</strong> — Mountain trails and lantern towns</summary>
 
-The [campaign brief](docs/campaign.md) explains the story and open decisions. The [roadmap](docs/roadmap.md) connects the build sequence to GitHub acceptance checks. The first playable goal ends with ring one.
+Explore the snowy charcoal ridge, descend through cedar forest and cross the river to the hot springs. Run the game locally and select **Swordsmith Village** on the traveler screen. This preview is separate from campaign saves.
+
+[![Swordsmith Village in daylight](docs/captures/swordsmith/village-day.jpg)](docs/swordsmith.md)
+
+[Map study and route checks](docs/swordsmith.md) · [Inn at dusk](docs/captures/swordsmith/inn-dusk.jpg) · [Wisteria Hollow](docs/captures/swordsmith/grove-day.jpg)
+
+[Track realm 03 · #59](https://github.com/JayDev-27/anime-world/issues/59)
+
+<!-- Demon Slayer map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>04 · Hunter × Hunter</strong> — Ruins and an auction city</summary>
+
+Search remote ruins for clues that lead back to the city.
+
+[Track realm 04 · #60](https://github.com/JayDev-27/anime-world/issues/60)
+
+<!-- Hunter × Hunter map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>05 · Jujutsu Kaisen</strong> — Rural village</summary>
+
+Question residents and uncover hidden paths. The village and the scene it draws from are still open.
+
+[Track realm 05 · #61](https://github.com/JayDev-27/anime-world/issues/61)
+
+<!-- Jujutsu Kaisen map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>06 · Dragon Ball</strong> — Valleys and floating sanctuaries</summary>
+
+Travel from the valley floor to sanctuaries high above it.
+
+[Track realm 06 · #62](https://github.com/JayDev-27/anime-world/issues/62)
+
+<!-- Dragon Ball map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>07 · Bleach</strong> — Traditional districts and spirit realms</summary>
+
+Explore the streets on either side of the boundary between worlds.
+
+[Track realm 07 · #63](https://github.com/JayDev-27/anime-world/issues/63)
+
+<!-- Bleach map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>08 · Black Clover</strong> — Border villages and castles</summary>
+
+Enter the magical kingdoms through their border settlements and travel on to their castles.
+
+[Track realm 08 · #64](https://github.com/JayDev-27/anime-world/issues/64)
+
+<!-- Black Clover map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>09 · Solo Leveling</strong> — City gates and dungeons</summary>
+
+Find gates in a modern city and enter dungeons whose layouts change.
+
+[Track realm 09 · #65](https://github.com/JayDev-27/anime-world/issues/65)
+
+<!-- Solo Leveling map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>10 · Attack on Titan</strong> — Walled district and outer approaches</summary>
+
+Annie’s arrival in Konoha foreshadows the tenth realm. The proposed route runs from the rooftops through a wall gate to the outskirts. The district and story moment are still open.
+
+[Track realm 10 · #66](https://github.com/JayDev-27/anime-world/issues/66)
+
+<!-- Attack on Titan map gallery, then cast lineup -->
+</details>
+
+<!-- For each new gallery, add a linked landscape montage followed by one named cast lineup.
+Use assets/realm-map.webp and assets/realm-cast.jpg with the realm's slug. See CONTRIBUTING.md. -->
+
+[Engineering roadmap](docs/roadmap.md) · [Open issues](https://github.com/JayDev-27/anime-world/issues)
 
 ## Run locally
 
-Use Node.js 24 and npm. From a fresh checkout run
+Use **Node.js 24**, npm and a WebGL 2 browser.
 
 ```sh
+git clone https://github.com/JayDev-27/anime-world.git
+cd anime-world
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. Run `npm run check` for lint, tests and a production build in `dist/`. Run `npm audit --audit-level=high` to reproduce the dependency check in CI.
+Open the URL printed by Vite. Run `npm run check` for lint, tests and the production build. Verified merges to `main` publish to [GitHub Pages](docs/hosting.md).
 
-After a build, run `node scripts/verify-opening.mjs` for the film and preferences and `node scripts/verify-story.mjs` for the three missions and Bookmark. Use `npm run verify:launch` to test the loading screen, both traveler choices, WebGL output and retry behavior in Chrome. Run `npm run verify:leaf` for the browser smoke test. Add `-- --movement --profile --capture` to measure three round trips as Naruto and refresh evidence in `docs/captures/motion/`. Use `npm run verify:motion -- --capture` for jumps, steering and touch. Run `npm run verify:cast -- --capture` for the five characters and eight special forms. Run `npm run verify:districts -- --movement --expansion --capture` for the doors, landmark routes, rooftop transitions, form playback and portrait check. Run `npm run verify:water -- --capture` for gate crossings, the office walk, the outer track, swimming, visitor dialogue and three 1440p routes. The browser tooling is a development dependency. Three.js is the only game library.
+## Character design
 
-## Development guidelines for GPT 6.3 Astra
+Use [Morphora](https://github.com/Arxana04/Morphora) by [Arxana04](https://github.com/Arxana04) to prototype character proportions, adjust height in metres and try outfits on a shared rig. Use the camera presets to compare silhouettes from different angles or export a glTF for review.
 
-Read [AGENTS.md](AGENTS.md) before each task. Start with a sourced reference study and a written construction plan. Generate study images only to resolve missing views. Build the visible scene entirely in Three.js code. Compare fixed camera captures to the study, fix discrepancies and record remaining gaps.
+For Anime World, share the measurements and front, side and back views with the character team. Build the in-game mesh and animation in Three.js. Morphora runs separately from the game.
 
-Use original heroes first. Later character adaptations require source material supplied by the user. Keep web and generated images outside runtime assets. Local GLB previews stay in the current tab and clear on reload. Track rights and credits for music and any supplied material separately.
+## Contributors
 
-## Delivery
+<a href="https://github.com/JayDev-27/anime-world/graphs/contributors"><img src="https://contrib.rocks/image?repo=JayDev-27/anime-world" alt="Anime World contributors on GitHub"></a>
 
-CI checks pushes and pull requests. Successful builds of main publish to GitHub Pages. See the [deployment and rollback guide](docs/hosting.md) and [launch review](docs/launch.md).
+Repository collaborators · [Arxana04](https://github.com/Arxana04) · [ravindrasinghp933-blip](https://github.com/ravindrasinghp933-blip)
 
-## License
+Development assistance · [OpenAI Codex](https://openai.com/codex/)
 
-[MIT](LICENSE) covers original project code. Third-party dependencies retain their licenses. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) are served locally under the SIL Open Font License. Anime names identify creative references. No rights to external artwork, characters, brands or music are granted here.
+[Contributor history](https://github.com/JayDev-27/anime-world/graphs/contributors) · [Contributing guide](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
 
-The owner supplied the opening film as a 45-second, 24 fps clip. Its sound and visuals are separate from the original code license. The game adapts the film’s Female Titan. In the rescue, a temporary civilian represents Hinata and a shared stunt double represents either traveler while the collaborator works on their rigs. [Scene notes and benchmarks](docs/street-rescue.md).
+## Credits and license
+
+[MIT](LICENSE) covers the original code. The owner supplied the opening film and character references. External artwork, characters, music and brands remain subject to their respective rights. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) use the SIL Open Font License.
+
+[Back to top](#anime-world)

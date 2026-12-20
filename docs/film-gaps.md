@@ -49,18 +49,18 @@ Plan view of the wharf. The channel centre line is x = 100. Distances are measur
  z: wharf.north −33 ........ bridge −1 (gap ±3.7) ........ wharf.south 31.4
 ```
 
-- **Data.** `src/leaf/quay.js` is the single source for the wharf extent, wall face (5.05), runs, steps, andons, cargo, skiffs, poles and lantern spans. Collision and geometry both read it.
-- **Geometry.** `src/leaf/wharf.js` is the `wharfFront(b, kit)` workshop pass, all procedural and instanced.
+- **Data.** `src/world/naruto/maps/quay.js` is the single source for the wharf extent, wall face (5.05), runs, steps, andons, cargo, skiffs, poles and lantern spans. Collision and geometry both read it.
+- **Geometry.** `src/world/naruto/maps/wharf.js` is the `wharfFront(b, kit)` workshop pass, all procedural and instanced.
   - Materials: `rock` for ashlar, paving and coping; `wood` for posts, crates, hulls and poles; `metal` for hoops; `paper` and `plaster` for lanterns, sacks and pennants.
   - Pennants use a new two-sided triangle shape.
-- **Collision.** In `src/leaf/city.js`:
+- **Collision.** In `src/world/naruto/maps/city.js`:
   - The kerb-height wall is deliberately open, so the river stays wadeable everywhere it was before.
   - Mooring posts, cargo, skiffs, andons and poles are solid.
   - Poles stand at 8.7 m from the centre, clear of the footpaths at 89.5–90.5 and 109.5–110.5.
 - **Clean-up.**
   - `banks.js` and `districts.js` skip rushes, bank rocks and shrubs that would sit on the paving or inside the wall (`onQuay`).
   - Paving skips the bridge decks.
-- **Ramen and market.** `src/leaf/ramen.js` adds the street furniture; `src/leaf/market.js` rebuilds the spill with its own seed.
+- **Ramen and market.** `src/world/naruto/maps/ramen.js` adds the street furniture; `src/world/naruto/maps/market.js` rebuilds the spill with its own seed.
 - **Cameras.** Two fixed views were added at the end of the list, so existing indices are unchanged:
   - `quay`: from the river at z 29.5, looking north up the wharf;
   - `stand`: Ichiraku from the street.

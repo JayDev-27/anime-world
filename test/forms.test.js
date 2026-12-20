@@ -2,8 +2,8 @@ import { File } from 'node:buffer'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3 } from 'three'
-import { courier, costumes } from '../src/leaf/courier.js'
-import { loadForm } from '../src/leaf/forms.js'
+import { courier, costumes } from '../src/world/naruto/character/courier.js'
+import { loadForm } from '../src/world/naruto/character/forms.js'
 import { fixture } from '../scripts/form-fixture.mjs'
 
 test('all five original forms have grounded feet and finite poses, including in flight', () => {

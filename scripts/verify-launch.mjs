@@ -1,4 +1,4 @@
-/* global document, location, requestAnimationFrame */
+/* global document, location, requestAnimationFrame, MutationObserver */
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { argv, env } from 'node:process'
@@ -42,6 +42,20 @@ try {
     channel: 'chrome',
     args: env.CI ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--enable-gpu'],
   })
+  // Inspect the first paint without allowing the entry module to fix it.
+  const shell = await browser.newPage({ javaScriptEnabled: false })
+  try {
+    await shell.goto(url)
+    for (const viewport of [{ width: 909, height: 711 }, { width: 390, height: 844 }]) {
+      await shell.setViewportSize(viewport)
+      assert.deepEqual(await shell.locator('#launch').boundingBox(), { x: 0, y: 0, ...viewport })
+      assert.equal(await shell.locator('#brand img').isVisible(), false)
+      assert.equal(await shell.locator('#hud').isVisible(), false)
+      assert.ok(await shell.locator('#loading').isVisible())
+    }
+  } finally {
+    await shell.close()
+  }
   for (const touch of [false, true]) {
     const viewport = touch
       ? { width: 390, height: 844 }
@@ -84,10 +98,22 @@ try {
     } else await page.goto(url)
     await page.locator('#film-skip').click()
     await page.locator('#enter').waitFor()
+    assert.ok(await page.locator('#brand img').isVisible())
     const selected = page.locator('[role=radio][aria-checked=true]')
     assert.equal(await selected.innerText().then((s) => s.toLowerCase()), 'alex')
     await page.keyboard.press('m')
     assert.equal(await page.locator('dialog[open]').count(), 0)
+    // Observe the start of the fade, including the reduced-motion path.
+    // Checking only after #launch disappears misses a flash of the full roster.
+    await page.locator('#launch').evaluate((stage) => {
+      const observer = new MutationObserver(() => {
+        if (!stage.classList.contains('leaving')) return
+        observer.disconnect()
+        const hud = document.querySelector('#hud')
+        hud.dataset.transition = document.querySelector('#mission')?.dataset.step + '/' + hud.hidden
+      })
+      observer.observe(stage, { attributes: true, attributeFilter: ['class'] })
+    })
     if (touch) {
       await page.locator('.female').tap()
       await shot('mobile')
@@ -104,6 +130,8 @@ try {
       await page.keyboard.press('Enter')
     }
     await page.locator('#launch').waitFor({ state: 'detached' })
+    assert.equal(await page.locator('#hud').getAttribute('data-transition'), 'wake/true')
+    assert.equal(await page.locator('#party').isVisible(), false)
     const slot = touch ? 'female' : 'male'
     assert.equal(await page.getAttribute('body', 'data-traveler'), slot)
     assert.equal(await page.locator('#hud').evaluate((el) => el.inert), false)

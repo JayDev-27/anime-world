@@ -6,7 +6,7 @@ import { platform } from 'node:os'
 import { argv } from 'node:process'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { views } from '../src/leaf/route.js'
+import { views } from '../src/world/naruto/maps/route.js'
 
 const output = argv.includes('--movement')
   ? 'docs/captures/motion'

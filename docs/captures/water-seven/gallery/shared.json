@@ -1,0 +1,62 @@
+{
+  "browser": "159.0.8154.110",
+  "samples": [
+    {
+      "name": "Falls Gallery 1",
+      "start": "705.25,-204.00",
+      "end": "705.25,-204.00",
+      "intervals": 150,
+      "median": 50,
+      "p95": 66.7,
+      "max": 100,
+      "stalls": 0,
+      "heapMiB": 103
+    },
+    {
+      "name": "Gallery descent 1",
+      "start": "782.75,-202.30",
+      "end": "782.75,-225.30",
+      "intervals": 70,
+      "median": 33.3,
+      "p95": 66.7,
+      "max": 66.7,
+      "stalls": 0,
+      "heapMiB": 87
+    },
+    {
+      "name": "Falls Gallery 2",
+      "start": "705.25,-204.00",
+      "end": "705.25,-204.00",
+      "intervals": 150,
+      "median": 33.3,
+      "p95": 50.1,
+      "max": 66.7,
+      "stalls": 0,
+      "heapMiB": 83
+    },
+    {
+      "name": "Gallery descent 2",
+      "start": "782.75,-202.16",
+      "end": "782.75,-225.33",
+      "intervals": 93,
+      "median": 16.7,
+      "p95": 33.4,
+      "max": 50.1,
+      "stalls": 0,
+      "heapMiB": 84
+    }
+  ],
+  "before": {
+    "median": 16.7,
+    "p95": 16.7
+  },
+  "gpu": [
+    2560,
+    1440,
+    "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+  ],
+  "after": {
+    "median": 16.7,
+    "p95": 16.7
+  }
+}

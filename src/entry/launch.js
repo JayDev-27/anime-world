@@ -3,10 +3,9 @@ import { showOpening } from './opening.js'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/manrope/latin-500.css'
 import '@fontsource/manrope/latin-700.css'
-import './launch.css'
 import '../story/story.css'
 import './hud.css'
-import './atlas.css'
+import '../world/naruto/maps/atlas.css'
 import { twilight } from './sky.js'
 import { portrait, slots } from './portraits.js'
 
@@ -24,7 +23,7 @@ const paint = () =>
 const events = new AbortController()
 const signal = events.signal
 
-function open(world, slot) {
+async function open(world, slot) {
   if (slot) {
     document.body.dataset.traveler = slot.id
     try {
@@ -33,12 +32,19 @@ function open(world, slot) {
       /* Storage is optional. */
     }
   }
-  events.abort()
   stage.onkeydown = null
+  world.play(slot?.id)
+  if (slot) {
+    // The warm-up canvas is free roam. Keep it covered until the selected
+    // campaign has drawn its first frame, even with reduced motion.
+    await paint()
+    stage.classList.add('leaving')
+    await wait(460)
+  }
+  events.abort()
   stage.replaceChildren()
   stage.remove()
   hud.inert = false
-  world.play(slot?.id)
 }
 
 function choose(world) {
@@ -64,9 +70,9 @@ function choose(world) {
     if (entering) return
     entering = true
     stage.inert = true
-    stage.classList.add('leaving')
-    await wait(460)
-    open(world, slots[selected])
+    // Stop repeated Enter or movement keys reaching the mission during the fade.
+    addEventListener('keydown', (e) => e.stopImmediatePropagation(), { capture: true, signal })
+    await open(world, slots[selected])
   }
   find('loading').hidden = true
   find('choose').hidden = false
@@ -106,9 +112,22 @@ function choose(world) {
 }
 
 async function start() {
+  if (params.get('realm') === 'demon-slayer') {
+    find('status').textContent = 'Entering Swordsmith Village'
+    const { explore } = await import('../world/demon-slayer/game.js')
+    explore()
+    return
+  }
+  if (params.get('realm') === 'water-seven') {
+    find('status').textContent = 'Approaching Water Seven'
+    const { sail } = await import('../world/one-piece/game.js')
+    sail()
+    return
+  }
   if (!skip) {
     const sky = find('sky')
     twilight(sky)
+    stage.classList.add('painted')
     let pending
     addEventListener(
       'resize',
@@ -141,7 +160,7 @@ async function start() {
     find('progress').style.width = '72%'
     await paint()
   }
-  const world = await import('../main.js')
+  const world = await import('../world/naruto/main.js')
   if (skip) return open(world)
   find('progress').style.width = '100%'
   find('status').textContent = 'Village ready'

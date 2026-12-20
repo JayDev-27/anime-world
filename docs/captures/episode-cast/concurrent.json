@@ -1,0 +1,27 @@
+{
+  "browser": "159.0.8154.107",
+  "samples": [
+    {
+      "step": "titan-5",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "median": 16.7,
+      "p95": 33.4,
+      "max": 33.5,
+      "fps": 47.9,
+      "heap": 148150727
+    },
+    {
+      "step": "request-0",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8,
+      "fps": 60,
+      "heap": 273192053
+    }
+  ]
+}

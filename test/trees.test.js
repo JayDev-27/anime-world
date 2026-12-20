@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { treeHabit, bough } from '../src/leaf/species.js'
-import { roadside, trees, extent } from '../src/leaf/exam-ground.js'
-import { crown } from '../src/leaf/trees.js'
-import { workshop } from '../src/leaf/build.js'
-import { random } from '../src/leaf/route.js'
-import { ridgePoint } from '../src/leaf/highlands.js'
-import { wallX, lanes } from '../src/leaf/neighborhoods.js'
-import { sites, approach, free } from '../src/leaf/city.js'
+import { treeHabit, bough } from '../src/world/naruto/maps/species.js'
+import { roadside, trees, extent } from '../src/world/naruto/maps/exam-ground.js'
+import { crown } from '../src/world/naruto/maps/trees.js'
+import { workshop } from '../src/world/naruto/maps/build.js'
+import { random } from '../src/world/naruto/maps/route.js'
+import { ridgePoint } from '../src/world/naruto/maps/highlands.js'
+import { wallX, lanes } from '../src/world/naruto/maps/neighborhoods.js'
+import { sites, approach, free } from '../src/world/naruto/maps/city.js'
 
 test('different branch envelopes survive backtracking on both sides of the fence', () => {
   for (const group of [trees, roadside]) {
