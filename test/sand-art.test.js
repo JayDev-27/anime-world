@@ -36,9 +36,14 @@ test('Expanded lots match the revised radial survey, dimensions and street width
     city.map((a) => [a.id, a.x, a.z, a.r, a.h, a.yaw]),
     roads.map((r) => [r.width, r]),
   ]
+  // ARM and x64 differ in the last bits of generated road coordinates.
+  // Compare the whole survey at 1e-8 precision without rounding gameplay data.
+  const snapshot = JSON.stringify(survey, (_, value) =>
+    typeof value === 'number' ? Number(value.toFixed(8)) : value,
+  )
   assert.equal(
-    createHash('sha256').update(JSON.stringify(survey)).digest('hex'),
-    'ba0adf7d13c4188cbe233d59ac8af1dc009c65d794f663f508950cb9865373f0',
+    createHash('sha256').update(snapshot).digest('hex'),
+    '2099203ad33fff0046eb68b3fbf5b95078c9b00438881e6ac0a0fac146862918',
   )
 })
 test('Existing guards cover one crossing in every ward', () => {
