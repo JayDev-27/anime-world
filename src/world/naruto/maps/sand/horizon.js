@@ -1,3 +1,4 @@
+import { sandstone } from './strata.js'
 import * as T from 'three'
 import { random } from '../route.js'
 import { tau, rim, polar, gap, city, infill } from './basin.js'
@@ -76,13 +77,22 @@ export function escarpment(scene, k) {
     for (const z of [84, 172, 254]) {
       const x = side * (gap(z) + 0.45)
       k.origin(x, 0, z)
-      k.box(0x713f2b, 0, 13, 0, 4.5, 0.61, 10)
+      k.box(0x713f2b, side * 6, 13, 0, 16.5, 0.61, 10)
       for (const v of [-4, 0, 4]) {
-        k.beam(0x6b422f, [side * 2, 8, v], [-side * 1.9, 13, v], 0.38)
+        k.post(0x69422d, -side * 1.5, 6.45, v, 0.32, 13.2, 0.32)
+        k.beam(0x6b422f, [side * 7, 7, v], [-side * 1.9, 13, v], 0.38)
         k.post(0x99563a, -side * 1.94, 14, v, 0.19, 2, 0.19)
       }
       k.box(0x59372b, -side * 1.94, 14.75, 0, 0.27, 0.25, 10)
       k.box(0xa44830, -side * 2, 11.25, 0, 0.11, 3, 1.65)
+    }
+  }
+  // Embedded scree skirts break up the long floor contact line.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 256; i++) {
+      const z = 66 + rand() * 243
+      const r = 0.18 + rand() ** 3 * 1.65
+      stack(side * (gap(z) + r * 1.7 + 0.28), z, r, 3.23 + r * 1.28)
     }
   }
   k.origin()
@@ -91,28 +101,9 @@ export function escarpment(scene, k) {
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   geo.setIndex(index)
   geo.computeVertexNormals()
-  const mesh = new T.Mesh(
-    geo,
-    new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
-  )
-  const heat = { value: 0 }
-  mesh.material.onBeforeCompile = (shader) => {
-    shader.uniforms.heat = heat
-    shader.vertexShader =
-      'uniform float heat;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-   float strength=smoothstep(110.,330.,length(cameraPosition.xz-position.xz))*(1.-smoothstep(45.,145.,cameraPosition.y));
-   transformed.x+=strength*.14*sin(position.y*1.62+heat+position.z*.13);
-   `,
-      )
-  }
-  mesh.castShadow = true
+  const mesh = new T.Mesh(geo, sandstone())
+  mesh.castShadow = mesh.receiveShadow = true
   scene.add(mesh)
-  return (seconds) => {
-    heat.value = seconds * 2.5
-  }
 }
 
 export function currents(scene) {

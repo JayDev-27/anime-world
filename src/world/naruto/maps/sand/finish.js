@@ -48,7 +48,15 @@ export function plaster(scene) {
  float repair=smoothstep(.61,.64,patchValue);
  float timber=(1.-smoothstep(.11,.22,diffuseColor.g))*step(diffuseColor.b,diffuseColor.r);
  float fissure=(1.-smoothstep(.003,.014,abs(stain-.43)))*smoothstep(.55,.74,patchValue);
- diffuseColor.rgb*=1.-.16*fissure*nearWall;
+ // Recessed courses and mineral streaks on sun-baked walls.
+ float clay=smoothstep(.24,.48,diffuseColor.r)*(1.-pane);
+ float course=sandPoint.y*2.3+.036*(patchValue-.5);
+ vec2 brick=fract(vec2((sandPoint.x+sandPoint.z)*1.1+.5*mod(floor(course),2.)+.05*stain,course));
+ float mortar=1.-smoothstep(.012,.06,min(abs(brick.x-.5),min(brick.y,1.-brick.y)));
+ float exposed=clay*nearWall*smoothstep(.58,.82,patchValue);
+ diffuseColor.rgb*=1.-.23*fissure*nearWall-.21*mortar*exposed-.1*low*stain;
+ diffuseColor.rgb+=vec3(.18,.1,.045)*pane*nearWall*pow(max(0.,sin(sandPoint.y*4.+sandPoint.x)),10.);
+
  float beds=1.-smoothstep(.012,.04,abs(fract(sandPoint.y*.75+stain*.035)-.5));
  diffuseColor.rgb*=.84+.13*grain+.14*patchValue+.055*repair+low*(.025*ripple-.2)+nearWall*(.09*(stain-.5)-.075*beds+timber*.08*ripple);
  `,

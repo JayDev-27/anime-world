@@ -6,7 +6,7 @@ import { ground } from './route.js'
 
 // Bake each costume once. Local pivots on the legs and sleeves let a single
 // instanced draw per costume carry independent walk and work cycles.
-function uniforms(template, count) {
+export function uniforms(template, count) {
   const parts = [],
     m = new T.Matrix4(),
     ink = new T.Color(),
@@ -22,7 +22,13 @@ function uniforms(template, count) {
         limbs = new Float32Array(n)
       const side = Math.sign(p.x)
       const joint =
-        p.y < 0.56 ? side : Math.abs(p.x) > 0.25 && p.y < 1.1 ? side * 2 : 0
+        p.y < 0.56
+          ? side
+          : Math.abs(p.x) > 0.25 && p.y < 1.1
+            ? side * 2
+            : p.y > 1.34
+              ? 3
+              : 0
       for (let j = 0; j < n; j++) {
         ink.toArray(colors, j * 3)
         limbs[j] = joint
@@ -41,7 +47,11 @@ function uniforms(template, count) {
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
- if(abs(joint)>.5){
+ if(joint>2.5){
+   float turn=motion.x*.13+min(1.,motion.y)*.105;
+   transformed.xz=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*transformed.xz;
+   transformed.y+=.009*motion.x;
+ }else if(abs(joint)>.5){
  bool sleeve=abs(joint)>1.5;
  if(motion.y<0. && !sleeve){
    float leg=.66-transformed.y;

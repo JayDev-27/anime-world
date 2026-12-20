@@ -1,3 +1,5 @@
+import { arena } from './arena.js'
+import { gusts } from './gusts.js'
 import { approach } from './approach.js'
 import { chase } from './chase.js'
 import './sand.css'
@@ -73,6 +75,7 @@ export function start() {
     scene,
     new URLSearchParams(location.search).get('streets'),
   )
+  const blow = gusts(scene)
   const stats = new URLSearchParams(location.search).has('stats')
   scene.add(sun.target)
   approach(scene)
@@ -98,6 +101,15 @@ export function start() {
       sun.position.set(cx + 76, 85, cz + 50)
       sun.target.position.set(cx, 0, cz)
       renderer.shadowMap.needsUpdate = true
+    }
+    // Discard geometry only once exponential fog transmits less than 0.1%.
+    const far = Math.min(
+      3200,
+      Math.max(92, Math.ceil(2.64 / scene.fog.density / 32) * 32),
+    )
+    if (camera.far !== far) {
+      camera.far = far
+      camera.updateProjectionMatrix()
     }
     renderer.render(scene, camera)
     if (stats)
@@ -150,7 +162,7 @@ export function start() {
     y = 0,
     v = 0,
     yaw = 0,
-    pitch = 0,
+    pitch = 0.14,
     map = false
   let interior,
     journey,
@@ -203,7 +215,14 @@ export function start() {
     y = Math.max(0, ground(x, z))
     v = surf = 0
     yaw = angle
-    pitch = index === 47 || index === 48 ? 0.36 : z === -21 ? 0.51 : 0
+    pitch =
+      index === 47 || index === 48
+        ? 0.36
+        : z === -21
+          ? 0.51
+          : index === 0
+            ? 0.14
+            : 0
     near = roof = null
     map = false
     until = 0
@@ -220,8 +239,22 @@ export function start() {
   back.textContent = 'Hidden Leaf ↗'
   back.onclick = () =>
     location.assign(suffix ? '?resume=' + traveler : '?view=market')
-  const follow = chase(scene, camera, street.layout.blocked)
-  let first = false
+  const { hero, shade, follow } = chase(scene, camera, street.layout.blocked)
+  let first = false,
+    sparring = false,
+    ring
+  function spar() {
+    if (!ring) ring = arena(scene, camera, hero)
+    sparring = !sparring
+    ring.show(sparring)
+    controls.hidden = sparring
+    keys.clear()
+    document.exitPointerLock()
+    if (!sparring) {
+      hero.actor.rotation.set(0, yaw + Math.PI, 0)
+      hero.actor.position.set(x, y, z)
+    }
+  }
   const controls = document.createElement('nav')
   controls.className = 'sand-tools'
   controls.innerHTML =
@@ -233,6 +266,10 @@ export function start() {
       ? ' Third person'
       : ' First person'
   }
+  const duelButton = document.createElement('button')
+  duelButton.innerHTML = '<kbd>K</kbd> Duel'
+  duelButton.onclick = spar
+  controls.lastChild.before(duelButton)
   controls.firstChild.onclick = () => {
     districts = false
     map = true
@@ -244,9 +281,11 @@ export function start() {
     notify(
       'Sai reports Akatsuki activity. Reach the sentry beyond the pass and ask about Gaara.',
     )
-  canvas.onclick = () => canvas.requestPointerLock()
+  canvas.onclick = () => {
+    if (!sparring) canvas.requestPointerLock()
+  }
   document.onmousemove = (e) => {
-    if (document.pointerLockElement) {
+    if (!sparring && document.pointerLockElement) {
       yaw -= e.movementX * 0.002
       pitch = T.MathUtils.clamp(pitch - e.movementY * 0.002, -1.4, 1.4)
     }
@@ -263,7 +302,15 @@ export function start() {
         travel(Number(e.key) - 1 + (districts ? sites.length : 0))
       return
     }
+    if (!drone && !journey && !interior && !work.active && e.code === 'KeyK') {
+      if (!e.repeat) spar()
+      return
+    }
     keys.add(e.code)
+    if (sparring) {
+      if (!e.repeat) ring.input(e.code)
+      return
+    }
     if (e.repeat) return
     if (!map && !journey && !interior && !drone && e.code === 'KeyI')
       toggleLens()
@@ -479,6 +526,15 @@ export function start() {
     last = t
     time = (time + dt) % dayLength
     storm = sky.tick(dt, t, time)
+    blow(dt, storm, camera)
+    if (sparring) {
+      hud.hidden = status.hidden = true
+      shade.visible = false
+      tick(0, 362, t / 1000, 0, sky.night, time, storm, data.phase)
+      ring.render(dt, keys)
+      outside(t)
+      return
+    }
     const target = defend(data.phase, t / 1000, dt)
     // High-altitude depth precision must resolve the sandstone margins.
     const clipNear = drone?.y > 350 ? 38 : drone?.y > 100 ? 8 : 0.09
@@ -527,6 +583,7 @@ export function start() {
         Math.max(1, Math.hypot(f, s))
     showMap(map, districts, x, z, yaw, data)
     controls.hidden = clean || map || !!drone || !!journey || !!interior
+    duelButton.hidden = !!work.active
     hud.hidden = clean || map
     document.getElementById('preferences-toggle').hidden = clean
     if (journey) {

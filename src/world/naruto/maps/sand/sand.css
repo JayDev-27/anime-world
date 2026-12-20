@@ -96,3 +96,63 @@ body:has(.sand-status) #atlas button svg {
   stroke-width: 1.8;
   stroke-linecap: round;
 }
+.wind-duel {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 100px #32121966;
+  z-index: 16;
+  color: #ffe6ad;
+  font: 700 14px Manrope;
+}
+.wind-duel header,
+.wind-duel footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  flex-wrap: wrap;
+}
+.wind-duel header {
+  top: 6%;
+  letter-spacing: 0.09em;
+}
+.wind-duel footer {
+  bottom: 6%;
+}
+.wind-duel header > *,
+.wind-duel button {
+  padding: 12px 18px;
+  border: 1px solid #ffc77385;
+  background: #161729ed;
+  border-radius: 7px;
+}
+.wind-duel button {
+  color: #ffdc96;
+  pointer-events: auto;
+  width: auto;
+  height: auto;
+  font: inherit;
+  cursor: pointer;
+}
+.wind-duel button:disabled {
+  color: #d5c3bc;
+  opacity: 0.76;
+}
+.wind-duel kbd {
+  background: #ffd280;
+  color: #201921;
+  padding: 3px 7px;
+  border-radius: 3px;
+}
+.wind-duel strong:first-child {
+  color: #96f2d8;
+  border-bottom: 3px solid currentColor;
+}
+.wind-duel strong:last-child {
+  color: #ff9e6d;
+  border-bottom: 3px solid currentColor;
+}

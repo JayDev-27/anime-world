@@ -209,8 +209,8 @@ function records(k) {
 }
 export function build(scene) {
   const k = kit(scene, 713, undefined, 40, roofShapes())
-  geology(scene)
-  const shimmer = escarpment(scene, k)
+  const groundTiles = geology(scene)
+  escarpment(scene, k)
   const air = currents(scene)
   const refineCapital = capital(scene)
   k.origin(0, 0, 180)
@@ -305,7 +305,7 @@ export function build(scene) {
     interiors.update(camera.position)
     lamps.value = night * night
     const t = performance.now()
-    shimmer(t * 0.001)
+    groundTiles(camera)
     air(t * 0.001, storm)
     flutter(t, storm)
     wind.material.size = 0.048 + storm * 0.13

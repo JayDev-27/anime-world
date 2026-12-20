@@ -23,7 +23,20 @@ export function gap(z) {
     Math.max(0, z - 294) * 0.64
   )
 }
+// Same diagonal as PlaneGeometry. Physics samples the rendered triangles.
 export function relief(x, z) {
+  const a = Math.floor(x / 8) * 8,
+    b = Math.floor(z / 8) * 8
+  const u = (x - a) / 8,
+    v = (z - b) / 8
+  if (!u && !v) return dune(a, b)
+  const h = dune(a + 8, b),
+    k = dune(a, b + 8)
+  return u + v <= 1
+    ? (1 - u - v) * dune(a, b) + u * h + v * k
+    : (u + v - 1) * dune(a + 8, b + 8) + (1 - v) * h + (1 - u) * k
+}
+function dune(x, z) {
   const f = Math.min(
     1,
     Math.max(0, (edge(x, z) - 117) / 128),
@@ -39,8 +52,19 @@ export function relief(x, z) {
   )
 }
 export function boundary(x, z) {
-  if (Math.abs(x) > 1497 || z < -1997 || z > 997) return false
-  if (z > 54 && z <= 310 && Math.abs(x) < 40) return Math.abs(x) <= gap(z)
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return false
+  if (z > 54 && z <= 313 && Math.abs(x) < gap(z) + 51) {
+    if (Math.abs(x) > gap(z)) return false
+    for (const ledge of [84, 172, 254]) {
+      if (
+        Math.abs(Math.abs(x) - gap(ledge) + 1.05) < 0.32 &&
+        Math.abs(z - ledge) <= 4.3 &&
+        Math.abs(z - ledge - Math.round((z - ledge) / 4) * 4) < 0.32
+      )
+        return false
+    }
+    return true
+  }
   const d = edge(x, z)
   if (z > 310 && Math.abs(x) < 55) return true
   return d < -4 || d > 102

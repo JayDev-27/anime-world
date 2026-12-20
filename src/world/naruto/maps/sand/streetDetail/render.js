@@ -3,6 +3,38 @@ import { local } from './engine.js'
 
 // One live instance buffer per primitive. Refill only when the camera leaves
 // its cell or the activity band changes. No pending jobs survive a teleport.
+// Low, irregular acacia pads edged with paired lanceolate leaf clusters.
+function canopy() {
+  const geo = new T.IcosahedronGeometry(0.43, 1)
+  const a = geo.attributes.position
+  const vertices = []
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i),
+      y = a.getY(i),
+      z = a.getZ(i)
+    const r = 1 + 0.12 * Math.sin(x * 17 + y * 13 + z * 21)
+    vertices.push(x * r, y * r * 0.86, z * r)
+  }
+  for (let i = 0; i < 78; i++) {
+    const t = i * 2.4,
+      r = 0.29 + 0.13 * Math.sin(i * 13)
+    const dx = Math.sin(t),
+      dz = Math.cos(t)
+    const x = dx * r,
+      y = 0.16 * Math.sin(i * 8) + 0.075,
+      z = dz * r
+    const v = [x - dx * 0.12, y, z - dz * 0.12],
+      tip = [x + dx * 0.16, y + 0.04 + 0.11 * Math.cos(i), z + dz * 0.16]
+    for (const side of [-1, 1]) {
+      const e = [x + side * 0.071 * dz, y + 0.06, z - side * 0.071 * dx]
+      vertices.push(...v, ...(side > 0 ? e : tip), ...(side > 0 ? tip : e))
+    }
+  }
+  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  geo.deleteAttribute('uv')
+  geo.computeVertexNormals()
+  return geo
+}
 export function stream(scene, plan, compose) {
   const root = new T.Group()
   scene.add(root)
@@ -49,6 +81,12 @@ export function stream(scene, plan, compose) {
     }
     animated[name] = material
   }
+  motion(
+    'canopy',
+    canopy(),
+    'transformed.x += wind * (.08+.23*position.y) * sin(clock*1.2 + instanceMatrix[3].x + 4.*position.y);',
+  )
+  animated.canopy.side = T.DoubleSide
   motion(
     'sprout',
     shapes.orb.clone(),

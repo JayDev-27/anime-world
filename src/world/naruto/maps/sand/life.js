@@ -1,5 +1,5 @@
 import { archive } from './precincts.js'
-import { neighborhood } from './crowd.js'
+import { neighborhood, uniforms } from './crowd.js'
 import { venues } from './districts.js'
 import * as T from 'three'
 import { kit } from './kit.js'
@@ -45,8 +45,24 @@ export function residents(scene, objects) {
     post(coat, 0, 0.91, 0, 0.5, 0.76, 0.37)
     post(0x603828, 0, 0.88, 0, 0.52, 0.11, 0.41)
     ball(0xbc8057, 0, 1.48, 0, 0.36, 0.47, 0.35)
-    for (const s of [-1, 1])
-      box(0x342521, s * 0.074, 1.49, 0.166, 0.062, 0.022, 0.02)
+    const iris = [0x285245, 0x643021, 0x303c54][i % 3]
+    for (const s of [-1, 1]) {
+      ball(0xad6e4e, s * 0.172, 1.476, 0, 0.061, 0.103, 0.055)
+      box(0xffe6c5, s * 0.068, 1.488, 0.165, 0.071, 0.032, 0.017)
+      box(iris, s * 0.068, 1.487, 0.176, 0.031, 0.034, 0.009)
+      box(0xfff8df, s * 0.068 - 0.005, 1.494, 0.183, 0.008, 0.009, 0.004)
+      box(0x352429, s * 0.07, 1.516, 0.163, 0.091, 0.014, 0.018, 0, 0, s * 0.13)
+      box(0x492d24, s * 0.07, 1.55, 0.152, 0.085, 0.016, 0.019, 0, 0, s * 0.21)
+      box(0xc2875c, s * 0.128, 1.447, 0.116, 0.043, 0.019, 0.017, -s * 0.69)
+      box(0xe1ad5b, s * 0.19, 1.436, 0, 0.017, 0.034, 0.021)
+      box(0xf3c37e, s * 0.14, 1.064, 0.213, 0.033, 0.33, 0.028, 0, 0, -s * 0.27)
+      for (let j = 0; j < 3; j++)
+        box(0x806044, s * 0.28, 0.715 + j * 0.042, 0.057, 0.138, 0.018, 0.065)
+    }
+    box(0xd19463, 0, 1.457, 0.18, 0.038, 0.064, 0.046)
+    box(0x693b32, 0, 1.409, 0.166, 0.083, 0.013, 0.021)
+    box(0xf2b955, 0, 0.881, 0.212, 0.118, 0.078, 0.029)
+    box(0x532e27, 0, 0.881, 0.232, 0.067, 0.041, 0.015)
     ball(0xffdcaa, 0, 1.32, 0, 0.55, 0.21, 0.49)
     for (let j = 0; j < 4; j++)
       ball(0xf3d4a5, 0, 1.6 + j * 0.045, 0, 0.44 - j * 0.018, 0.14, 0.46)
@@ -82,7 +98,8 @@ export function residents(scene, objects) {
     return body
   }
   const actors = roster.map(([name, x, z], i) => {
-    const body = costume(i, name)
+    const body = uniforms(costume(i, name), 1)
+    body.setMatrixAt(0, new T.Matrix4())
     scene.add(body)
     body.position.set(x, i < venues.length ? 0.24 : 0, z)
     if (i < venues.length) body.rotation.y = (-Math.sign(x) * Math.PI) / 2
@@ -94,25 +111,35 @@ export function residents(scene, objects) {
     let near = crowd(x, z, time, storm, phase)
     for (const a of actors) {
       const p = a.body.position
+      let stride = 0.055 * Math.sin(2 * t + a.x)
       a.body.visible = Math.abs(p.x - x) < 45 && Math.abs(p.z - z) < 45
       if (a.name.startsWith('Worker')) {
         const cycle = t * 0.14 + a.x * 0.32
         p.z = a.z + Math.sin(cycle) * (8 - night * 6) - night * 7
         a.body.rotation.y = Math.cos(cycle) > 0 ? 0 : Math.PI
-        p.y = 0.025 * Math.abs(Math.sin(t * 6))
+        stride = 0.41 * Math.sin(t * 6 + a.x) * Math.cos(cycle)
       }
       if (a.name === 'Raider') {
         a.body.visible = stage === 4 && Math.hypot(x - 35, z - 362) < 55
         if (!a.body.visible) continue
         a.body.rotation.y = Math.atan2(x - p.x, z - p.z)
-        p.y = 0.09 * Math.abs(Math.sin(t * 5))
+        stride = 0.22 * Math.sin(t * 5)
       }
       if (a.name === 'Patrol' || a.name === 'Porter') {
         p.z = a.z + Math.sin(t * 0.35) * 6
-        p.y = 0.035 * Math.abs(Math.sin(t * 6))
+        stride = 0.48 * Math.cos(0.35 * t) * Math.sin(t * 7)
         a.body.rotation.y = Math.cos(t * 0.35) > 0 ? 0 : Math.PI
       }
-      if (Math.hypot(p.x - x, p.z - z) < 3) {
+      if (!a.body.visible) continue
+      const talking = Math.hypot(p.x - x, p.z - z) < 3
+      const motion = a.body.geometry.attributes.motion
+      motion.setXY(
+        0,
+        stride,
+        talking ? 0.82 + 0.34 * Math.sin(3 * t) : 0.12 + storm * 0.86,
+      )
+      motion.needsUpdate = true
+      if (talking) {
         near = a.name
         a.body.rotation.y = Math.atan2(x - p.x, z - p.z)
       }

@@ -69,6 +69,12 @@ export function surface() {
  float dune=texture2D(grit,p*.0019).r;
  float fleck=texture2D(grit,p*.135).r;
  float fade=1.-smoothstep(12.,80.,length(p-cameraPosition.xz));
+ vec2 laneUV=vec2(p.x*1.12,p.y*1.65);
+ laneUV.x+=.5*mod(floor(laneUV.y),2.);
+ vec2 grout=abs(fract(laneUV+.029*(dune-.5))-.5);
+ float flagstone=smoothstep(.455,.498,max(grout.x,grout.y));
+ float paving=(1.-smoothstep(4.9,5.35,abs(p.x)))*smoothstep(-48.,-41.,p.y)*(1.-smoothstep(45.,50.,p.y));
+ diffuseColor.rgb*=1.+paving*fade*(.1-.19*flagstone-.095*step(.86,dune));
  float ripples=sin(p.x*7.+p.y*13.+dune*10.)*.026;
  diffuseColor.rgb*=.87+.19*dune+fade*(.11*(fleck-.5)+ripples);
  ${

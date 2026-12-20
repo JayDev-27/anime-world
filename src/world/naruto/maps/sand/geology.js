@@ -1,3 +1,5 @@
+import { frontier } from './frontier.js'
+import { sandstone } from './strata.js'
 import { surface } from './surface.js'
 import * as T from 'three'
 import {
@@ -5,10 +7,8 @@ import {
   tau,
   polar,
   gap,
-  relief,
   roads,
   city,
-  center,
   avenues,
   dome,
   plazaRadius,
@@ -36,7 +36,7 @@ const profile = [
   [94, 0.17],
   [101, -0.06],
 ]
-function ridge(scene, n, curve) {
+function ridge(scene, material, n, curve) {
   const pos = [],
     col = [],
     idx = []
@@ -47,7 +47,7 @@ function ridge(scene, n, curve) {
   ]
   for (let i = 0; i <= n; i++) {
     const t = i / n,
-      u = t * (n === 42 ? 3.5 : n === 145 ? 17 : 94)
+      u = t * (n === 42 ? 3.5 : n === 520 ? 17 : 94)
     const erosion =
       Math.sin(u * 2.8) + 0.6 * Math.sin(u * 8.7) + 0.3 * Math.sin(u * 19)
     const height = Math.max(
@@ -69,12 +69,18 @@ function ridge(scene, n, curve) {
           (erosion * 7 +
             Math.sin(0.7 * j + u * 3) * 4 +
             7 * Math.sin(j * 0.3 + u * 0.86))
-      const [x, z, h] = curve(t, d)
+      const fluting = erosion * 2.5 + Math.sin(j * 0.75 + u * 4) * 1.7
+      const [x, z, h] = curve(
+        t,
+        n === 520 ? depth * 0.49 + weight * fluting : d,
+      )
       pos.push(
         x,
-        h *
-          (level * height +
-            weight * (4 * Math.sin(u + j * 0.24) + 4 * Math.sin(u * 0.53))),
+        level < 0
+          ? -6
+          : h *
+              (level * height +
+                weight * (4 * Math.sin(u + j * 0.24) + 4 * Math.sin(u * 0.53))),
         z,
       )
       const c = new T.Color(pigments[j]).multiplyScalar(
@@ -88,38 +94,46 @@ function ridge(scene, n, curve) {
       }
     }
   }
+  // Close both exposed sections with a buried return, even at the pass mouth.
+  for (const end of [0, n]) {
+    const base = pos.length / 3
+    for (let j = 0; j < profile.length; j++) {
+      const top = end * profile.length + j
+      pos.push(pos[top * 3], -7, pos[top * 3 + 2])
+      col.push(0.37, 0.19, 0.09)
+      if (j) idx.push(top - 1, top, base + j, top - 1, base + j, base + j - 1)
+    }
+  }
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   g.setAttribute('color', new T.Float32BufferAttribute(col, 3))
   g.setIndex(idx)
   g.computeVertexNormals()
-  const m = new T.Mesh(
-    g,
-    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
-  )
-  m.castShadow = n === 145
+  const m = new T.Mesh(g, material)
+  m.castShadow = n === 520
   m.receiveShadow = true
   scene.add(m)
 }
 export function geology(scene) {
-  ridge(scene, 880, (t, d) => {
+  const material = sandstone()
+  ridge(scene, material, 880, (t, d) => {
     const a = 0.009 + t * (tau - 0.018)
     return [...polar(a, rim(a) + d), 1]
   })
   for (const s of [-1, 1])
-    ridge(scene, 145, (t, d) => {
+    ridge(scene, material, 520, (t, d) => {
       const z = 53 + 260 * t
       return [
-        s * (gap(z) + 0.45 + d),
+        s * (gap(z) + 0.35 + Math.max(0, d)),
         z,
-        Math.min(1, 0.05 + t * 10, (1 - t) * 12 + 0.02),
+        Math.min(1, 0.06 + t * 9, 0.05 + (1 - t) * 6),
       ]
     })
   // Short offset spurs interrupt the rim silhouette and expose separate beds.
   for (let i = 1; i < 27; i++) {
     const start = (i * tau) / 27,
       span = 0.035 + 0.05 * (1 + Math.cos(i * 4))
-    ridge(scene, 42, (t, d) => {
+    ridge(scene, material, 42, (t, d) => {
       const a = start + span * t
       return [
         ...polar(a, rim(a) + 0.53 * d + 3 * Math.sin(i)),
@@ -128,30 +142,6 @@ export function geology(scene) {
     })
   }
   const finish = surface()
-  const terrain = new T.PlaneGeometry(3000, 3000, 360, 360).rotateX(
-    -Math.PI / 2,
-  )
-  const p = terrain.attributes.position,
-    colors = []
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      z = p.getZ(i) + center,
-      y = relief(x, z)
-    p.setXYZ(i, x, y - 0.014, z)
-    const c = new T.Color(0xe3bb87).multiplyScalar(
-      1 + 0.045 * Math.sin(x * 0.04 + z * 0.03) + y * 0.01,
-    )
-    colors.push(c.r, c.g, c.b)
-  }
-  terrain.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  terrain.computeVertexNormals()
-  const sand = new T.Mesh(
-    terrain,
-    new T.MeshLambertMaterial({ vertexColors: true }),
-  )
-  sand.receiveShadow = true
-  finish(sand)
-  scene.add(sand)
   const paths = [],
     faces = []
   for (const trail of roads.filter((r) => r.kind !== 'primary'))
@@ -192,6 +182,7 @@ export function geology(scene) {
   finish(street)
   scene.add(street)
   civicSurface(scene, finish)
+  return frontier(scene, finish)
 }
 
 // One lit mesh for the government court, compacted lanes and stone margins.

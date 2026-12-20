@@ -96,17 +96,43 @@ export function layer(add, a, lod) {
         t - Math.PI / 2,
       )
       add(
-        'sprout',
+        lod ? 'sprout' : 'canopy',
         [0x687c39, 0x809048, 0x506b3d][i % 3],
         x * 1.24,
-        h,
+        h - 0.28,
         z * 1.24,
         2.7,
         1.65,
         2.58,
       )
+      if (!lod) {
+        post(
+          0x624331,
+          x * 0.27,
+          0.75,
+          z * 0.27,
+          0.105,
+          0.77,
+          0.105,
+          0,
+          -0.76,
+          t - Math.PI / 2,
+        )
+        if (i === 0)
+          for (let j = 0; j < 3; j++)
+            post(0x815638, 0, 1.02 + j * 0.36, 0, 0.396, 0.05, 0.396)
+      }
       if (!lod)
-        add('sprout', 0x919d55, x * 1.77, h + 0.21, z * 1.77, 1.63, 1.18, 1.52)
+        add(
+          lod ? 'sprout' : 'canopy',
+          0x919d55,
+          x * 1.77,
+          h - 0.18,
+          z * 1.77,
+          1.63,
+          1.18,
+          1.52,
+        )
     }
     return true
   }

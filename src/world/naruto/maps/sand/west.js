@@ -13,6 +13,7 @@ export function drift(x, z) {
   const edge = Math.min(1, Math.max(0, (Math.abs(z - 182) - 5) / 15))
   return (
     Math.min(1, Math.max(0, (Math.abs(x) - 5) / 10)) *
+    Math.min(1, Math.max(0, Math.min(z - 164, 217 - z, 72 - Math.abs(x)) / 7)) *
     edge *
     edge *
     (1.35 +
