@@ -12,7 +12,10 @@ let browser
 try {
   if (save) await mkdir(dir, { recursive: true })
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 })
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 720 },
+    deviceScaleFactor: 2,
+  })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -26,8 +29,10 @@ try {
       return [m.e, m.f]
     })
   const location = () => page.locator('#place').textContent()
-  const hop = page.locator('#jump'),
-    down = page.locator('#drop')
+  // Action buttons show only on touch screens, so read the game's own
+  // hidden flag rather than CSS visibility.
+  const hop = page.locator('#jump:not([hidden])'),
+    down = page.locator('#drop:not([hidden])')
   const shot = async (name) => {
     if (save) await page.screenshot({ path: dir + '/' + name + '.jpg', quality: 90 })
   }
@@ -41,15 +46,15 @@ try {
     await wait(340)
   }
   await page.goto(server.resolvedUrls.local[0] + '?view=market')
-  await hop.waitFor({ timeout: 30000 })
+  await hop.waitFor({ state: 'attached', timeout: 30000 })
   const drawingBuffer = await page.locator('body > canvas').evaluate((c) => [c.width, c.height])
   assert.deepEqual(drawingBuffer, [2560, 1440])
   const start = await pos()
   await key('Space')
-  await page.waitForSelector('#jump:disabled', { timeout: 2000 })
-  await page.waitForSelector('#jump:enabled', { timeout: 2500 })
+  await page.waitForSelector('#jump:disabled', { state: 'attached', timeout: 2000 })
+  await page.waitForSelector('#jump:enabled', { state: 'attached', timeout: 2500 })
   assert.deepEqual(await pos(), start)
-  assert.ok(!(await down.isVisible()))
+  assert.equal(await down.count(), 0)
   console.log('Free first person jump stayed on the street at 2x density')
   const tested = []
   for (const [i, name] of ['Naruto', 'Sasuke', 'Kakashi', 'Sakura', 'Itachi'].entries()) {
@@ -72,7 +77,7 @@ try {
     await wait(470)
     if (i === 1) await shot('sprint')
     await key('Space')
-    await page.waitForSelector('#jump:disabled', { timeout: 2000 })
+    await page.waitForSelector('#jump:disabled', { state: 'attached', timeout: 2000 })
     await wait(200)
     if (i === 2) await shot('jump')
     await page.keyboard.down('d')
@@ -80,9 +85,9 @@ try {
     await page.keyboard.up('d')
     await page.keyboard.up('Shift')
     await page.keyboard.up('w')
-    await page.waitForSelector('#jump:enabled', { timeout: 3500 })
+    await page.waitForSelector('#jump:enabled', { state: 'attached', timeout: 3500 })
     await wait(450)
-    assert.equal(await down.isVisible(), false)
+    assert.equal(await down.count(), 0)
     const [x, z] = await pos()
     assert.ok(z < start[1] - 2 && x > 0.08 && x < 4, name + ' did not steer')
     tested.push({ name, x, z })
@@ -91,19 +96,19 @@ try {
   await key('0')
   await arrive('hospital', true)
   await key('q')
-  await down.waitFor({ timeout: 4900 })
+  await down.waitFor({ state: 'attached', timeout: 4900 })
   assert.equal(await location(), 'Konoha Hospital · Roof')
   await key('v')
   await wait(950)
   await key('Space')
-  await page.waitForSelector('#jump:disabled', { timeout: 1700 })
-  await down.waitFor({ timeout: 3200 })
+  await page.waitForSelector('#jump:disabled', { state: 'attached', timeout: 1700 })
+  await down.waitFor({ state: 'attached', timeout: 3200 })
   await shot('hospital-roof')
   await page.keyboard.down('s')
   await page.waitForSelector('#jump[hidden]', { state: 'attached', timeout: 3500 })
   await page.keyboard.up('s')
-  await hop.waitFor({ timeout: 4500 })
-  assert.equal(await down.isVisible(), false)
+  await hop.waitFor({ state: 'attached', timeout: 4500 })
+  assert.equal(await down.count(), 0)
   await page.locator('#action').getByText('Enter Konoha Hospital').waitFor({ timeout: 2600 })
   assert.equal(await location(), 'Konoha Hospital')
   const exit = await pos()
@@ -118,7 +123,7 @@ try {
   await key('0')
   await arrive('exam-tower', true)
   await key('q')
-  await down.waitFor({ timeout: 4900 })
+  await down.waitFor({ state: 'attached', timeout: 4900 })
   await shot('highlands')
   await key('x')
   await page.locator('#action').getByText('Enter Central Exam Tower').waitFor({ timeout: 4500 })

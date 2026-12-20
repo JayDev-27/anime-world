@@ -4,7 +4,7 @@
 
 ## Concept and build plan
 
-One unit is one metre. Keep the first-person traveler while the collaborator owns the final mesh. Face north on the existing street. Layer fractured masonry, collapsed timber, ember light, drifting smoke and moving dust over the original road. Use the [updated rescue blocking](street-rescue.md) for the visible cast. Use the script's recognition as the contradiction to the mistaken invasion memory.
+One unit is one metre. The traveler explores in third person. The original masked courier stands in until the collaborator delivers the final mesh ([map-camera.md](map-camera.md)). Face north on the existing street. Layer fractured masonry, collapsed timber, ember light, drifting smoke and moving dust over the original road. Use the [updated rescue blocking](street-rescue.md) for the visible cast. Use the script's recognition as the contradiction to the mistaken invasion memory.
 
     z +32 wake → +23 inspect debris → +15 rescue → wall impact
     void +10 → +3 Sage → gather chakra → receive Bookmark

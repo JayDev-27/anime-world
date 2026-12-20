@@ -6,6 +6,7 @@ import '@fontsource/manrope/latin-700.css'
 import './launch.css'
 import '../story/story.css'
 import './hud.css'
+import './atlas.css'
 import { twilight } from './sky.js'
 import { portrait, slots } from './portraits.js'
 

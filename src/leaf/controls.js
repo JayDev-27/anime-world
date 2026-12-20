@@ -400,6 +400,7 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
     motion.water = water
     if (canvas.dataset.water !== water.mode) canvas.dataset.water = water.mode
     marker.setAttribute('transform', 'rotate(' + (-camera.rotation.y * 180) / Math.PI + ')')
+    map.face(camera.rotation.y)
     return state()
   }
   update.onActivate = () => {

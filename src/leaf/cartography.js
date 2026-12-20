@@ -80,46 +80,108 @@ export function annotations() {
   )
 }
 
-export function mapCamera(svg) {
+// Full-screen map camera. Each region (608 by 288 units) fits the space the
+// side panels leave open; zoom multiplies that fit. Pins and labels read the
+// current units-per-pixel to keep a constant on-screen size.
+export const regions = { village: { x: 0, z: -30 }, forest: { x: 0, z: 178 } }
+export function frame(width, height, narrow) {
+  const inset = narrow
+    ? { left: 12, right: 12, top: 132, bottom: height * 0.42 }
+    : { left: 388, right: 96, top: 128, bottom: 76 }
+  const w = Math.max(160, width - inset.left - inset.right),
+    h = Math.max(160, height - inset.top - inset.bottom)
+  const k = Math.min(w / 608, h / 288)
+  return {
+    k,
+    dx: (inset.left - inset.right) / 2 / k,
+    dz: (inset.top - inset.bottom) / 2 / k,
+  }
+}
+export function mapCamera(svg, onView = () => {}) {
   let x = 0,
     z = -30,
     scale = 1,
-    center = -30,
-    gesture
+    center = regions.village,
+    gesture = null
+  const touches = new Map()
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
+  const max = 6
+  const size = () => {
+    const r = svg.getBoundingClientRect()
+    return { width: r.width || innerWidth, height: r.height || innerHeight }
+  }
   function draw() {
-    const w = 608 / scale,
-      h = 288 / scale
-    x = clamp(x, -304 + w / 2, 304 - w / 2)
-    z = clamp(z, center - 144 + h / 2, center + 144 - h / 2)
-    svg.setAttribute('viewBox', [x - w / 2, z - h / 2, w, h].join(' '))
-    document.getElementById('zoom-out').disabled = scale === 1
-    document.getElementById('zoom-in').disabled = scale === 5
+    const { width, height } = size()
+    const f = frame(width, height, width < 761)
+    const k = f.k * scale,
+      w = width / k,
+      h = height / k
+    // The point under the middle of the open area stays over the region:
+    // fixed at the fit, with more room to roam the further in you zoom.
+    const room = 1 - 1 / scale,
+      fx = clamp(x + f.dx / scale, center.x - 344 * room, center.x + 344 * room),
+      fz = clamp(z + f.dz / scale, center.z - 204 * room, center.z + 204 * room)
+    x = fx - f.dx / scale
+    z = fz - f.dz / scale
+    svg.setAttribute('viewBox', [x - w / 2, z - h / 2, w, h].map((v) => v.toFixed(2)).join(' '))
+    document.getElementById('zoom-out').disabled = scale <= 1
+    document.getElementById('zoom-in').disabled = scale >= max
+    document.getElementById('zoom-level').style.height =
+      ((Math.log(scale) / Math.log(max)) * 100).toFixed(1) + '%'
     svg.classList.toggle('magnified', scale > 1)
+    onView(1 / k, scale)
   }
   function fit(forest) {
-    center = forest ? 178 : -30
+    center = forest ? regions.forest : regions.village
+    const { width, height } = size()
+    const f = frame(width, height, width < 761)
     scale = 1
+    x = center.x - f.dx
+    z = center.z - f.dz
     draw()
   }
   function zoom(factor, anchor = { x, y: z }) {
-    const next = clamp(scale * factor, 1, 5)
+    const next = clamp(scale * factor, 1, max)
     x += (anchor.x - x) * (1 - scale / next)
     z += (anchor.y - z) * (1 - scale / next)
     scale = next
     draw()
   }
+  function look(px, pz, level = scale) {
+    scale = clamp(level, 1, max)
+    const { width, height } = size()
+    const f = frame(width, height, width < 761)
+    x = px - f.dx / scale
+    z = pz - f.dz / scale
+    draw()
+  }
+  const point = (e) =>
+    new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse())
   svg.onwheel = (e) => {
     e.preventDefault()
-    const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse())
-    zoom(e.deltaY < 0 ? 1.25 : 0.8, point)
+    zoom(e.deltaY < 0 ? 1.25 : 0.8, point(e))
   }
   svg.onpointerdown = (e) => {
-    if (!e.isPrimary || e.button !== 0) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    touches.set(e.pointerId, { u: e.clientX, v: e.clientY })
+    if (touches.size === 2) {
+      const [a, b] = [...touches.values()]
+      gesture = { pinch: Math.hypot(a.u - b.u, a.v - b.v), scale, drag: true }
+      return
+    }
     gesture = { id: e.pointerId, u: e.clientX, v: e.clientY, x, z, drag: false }
   }
   svg.onpointermove = (e) => {
-    if (!gesture || gesture.id !== e.pointerId || !e.buttons || scale === 1) return
+    if (!touches.has(e.pointerId) || !gesture) return
+    touches.set(e.pointerId, { u: e.clientX, v: e.clientY })
+    if (gesture.pinch) {
+      if (touches.size < 2) return
+      const [a, b] = [...touches.values()]
+      const mid = point({ clientX: (a.u + b.u) / 2, clientY: (a.v + b.v) / 2 })
+      zoom((gesture.scale * Math.hypot(a.u - b.u, a.v - b.v)) / gesture.pinch / scale, mid)
+      return
+    }
+    if (gesture.id !== e.pointerId) return
     const dx = e.clientX - gesture.u,
       dy = e.clientY - gesture.v
     if (!gesture.drag && Math.hypot(dx, dy) < 5) return
@@ -130,6 +192,15 @@ export function mapCamera(svg) {
     z = gesture.z - dy / ratio
     draw()
   }
+  const release = (e) => {
+    touches.delete(e.pointerId)
+    if (gesture?.pinch && touches.size < 2) gesture = { drag: true }
+  }
+  svg.onpointerup = release
+  svg.onpointercancel = (e) => {
+    release(e)
+    gesture = null
+  }
   svg.addEventListener(
     'click',
     (e) => {
@@ -138,11 +209,11 @@ export function mapCamera(svg) {
     },
     true,
   )
-  svg.onpointercancel = () => {
-    gesture = null
-  }
   document.getElementById('zoom-in').onclick = () => zoom(1.5)
   document.getElementById('zoom-out').onclick = () => zoom(1 / 1.5)
-  document.getElementById('map-reset').onclick = () => fit(center > 0)
-  return fit
+  document.getElementById('map-reset').onclick = () => fit(center === regions.forest)
+  addEventListener('resize', () => {
+    if (svg.isConnected && svg.closest('dialog')?.open) draw()
+  })
+  return { fit, look, zoom, redraw: draw }
 }

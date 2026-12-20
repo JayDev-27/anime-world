@@ -103,6 +103,12 @@ export function forms(onActivate, renderer) {
   let special = 0,
     close = false
   const couriers = costumes.map((name, i) => ({ name, create: () => courier(i) }))
+  // Exploration is third person. Until the collaborator's traveler meshes
+  // arrive, the original masked courier stands in for the traveler whenever
+  // no hero form is borrowed. Clean capture URLs keep the bare camera.
+  let stand = null
+  const bare = params.has('clean')
+  const traveler = () => (bare ? null : (stand ??= courier(0)))
   let cut = -1,
     boom = 0,
     heading = 0,
@@ -116,7 +122,7 @@ export function forms(onActivate, renderer) {
     front = false
   function populate() {
     showParty(index, library === defaults)
-    slot.replaceChildren(new Option('First person', '-1'))
+    slot.replaceChildren(new Option('Traveler', '-1'))
     library.forEach((form, i) => slot.add(new Option(form.name, i)))
     get('clear-forms').disabled = library === defaults
     get('couriers').disabled = library === couriers
@@ -182,6 +188,7 @@ export function forms(onActivate, renderer) {
     cut = -1
     index = next
     active?.actor.removeFromParent()
+    stand?.actor.removeFromParent()
     if (library[index]?.create) library[index] = library[index].create()
     active = library[index]
     follow.hero = active?.id
@@ -213,7 +220,7 @@ export function forms(onActivate, renderer) {
     burst = active ? 0.86 : 0
     status.textContent = active
       ? active.name + ' · ' + active.clips.length + ' animation clips'
-      : 'First-person exploration'
+      : 'Traveler · third person'
     if (!active) {
       fx.removeFromParent()
       shadow.removeFromParent()
@@ -303,15 +310,16 @@ export function forms(onActivate, renderer) {
         meter.title = Math.ceil(progress.remaining / 1000) + ' seconds remaining'
       }
     }
-    if (!active || state?.elevated || state.talking) {
-      active?.actor.removeFromParent()
+    const body = active ?? traveler()
+    if (!body || state?.elevated || state.talking) {
+      body?.actor.removeFromParent()
       shadow.removeFromParent()
       fx.removeFromParent()
       return view
     }
     const pos = view.position,
       yaw = view.rotation.y
-    const reset = state.cut !== cut || active.actor.parent !== scene
+    const reset = state.cut !== cut || body.actor.parent !== scene
     cut = state.cut
     const dx = pos.x - previous.x,
       dz = pos.z - previous.z
@@ -339,13 +347,13 @@ export function forms(onActivate, renderer) {
       heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 22))
     }
     previous.copy(pos)
-    const actor = active.actor
+    const actor = body.actor
     if (actor.parent !== scene) scene.add(actor, shadow, fx)
     actor.position.copy(pos)
     actor.position.y -= eye
     actor.rotation.y = front ? yaw : heading
     gesture = Math.max(0, gesture - dt)
-    active.animate(dt, speed, state.jump, gesture > 0 ? 4 : clip, state.motion)
+    body.animate(dt, speed, state.jump, gesture > 0 ? 4 : clip, state.motion)
     shadow.position.copy(actor.position)
     shadow.position.y += (state.interior ? 0.064 : 0.022) - state.motion.height
     shadow.visible = !state.guided && !state.motion.water?.depth
@@ -369,7 +377,7 @@ export function forms(onActivate, renderer) {
     camera.copy(view, false)
     const open = state?.interior?.free || state.lens || free
     let distance = 0
-    const giant = active.forms?.[special - 1] === 'Susanoo'
+    const giant = active?.forms?.[special - 1] === 'Susanoo'
     const reach = close
       ? Math.max(0.84, 0.62 / camera.aspect)
       : front
@@ -401,7 +409,7 @@ export function forms(onActivate, renderer) {
     camera.position.x += sx * distance
     camera.position.z += sz * distance
     if (close) {
-      camera.position.y = actor.position.y + 1.627 * active.size
+      camera.position.y = actor.position.y + 1.627 * (body.size ?? 1)
       camera.rotation.x = 0
       return camera
     }
