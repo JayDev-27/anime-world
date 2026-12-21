@@ -39,3 +39,40 @@ Chrome 159.0.8154.110 on Apple M2 with ANGLE Metal, 2560 × 1440.
 | titan strike | 150 | 16.7 | 16.8 | 16.8 | 0 | 130.2 |
 
 The production run reported 0 console or page errors. The full check passed 282 tests. The separate campaign travel check passed and npm audit reported zero vulnerabilities.
+
+## Counterattack pass · [#46](https://github.com/JayDev-27/anime-world/issues/46)
+
+The official Naruto editorial team's [episode 224 overview](https://naruto-official.com/en/anime/naruto2/list/01_448) describes the airborne duel above the city. Their [anniversary retrospective](https://naruto-official.com/en/news/01_1287) describes a large summon countering a transformed opponent. Publication dates uncertain. [Keisuke Jinushi's sand column](https://naruto-official.com/en/news/01_1555), 17 August 2023, discusses compacted projectiles and defensive sand at close range. These sources establish action and scale. The attack timing, creatures, camera and material response below are original design choices.
+
+Concept section through the market at x 0, z 10, in metres
+
+    6.15    support rail
+    4.8     lowest moving sail edge
+    2.6     gliding hawk, folded primaries
+    1.7     traveler eye line
+    0       telegraphed impact circle
+
+Use transformed cloth bounds with wind allowance and clearance from the ground. Layer dark carapace, brass armor and bright eyes over the moving enemy casts. Lock the aim before release, allow cover and interruption, and preserve one traveler with four powers. Break the facade outwards from the strike point before settling the shell, fragments and dust. Compare market takeoff, hostile cast and collapse from the same camera and repeat the 1440p route.
+
+### Repeat checks
+
+The original [market flight](captures/sand-patrol/hawk.jpg) carried the primaries behind the sail. The revised flight samples transformed cloth and rigid awnings, including the motion allowance. It reduces banking and folds the wings under cover. The first clearance experiment treated a sign beyond the wingtip as an obstruction and made the bird disappear. The final solver tries narrower spans and uses the current frame's animated bounds. The test checks the entire visible assembly against the streamed overhead geometry in 252 poses across both flight directions. Where even the pivot has insufficient room, the bird can vanish into its energy effect. This check covers awnings and flags, not every possible obstacle or camera angle.
+
+Raider attacks lock the position marked by the red ring. The smaller moving marks show time until impact. Leave the circle, block with B, get behind solid cover, or land an attack to interrupt the cast. The original melee remains available at close range. The scorpion uses an articulated tail and closing pincers. The cobra lunges from its raised hood. Both are temporary hostile effects. Strike direction now controls the delay across the masonry, the ejected stones and beams, and the fall axis. A later concussion follows the initial breach. The original protection and restoration rules remain.
+
+[Initial measurements](captures/sand-patrol/counter/initial.json) showed 66.6 ms median during both debris and crossing, with stalls up to 516.7 ms on other samples. The one-minute system load exceeded 70 during the run. The capture timed out waiting for the scorpion after a long barrage measurement. The repeat samples the warning each animation frame and uses shorter combat windows. It also limits uploads to active enemy instances and fades dust near the lens to limit overdraw. System load and timing changed between runs, so a comparison cannot isolate the effect of these optimizations.
+
+The [repeat profile](captures/sand-patrol/counter/profile.json) on Chrome 159.0.8154.110, Apple M2 via ANGLE Metal at 2560 × 1440 recorded zero browser errors. The 60 FPS target remains open. Intervals are in milliseconds.
+
+| Scene | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| [Market flight](captures/sand-patrol/counter/hawk.jpg) | 33.3 | 66.6 | 283.4 |
+| [Titan](captures/sand-patrol/counter/titan.jpg) | 33.4 | 83.4 | 133.3 |
+| [Debris](captures/sand-patrol/counter/subsidence.jpg) | 33.3 | 33.4 | 66.7 |
+| [Crossing](captures/sand-patrol/counter/ruins.jpg) | 16.7 | 33.4 | 50.1 |
+| [Barrage](captures/sand-patrol/counter/barrage.jpg) | 33.3 | 50 | 66.6 |
+| [Scorpion](captures/sand-patrol/counter/scorpion.jpg) | 33.3 | 33.4 | 66.7 |
+| [Cobra](captures/sand-patrol/counter/cobra.jpg) | 33.3 | 49.9 | 50 |
+| Intact street after guarding | 33.3 | 50 | 66.7 |
+
+The repeat showed the hawk beneath the fabric, amber and turquoise attack countdowns, a visible [first breach](captures/sand-patrol/counter/fracture.jpg), then dust and settling masonry. The camera stays behind the traveler, who can obscure parts of a close summon. The measured attack windows are separate from the screenshots. The intact street follows a reload. The heap after backtracking was 135.6 MB. Other devices, GPU memory and prolonged play remain unmeasured. All 291 tests passed and npm audit reported zero vulnerabilities.

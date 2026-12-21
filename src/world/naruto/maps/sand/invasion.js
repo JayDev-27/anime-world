@@ -1,3 +1,4 @@
+import { counter } from './counter.js'
 import { relief } from './basin.js'
 import { flare } from './flare.js'
 import * as T from 'three'
@@ -39,7 +40,7 @@ function invader() {
   finish()
   return body
 }
-export function invasion(scene, hero, world, damage, notify, camera) {
+export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
   const root = new T.Group()
   scene.add(root)
   const units = patrols(),
@@ -61,8 +62,9 @@ export function invasion(scene, hero, world, damage, notify, camera) {
     mesh.frustumCulled = false
     root.add(mesh)
   }
+  const enemyFX = counter(root, units.length)
   const collapse = collapses(scene, damage),
-    summon = summons(root)
+    summon = summons(root, ceiling)
   const orb = new T.Mesh(
     new T.IcosahedronGeometry(0.43, 2),
     new T.MeshBasicMaterial(),
@@ -138,12 +140,15 @@ export function invasion(scene, hero, world, damage, notify, camera) {
     root.visible = true
     now += dt
 
+    enemyFX.begin()
+    let warning
     army.count = markers.count = warns.count = 0
-    let nearest = Infinity,
-      foe
+    let nearest = Infinity
     for (const e of units) {
       if (e.hp && (Math.abs(e.x - x) > 90 || Math.abs(e.z - z) > 90)) continue
       const harm = patrolStep(e, dt, p, world)
+      enemyFX.draw(e)
+      if (e.wind && (!warning || warning.wind > e.wind)) warning = e
       if (harm) {
         hp = Math.max(0, hp - harm)
         regen = 6
@@ -155,7 +160,6 @@ export function invasion(scene, hero, world, damage, notify, camera) {
       const d = Math.hypot(e.x - x, e.z - z)
       if (d < nearest) {
         nearest = d
-        foe = e
       }
       pose.position.set(e.x, e.y, e.z)
       pose.rotation.set(e.stun > 0 ? -0.53 : 0, e.yaw, 0)
@@ -164,7 +168,7 @@ export function invasion(scene, hero, world, damage, notify, camera) {
       army.geometry.attributes.motion.setXY(
         army.count,
         e.move ? 0.52 * Math.sin(now * 10 + e.id) : 0,
-        e.wind ? 1.72 - e.wind : 0,
+        e.wind ? 1.82 - (0.93 * e.wind) / e.cast.duration : 0,
       )
       army.setMatrixAt(army.count++, pose.matrix)
       if (d < 32) {
@@ -178,13 +182,14 @@ export function invasion(scene, hero, world, damage, notify, camera) {
         markers.setMatrixAt(markers.count++, pose.matrix)
       }
       if (e.wind) {
-        pose.position.set(e.tx, e.y + 0.06, e.tz)
+        pose.position.set(e.tx, e.ty + 0.06, e.tz)
         pose.rotation.set(-Math.PI / 2, 0, 0)
-        pose.scale.setScalar(1)
+        pose.scale.setScalar(e.cast.radius / 1.6)
         pose.updateMatrix()
         warns.setMatrixAt(warns.count++, pose.matrix)
       }
     }
+    enemyFX.finish()
     for (const mesh of [army, warns, markers])
       if (mesh.count) mesh.instanceMatrix.needsUpdate = true
     if (markers.count) markers.instanceColor.needsUpdate = true
@@ -268,6 +273,28 @@ export function invasion(scene, hero, world, damage, notify, camera) {
         camera.rotateZ(0.034 * Math.sin(t * 41) * Math.exp(-t * 6))
       }
     } else lens(rest)
+    if (hero.actor.visible) {
+      let recoil = 0,
+        tilt = 0
+      for (const { a, t } of collapse.active) {
+        if (t > 1.94) continue
+        const range = Math.hypot(a.x - x, a.z - z)
+        const facing =
+          -((a.x - x) * Math.sin(p.yaw) + (a.z - z) * Math.cos(p.yaw)) /
+          Math.max(0.01, range)
+        const strength =
+          Math.max(0, facing) * Math.min(1, 24 / Math.max(1, range))
+        tilt = Math.max(
+          tilt,
+          strength * 0.19 * Math.sin((Math.PI * t) / 1.94) ** 2,
+        )
+        if (t > 0.94)
+          recoil +=
+            strength * Math.sin((t - 0.94) * 39) * Math.exp(-5 * (t - 0.94))
+      }
+      camera.rotateX(tilt + recoil * 0.021)
+      camera.rotateZ(recoil * 0.012)
+    }
     sparks(shot, orb)
     summon(shot)
     bar.hidden = p.hide || !p.open
@@ -279,8 +306,8 @@ export function invasion(scene, hero, world, damage, notify, camera) {
     const a = target.building
     label(
       bar.lastChild,
-      foe?.wind
-        ? 'Incoming · B guard'
+      warning
+        ? warning.cast.name + ' · ' + warning.wind.toFixed(1) + 's · Dodge or B'
         : target.enemy
           ? 'Raider · ' + target.enemy.hp + ' HP'
           : a

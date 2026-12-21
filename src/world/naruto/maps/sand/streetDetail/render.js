@@ -1,3 +1,4 @@
+import { airspace } from '../airspace.js'
 import * as T from 'three'
 import { local } from './engine.js'
 
@@ -151,6 +152,7 @@ export function stream(scene, plan, compose, damage) {
   })
   contact.onBeforeCompile = glow.onBeforeCompile
   animated.contact = contact
+  const air = airspace(damage?.broken)
   const pools = {},
     pose = new T.Object3D(),
     color = new T.Color()
@@ -187,6 +189,14 @@ export function stream(scene, plan, compose, damage) {
     pose.scale.set(w, h, d)
     pose.rotation.set(rx, current.yaw + ry, rz, 'YXZ')
     pose.updateMatrix()
+    if (
+      pose.position.y > 1.95 &&
+      (type === 'fabric' ||
+        current.category === 'overhead' ||
+        current.type === 'awning' ||
+        (type === 'box' && Math.max(w, d) > 1.3 && h < 0.45))
+    )
+      air.add(pose.matrix, type === 'fabric' ? 0.31 : 0.04)
     m.setMatrixAt(m.count, pose.matrix)
     m.setColorAt(m.count++, color.setHex(c))
   }
@@ -212,6 +222,7 @@ export function stream(scene, plan, compose, damage) {
     ].join()
     if (k === previous) return
     previous = k
+    air.reset()
     for (const m of Object.values(pools)) m.count = 0
     active = []
     count = 0
@@ -253,6 +264,7 @@ export function stream(scene, plan, compose, damage) {
   }
   return {
     update,
+    ceiling: air.ceiling,
     get count() {
       return count
     },

@@ -74,6 +74,10 @@ export function patrols() {
     next: b,
     wait: 0,
     wind: 0,
+    turn: 0,
+    spell: 0,
+    cast: null,
+    burst: 0,
     stun: 0,
     respawn: 0,
     move: false,
@@ -110,6 +114,36 @@ export function aim(x, y, z, yaw, range, units, broken) {
     z: result.enemy?.z ?? z + result.d * dz,
   }
 }
+const strike = {
+  name: 'Strike',
+  radius: 1.6,
+  damage: 16,
+  duration: 0.89,
+  cool: 2.3,
+}
+export const techniques = [
+  { name: 'Amber barrage', radius: 1.95, damage: 21, duration: 1.4, cool: 2.1 },
+  {
+    name: 'Ember scorpion',
+    radius: 2.65,
+    damage: 32,
+    duration: 2.06,
+    cool: 3.25,
+  },
+  { name: 'Glass cobra', radius: 2.28, damage: 27, duration: 1.78, cool: 2.76 },
+]
+// Sample at less than a wall thickness. Recheck at impact because an
+// intact wall may have been restored since the cast started.
+function clear(e, x, z, world) {
+  const steps = Math.ceil(Math.hypot(x - e.x, z - e.z) / 0.28)
+  for (let i = 1; i < steps; i++) {
+    const u = e.x + ((x - e.x) * i) / steps,
+      v = e.z + ((z - e.z) * i) / steps
+    if (world.blocked(u, v, e.y) || world.sample(u, v, e.y) > e.y + 0.7)
+      return false
+  }
+  return true
+}
 export function patrolStep(e, dt, player, world) {
   if (!e.hp) {
     e.respawn -= dt
@@ -121,6 +155,10 @@ export function patrolStep(e, dt, player, world) {
         hp: 100,
         wait: 0,
         wind: 0,
+        turn: 0,
+        spell: 0,
+        cast: null,
+        burst: 0,
         next: e.b,
       })
     return 0
@@ -128,6 +166,7 @@ export function patrolStep(e, dt, player, world) {
   const distance = Math.hypot(player.x - e.x, player.z - e.z)
   const alert = player.open && distance < 14 && Math.abs(e.y - player.y) < 2.4
   e.wait = Math.max(0, e.wait - dt)
+  e.burst = Math.max(0, e.burst - dt)
   e.move = false
   if (e.stun > 0) {
     e.stun -= dt
@@ -136,26 +175,34 @@ export function patrolStep(e, dt, player, world) {
   if (e.wind > 0) {
     e.wind = Math.max(0, e.wind - dt)
     if (e.wind === 0) {
-      e.wait = 2.3
+      const cast = e.cast
+      e.wait = cast.cool
+      if (!clear(e, e.tx, e.tz, world)) return 0
+      e.burst = 0.46
       if (
-        alert &&
-        !world.blocked((e.x + player.x) / 2, (e.z + player.z) / 2, e.y) &&
-        distance < 3.2 &&
-        Math.hypot(player.x - e.tx, player.z - e.tz) < 1.6
+        player.open &&
+        Math.abs(e.y - player.y) < 2.4 &&
+        Math.hypot(player.x - e.tx, player.z - e.tz) < cast.radius &&
+        (cast !== strike || distance < 3.2) &&
+        clear(e, player.x, player.z, world)
       )
-        return player.guard ? 2 : 16
+        return player.guard ? Math.ceil(cast.damage / 8) : cast.damage
     }
     return 0
   }
   const [tx, tz] = alert ? [player.x, player.z] : e.next
   const d = Math.hypot(tx - e.x, tz - e.z)
   e.yaw = Math.atan2(tx - e.x, tz - e.z)
-  if (alert && d < 2.45) {
-    if (!e.wait) {
-      e.wind = 0.89
-      e.tx = tx
-      e.tz = tz
-    }
+  if (alert && !e.wait && clear(e, tx, tz, world)) {
+    const melee = d < 2.45 && e.turn % 2 === 0
+    e.cast = melee ? strike : techniques[(e.id + e.spell++) % techniques.length]
+    e.turn++
+    e.wind = e.cast.duration
+    e.tx = tx
+    e.tz = tz
+    e.ty = world.sample(tx, tz, e.y)
+  } else if (alert && d < 2.45) {
+    return 0
   } else if (d < 0.36) e.next = e.next === e.a ? e.b : e.a
   else {
     const step = Math.min(d, dt * (alert ? 3.1 : 1.36))
@@ -187,6 +234,7 @@ export function impact(shot, units, damage, collapse, player) {
     e.hp = Math.max(0, e.hp - power.damage)
     e.stun = 0.65
     e.wind = 0
+    e.burst = 0
     if (!e.hp) {
       kills++
       e.respawn = 55
@@ -199,7 +247,10 @@ export function impact(shot, units, damage, collapse, player) {
         Math.hypot(x - a.x, z - a.z) > a.r + power.radius * 0.57)
     )
       continue
-    if (!damage.broken.has(a.id) && collapse.breakWall(a, player.x, player.z))
+    if (
+      !damage.broken.has(a.id) &&
+      collapse.breakWall(a, player.x, player.z, x, z)
+    )
       walls++
   }
   return { kills, walls }

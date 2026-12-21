@@ -47,25 +47,38 @@ export function structures() {
   const tilt = new T.Matrix4(),
     center = new T.Matrix4(),
     pose = new T.Matrix4()
-  function sink(a, age, side) {
+  const axis = new T.Vector3()
+  function sink(a, age, normal) {
+    axis.set(-normal.z, 0, normal.x)
+    center.makeTranslation(-a.x, 0, -a.z)
     for (const { mesh, i, original } of parts.get(a.id)) {
       if (!original) continue
       const e = original.elements
-      const t = Math.min(
+      // The fracture travels from the contact point across the drum.
+      const facing = T.MathUtils.clamp(
+        ((e[12] - a.x) * normal.x + (e[14] - a.z) * normal.z) / a.r,
+        -1,
         1,
-        Math.max(0, (age - 0.29 * (1 - Math.min(1, e[13] / a.h))) / 1.04),
       )
+      const delay = 0.21 * (1 - facing) + 0.18 * Math.min(1, e[13] / a.h)
+      const t = T.MathUtils.clamp((age - delay) / 1.19, 0, 1)
       if (t >= 1) {
         mesh.setMatrixAt(i, hidden)
         mesh.instanceMatrix.needsUpdate = true
         continue
       }
       const fall = t * t
-      const angle = side * fall * (0.32 + 0.42 * Math.sin(e[12] * 4 + e[14]))
-      tilt.makeRotationZ(angle)
-      center.makeTranslation(-a.x, 0, -a.z)
+      const kick = Math.sin(t * Math.PI) * Math.max(0, facing) * 1.36
+      tilt.makeRotationAxis(
+        axis,
+        fall * (0.26 + 0.21 * Math.sin(e[12] * 4 + e[14])),
+      )
       pose
-        .makeTranslation(a.x, a.h * (-1.8 * fall), a.z)
+        .makeTranslation(
+          a.x + normal.x * kick,
+          kick * 0.42 - a.h * 1.92 * fall,
+          a.z + normal.z * kick,
+        )
         .multiply(tilt)
         .multiply(center)
         .multiply(original)

@@ -84,8 +84,10 @@ try {
   assert.match(await field.innerText(), /Target/)
   await key('4', 915)
   await snap('titan')
-  await wait(1070)
+  await wait(840)
   await snap('fracture')
+  await wait(810)
+  await snap('subsidence')
   assert.match(await hint.innerText(), /collapsed/)
   await profile('debris', 120)
   await page.keyboard.down('w')
@@ -118,6 +120,32 @@ try {
   await Promise.all([profile('meteor', 120), key('2')])
   await Promise.all([profile('hawk flight', 135), key('3')])
   await Promise.all([profile('titan strike', 150), key('4')])
+  // Fresh encounter with no lingering cooldowns or ruined shops.
+  await page.reload()
+  await page.locator('.sand-status').waitFor()
+  await wait(1200)
+  await key('m')
+  await key('3', 380)
+  await page.keyboard.down('b')
+  for (const [name, label] of [
+    ['barrage', 'Amber barrage'],
+    ['scorpion', 'Ember scorpion'],
+    ['cobra', 'Glass cobra'],
+  ]) {
+    await page.waitForFunction(
+      (text) =>
+        document.querySelector('.sand-field small')?.textContent.includes(text),
+      label,
+      { timeout: 30000 },
+    )
+    await wait(name === 'barrage' ? 360 : 635)
+    await snap(name)
+    await profile(name, 32)
+  }
+  await profile('intact street', 90)
+  await page.keyboard.up('b')
+  await wait(260)
+  assert.match(await field.innerText(), /HP [89]\d/)
   await writeFile(
     folder + '/profile.json',
     JSON.stringify({ browser: browser.version(), samples, errors }, null, 2) +

@@ -1,3 +1,5 @@
+import { stream } from '../src/world/naruto/maps/sand/streetDetail/render.js'
+import { compose } from '../src/world/naruto/maps/sand/streetDetail/assets.js'
 import { summons } from '../src/world/naruto/maps/sand/summons.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -18,6 +20,7 @@ import { structures, vulnerable } from '../src/world/naruto/maps/sand/damage.js'
 import { collapses } from '../src/world/naruto/maps/sand/collapse.js'
 import {
   patrols,
+  techniques,
   patrolStep,
   impact,
   aim,
@@ -186,4 +189,127 @@ test('The hawk stays above the ground and the titan rises outside the struck bui
   assert.ok(titan.visible && titan.position.z > shot.z)
   animate(null)
   assert.ok(!titan.visible && !hawk.visible)
+})
+
+test('The complete posed hawk clears the streamed sail and moving flags in both directions', () => {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera()
+  const rendered = stream(scene, layout, compose)
+  camera.position.set(0, 2.4, 12)
+  rendered.update(camera, 1, 1, 0, 0, true)
+  const root = new T.Group(),
+    animate = summons(root, rendered.ceiling),
+    bounds = new T.Box3()
+  const hawk = root.children[0]
+  for (const sign of [-1, 1]) {
+    const shot = {
+      from: new T.Vector3(0, 1.2, 6 - sign * 5),
+      end: new T.Vector3(0, 1.15, 6 + sign * 5),
+      d: 10,
+      index: 2,
+      power: powers[2],
+      yaw: sign === 1 ? Math.PI : 0,
+    }
+    let width = 0
+    for (let i = 1; i <= 126; i++) {
+      shot.age = i / 60
+      animate(shot)
+      hawk.updateMatrixWorld(true)
+      bounds.setFromObject(hawk)
+      assert.ok(hawk.visible)
+      assert.ok(
+        bounds.min.y >= 1.969,
+        JSON.stringify({
+          i,
+          sign,
+          bounds,
+          pos: hawk.position,
+          scale: hawk.scale,
+        }),
+      )
+      const r = Math.max(
+        bounds.max.x - hawk.position.x,
+        hawk.position.x - bounds.min.x,
+        bounds.max.z - hawk.position.z,
+        hawk.position.z - bounds.min.z,
+      )
+      assert.ok(
+        bounds.max.y <=
+          rendered.ceiling(hawk.position.x, hawk.position.z, r) - 0.13,
+      )
+      width = Math.max(width, bounds.max.x - bounds.min.x)
+    }
+    assert.ok(width > 5)
+  }
+  rendered.dispose()
+})
+test('All three hostile techniques lock a position, respect cover and can be interrupted', () => {
+  for (let id = 0; id < 3; id++) {
+    for (const action of ['hit', 'guard', 'escape', 'cover', 'interrupt']) {
+      const e = patrols()[0]
+      e.id = id
+      const player = { x: 1, z: 4, y: 0, open: true, guard: action === 'guard' }
+      patrolStep(e, 0.016, player, world)
+      const cast = e.cast
+      assert.equal(cast, techniques[id])
+      if (action === 'escape') player.x += 4
+      if (action === 'interrupt')
+        impact(
+          { x: e.x, z: e.z, power: powers[0] },
+          [e],
+          structures(),
+          {},
+          player,
+        )
+      const field =
+        action === 'cover'
+          ? { ...world, blocked: (x, z) => Math.abs(z) < 0.35 }
+          : world
+      let harm = 0
+      for (let i = 0; i < Math.ceil(cast.duration * 60) + 1; i++)
+        harm += patrolStep(e, 1 / 60, player, field)
+      assert.equal(
+        harm,
+        action === 'hit'
+          ? cast.damage
+          : action === 'guard'
+            ? Math.ceil(cast.damage / 8)
+            : 0,
+        cast.name + action,
+      )
+    }
+  }
+})
+
+test('Impact stones face the hit, the delayed shock clears and all buffers empty after restoration', () => {
+  const scene = new T.Scene(),
+    damage = structures(),
+    collapse = collapses(scene, damage)
+  const a = outer.find((a) => vulnerable(a))
+  const mesh = new T.InstancedMesh(
+    new T.BoxGeometry(),
+    new T.MeshBasicMaterial(),
+    2,
+  )
+  const m = new T.Matrix4()
+  for (let i = 0; i < 2; i++) {
+    mesh.setMatrixAt(i, m.makeTranslation(a.x + (i ? 1 : -1) * a.r, 1, a.z))
+    damage.bind(a, mesh, i)
+  }
+  assert.ok(collapse.breakWall(a, a.x, a.z + 20, a.x + a.r, a.z))
+  collapse.update(0.2, 0, 0)
+  mesh.getMatrixAt(0, m)
+  assert.ok(Math.abs(m.elements[12] - a.x + a.r) < 0.001)
+  mesh.getMatrixAt(1, m)
+  assert.ok(m.elements[12] > a.x + a.r)
+  const ring = scene.children.find((o) => o.geometry.type === 'RingGeometry')
+  assert.equal(ring.count, 0)
+  collapse.update(0.92, 0, 0)
+  assert.equal(ring.count, 1)
+  collapse.update(1, 0, 0)
+  assert.equal(ring.count, 0)
+  collapse.update(32, a.x + 200, a.z)
+  assert.ok(scene.children.every((o) => o.count === 0))
+  mesh.getMatrixAt(1, m)
+  assert.ok(Math.abs(m.elements[12] - a.x - a.r) < 0.001)
 })

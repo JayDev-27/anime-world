@@ -1,0 +1,176 @@
+{
+  "status": "Partial run. The next timed capture missed the scorpion and timed out.",
+  "samples": [
+    {
+      "name": "home",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 150,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8,
+      "over25": 0,
+      "heap": 109462321,
+      "stats": {
+        "npcs": 0,
+        "active": 0,
+        "parts": 0,
+        "draws": 690,
+        "triangles": 1246248
+      }
+    },
+    {
+      "name": "debris",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 120,
+      "median": 66.6,
+      "p95": 83.4,
+      "max": 166.7,
+      "over25": 119,
+      "heap": 123672581,
+      "stats": {
+        "npcs": 8,
+        "active": 134,
+        "parts": 2582,
+        "draws": 557,
+        "triangles": 1583992
+      }
+    },
+    {
+      "name": "crossing",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 135,
+      "median": 66.6,
+      "p95": 83.4,
+      "max": 150.1,
+      "over25": 134,
+      "heap": 120781921,
+      "stats": {
+        "npcs": 7,
+        "active": 155,
+        "parts": 2662,
+        "draws": 536,
+        "triangles": 1519098
+      }
+    },
+    {
+      "name": "well",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 120,
+      "median": 33.2,
+      "p95": 33.4,
+      "max": 66.7,
+      "over25": 61,
+      "heap": 137940376,
+      "stats": {
+        "npcs": 0,
+        "active": 0,
+        "parts": 0,
+        "draws": 244,
+        "triangles": 454796
+      }
+    },
+    {
+      "name": "backtracking",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 150,
+      "median": 50,
+      "p95": 266.6,
+      "max": 516.6,
+      "over25": 148,
+      "heap": 148467866,
+      "stats": {
+        "npcs": 10,
+        "active": 152,
+        "parts": 3162,
+        "draws": 765,
+        "triangles": 2401030
+      }
+    },
+    {
+      "name": "meteor",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 120,
+      "median": 50.1,
+      "p95": 266.7,
+      "max": 516.7,
+      "over25": 119,
+      "heap": 73890901,
+      "stats": {
+        "npcs": 10,
+        "active": 152,
+        "parts": 3162,
+        "draws": 765,
+        "triangles": 2398170
+      }
+    },
+    {
+      "name": "hawk flight",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 135,
+      "median": 33.4,
+      "p95": 50.1,
+      "max": 83.4,
+      "over25": 132,
+      "heap": 76258195,
+      "stats": {
+        "npcs": 10,
+        "active": 152,
+        "parts": 3162,
+        "draws": 765,
+        "triangles": 2398170
+      }
+    },
+    {
+      "name": "titan strike",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 150,
+      "median": 50,
+      "p95": 66.7,
+      "max": 100.1,
+      "over25": 146,
+      "heap": 78004471,
+      "stats": {
+        "npcs": 10,
+        "active": 152,
+        "parts": 3162,
+        "draws": 765,
+        "triangles": 2398170
+      }
+    },
+    {
+      "name": "barrage",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 75,
+      "median": 50,
+      "p95": 66.7,
+      "max": 66.7,
+      "over25": 73,
+      "heap": 94429575,
+      "stats": {
+        "npcs": 12,
+        "active": 152,
+        "parts": 3162,
+        "draws": 768,
+        "triangles": 2416994
+      }
+    }
+  ]
+}

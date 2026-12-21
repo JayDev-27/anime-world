@@ -255,7 +255,15 @@ export function start() {
   back.onclick = () =>
     location.assign(suffix ? '?resume=' + traveler : '?view=market')
   const { hero, shade, follow } = chase(scene, camera, blocked, sample)
-  const raid = invasion(scene, hero, world, damage, notify, camera)
+  const raid = invasion(
+    scene,
+    hero,
+    world,
+    damage,
+    notify,
+    camera,
+    street.props.ceiling,
+  )
   let first = false,
     sparring = false,
     ring

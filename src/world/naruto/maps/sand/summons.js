@@ -13,7 +13,8 @@ function group(parent, build) {
   parent.add(node)
   return node
 }
-export function summons(root) {
+export function summons(root, ceiling = () => Infinity) {
+  const bounds = new T.Box3()
   const hawk = group(root, ({ ball, box }) => {
     ball(night, 0, 0, 0, 1.34, 1.18, 3.48)
     ball(0xffebbe, 0, 0.32, -1.5, 1.14, 1.03, 1.3)
@@ -132,21 +133,74 @@ export function summons(root) {
     const size = Math.min(1, t * 4, fade * 2)
     if (hawk.visible) {
       hawk.position.lerpVectors(from, shot.end, t)
-      hawk.position.y += 1.36 + Math.sin(t * Math.PI) * 3.1 + (1 - fade) * 9
-      const arc = 3.1 * Math.sin(t * Math.PI)
+      const arc = 1.55 * Math.sin(t * Math.PI)
       hawk.position.x += arc * Math.cos(yaw)
       hawk.position.z -= arc * Math.sin(yaw)
+      const floor = shot.end.y - 1.15
+      const cover = ceiling(hawk.position.x, hawk.position.z, 4)
+      const goal = T.MathUtils.smoothstep(cover - floor, 3.4, 8)
+      const elapsed = age - (shot.lastPose ?? 0)
+      shot.lastPose = age
+      const glide = (shot.glide = T.MathUtils.lerp(
+        shot.glide ?? goal,
+        goal,
+        1 - Math.exp(-6 * elapsed),
+      ))
+      hawk.position.y =
+        floor +
+        2.13 +
+        Math.sin(t * Math.PI) * (0.61 + 2.45 * glide) +
+        (1 - fade) * 5
       hawk.rotation.set(
-        0.67 * Math.cos(Math.PI * t) + (1 - fade) * 2,
-        yaw - 0.62 * Math.cos(t * Math.PI),
-        0.48 * Math.sin(age * 6),
+        (0.14 + 0.49 * glide) * Math.cos(Math.PI * t),
+        yaw - 0.32 * Math.cos(t * Math.PI),
+        (0.05 + 0.31 * glide) * Math.sin(age * 6),
         'YXZ',
       )
-      hawk.scale.setScalar(size * 0.8)
-      wings.forEach(
-        (w, i) =>
-          (w.rotation.z = (i ? 1 : -1) * (0.33 + 0.62 * Math.sin(age * 12))),
+      const close = 1 - T.MathUtils.smoothstep(shot.d, 2.6, 6)
+      hawk.scale.setScalar(size * (0.8 - 0.29 * close))
+      hawk.position.y += 0.36 * close
+      wings.forEach((w, i) => {
+        w.rotation.z =
+          (i ? 1 : -1) *
+          (0.09 + 0.16 * glide + (0.12 + 0.46 * glide) * Math.sin(age * 12))
+        w.rotation.y = (i ? 1 : -1) * (-0.26 * (1 - glide))
+      })
+      // Measure the posed wing assembly including all rotated primaries.
+      // Fit the vertical span before clamping the pivot into the free interval.
+      hawk.updateMatrixWorld(true)
+      bounds.setFromObject(hawk)
+      const above = bounds.max.y - hawk.position.y,
+        below = hawk.position.y - bounds.min.y
+      const radius = Math.max(
+        bounds.max.x - hawk.position.x,
+        hawk.position.x - bounds.min.x,
+        bounds.max.z - hawk.position.z,
+        hawk.position.z - bounds.min.z,
       )
+      // Find the widest pose that fits. A nearby shop sign can occupy
+      // the outer edge of the full span without blocking the center lane.
+      let fit = 1,
+        low = 0,
+        high = 1,
+        roof = Infinity
+      for (let i = 0; i < 8; i++) {
+        const limit =
+          ceiling(hawk.position.x, hawk.position.z, radius * fit) - 0.14
+        if (limit - floor >= 1.97 + (above + below) * fit) {
+          roof = limit
+          low = fit
+          if (fit === 1) break
+        } else high = fit
+        fit = (low + high) * 0.5
+      }
+      hawk.scale.multiplyScalar(low)
+      hawk.position.y = T.MathUtils.clamp(
+        hawk.position.y,
+        floor + 1.97 + below * low,
+        roof - above * low,
+      )
+      hawk.visible = low > 0
     } else {
       // Keep the construct on the near side of a struck wall. At close
       // range, offset its stance so the traveler can see the impact.
