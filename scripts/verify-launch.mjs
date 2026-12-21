@@ -155,8 +155,13 @@ try {
   assert.deepEqual(errors, [])
   if (!env.LAUNCH_URL) {
     const page = await browser.newPage({ reducedMotion: 'reduce' })
-    await page.route('**/assets/main-*.js', (route) => route.abort(), { times: 1 })
+    // Chromium can retry a failed module preload during the actual import.
+    // Simulate an outage through the error state, then restore connectivity.
+    const worldChunk = '**/assets/main-*.js'
+    await page.route(worldChunk, (route) => route.abort())
     await page.goto(url)
+    await page.locator('#retry').waitFor({ state: 'visible', timeout: 90000 })
+    await page.unroute(worldChunk)
     await page.locator('#retry').click()
     await page.locator('#film-skip').click()
     await page.locator('#enter').waitFor()
