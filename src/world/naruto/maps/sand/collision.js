@@ -1,3 +1,4 @@
+import { fringeBlocked } from './fringe.js'
 import { cacti } from './oasis.js'
 import { houses, ground, inside } from './route.js'
 import { lotAt, edge, gap, outer } from './basin.js'
@@ -22,7 +23,7 @@ export function cliff(x, z) {
   return d >= -6 && d <= 116
 }
 export function obstruction(x, z, y, broken) {
-  if (cliff(x, z)) return true
+  if (cliff(x, z) || fringeBlocked(x, z)) return true
   if (z > 330) {
     for (const [u, v, h] of cacti)
       if (Math.hypot(x - u, z - v) < 0.14 * h + 0.24) return true

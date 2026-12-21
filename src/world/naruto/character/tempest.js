@@ -1,3 +1,4 @@
+import { listenRealm } from '../../../shared/realm-life.js'
 import * as T from 'three'
 import { arts, lane, stance, trace } from './drill.js'
 
@@ -33,7 +34,7 @@ function commands() {
     bar.append(b)
     return b
   })
-  addEventListener('keydown', (e) => {
+  listenRealm('keydown', (e) => {
     if (
       bar.hidden ||
       e.repeat ||

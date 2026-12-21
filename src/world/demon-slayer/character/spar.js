@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { corps } from './corps.js'
 import { company } from './swordsman.js'
 import { courts, point } from './practice.js'
 import { ground, blocked } from '../maps/route.js'
@@ -12,19 +13,32 @@ export function bout() {
     lock: 0,
     stun: 0,
     cut: 0,
+    side: 1,
+    rebound: 0,
+    hurt: 0,
     phase: 'Measure',
     done: false,
   }
   function tick(dt, range, attack = false, parry = false) {
-    if (s.done) return
-    for (const k of ['guard', 'lock', 'stun', 'cut']) s[k] = Math.max(0, s[k] - dt)
+    if (s.done) {
+      s.cut = Math.max(0, s.cut - dt)
+      s.stun = Math.max(0, s.stun - dt)
+      s.hurt = Math.max(0, s.hurt - dt)
+      return
+    }
+    for (const k of ['guard', 'lock', 'stun', 'cut', 'rebound', 'hurt'])
+      s[k] = Math.max(0, s[k] - dt)
     s.age += dt
-    if (s.age > 2.4) s.age = 0
-    if (!s.lock) {
+    if (s.age >= 2.4) {
+      s.age -= 2.4
+      s.side *= -1
+    }
+    if (!s.lock && !s.hurt) {
       if (parry) {
         s.guard = 0.42
         s.lock = 0.54
       } else if (attack) {
+        s.cutSide = -s.side
         s.cut = 0.42
         s.lock = 0.58
       }
@@ -38,6 +52,7 @@ export function bout() {
         s.phase = 'Parried'
       } else {
         s.hits++
+        s.hurt = 0.32
         s.phase = 'Hit'
         s.cut = 0
       }
@@ -45,11 +60,17 @@ export function bout() {
     if (s.cut > 0 && s.cut <= 0.23 && s.cut + dt > 0.23 && range <= 1.66) {
       if (s.stun || s.age > 1.56) {
         s.wins++
+        s.side *= -1
         s.stun = 0.4
         s.age = 0
-      } else s.phase = 'Blocked'
+      } else {
+        s.rebound = 0.22
+        s.cut = 0
+      }
     }
-    if (s.stun) s.phase = 'Counter now'
+    if (s.hurt) s.phase = 'Hit'
+    else if (s.rebound) s.phase = 'Blocked'
+    else if (s.stun) s.phase = s.stun > 0.4 ? 'Counter now' : 'Recover'
     if (s.wins === 3 || s.hits === 3) {
       s.done = true
       s.phase = s.wins === 3 ? 'Victory' : 'Round lost'
@@ -57,9 +78,63 @@ export function bout() {
   }
   return { s, tick }
 }
-export function sparring(scene, ui) {
+// Connect the actual animated practice blade at successive instants. A jump,
+// pause or missed frame must never draw a ribbon across the courtyard.
+export function bladeTrail(group, color) {
+  const geometry = new T.BufferGeometry()
+  const vertices = new T.BufferAttribute(new Float32Array(18 * 3), 3).setUsage(T.DynamicDrawUsage)
+  const shades = [],
+    indices = []
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2
+    shades.push(1, 1, 1, 0, 1, 1, 1, (1 - i / 8) * 0.67)
+    if (i) indices.push(a - 2, a - 1, a, a, a - 1, a + 1)
+  }
+  geometry.setAttribute('position', vertices)
+  geometry.setAttribute('color', new T.Float32BufferAttribute(shades, 4))
+  geometry.setIndex(indices)
+  const mesh = new T.Mesh(
+    geometry,
+    new T.MeshBasicMaterial({
+      color,
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      vertexColors: true,
+      blending: T.AdditiveBlending,
+    }),
+  )
+  mesh.frustumCulled = false
+  mesh.visible = false
+  group.add(mesh)
+  const point = new T.Vector3()
+  let previous = -1,
+    samples = 0
+  return (matrix, t, cut) => {
+    if (!matrix || t - previous > 0.09 || t <= previous) samples = 0
+    mesh.visible = false
+    if (!matrix) return
+    const dt = t - previous
+    previous = t
+    vertices.array.copyWithin(6, 0, 48)
+    for (let i = 0; i < 2; i++) {
+      point.set(0, 0, i ? 1.03 : 0.34).applyMatrix4(matrix)
+      vertices.setXYZ(i, point.x, point.y, point.z)
+    }
+    samples = Math.min(samples + 1, 9)
+    if (cut < 0.04 || samples < 2) return
+    const count = Math.min(samples - 1, Math.max(1, Math.round(0.105 / dt)))
+    geometry.setDrawRange(0, count * 6)
+    mesh.material.opacity = cut
+    mesh.visible = true
+    vertices.needsUpdate = true
+  }
+}
+export function sparring(scene, ui, artisans) {
   const group = new T.Group()
   scene.add(group)
+  const playerTrail = bladeTrail(group, 0x87ddff)
+  const rivalTrail = bladeTrail(group, 0xffbb71)
   const burst = new T.InstancedMesh(
     new T.OctahedronGeometry(1),
     new T.MeshBasicMaterial({ color: 0xffde82 }),
@@ -70,7 +145,9 @@ export function sparring(scene, ui) {
   let impact = -1
   burst.frustumCulled = false
   group.add(burst)
-  const team = company(group),
+  const students = new T.Group()
+  group.add(students)
+  const team = company(students),
     first = team.recruit(0x365977, 2),
     second = team.recruit(0x963e37, 3),
     flush = team.seal()
@@ -87,7 +164,13 @@ export function sparring(scene, ui) {
     protect = false,
     foe,
     partner
+  let challenger
   const reset = () => {
+    artisans.fight(null)
+    challenger = null
+    playerTrail(null)
+    rivalTrail(null)
+    impact = -1
     match = null
     hit = protect = false
     hud.hidden = guard.hidden = attack.hidden = true
@@ -100,7 +183,12 @@ export function sparring(scene, ui) {
       return
     }
     if (!near) return
+    challenger = near.id
+    const mark = artisans.speaker(challenger)
+    foe = { x: mark.x, z: mark.z }
+    partner = null
     match = bout()
+    match.s.opponent = challenger
     hud.hidden = guard.hidden = attack.hidden = false
     start.textContent = 'B · Leave'
   }
@@ -133,14 +221,20 @@ export function sparring(scene, ui) {
         const c = point(b, 0, 11)
         return Math.hypot(x - c.x, z - c.z) < 14
       })
-    burst.visible = false
-    group.visible = !!court
-    const c = court && point(court, 0, 11)
-    const prev = near
-    near = court && Math.hypot(x - c.x, z - c.z) < 5.1 ? court : null
-    if (prev !== near) reset()
+    const anchor = court && point(court, 0, 11)
+    const closest = enabled && artisans.nearest(x, z)
+    const selected = Object.hasOwn(corps, closest)
+      ? closest
+      : court && Math.hypot(x - anchor.x, z - anchor.z) < 5.1
+        ? court.id
+        : null
+    if (match && (!enabled || Math.hypot(x - foe.x, z - foe.z) > 5.6)) reset()
+    near = match ? { id: challenger } : selected ? { id: selected } : null
     start.hidden = !near
-    if (!court) {
+    burst.visible = false
+    group.visible = !!(court || match)
+    students.visible = !!court && !match
+    if (!court && !match) {
       foe = partner = null
       return
     }
@@ -159,8 +253,8 @@ export function sparring(scene, ui) {
       cut: Math.max(0, 1 - Math.abs(a - 0.88) * 4),
       guard: a > 2.14 && a < 2.73 ? 1 : 0,
     })
-    partner = point(court, -3.18, 12.4)
     if (!match) {
+      partner = point(court, -3.18, 12.4)
       foe = point(court, -3.18, 10.78 + 0.17 * Math.sin(t * 3.927))
       first(face(foe, partner, pose(cycle)), t)
       second(face(partner, foe, pose((cycle + 1.6) % 3.2)), t)
@@ -181,9 +275,10 @@ export function sparring(scene, ui) {
       foe.z = nz
     }
     const before = s.wins + s.hits,
-      wasStunned = s.stun
-    match.tick(dt, distance, hit, protect)
-    if (before !== s.wins + s.hits || (!wasStunned && s.stun)) {
+      wasStunned = s.stun,
+      wasBlocked = s.rebound
+    match.tick(dt, Math.hypot(x - foe.x, z - foe.z), hit, protect)
+    if (before !== s.wins + s.hits || (!wasStunned && s.stun) || (!wasBlocked && s.rebound)) {
       impact = t
       contact.set((x + foe.x) / 2, ground(x, z) + 1.29, (z + foe.z) / 2)
     }
@@ -204,29 +299,44 @@ export function sparring(scene, ui) {
       burst.instanceMatrix.needsUpdate = true
     }
     hit = protect = false
-    first(
-      face(
-        foe,
-        { x, z },
-        {
-          ready: !s.done && s.age > 0.76 && s.age < 1.29 ? 1 : 0,
-          cut: s.age >= 1.29 && s.age < 1.57 ? 1 : 0,
-          guard: s.age < 0.76 && !s.stun ? 1 : 0,
-          flinch: s.stun ? 1 : 0,
-        },
-        advance > 0 ? 0.75 : 0,
-      ),
-      t,
+    const swing = (v, a, b, c, d) =>
+      T.MathUtils.smoothstep(v, a, b) * (1 - T.MathUtils.smoothstep(v, c, d))
+    const cut = s.done || s.stun ? 0 : swing(s.age, 1.22, 1.34, 1.42, 1.65)
+    const guarding = s.rebound
+      ? 1
+      : (1 - T.MathUtils.smoothstep(s.age, 0.59, 0.87)) * (s.stun ? 0 : 1)
+    artisans.fight({
+      id: challenger,
+      position: new T.Vector3(foe.x, ground(foe.x, foe.z) + 0.012, foe.z),
+      yaw: Math.atan2(x - foe.x, z - foe.z),
+      trail: rivalTrail,
+      combat: {
+        ready: s.done || s.stun ? 0 : swing(s.age, 0.73, 1.06, 1.21, 1.34),
+        cut,
+        side: s.side,
+        guard: guarding,
+        step: advance > 0 ? 1 : 0,
+        flinch: Math.min(1, s.stun * 4),
+      },
+    })
+    score(
+      'You ' +
+        s.wins +
+        '   ·   ' +
+        s.phase +
+        '   ·   ' +
+        corps[challenger][0].split(' ')[0] +
+        ' ' +
+        s.hits,
     )
-    second(face(partner, foe, null), t)
-    flush()
-    score('You ' + s.wins + '   ·   ' + s.phase + '   ·   Rival ' + s.hits)
     return {
       yaw: Math.atan2(foe.x - x, foe.z - z),
       combat: {
         guard: s.guard ? 1 : 0,
-        ready: s.cut > 0.28 ? 1 : 0,
-        cut: !s.done && s.cut > 0 && s.cut <= 0.28 ? 1 : 0,
+        flinch: Math.min(1, s.hurt * 5 + s.rebound * 3),
+        side: s.cutSide,
+        ready: swing(0.42 - s.cut, 0, 0.075, 0.105, 0.2),
+        cut: swing(0.42 - s.cut, 0.092, 0.196, 0.24, 0.42),
       },
     }
   }
@@ -234,6 +344,7 @@ export function sparring(scene, ui) {
     update,
     key,
     reset,
+    playerTrail,
     get state() {
       return match?.s
     },

@@ -1,3 +1,4 @@
+import { onRealmExit, listenRealm } from '../shared/realm-life.js'
 import { encounter, keysFor } from './battle.js'
 import { assignments } from './tasks.js'
 import { slots } from '../entry/portraits.js'
@@ -128,6 +129,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
   }
   const active = () => data.step !== 'explore'
   const signal = new AbortController()
+  onRealmExit(()=>signal.abort())
   function begin() {
     const i = log.index
     beat = beats[i]
@@ -254,7 +256,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
 
     next()
   }
-  const listen = (name, fn) => addEventListener(name, fn, { capture: true, signal: signal.signal })
+  const listen = (name, fn) => listenRealm(name, fn, { capture: true, signal: signal.signal })
   listen('keydown', (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return
     e.stopImmediatePropagation()
@@ -485,7 +487,7 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
         (score < 2 ? 'Locked' : score === 3 ? hero.forms[0] : skills[hero.id])
     }
   }
-  addEventListener(
+  listenRealm(
     'keydown',
     (e) => {
       if (document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey) return
@@ -498,5 +500,6 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
   log.expire(Date.now())
   assume()
   refresh()
-  setInterval(refresh, 200)
+  const interval=setInterval(refresh,200)
+  onRealmExit(()=>clearInterval(interval))
 }

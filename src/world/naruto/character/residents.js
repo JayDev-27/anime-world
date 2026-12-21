@@ -280,7 +280,7 @@ export function residents(scene, detail, bodies = traffic().bodies) {
   const distances = []
   const targets = []
   let previous = 0
-  function step(time, camera, speaker) {
+  function step(time, camera, speaker, visible) {
     const dt = Math.min(0.1, Math.max(0, time - previous))
     previous = time
     detail?.reset()
@@ -300,10 +300,11 @@ export function residents(scene, detail, bodies = traffic().bodies) {
     }
     for (let i = 0; i < walkers.length; i++) {
       const path = walkers[i]
-      if (Math.abs(camera.x - path.x) < step.detail.range + 2)
+      if (Math.abs(camera.x - path.x) < step.detail.range + 2 && (!visible || visible(bodies[i])))
         person(bodies[i], i, time, camera, bodies[i].speed, speaker, blend[i], i)
     }
     for (let i = 0; i < cooks.length; i++) {
+      if (visible && !visible(cooks[i])) continue
       const k = walkers.length + i
       person(cooks[i], i, time, camera, 0, speaker, blend[k], k)
     }

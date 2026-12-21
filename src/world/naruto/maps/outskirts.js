@@ -42,7 +42,8 @@ export function forestFloor(b) {
           tint.push(...green.lerp(dirt, path).multiplyScalar(dapple).toArray())
           if (i && j) indices.push(k - 50, k - 1, k, k - 50, k, k - 49)
         }
-      b.mesh(geometry(p, indices, uv, tint), earth, false)
+      const floor = b.mesh(geometry(p, indices, uv, tint), earth, false)
+      b.sight?.ground(floor, 48)
     }
 }
 

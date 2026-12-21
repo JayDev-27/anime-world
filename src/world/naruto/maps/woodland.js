@@ -1,3 +1,4 @@
+import { behindWall } from './wall-screen.js'
 import { surface } from './surfaces.js'
 import { bough, treeHabit } from './species.js'
 import * as T from 'three'
@@ -458,7 +459,7 @@ function understory(b) {
 }
 export function woodland(shared, kit) {
   const forest = new T.Group()
-  const b = workshop(forest, shared)
+  const b = workshop(forest, shared, shared.sight)
   shared.scene.add(forest)
   forestFloor(b)
   river(b)
@@ -468,7 +469,9 @@ export function woodland(shared, kit) {
   outskirts(b)
   b.finish()
   const tiles = forest.children.filter((o) => o.isInstancedMesh && o.geometry === b.shapes.rock)
-  return (position, refreshShadows) => {
+  const screened = forest.children.filter((o) => o.isInstancedMesh && o.boundingBox)
+  const hidden = []
+  function visibility(position, refreshShadows) {
     // Retain the far silhouette across the whole road. Fine ground cover
     // and twig batches have individual distance limits.
     b.refine(position)
@@ -477,4 +480,19 @@ export function woodland(shared, kit) {
         tile.visible = position.y > 14 || tile.boundingSphere.distanceToPoint(position) < 105
       }
   }
+  // Only screen the main eye after reflection work. Shadow refreshes
+  // still see every caster. Restore LOD visibility for subsequent passes.
+  visibility.screen = (eye) => {
+    for (const o of screened) {
+      if (o.visible && behindWall(eye, o.boundingBox)) {
+        o.visible = false
+        hidden.push(o)
+      }
+    }
+  }
+  visibility.restore = () => {
+    for (const o of hidden) o.visible = true
+    hidden.length = 0
+  }
+  return visibility
 }

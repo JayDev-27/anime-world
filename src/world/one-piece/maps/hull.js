@@ -3,7 +3,7 @@ import { cream } from './kit.js'
 
 // Each strake has a bent outer face, dark inner plank, closed ends and a
 // bevelled lip. Sample the same sheer and cross sections as the yard's ribs.
-export function clinkerHull(w, d, trim) {
+export function clinkerHull(w, d, trim, cutaway = true) {
   const positions = [],
     colors = [],
     uv = []
@@ -20,7 +20,7 @@ export function clinkerHull(w, d, trim) {
     for (let l = 0; l < 9; l++) {
       const color = l === 8 ? trim : l === 7 ? cream : l % 2 ? 0xb06b38 : 0x91502b
       const spans =
-        side === 1 && l >= 3 && l < 7
+        cutaway && side === 1 && l >= 3 && l < 7
           ? [
               [-40, -17],
               [9, 40],

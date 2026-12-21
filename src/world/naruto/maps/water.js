@@ -4,6 +4,13 @@ import { bed, creek, naka } from './waterline.js'
 import { creekBed, stream } from './exam-ground.js'
 import { eye, random } from './route.js'
 
+export function mirrorLevel({ x, y, z }) {
+  const river = Math.abs(x - 100) < 23 && z > -112 && z < 62
+  const woods = Math.abs(z - stream(x)) < 19
+  const level = river ? naka : creek
+  return (!river && !woods) || y < level + 0.04 || y > 16 ? null : level
+}
+
 // Both channels share one small, clipped reflection and one ring buffer.
 // Mirroring the player view preserves perspective at water level even as
 // the chase camera retracts near railings.
@@ -38,11 +45,8 @@ export function reflection(renderer, scene, surfaces, uniforms) {
   let lastLevel, lastChannels, hadRipples
   const active = (r) => r.w > 0 && uniforms.clock.value - r.z <= 1.88
   return (view, time) => {
-    const { x, y, z } = view.position
-    const river = Math.abs(x - 100) < 23 && z > -112 && z < 62
-    const woods = Math.abs(z - stream(x)) < 19
-    const level = river ? naka : creek
-    if ((!river && !woods) || y < level + 0.04 || y > 16 || renderer.shadowMap.needsUpdate) {
+    const level = mirrorLevel(view.position)
+    if (level === null || renderer.shadowMap.needsUpdate) {
       uniforms.mirroring.value = 0
       return
     }
@@ -64,13 +68,14 @@ export function reflection(renderer, scene, surfaces, uniforms) {
       visible === lastChannels &&
       (!ripples || hadRipples) &&
       time - last < 0.065
-    ) return
+    )
+      return
     lastChannels = visible
     hadRipples = ripples
     lastLevel = level
     last = time
     mirror.copy(view, false)
-    mirror.position.y = 2 * level - y
+    mirror.position.y = 2 * level - view.position.y
     view.getWorldDirection(aim)
     aim.y *= -1
     mirror.lookAt(aim.add(mirror.position))
@@ -102,15 +107,17 @@ export function reflection(renderer, scene, surfaces, uniforms) {
         const pad = ripples ? 0.42 : 0.04
         // Keep the original pixel grid. Scissor only fragments beyond the
         // padded sampling range, including those in straddling batches.
-        const width = Math.ceil(target.width * (1 + pad) / 2)
+        const width = Math.ceil((target.width * (1 + pad)) / 2)
         target.scissor.set(sign < 0 ? 0 : target.width - width, 0, width, target.height)
         target.scissorTest = true
-        side.setComponents(
-          sign * m[0] + pad * m[3],
-          sign * m[4] + pad * m[7],
-          sign * m[8] + pad * m[11],
-          sign * m[12] + pad * m[15],
-        ).normalize()
+        side
+          .setComponents(
+            sign * m[0] + pad * m[3],
+            sign * m[4] + pad * m[7],
+            sign * m[8] + pad * m[11],
+            sign * m[12] + pad * m[15],
+          )
+          .normalize()
         for (const obj of batches) {
           if (!obj.visible) continue
           sphere.copy(obj.boundingSphere).applyMatrix4(obj.matrixWorld)

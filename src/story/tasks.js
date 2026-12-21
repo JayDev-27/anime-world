@@ -1,3 +1,4 @@
+import { listenRealm } from '../shared/realm-life.js'
 import { relic } from './relic.js'
 import { sites, groundLevel } from '../world/naruto/maps/city.js'
 import { errands } from './quest.js'
@@ -90,7 +91,7 @@ export function assignments(log, world, camera, menu, list, update, slot) {
     if (current !== 'sense') update.empower(current, false)
     message(spec[0])
   }
-  addEventListener(
+  listenRealm(
     'keydown',
     (e) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]'))

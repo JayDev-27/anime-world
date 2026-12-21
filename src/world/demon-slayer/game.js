@@ -1,3 +1,8 @@
+import { listenRealm, ownRenderer, onRealmExit } from '../../shared/realm-life.js'
+import { onPreferences, preferences } from '../../entry/settings.js'
+import { atlas, nearestStop } from './maps/atlas.js'
+import { realmGate, arriving, travelerSlot } from '../../shared/realm-gate.js'
+import { shrine, shrineSetting, shrineObstacle } from './maps/shrine.js'
 import { grove } from './maps/orchard.js'
 import { practice } from './character/practice.js'
 import { anchors, portalPoint, portalStep, doorwayView } from './maps/threshold.js'
@@ -39,22 +44,30 @@ export function explore() {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.06, 450)
   const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+  ownRenderer(renderer, scene)
   const canvas = renderer.domElement
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7) * preferences.renderScale / 100)
     renderer.setSize(innerWidth, innerHeight)
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
   }
-  resize()
-  addEventListener('resize', resize)
+  let renderScale
+  onPreferences(q=>{
+    if (renderScale===q.renderScale) return
+    renderScale=q.renderScale
+    resize()
+  })
+  listenRealm('resize', resize)
+  const gate = realmGate(scene, shrine)
   const forest = buildForest(scene, ground, clear, camera)
   const architecture = buildArchitecture(scene, buildings)
-  const artisans = buildArtisans(scene)
+  const artisans = buildArtisans(scene, camera)
   const effects = [
     landscape(scene),
+    shrineSetting(scene),
     grove(scene),
     buildStreet(scene),
     weather(scene, camera),
@@ -69,9 +82,9 @@ export function explore() {
   ui.id = 'valley'
   ui.innerHTML = `<header><small>REALM 03  /  DEMON SLAYER</small><strong></strong></header>
  <div id="practice" hidden><span></span><div><i></i></div></div><div id="bout" hidden></div><div id="actions"><button id="spar" hidden></button><button id="strike" hidden>J · Cut</button><button id="guard" hidden>K · Guard</button><button id="train" hidden></button><button id="talk" hidden></button><span id="threshold" hidden></span></div>
- <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><nav><button id="storm">Rain</button><button id="route" aria-expanded="false">Travel ⌄</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
- <aside hidden>${stops.map(([id, label]) => '<button data-stop="' + id + '">' + label + '</button>').join('')}</aside>
- <footer>WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Travel</footer>
+ <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><nav><button id="storm">Rain</button><button id="route" aria-expanded="false">Map · M</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
+ <aside id="ridge-atlas" role="dialog" aria-label="Valley map" hidden></aside>
+ <footer>WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Map</footer>
  <div id="valley-pad"><button data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button data-key="Space">Jump</button></div>`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
@@ -94,7 +107,7 @@ export function explore() {
     shower = 0
   const keys = new Set(),
     body = {}
-  const duel = sparring(scene, ui)
+  const duel = sparring(scene, ui, artisans)
   const drill = practice(scene, ui)
   const chat = conversations(ui, keys)
   let house = null,
@@ -152,19 +165,33 @@ export function explore() {
   const paint = ink(renderer)
   const traveler = new T.Group()
   const squad = company(traveler),
-    pose = squad.recruit(0x3b4a66),
+    pose = squad.recruit(0x3b4a66, 0, travelerSlot()),
     flush = squad.seal()
   const renderDoor = doorwayView(renderer, traveler)
+  const showAtlas = atlas(panel, travel, () => menu(false))
+  let previous
+  function position() {
+    const door = room?.door
+    return door ? [door.x, door.z, door.building.yaw] : [x, z, yaw]
+  }
   function menu(open) {
     if (open && busy()) return
     clearPrompt()
+    const wasOpen = !panel.hidden
     panel.hidden = !open
+    if (open) {
+      gate.update({ x, y: body.y, z }, 0, false)
+      showAtlas(...position(), previous)
+    } else if (wasOpen) route.focus({ preventScroll: true })
     route.setAttribute('aria-expanded', String(open))
     keys.clear()
   }
   route.onclick = () => menu(panel.hidden)
-  function travel(id) {
+  function travel(id, arrival = false) {
     if (busy()) return
+    if (Number.isFinite(x)) previous = nearestStop(...position())[0]
+    gate.reset()
+    if (!arrival) url.searchParams.delete('gate')
     speaking = 0
     if (crossing && !house) crossing.house.dispose()
     release()
@@ -185,6 +212,7 @@ export function explore() {
               : key === 'summit'
                 ? 0.05
                 : 0.16
+    if (key === 'shrine') tilt = 0.065
     velocity = lift = 0
     Object.assign(body, {
       yaw: yaw + Math.PI,
@@ -199,8 +227,8 @@ export function explore() {
     history.replaceState(null, '', url)
     menu(false)
   }
-  for (const button of panel.children) button.onclick = () => travel(button.dataset.stop)
-  travel(url.searchParams.get('stop'))
+  const arrival = arriving(shrine.id)
+  travel(arrival ? 'shrine' : url.searchParams.get('stop'), arrival)
   function clock() {
     light.textContent = dark ? 'Daylight' : 'Dusk'
     url.searchParams.set('time', dark ? 'night' : 'day')
@@ -211,9 +239,15 @@ export function explore() {
     dark = !dark
     clock()
   }
-  addEventListener('keydown', (e) => {
+  listenRealm('keydown', (e) => {
     if (document.querySelector('dialog[open]')) return
-    if (!panel.hidden && e.code === 'KeyF') return
+    if (!panel.hidden) {
+      if (!e.repeat && (e.code === 'KeyM' || e.code === 'Escape')) {
+        e.preventDefault()
+        menu(false)
+      }
+      return
+    }
     if (!chat.id && panel.hidden && duel.key(e)) return
     if (!chat.id && panel.hidden && drill.key(e)) return
     if (chat.key(e)) {
@@ -221,15 +255,15 @@ export function explore() {
       return
     }
     if (e.code === 'KeyM' && !e.repeat) menu(panel.hidden)
-    if (e.code === 'Escape') menu(false)
+
     if (e.code === 'Space') {
       if (e.repeat) return
       e.preventDefault()
     }
     if (panel.hidden) keys.add(e.code)
   })
-  addEventListener('keyup', (e) => keys.delete(e.code))
-  addEventListener('blur', () => keys.clear())
+  listenRealm('keyup', (e) => keys.delete(e.code))
+  listenRealm('blur', () => keys.clear())
   for (const button of ui.querySelectorAll('[data-key]')) {
     button.onpointerdown = (e) => {
       if (busy() || !panel.hidden) return
@@ -246,8 +280,8 @@ export function explore() {
   canvas.onpointermove = (e) => {
     if (busy()) return
     if (!canvas.hasPointerCapture(e.pointerId)) return
-    yaw -= e.movementX * 0.004
-    tilt = clamp(tilt + e.movementY * 0.004, -0.12, 1.05)
+    yaw -= e.movementX * 0.004 * preferences.sensitivity / 100
+    tilt = clamp(tilt + e.movementY * 0.004 * preferences.sensitivity / 100 * (preferences.invert ? -1 : 1), -0.12, 1.05)
   }
   canvas.onwheel = (e) => {
     if (!busy()) distance = clamp(distance + 0.004 * e.deltaY, 2.8, 8)
@@ -255,8 +289,9 @@ export function explore() {
   let last = performance.now(),
     t = 0
   const target = new T.Vector3()
+  let firstPaint = true
   function frame(now) {
-    const dt = clamp((now - last) * 0.001, 0, 0.05)
+    const dt = document.querySelector('dialog[open]') ? 0 : clamp((now - last) * 0.001, 0, 0.05)
     last = now
     t += dt
     night += (+dark - night) * (1 - Math.exp(-dt * 1.55))
@@ -381,7 +416,7 @@ export function explore() {
     const opponent = duel.update(x, z, t, dt, !room && !crossing && !chat.id && panel.hidden)
     body.combat = opponent?.combat
     if (opponent) body.yaw = opponent.yaw
-    pose(
+    const blade = pose(
       Object.assign(body, {
         x,
         y,
@@ -392,6 +427,7 @@ export function explore() {
       }),
       t,
     )
+    duel.playerTrail(blade, t, body.combat?.cut ?? 0)
     flush()
     body.reset = false
     target.set(x, y + 1.32 + 0.43 * swim, z)
@@ -401,6 +437,7 @@ export function explore() {
       const u = x + sx * s,
         v = z + cz * s
       if (
+        shrineObstacle(u, v, 0.16) ||
         overlaps(u, v, 0.19) ||
         nearSite(u, v, 0.16) ||
         courtWall(u, v, 0.12) ||
@@ -460,7 +497,7 @@ export function explore() {
     camera.updateMatrixWorld()
     if (!crossing && house) house.update(camera, t, night, body)
     else if (!crossing) {
-      architecture(t, night, crossing, shower)
+      architecture(t, night, crossing, shower, camera.position)
       artisans(t, night, body, chat.id, shower)
       for (const effect of effects) effect(t, night, body, shower)
     }
@@ -476,6 +513,11 @@ export function explore() {
     )
     const ledger = room?.ledger
     const readable = ledger && Math.hypot(x - ledger.x, z - ledger.z) <= 2
+    gate.update(
+      { x, y, z },
+      dt,
+      !room && !crossing && panel.hidden && !chat.id && !duel.state && !drill.state && !lift,
+    )
     const nearbyId = room ? (readable ? 'ledger' : null) : artisans.nearest(x, z)
     chat.update(!duel.state && !crossing && !lift && panel.hidden ? nearbyId : null)
     const nearby = room ? room.door : nearDoor(x, z)
@@ -510,13 +552,13 @@ export function explore() {
         ? 'WASD  Swim    Shift  Fast stroke    Drag  Look'
         : room && house.rooms.length > 1
           ? 'WASD  Walk   Drag  Look   Follow the wooden steps between floors'
-          : 'WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Travel'
+          : 'WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Map'
     if (hint.textContent !== controls) hint.textContent = controls
     paint(night, shower, () => {
       if (crossing) {
         const door = crossing
         renderDoor(camera, scene, door, t, night, (outside) => {
-          architecture(t, night, door, shower)
+          architecture(t, night, door, shower, outside.position)
           if (room) return
           const active = camera.clone()
           camera.copy(outside)
@@ -525,12 +567,24 @@ export function explore() {
           camera.copy(active)
         })
       } else renderer.render(house?.scene ?? scene, camera)
+      if (firstPaint) {
+        // Include off-camera destination materials with the same lights
+        // and offscreen color space as the live scene.
+        firstPaint = false
+        renderer.compile(scene, camera)
+      }
     })
   }
   frame(last)
   document.getElementById('launch').remove()
   renderer.setAnimationLoop(frame)
   if (import.meta.env.DEV) {
+    onRealmExit(() => {
+      delete window.valleyPose
+      delete window.valleyDoor
+      delete window.valleySpeaker
+      delete window.valleyStats
+    })
     window.valleyPose = (a, b, angle) => {
       travel('village')
       x = a

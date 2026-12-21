@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { courier } from '../../character/courier.js'
+import { wayfarer } from '../../character/wayfarer.js'
+import { travelerSlot } from '../../../../shared/realm-gate.js'
 import { eye } from '../route.js'
 import { ground } from './route.js'
 
@@ -18,7 +19,7 @@ export function clearance(x, y, z, yaw, blocked, floor = ground) {
 }
 
 export function chase(scene, camera, blocked, sample = ground) {
-  const hero = courier(0)
+  const hero = wayfarer(travelerSlot())
   const { actor, animate } = hero
   // The city caches its sun map. A moving rig would leave a frozen silhouette.
   actor.traverse((o) => {

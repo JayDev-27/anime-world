@@ -1,3 +1,4 @@
+import { shrineClearing } from './shrine.js'
 import * as T from 'three'
 import { buildings, ground, lamps, trail } from './route.js'
 
@@ -11,6 +12,7 @@ export function verge(scene) {
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const tint = new T.Color()
   function blade(x, y, z, a, h, width, lean, light) {
+    if (shrineClearing(x, z, 0.15)) return
     const dx = Math.sin(a),
       dz = Math.cos(a)
     const start = bends.length
@@ -67,6 +69,7 @@ export function verge(scene) {
     for (let i = 0; i < 148; i++) {
       const z = -44 + random() * 90
       const x = side * (4.16 + random() * 0.65)
+      if (side < 0 && Math.abs(z - 43) < 2.15) continue
       if (Math.abs(z) < 2.5 || Math.abs(z + 28) < 2.6) continue
       if (
         buildings.some(

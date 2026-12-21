@@ -802,3 +802,31 @@
     display: none;
   }
 }
+
+#atlas #destinations button[data-portal] {
+  background: linear-gradient(110deg, #12383f, #101d2d);
+  border: 1px solid #debd7a88;
+  color: #fff5dc;
+  font: 700 14px Cinzel, serif;
+}
+#atlas #destinations button[data-portal]:is(:hover, :focus-visible) {
+  border-color: #66ddd2;
+  color: #81f0de;
+}
+
+#atlas.sand-chart {background:#ba8051}
+#atlas.sand-chart #chart text {
+  fill:#fff0cb;
+  paint-order:stroke;
+  stroke:#683821;
+  stroke-width:1.65;
+  stroke-linejoin:round;
+  font-weight:700;
+  letter-spacing:.025em;
+}
+#atlas.sand-chart #chart .pass-label text {
+  font-family:Cinzel,serif;
+  letter-spacing:.09em;
+}
+#atlas #close-map svg {stroke:var(--ink);fill:none;display:block;flex-shrink:0}
+#atlas #close-map {display:grid; place-items:center; padding:0}

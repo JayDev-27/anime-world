@@ -1,3 +1,4 @@
+import { listenRealm } from '../../../shared/realm-life.js'
 import { preferences } from '../../../entry/settings.js'
 import { inOffice, foyer, hall, passage } from './residence.js'
 import { locomotion } from '../character/locomotion.js'
@@ -7,12 +8,13 @@ import { immersion } from './waterline.js'
 import { free, sites, buildings, nearest, groundLevel, approach } from './city.js'
 import { views, eye, travel, clamp, summit, carvingCamera } from './route.js'
 
-export function controls(camera, canvas, changeLight, enter, gates, visitors, office, traffic) {
+export function controls(camera, canvas, changeLight, enter, gates, visitors, office, traffic, returnToGate) {
   const get = (id) => document.getElementById(id)
   const keys = new Set()
   const params = new URLSearchParams(location.search)
   const marker = get('marker')
-  let index,
+  let lastYaw,
+    index,
     drag,
     dusk = false,
     auto = false,
@@ -25,7 +27,13 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
     target = null,
     elevated = false
   const action = get('action')
-  const map = atlas(travelTo)
+  const map = atlas(travelTo, () => {
+    walk(false)
+    keys.clear()
+    returnToGate()
+    map.move(camera.position.x, camera.position.z)
+    get('place').value = 'Leaf portal'
+  })
   const trailhead = sites.find((a) => a.id === 'rock')
   const nearTrail = () =>
     Math.hypot(camera.position.x - trailhead.door[0], camera.position.z - trailhead.door[1]) < 3.5
@@ -214,8 +222,9 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
   if (params.has('dusk')) time()
   if (params.has('walk')) walk(true)
   if (params.has('clean')) get('hud').classList.add('hidden')
-  addEventListener('keydown', (e) => {
+  listenRealm('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (!map.modal.open && document.querySelector('dialog[open]')) return
     if (get('wardrobe').open || (map.modal.open && e.target.tagName === 'INPUT')) return
     if (e.code === 'KeyM' && !e.repeat) {
       map.open()
@@ -238,8 +247,8 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
     if (e.code === 'BracketLeft') jump(index - 1)
     if (e.code === 'BracketRight') jump(index + 1)
   })
-  addEventListener('keyup', (e) => keys.delete(e.code))
-  addEventListener('blur', () => {
+  listenRealm('keyup', (e) => keys.delete(e.code))
+  listenRealm('blur', () => {
     keys.clear()
     drag = null
     reset()
@@ -290,6 +299,7 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
     roof: rooftop,
     jump: !!soaring || motion.air,
     guided: !!soaring,
+    roaming: !(interior || rooftop || guidedWalk || soaring || auto || elevated || motion.air),
     elevated,
     cut,
     motion,
@@ -399,8 +409,11 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
     const water = soak(dt, pos.x, pos.y - eye, pos.z, !interior && !elevated && !rooftop)
     motion.water = water
     if (canvas.dataset.water !== water.mode) canvas.dataset.water = water.mode
-    marker.setAttribute('transform', 'rotate(' + (-camera.rotation.y * 180) / Math.PI + ')')
-    map.face(camera.rotation.y)
+    if (lastYaw !== camera.rotation.y) {
+      lastYaw = camera.rotation.y
+      marker.setAttribute('transform', 'rotate(' + (-lastYaw * 180) / Math.PI + ')')
+      map.face(lastYaw)
+    }
     return state()
   }
   update.onActivate = () => {

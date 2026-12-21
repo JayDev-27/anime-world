@@ -1,9 +1,12 @@
-import { roads, rim, tau, polar, center, dome, plazaRadius } from './basin.js'
+import {reliefChart} from './relief-chart.js'
+import { portalPin } from '../portal-pin.js'
+import { sandGate } from '../crossroads.js'
+import { roads, center, dome, plazaRadius } from './basin.js'
 import { mapCamera } from '../cartography.js'
 import { destinations } from './route.js'
 import { venues } from './districts.js'
 
-export function atlas(jump, close) {
+export function atlas(jump, close, returnToGate) {
   const byId = (id) => document.getElementById(id)
   const modal = byId('atlas'),
     list = byId('destinations'),
@@ -13,7 +16,11 @@ export function atlas(jump, close) {
   modal.querySelector('h2').textContent = 'Sunagakure'
   modal.querySelector('p').textContent =
     'Gold arrow • You     Red ring • Mission     Green • Visited     ◆ • Checkpoint'
+  modal.classList.add('sand-chart')
+  const portal = portalPin(sandGate, returnToGate)
+  list.prepend(portal.button)
   const { fit, look } = mapCamera(byId('atlas-map'), (unitsPerPixel) => {
+    portal.pin.setAttribute('transform', `translate(${point(sandGate.x, sandGate.z).join(' ')}) scale(${unitsPerPixel})`)
     byId('here').firstElementChild.setAttribute('transform', 'scale(' + 1.65 * unitsPerPixel + ')')
   })
   modal.querySelector('.atlas-keys span:nth-child(3)').lastChild.textContent =
@@ -42,14 +49,8 @@ export function atlas(jump, close) {
     '" fill="' +
     color +
     '" stroke="#643621" stroke-width=".58"/>'
-  const outline = Array.from({ length: 180 }, (_, i) => {
-    const angle = (tau * i) / 180
-    return basin(...polar(angle, rim(angle))).join(',')
-  }).join(' ')
   const base =
-    '<rect x="-304" y="-174" width="608" height="288" fill="#b97c50"/><polygon points="' +
-    outline +
-    '" fill="#f7d192" stroke="#935d41" stroke-width="5"/>' +
+    reliefChart(basin) +
     roads
       .map(
         (trail) =>
@@ -62,7 +63,7 @@ export function atlas(jump, close) {
       .join('') +
     pin(...basin(dome.x, dome.z), plazaRadius * 0.205, '#ffeabc') +
     pin(...basin(dome.x, dome.z), dome.r * 0.205, '#953d2f') +
-    '<path d="M213 -126V57H256 M213 57H145" fill="none" stroke="#ffe3ac" stroke-width="9"/>' +
+    '<path d="M213 -126V74M213 57H256 M213 57H145" fill="none" stroke="#ffe3ac" stroke-width="9"/>' +
     destinations
       .map(([name, z, x = 0], i) =>
         i < 13
@@ -80,7 +81,7 @@ export function atlas(jump, close) {
             '</g>',
       )
       .join('') +
-    '<g font-size="10" fill="#fff4ce" text-anchor="middle"><text x="213" y="-143">South pass</text><text x="256" y="81">Camp</text><text x="139" y="81">Ruins · Cave</text><text x="79" y="-149">Desert</text><text x="-270" y="-133">N ↑</text></g>'
+    '<g font-size="10" class="pass-label" text-anchor="middle"><text x="213" y="-143">South pass</text><text x="258" y="86">Camp</text><text x="139" y="86">Ruins · Cave</text><text x="79" y="-145">Desert</text><text x="-270" y="-133">N ↑</text></g>'
   let previous = ''
   const rows = destinations.map(([name], i) => {
     const row = document.createElement('button')
@@ -91,7 +92,8 @@ export function atlas(jump, close) {
   let districtList = false
   function filter() {
     const term = input.value.trim().toLowerCase()
-    let count = 0
+    portal.button.hidden = !portal.tags.includes(term)
+    let count = portal.button.hidden ? 0 : 1
     rows.forEach(({ row, name }, i) => {
       row.hidden = term
         ? !name.toLowerCase().includes(term)
@@ -194,6 +196,7 @@ export function atlas(jump, close) {
     districtList = districts
     filter()
     chart.innerHTML = markup
+    chart.append(portal.pin)
     byId('village-view').hidden = false
     byId('village-view').textContent = districts
       ? 'D • Main route'

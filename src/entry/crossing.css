@@ -1,0 +1,268 @@
+#gate-start {
+  display: inline-block;
+  color: #fff0c2;
+  border: 1px solid #e8c183bd;
+  background: #181834a8;
+  border-radius: 2em;
+  padding: 0.42em 1em;
+  margin-right: 1em;
+  text-decoration: none;
+}
+#gate-start:hover {
+  background: #4c304c;
+}
+#waygate {
+  position: fixed;
+  z-index: 8;
+  top: auto;
+  bottom: 17%;
+  width: max-content;
+  left: 2.8%;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, transparent, #101620de 16%, #101620e8 84%, transparent);
+  padding: 7px 18px;
+  color: #fff6db;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+  animation: gate-prompt 0.32s both;
+}
+#waygate[hidden] {
+  display: none;
+}
+#waygate:before,
+#waygate:after {
+  content: '';
+  height: 1px;
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 0;
+  background: linear-gradient(90deg, transparent, var(--jewel), #fff3c2, var(--jewel), transparent);
+}
+#waygate:after {
+  top: auto;
+  bottom: 0;
+}
+#waygate button {
+  display: grid;
+  place-items: center;
+  background: none;
+  color: inherit;
+  text-shadow: inherit;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  width: auto;
+  height: auto;
+  backdrop-filter: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font:
+    30px Georgia,
+    serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#waygate button:hover,
+#waygate button:focus-visible {
+  color: var(--jewel);
+}
+#waygate small,
+#waygate span {
+  font:
+    700 10px Manrope,
+    sans-serif;
+  color: var(--jewel);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+#waygate strong {
+  font:
+    600 clamp(16px, 2vw, 23px) Cinzel,
+    serif;
+  line-height: 1.5;
+  min-width: 205px;
+  white-space: nowrap;
+}
+#waygate span {
+  font-size: 9px;
+  color: #ffe6b9;
+  letter-spacing: 0.16em;
+}
+@keyframes gate-prompt {
+  from {
+    opacity: 0;
+    margin-top: -10px;
+  }
+}
+.crossing #launch {
+  visibility: hidden;
+}
+.crossing body {
+  background: #070a1c;
+}
+#crossing-veil {
+  position: fixed;
+  z-index: 2147483600;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  color: #fff6de;
+  background: radial-gradient(ellipse at center, #213553, #070a1c 62%);
+  animation: enter-vortex 0.5s cubic-bezier(0.3, 0.08, 0.29, 1) both;
+}
+#crossing-veil:before,
+#crossing-veil:after {
+  content: '';
+  position: absolute;
+  /* Keep the radial mask on a bounded compositor layer while a map loads. */
+  width: calc(60vmax + 50vmin);
+  aspect-ratio: 1;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 30deg,
+    transparent 0 2deg,
+    var(--jewel) 2.08deg,
+    transparent 2.18deg 7deg,
+    transparent 9deg,
+    var(--jewel) 9.05deg,
+    transparent 9.33deg 15deg
+  );
+  mask-image: radial-gradient(circle closest-side, transparent 10%, #0004 32%, transparent 92%);
+  animation: turn-seal 30s linear infinite;
+}
+#crossing-veil:after {
+  animation-direction: reverse;
+  animation-duration: 17s;
+  opacity: 0.52;
+}
+#crossing-veil i {
+  position: absolute;
+  width: min(64vw, 52vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--jewel);
+  outline: 1px dashed #ffe0a499;
+  outline-offset: 11px;
+  box-shadow:
+    inset 0 0 45px -15px var(--jewel),
+    0 0 66px -14px var(--jewel);
+  animation: turn-seal 14s linear infinite;
+}
+#crossing-veil i:before,
+#crossing-veil i:after {
+  content: '';
+  position: absolute;
+  inset: 14.5%;
+  border: 1px solid #ffdb927e;
+  transform: rotate(45deg);
+}
+#crossing-veil i:after {
+  transform: rotate(0);
+}
+#crossing-veil strong {
+  text-shadow:
+    0 1px 8px #000,
+    0 0 28px var(--jewel);
+  font:
+    600 clamp(22px, 3vw, 46px) Cinzel,
+    serif;
+  letter-spacing: 0.08em;
+  z-index: 1;
+}
+#crossing-veil.arrive {
+  animation: none;
+}
+#crossing-veil.reveal {
+  animation: gate-reveal 0.51s ease-out both;
+  pointer-events: none;
+}
+@keyframes turn-seal {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes enter-vortex {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+    filter: brightness(4);
+  }
+  45% {
+    opacity: 1;
+    filter: brightness(1.7);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+@keyframes gate-reveal {
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+    filter: brightness(2.6);
+  }
+}
+#waygate[data-gate='sand'] {
+  bottom: 26%;
+}
+@media (max-width: 760px) {
+  #waygate,
+  #waygate[data-gate='sand'] {
+    top: 21%;
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 100%;
+    padding-inline: 0;
+  }
+  #waygate strong {
+    min-width: min(192px, 64vw);
+  }
+  #preview-note {
+    line-height: 1.75;
+    max-width: 95vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #waygate,
+  #crossing-veil,
+  #crossing-veil i,
+  #crossing-veil:before,
+  #crossing-veil:after {
+    animation: none !important;
+  }
+}
+
+.crossing body:before {
+  position: fixed;
+  content: '';
+  inset: 0;
+  background: radial-gradient(ellipse at center, #213553, #070a1c 62%);
+  z-index: 2147483500;
+}
+#crossing-veil {
+  overflow: hidden;
+  contain: strict;
+}
+#crossing-veil.steady,
+#crossing-veil.steady *,
+#crossing-veil.steady:before,
+#crossing-veil.steady:after {
+  animation: none !important;
+}
+#realm-retry {
+  position: fixed;
+  top: 45%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #172a39;
+  color: #fce3aa;
+  z-index: 100;
+  padding: 1rem;
+}

@@ -52,7 +52,7 @@ export function cliffStrips(grid, columns, width) {
   return strips
 }
 
-function ground({ mesh, mat, rng, part, pick, box }) {
+function ground({ mesh, mat, rng, part, pick, box, sight }) {
   const m = mat.earth.clone()
   m.vertexColors = true
   m.onBeforeCompile = groundFinish()
@@ -73,6 +73,7 @@ function ground({ mesh, mat, rng, part, pick, box }) {
   )
   // The 115 m avenue's sphere reaches across several streets. Test the
   // actual road extent before submitting all 83,200 triangles to either camera.
+  sight?.ground(avenue, 160)
   avenue.geometry.computeBoundingBox()
   const roadBounds = new T.Box3()
   avenue.intersectsFrustum = function (frustum) {

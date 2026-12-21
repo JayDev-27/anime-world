@@ -8,7 +8,7 @@ const up = new T.Vector3(0, 1, 0)
 
 // Batch repeated parts by material and geometry. Split longer streets into
 // chunks so that walls behind the player do not consume vertex work.
-export function workshop(scene, shared) {
+export function workshop(scene, shared, sight) {
   const mat = shared?.mat ?? materials(),
     rng = random(83),
     batches = new Map()
@@ -17,9 +17,9 @@ export function workshop(scene, shared) {
     box: new T.BoxGeometry(),
     drum: new T.CylinderGeometry(0.5, 0.5, 1, 32),
     pipe: new T.CylinderGeometry(0.5, 0.5, 1, 8),
-    // Tree limbs: round, slightly tapered and split along their length so
-    // the bark shader has vertices to bend light across.
-    stem: new T.CylinderGeometry(0.42, 0.5, 1, 16, 3),
+    // Tree limbs: the taper is linear and the bark is shaded per pixel.
+    // Intermediate rings add coplanar faces without changing the outline.
+    stem: new T.CylinderGeometry(0.42, 0.5, 1, 16, 1),
     ball: new T.SphereGeometry(0.5, 12, 8),
     rock: new T.DodecahedronGeometry(0.5, 0),
   }
@@ -55,6 +55,8 @@ export function workshop(scene, shared) {
     batches.get(key).items.push([transform.matrix.clone(), color(tint)])
   }
   function box(t, x, y, z, w, h, d, m = 'plain', ry = 0, rx = 0, rz = 0) {
+    if (sight && m === 'plaster' && !ry && !rx && !rz && w >= 4 && h >= 3 && d >= 4)
+      sight.building(x, y, z, w, h, d)
     part('box', m, t, x, y, z, w, h, d, ry, rx, rz)
   }
   function drum(t, x, y, z, r, h, m = 'plain') {
@@ -92,6 +94,7 @@ export function workshop(scene, shared) {
     return obj
   }
   function finish() {
+    lastEye.set(NaN, NaN, NaN)
     // InstancedMesh caches its sphere across geometry swaps. Enclose every
     // possible replacement once, including the breeze displacement.
     const variants = {
@@ -102,6 +105,8 @@ export function workshop(scene, shared) {
       far: ['middle', 'sparse'],
     }
     const spheres = {}
+    const envelopes = {}
+    const box = new T.Box3()
 
     for (const { items, shape, material } of batches.values()) {
       // Every geometry drawn with the leaf material needs blade coordinates;
@@ -121,12 +126,18 @@ export function workshop(scene, shared) {
       if (variants[shape]) {
         if (!spheres[shape]) {
           const local = new T.Sphere()
+          const envelope = new T.Box3()
           for (const id of [shape, ...variants[shape]]) {
             const g = shapes[id]
             if (!g.boundingSphere) g.computeBoundingSphere()
             local.union(g.boundingSphere)
+            if (!g.boundingBox) g.computeBoundingBox()
+            envelope.union(g.boundingBox)
           }
           spheres[shape] = local
+          // Local wind travel scales with instance size and blade height.
+          const pad = material === 'leaf' ? 0.05 * Math.max(0, envelope.max.y) + 0.006 : 0
+          envelopes[shape] = envelope.expandByScalar(pad)
         }
         // A cell can straddle the frustum even when every tree is outside.
         // Keep the normal broad phase and test the padded LOD envelopes only
@@ -134,8 +145,10 @@ export function workshop(scene, shared) {
         const members = []
         const matrix = new T.Matrix4()
         obj.boundingSphere = new T.Sphere()
+        obj.boundingBox = new T.Box3()
         for (let i = 0; i < obj.count; i++) {
           obj.getMatrixAt(i, matrix)
+          obj.boundingBox.union(box.copy(envelopes[shape]).applyMatrix4(matrix))
           const member = spheres[shape].clone().applyMatrix4(matrix)
           obj.boundingSphere.union(member)
           member.radius += 0.5
@@ -147,20 +160,22 @@ export function workshop(scene, shared) {
           obj.intersectsFrustum = function (frustum) {
             if (!frustum.intersectsObject(this)) return false
             for (const member of members)
-              if (frustum.intersectsSphere(world.copy(member).applyMatrix4(this.matrixWorld))) return true
+              if (frustum.intersectsSphere(world.copy(member).applyMatrix4(this.matrixWorld)))
+                return true
             return false
           }
         }
       } else obj.computeBoundingSphere()
-      if (shape === 'stem') {
-        // Branch groups spread along the ground, so their spheres extend
-        // well beyond the trees. Keep the sphere test and reject empty space
-        // with a second test against the transformed instance bounds.
+      if (!variants[shape] && material !== 'leaf' && obj.count > 1) {
+        // Long streets and branch groups have spheres extending far beyond
+        // the geometry. Reject that empty space with a transformed box.
         obj.computeBoundingBox()
         const world = new T.Box3()
         obj.intersectsFrustum = function (frustum) {
-          return frustum.intersectsObject(this) &&
+          return (
+            frustum.intersectsObject(this) &&
             frustum.intersectsBox(world.copy(this.boundingBox).applyMatrix4(this.matrixWorld))
+          )
         }
       }
       if (cells[shape]) {
@@ -180,6 +195,20 @@ export function workshop(scene, shared) {
       // Fixed instances live in world coordinates. Their parent still
       // propagates transforms when an interior or sector moves.
       obj.matrixAutoUpdate = false
+      if (
+        sight &&
+        (variants[shape] ||
+          ['box', 'stem', 'pipe', 'drum', 'tuft', 'ball', 'rock', 'fern'].includes(shape))
+      ) {
+        if (!g.boundingBox) g.computeBoundingBox()
+        const bounds =
+          envelopes[shape] ??
+          g.boundingBox.clone().expandByScalar(material === 'leaf' ? 0.18 : 0.012)
+        sight.track(obj, bounds)
+      }
+      // Populate depth with opaque streets and walls before evaluating
+      // expensive cutout blades. The sky occupies the final opaque slot.
+      if (material === 'leaf') obj.renderOrder = 1
       obj.receiveShadow = true
       scene.add(obj)
     }
@@ -188,9 +217,15 @@ export function workshop(scene, shared) {
   // Change the shared geometry pointer only. Avoid user-visible allocation
   // churn when fast travel crosses several cells in a single frame.
   const ranges = shared?.ranges ?? { view: 1, foliage: 1 }
+  const lastEye = new T.Vector3(NaN, NaN, NaN)
+  let lastView, lastFoliage
   function refine(position) {
     const v = ranges.view,
       f = ranges.foliage
+    if (lastView === v && lastFoliage === f && lastEye.equals(position)) return
+    lastEye.copy(position)
+    lastView = v
+    lastFoliage = f
     for (const { obj, shape, bounds } of lods) {
       const d = bounds.distanceToPoint(position)
       if (shape === 'oldTrunk') {
@@ -220,6 +255,7 @@ export function workshop(scene, shared) {
   }
   return {
     refine,
+    sight,
     ranges,
     scene,
     mat,

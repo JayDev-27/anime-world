@@ -1,3 +1,6 @@
+import { listenRealm } from '../../../shared/realm-life.js'
+import { wayfarer } from './wayfarer.js'
+import { travelerSlot } from '../../../shared/realm-gate.js'
 import { tempest } from './tempest.js'
 import { performer } from './ensemble.js'
 import { cast, shinobi } from './shinobi.js'
@@ -106,12 +109,19 @@ export function forms(onActivate, renderer) {
   let special = 0,
     close = false
   const couriers = costumes.map((name, i) => ({ name, create: () => courier(i) }))
-  // Exploration is third person. Until the collaborator's traveler meshes
-  // arrive, the original masked courier stands in for the traveler whenever
-  // no hero form is borrowed. Clean capture URLs keep the bare camera.
+  // Selection may change after the title-screen warmup.
   let stand = null
   const bare = params.has('clean')
-  const traveler = () => (bare ? null : (stand ??= courier(0)))
+  function traveler() {
+    if (bare) return null
+    const slot = travelerSlot()
+    if (stand?.slot !== slot) {
+      stand?.actor.removeFromParent()
+      stand?.dispose?.()
+      stand = { ...wayfarer(slot), slot }
+    }
+    return stand
+  }
   let cut = -1,
     boom = 0,
     heading = 0,
@@ -292,7 +302,7 @@ export function forms(onActivate, renderer) {
   motion.onchange = () => {
     clip = Number(motion.value)
   }
-  addEventListener('keydown', (e) => {
+  listenRealm('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]'))
       return
     if (e.code === 'KeyC') modal.showModal()

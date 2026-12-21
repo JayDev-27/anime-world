@@ -9,8 +9,12 @@
     <link rel="stylesheet" href="/src/style.css" />
     <!-- Size the crest and cover the village before the entry module loads. -->
     <link rel="stylesheet" href="/src/entry/launch.css" />
+    <link rel="stylesheet" href="/src/entry/crossing.css" />
   </head>
   <body>
+    <script>
+      if (new URLSearchParams(location.search).has('gate')) document.documentElement.classList.add('crossing')
+    </script>
     <div id="launch" role="main" aria-label="Anime World">
       <canvas id="sky" aria-hidden="true"></canvas>
       <div id="petals" aria-hidden="true"></div>
@@ -54,6 +58,7 @@
         <div id="slots" role="radiogroup" aria-labelledby="heading"></div>
         <button id="enter">Play Story</button>
         <div id="preview-note">
+          <a id="gate-start" href="?play=1&amp;gate=leaf">✧ Realm gates</a>
           <a href="?play" style="color: inherit">Free roam · Skip the story</a>
           <a href="?realm=sand" style="margin-left:1em;color:#ffe2a1">Hidden Sand ↗</a>
           <a href="?realm=water-seven" style="margin-left:1em;color:#ffe2a1">Water Seven ↗</a>
@@ -282,7 +287,7 @@
         ><span><kbd>Click</kbd>Pin details</span><span><kbd>M</kbd>Close</span>
       </footer>
     </dialog>
-    <button id="preferences-toggle" title="Settings (Esc)" aria-label="Settings">
+    <button id="preferences-toggle" aria-haspopup="dialog" aria-keyshortcuts="Escape" title="Settings (Esc)" aria-label="Settings">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path
           d="M19.36 9.12 L22.04 10.21 L22.04 13.79 L19.36 14.88 L19.24 15.17 L20.37 17.83 L17.83 20.37 L15.17 19.24 L14.88 19.36 L13.79 22.04 L10.21 22.04 L9.12 19.36 L8.83 19.24 L6.17 20.37 L3.63 17.83 L4.76 15.17 L4.64 14.88 L1.96 13.79 L1.96 10.21 L4.64 9.12 L4.76 8.83 L3.63 6.17 L6.17 3.63 L8.83 4.76 L9.12 4.64 L10.21 1.96 L13.79 1.96 L14.88 4.64 L15.17 4.76 L17.83 3.63 L20.37 6.17 L19.24 8.83Z"
@@ -297,10 +302,14 @@
             <small>Anime World</small>
             <h2 id="preferences-title">Settings</h2>
           </div>
-          <nav class="tabs" role="tablist" aria-label="Settings categories"></nav>
+          <span class="realm"></span>
           <button class="close" aria-label="Close settings">×</button>
         </header>
-        <div class="rows" role="tabpanel"></div>
+        <nav class="tabs" role="tablist" aria-label="Settings categories"></nav>
+        <div class="settings-pane">
+          <div class="category"><h3></h3><span></span></div>
+          <div class="rows" id="settings-panel" role="tabpanel"></div>
+        </div>
         <p class="about" aria-live="polite"></p>
         <footer>
           <span class="keys"><kbd>Q</kbd><kbd>E</kbd> Category <kbd>Esc</kbd> Resume</span>

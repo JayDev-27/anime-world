@@ -169,7 +169,15 @@ function batches(scene) {
     stone: [new T.DodecahedronGeometry(0.5), plain],
     badge: [new T.TorusGeometry(0.435, 0.065, 5, 18), plain],
   }
-  const data = {}
+  // Keep each house (including both sliding panels) in one spatial cell.
+  // Three can then reject whole blocks independently in the sun and camera passes.
+  const blocks = new Map()
+  let data
+  function block(x, z) {
+    const key = Math.floor(x / 40) + ',' + Math.floor((z + 16) / 48)
+    if (!blocks.has(key)) blocks.set(key, {})
+    data = blocks.get(key)
+  }
   const matrix = new T.Matrix4(),
     q = new T.Quaternion(),
     rot = new T.Euler(0, 0, 0, 'YXZ')
@@ -203,22 +211,43 @@ function batches(scene) {
       attr.needsUpdate = true
     }
   }
+  const distant = {
+    badge: new T.TorusGeometry(0.435, 0.065, 3, 9),
+    pole: new T.CylinderGeometry(0.5, 0.5, 1, 6),
+    bulb: new T.LatheGeometry(
+      [new T.Vector2(0.34, -0.5), new T.Vector2(0.5, 0), new T.Vector2(0.34, 0.5)],
+      8,
+    ),
+  }
+  const trim = []
   function flush() {
-    for (const [type, { matrices, colors }] of Object.entries(data)) {
-      const [geometry, material] = types[type]
-      const mesh = new T.InstancedMesh(geometry, material, colors.length)
-      mesh.name = 'Swordsmith buildings / ' + type
-      mesh.instanceMatrix.array.set(matrices)
-      data[type].attr = mesh.instanceMatrix
-      const color = new T.Color()
-      colors.forEach((c, i) => mesh.setColorAt(i, color.set(c)))
-      mesh.castShadow = !['paper', 'coal', 'badge', 'bulb'].includes(type)
-      mesh.receiveShadow = material !== fire
-      scene.add(mesh)
-    }
+    for (const cell of blocks.values())
+      for (const [type, { matrices, colors }] of Object.entries(cell)) {
+        const [geometry, material] = types[type]
+        const mesh = new T.InstancedMesh(geometry, material, colors.length)
+        mesh.name = 'Swordsmith buildings / ' + type
+        mesh.instanceMatrix.array.set(matrices)
+        cell[type].attr = mesh.instanceMatrix
+        mesh.computeBoundingSphere()
+        // Include the full throw of the sash even when the door is closed.
+        mesh.boundingSphere.radius += 2
+        if (distant[type]) {
+          const { center, radius } = mesh.boundingSphere
+          trim.push({ mesh, near: geometry, far: distant[type], center, limit: (radius + 46) ** 2 })
+        }
+        const color = new T.Color()
+        colors.forEach((c, i) => mesh.setColorAt(i, color.set(c)))
+        mesh.castShadow = !['paper', 'coal', 'badge', 'bulb'].includes(type)
+        mesh.receiveShadow = material !== fire
+        scene.add(mesh)
+      }
     let current,
       previous = 0
-    return (t, night = 0, door, shower = 0) => {
+    return (t, night = 0, door, shower = 0, eye) => {
+      if (eye)
+        for (const { mesh, near, far, center, limit } of trim) {
+          mesh.geometry = eye.distanceToSquared(center) > limit ? far : near
+        }
       weather.value.set(night, shower)
       const target = door?.building
       const amount = target ? T.MathUtils.smoothstep(door.open, 0, 1) : 0
@@ -233,7 +262,7 @@ function batches(scene) {
       fire.color.setRGB(1.9, 0.85 + 0.25 * Math.sin(15 * t) + 0.12 * Math.sin(37 * t), 0.47)
     }
   }
-  return { place, flush, slide }
+  return { place, flush, slide, block }
 }
 
 function lantern(add, x, y, z, shade) {
@@ -723,9 +752,10 @@ function roof(add, w, d, y, variant, kind, id) {
 }
 
 export function buildArchitecture(scene, buildings) {
-  const { place, flush, slide } = batches(scene)
+  const { place, flush, slide, block } = batches(scene)
   for (const b of buildings) {
     const { x, y, z, w, d, kind, floors, yaw } = b
+    block(x, z)
     const variant = Math.abs(Math.round(x * 27 + z * 13))
     const cabin = kind === 'cabin'
     const timber = [cedar, 0x663729, 0x84492b, 0x623635][variant % 4]

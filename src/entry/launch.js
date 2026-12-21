@@ -1,22 +1,31 @@
-import './settings.js'
+import { seal, configurePassage } from './passage.js'
+import { prepareModel } from '../shared/morphora.js'
+import { preferences, configureSettings } from './settings.js'
+import { leaveRealm } from '../shared/realm-life.js'
+import { realms, passageURL } from '../shared/realm-path.js'
 import { showOpening } from './opening.js'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/manrope/latin-500.css'
 import '@fontsource/manrope/latin-700.css'
 import '../story/story.css'
 import './hud.css'
+import './preferences.css'
 import '../world/naruto/maps/atlas.css'
 import { twilight } from './sky.js'
 import { portrait, slots } from './portraits.js'
 
+configurePassage(preferences, preflight, transfer)
 const find = (id) => document.getElementById(id)
-const stage = find('launch')
-const hud = find('hud')
+let stage = find('launch')
+let hud = find('hud')
+const layout = ['launch', 'hud', 'wardrobe', 'atlas'].map((id) => find(id).cloneNode(true))
 const params = new URLSearchParams(location.search)
 const resume = slots.find((slot) => slot.id === params.get('resume'))
-const skip = !!resume || ['view', 'site', 'hero', 'clean', 'play', 'walk', 'portrait', 'dusk', 'form'].some(
-  (key) => params.has(key),
-)
+const skip =
+  !!resume ||
+  ['view', 'site', 'hero', 'clean', 'play', 'walk', 'portrait', 'dusk', 'form'].some((key) =>
+    params.has(key),
+  )
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, reduced ? 0 : ms))
 const paint = () =>
@@ -60,6 +69,7 @@ function choose(world) {
   let selected = 0
   function select(i, focus = true) {
     selected = i
+    find('gate-start').href = passageURL('leaf', slots[i].id)
     buttons.forEach((b, j) => {
       b.setAttribute('aria-checked', i === j)
       b.tabIndex = i === j ? 0 : -1
@@ -113,7 +123,22 @@ function choose(world) {
 }
 
 async function start() {
+  if (resume) document.body.dataset.traveler = resume.id
+  const chosen = document.body.dataset.traveler ?? params.get('traveler')
+  let saved
+  try {
+    saved = sessionStorage.getItem('anime-world:traveler')
+  } catch {
+    /* private tab */
+  }
+  const slot = chosen === 'female' || (!chosen && saved === 'female') ? 'female' : 'male'
+  const loading = prepareModel(slot)
+  if (!skip && !params.has('realm'))
+    await Promise.all([loading, prepareModel(slot === 'male' ? 'female' : 'male')])
+  else if (params.get('gate') === 'ocean') await Promise.all([loading, prepareModel('sailor')])
+  else await loading
   if (params.get('realm') === 'sand') {
+    document.title = 'Anime World · Hidden Sand'
     find('status').textContent = 'Crossing the Land of Wind'
     return (await import('../world/naruto/maps/sand/game.js')).start()
   }
@@ -165,7 +190,7 @@ async function start() {
     find('progress').style.width = '72%'
     await paint()
   }
-  const world = await import('../world/naruto/main.js')
+  const world = (await import('../world/naruto/main.js')).village()
   if (skip) return open(world, resume)
   find('progress').style.width = '100%'
   find('status').textContent = 'Village ready'
@@ -187,9 +212,98 @@ async function start() {
   choose(world)
 }
 
-start().catch((error) => {
+async function preflight(id, slot) {
+  const module =
+    id === 'leaf'
+      ? import('../world/naruto/main.js')
+      : id === 'sand'
+        ? import('../world/naruto/maps/sand/game.js')
+        : id === 'swordsmith'
+          ? import('../world/demon-slayer/game.js')
+          : import('../world/one-piece/game.js')
+  const [game] = await Promise.all([
+    module,
+    prepareModel(slot),
+    id === 'ocean' ? prepareModel('sailor') : null,
+  ])
+  return game
+}
+
+async function reveal(veil) {
+  await paint()
+  document.documentElement.classList.remove('crossing')
+  veil.classList.add('reveal')
+  if (!veil.classList.contains('steady')) await wait(560)
+  veil.remove()
+}
+function failed(error) {
+  document.documentElement.classList.remove('crossing')
+  find('crossing-veil')?.remove()
   console.error(error)
-  find('status').textContent = 'Couldn’t open the village. Check your connection and WebGL support.'
+  if (!find('status')) {
+    const retry = document.createElement('button')
+    retry.textContent = 'Couldn’t load the realm · Try again'
+    retry.id = 'realm-retry'
+    retry.onclick = () => location.reload()
+    document.body.append(retry)
+    return
+  }
+  find('status').textContent = 'Couldn’t open the realm. Check your connection and WebGL support.'
   find('retry').hidden = false
   find('retry').onclick = () => location.reload()
-})
+}
+
+let transferring = false
+async function transfer(href, back = false) {
+  const url = new URL(href, location.href)
+  const id = url.searchParams.get('gate')
+  if (transferring || !Object.hasOwn(realms, id)) {
+    location.reload()
+    return
+  }
+  transferring = true
+  const slot = url.searchParams.get('traveler') === 'female' ? 'female' : 'male'
+  const veil = find('crossing-veil') ?? seal(id, true)
+  try {
+    const game = await preflight(id, slot)
+    if (!back) history.pushState(null, '', url)
+    leaveRealm()
+    for (const element of [...document.body.children]) {
+      if (!element.matches('script,#preferences,#preferences-toggle,#realm-fps,#crossing-veil'))
+        element.remove()
+    }
+    document.body.prepend(...layout.map((node) => node.cloneNode(true)))
+    stage = find('launch')
+    hud = find('hud')
+    document.documentElement.classList.add('crossing')
+    document.body.dataset.traveler = slot
+    delete document.body.dataset.travelerModel
+    delete document.body.dataset.castawayModel
+    document.title = 'Anime World · ' + realms[id][0]
+    configureSettings()
+    if (id === 'leaf') await open(game.village())
+    else if (id === 'sand') game.start()
+    else if (id === 'swordsmith') game.explore()
+    else game.sail()
+    await reveal(veil)
+  } catch (error) {
+    // Recover once through the ordinary cold-start error path.
+    console.warn('Restarting the destination after a passage error', error)
+    location.replace(url.href)
+  } finally {
+    transferring = false
+  }
+}
+addEventListener('popstate', () => transfer(location.href, true))
+
+const arrival = params.get('gate')
+const crossing = Object.hasOwn(realms, arrival)
+let veil
+if (crossing) {
+  veil = seal(arrival, true)
+  document.body.dataset.traveler = params.get('traveler') === 'female' ? 'female' : 'male'
+} else document.documentElement.classList.remove('crossing')
+
+start()
+  .then(() => veil && reveal(veil))
+  .catch(failed)

@@ -1,3 +1,4 @@
+import { shrineObstacle, landing, ridgePath, shrine } from './shrine.js'
 // Coordinates in metres. The snowy trail and the grove are compressed connections.
 export const estates = [
   ['sound', 'Sound · Endurance Court', 0xb73f39],
@@ -31,6 +32,7 @@ export const stops = [
   ]),
   ['shallows', 'Kingfisher Bend', 25, 15, -1.57],
   ['orchard', 'Cloud Cherry Pass', 48, -176, 0],
+  ['shrine', 'Wisteria Gate · Summit Shrine', landing.x, landing.z, landing.yaw],
   ['bell', 'East Ridge · Bell of Dawn', 48, -120, -Math.PI / 2],
 ]
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -42,8 +44,16 @@ export const river = (z) => 31 + 3 * Math.sin(z * 0.08) + 1.2 * Math.sin(z * 0.1
 export const channel = (x, z) => Math.abs(x - river(z))
 export const trail = (z) => 5 * Math.sin((z - 91) * 0.075) * ease(52, 72, z) * ease(145, 122, z)
 export const plateau = (z) => 32 * ease(50, 147, z)
+// A nearly constant walking grade, with matched horizontal tangents at
+// both landings. The original cubic concentrated the climb at the centre.
+function ramp(a, b, value) {
+  const t = clamp((value - a) / (b - a), 0, 1)
+  const u = Math.min(t, 1 - t)
+  const h = (u < 0.14 ? (u * u) / 0.28 : u - 0.07) / 0.86
+  return t > 0.5 ? 1 - h : h
+}
 const terrace = (z) =>
-  8 * ease(-55, -75, z) + 6 * ease(-92, -100, z) + 6 * ease(-116, -124, z) + 6 * ease(-140, -147, z)
+  8 * ramp(-55, -75, z) + 6 * ramp(-91, -101, z) + 6 * ramp(-115, -125, z) + 6 * ramp(-139, -149, z)
 function trainingPath(x, z) {
   if (z > -38 || z < -189 || x < -76 || x > 12) return Infinity
   const aisle = Math.abs(x + 20) - 2.65 + Math.max(0, -z - 178, z + 51)
@@ -55,8 +65,9 @@ function trainingPath(x, z) {
 }
 export function path(x, z) {
   return Math.min(
+    ridgePath(x, z),
     trainingPath(x, z),
-    Math.max(Math.abs(x - 48) - 2.3, Math.abs(z + 154) - 34),
+    Math.max(Math.abs(x - 48) - 2.3, Math.abs(z + 171) - 51),
     Math.max(Math.abs(z + 120) - 1.82, Math.abs(x - 21) - 41),
     Math.max(0, z - 155, -z - 49) + Math.abs(x - trail(z)) - (4.1 - 2.55 * ease(47, 69, z)),
     Math.abs(z) - 2.25 + Math.max(0, Math.abs(x) - 52),
@@ -100,19 +111,21 @@ function heightAt(x, z) {
       Math.abs(Math.sin(x * 0.21 + z * 0.137 + strata)) +
       0.46 * Math.abs(Math.cos(z * 0.57 + x * 0.127 - strata))
     const spurs = ease(24, 86, uplands)
-    const ridgeLine = 1 - Math.abs(Math.sin(0.052 * x + 0.039 * z + 0.67 * strata))
+    // Broad glacial shoulders with smaller saddles across the main watershed.
+    const spine = Math.sin(0.035 * x + 0.032 * z + 0.36 * strata + 0.17 * Math.sin(0.079 * z))
+    const ridgeLine = 1 / (1 + 3.2 * spine * spine)
     const summit =
       54 +
-      15 * ease(46, 93, uplands) * Math.sin(0.041 * x + 0.016 * z + strata) ** 4 +
+      12 * ease(46, 93, uplands) * Math.sin(0.033 * x + 0.016 * z + 0.54 * strata) ** 2 +
       peaks +
       8 * strata +
       1.25 * cuts +
-      4 * (0.82 - fold) +
-      spurs * (29 * ridgeLine ** 3 + 5 * cuts - 4 * fold)
+      1.45 * (0.82 - fold) +
+      spurs * (24 * ridgeLine + 1.7 * cuts - 1.1 * fold)
     mountains =
       ridge *
       (summit +
-        outer * (7 * Math.sin((x + bend) * 0.044) + 6 * Math.sin(z * 0.038) - 12) +
+        outer * (7 * Math.sin((x + bend) * 0.044) + 6 * Math.sin(z * 0.038) - 21) +
         shelf * 3)
     for (const [, , sx, sz] of mountainStops) {
       const r2 = (sx - x) ** 2 + (sz - z) ** 2
@@ -120,7 +133,7 @@ function heightAt(x, z) {
         const rise = ease(48, 23, Math.sqrt(r2)) * ease(0, 15, uplands)
         const front = Math.max(0, (sx - x) * Math.sign(sx) - 1)
         const edge =
-          (sx > 0 ? 72 : 56) - 1.38 * front + ease(1, 14, front) * (1.2 * cuts - 1.9 * fold)
+          (sx > 0 ? 72 : 56) - 1.06 * front + ease(1, 14, front) * (1.2 * cuts - 1.9 * fold)
         mountains += rise * (edge - mountains)
       }
     }
@@ -137,15 +150,19 @@ function heightAt(x, z) {
     rough * ease(5, 10, shore) -
     2.08 * ease(5.45, 1.4, shore) -
     0.85 * ease(1.2, 0.78, bath(x, z))
+  if (z > 138 && z < 158 && x < 2 && x > shrine.x - 10) {
+    const w = ease(3, 0, ridgePath(x, z))
+    return natural + (shrine.y - natural) * w
+  }
   const east = ease(8, 2.8, Math.abs(z + 120)) * ease(-17, -7, x) * ease(78, 63, x)
-  const pass = 17 + 32 * ease(5, 52, x)
+  const pass = 17 + 32 * ramp(5, 49, x)
   if (x > 29) {
     const branch = natural + (pass - natural) * east
-    const bed = 17 + 32 * ease(5, 52, 48) + 24 * ease(-121, -171, z)
-    return (
-      branch +
-      (bed - branch) * ease(17, 6, Math.abs(x - 48)) * ease(-120, -124, z) * ease(-211, -191, z)
-    )
+    // The path joins the bell terrace at its actual height. Continue beyond
+    // the last gate before descending, keeping the horizon behind the posts.
+    const bed = 49 + 24 * ramp(-121, -174, z) - 34 * ramp(-198, -275, z)
+    const bank = ease(29, 6, Math.abs(x - 48)) * ease(29, 37, x)
+    return branch + (bed - branch) * bank * ease(-120, -122, z) * ease(-334, -235, z)
   }
   if (z > -57 || x < -94) return natural
   const ravine = ease(11, 6, Math.abs(z + 143))
@@ -335,6 +352,9 @@ export const overlaps = (x, z, r = 0) =>
   buildings.some((b) => Math.abs(x - b.x) < b.rx + r && Math.abs(z - b.z) < b.rz + r)
 export function clear(x, z, r) {
   if (Math.abs(z - 15) < 3 + r && Math.abs(x - 34) < 12 + r) return false
+  // Keep the gate exit and a west-facing break in the trees navigable.
+  if (z < -191 && z > -224 && Math.abs(x - 48) < 3.2 + r) return false
+  if (r > 1 && x > 25 && x < 48 && Math.abs(z + 200) < 5 + 0.33 * (48 - x)) return false
   if (Math.abs(x - 48) < 7 + r && z < -119 && z > -194) return false
   if (x >= -20 && x < 65 && Math.abs(z + 120) < 3.65 + r) return false
   if (
@@ -376,6 +396,7 @@ export function clear(x, z, r) {
   )
 }
 export function blocked(x, z, trunks = []) {
+  if (shrineObstacle(x, z)) return true
   if (z < -34.2 && z > -44.3 && Math.abs(Math.abs(x - 49) - 8) < 0.4) return true
   if (Math.abs(z + 44) < 0.38 && Math.abs(x - 49) > 1.7 && Math.abs(x - 49) < 8.25) return true
   return (

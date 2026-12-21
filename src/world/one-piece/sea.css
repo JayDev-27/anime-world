@@ -355,3 +355,30 @@ body:has(#seaway) #preferences-toggle {
     font-size: 12px;
   }
 }
+
+#seaway #voyage-line {
+  position: absolute;
+  inset: auto 0 max(6%, 22px);
+  margin: auto;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(15px, 1.3vw, 22px);
+  line-height: 1.45;
+  background: linear-gradient(90deg, transparent, #061928e6 25% 75%, transparent);
+  padding: 0.55em 8vw 0.8em;
+  max-width: 42em;
+  color: #fffdfa;
+}
+#seaway #voyage-line b {
+  display: block;
+  color: #ffda85;
+  font: 700 .84em Cinzel, serif;
+  letter-spacing: .11em;
+}
+#seaway:has(#voyage-line:not([hidden])) #travel {
+  left: auto;
+  right: 3%;
+  top: 16%;
+  bottom: auto;
+  transform: none;
+}

@@ -42,7 +42,7 @@ export function heads() {
         const sorted = [...frames].sort((a, b) => a - b)
         const median = sorted[sorted.length >> 1]
         const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]
-        fps.innerHTML = `<b>${Math.round(1000 / median)}</b> FPS<span>${median.toFixed(1)} ms · p95 ${p95.toFixed(1)}</span>`
+        fps.innerHTML = `<b>${Math.round((1000 * frames.length) / frames.reduce((sum, n) => sum + n, 0))}</b> FPS<span>${median.toFixed(1)} ms · p95 ${p95.toFixed(1)}</span>`
       }
     },
   }

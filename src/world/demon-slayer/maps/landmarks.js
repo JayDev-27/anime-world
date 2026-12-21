@@ -329,6 +329,13 @@ export function landmarks(scene) {
     }
   courts({ site, part, box, pole, lantern, rock, braid })
   const falls = cascade(scene)
+  // Switch complete sites only once every part is distant. Preserve the
+  // original sphere so camera and shadow frusta agree through the switch.
+  const distant = new Map([
+    [rock, new T.DodecahedronGeometry(0.5, 0)],
+    [round, new T.CylinderGeometry(0.5, 0.5, 1, 7)],
+  ])
+  const detail = []
   for (const batch of groups)
     for (const { g, glow, parts } of batch.values()) {
       const mesh = new T.InstancedMesh(g, glow ? lamp : solid, parts.length)
@@ -336,6 +343,11 @@ export function landmarks(scene) {
         mesh.setMatrixAt(i, m)
         mesh.setColorAt(i, c)
       })
+      if (distant.has(g)) {
+        mesh.computeBoundingSphere()
+        const { center, radius } = mesh.boundingSphere
+        detail.push({ mesh, center, near: g, far: distant.get(g), limit: (radius + 48) ** 2 })
+      }
       mesh.receiveShadow = mesh.castShadow = !glow
       scene.add(mesh)
     }
@@ -417,6 +429,9 @@ export function landmarks(scene) {
   scene.add(smoke)
   const chimney = ground(...sites[1].slice(0, 2)) + 2.56
   return (t, night, body, storm) => {
+    for (const { mesh, center, near, far, limit } of detail) {
+      mesh.geometry = (body.x - center.x) ** 2 + (body.z - center.z) ** 2 < limit ? near : far
+    }
     falls(t, night, body)
     lanternLight.value = night * (0.95 + 0.05 * Math.cos(t * 5))
     lamp.color.setScalar(0.92 + night * 1.28 + 0.045 * Math.sin(8 * t))

@@ -1,3 +1,13 @@
+import { onRealmExit, listenRealm, ownRenderer } from '../../../../shared/realm-life.js'
+import { onPreferences, preferences } from '../../../../entry/settings.js'
+import {
+  realmGate,
+  depart,
+  arriving,
+  travelerSlot,
+} from '../../../../shared/realm-gate.js'
+import { sandGate, approachGate } from '../crossroads.js'
+import { fringe } from './fringe.js'
 import { structures } from './damage.js'
 import { traversal } from './collision.js'
 import { invasion } from './invasion.js'
@@ -37,6 +47,7 @@ export function start() {
   const renderer = new T.WebGLRenderer({ antialias: false })
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(69, 1, 0.09, 3200)
+  ownRenderer(renderer, scene)
   const canvas = renderer.domElement
   document.querySelector('#launch').remove()
   document.querySelector('#hud').hidden = true
@@ -44,12 +55,18 @@ export function start() {
   hud.className = 'sand-hint'
   document.body.append(canvas, hud)
   function resize() {
+    renderer.setPixelRatio(preferences.renderScale / 100)
     renderer.setSize(innerWidth, innerHeight)
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
   }
-  resize()
-  addEventListener('resize', resize)
+  let renderScale
+  onPreferences(q=>{
+    if (renderScale===q.renderScale) return
+    renderScale=q.renderScale
+    resize()
+  })
+  listenRealm('resize', resize)
   scene.background = new T.Color(0x93c9e2)
   scene.fog = new T.FogExp2(0xf6d6ae, 0.006)
   const sun = new T.DirectionalLight(0xffebcd, 2.1)
@@ -72,6 +89,13 @@ export function start() {
   sun.shadow.normalBias = 0.065
   sun.shadow.bias = -0.00022
   renderer.shadowMap.type = T.PCFShadowMap
+  const gate = realmGate(scene, sandGate)
+  const grove = fringe(scene)
+  const arrival = arriving('sand')
+  let intro =
+    arrival && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 2.45
+      : 0
   const damage = structures()
   const refine = build(scene, damage),
     defend = defense(scene)
@@ -89,6 +113,7 @@ export function start() {
   approach(scene)
   let shadowKey = ''
   function outside(t) {
+    grove(camera, t * 0.001)
     street.update(camera, t / 1000, storm, sky.night, data.phase, time)
     sky.street(
       street.props.active,
@@ -141,7 +166,9 @@ export function start() {
     plots.filter((a) => a.family === 18),
   )
   let surf = 0
-  const traveler = new URLSearchParams(location.search).get('traveler')
+  const traveler = arrival
+    ? travelerSlot()
+    : new URLSearchParams(location.search).get('traveler')
   const suffix = ['male', 'female'].includes(traveler) ? ':' + traveler : ''
   const tick = residents(scene, street.layout.objects, damage.broken),
     talk = errand(suffix)
@@ -222,6 +249,14 @@ export function start() {
     }
   }
   function travel(index) {
+    if (interior) enter()
+    if (drone) toggleFlight()
+    if (journey) {
+      journey.dispose()
+      journey = null
+    }
+    keys.clear()
+    intro = 0
     raid.pause()
     const [, tz, tx = 0, angle = 0] = destinations[index] ?? sites[0]
     terrace = false
@@ -245,6 +280,9 @@ export function start() {
   }
   const showMap = atlas(travel, () => {
     map = false
+  }, () => {
+    travel(0)
+    faceGate()
   })
   document.getElementById('village-view').onclick = () => {
     districts = !districts
@@ -252,8 +290,12 @@ export function start() {
   const back = document.getElementById('forest-view')
   back.hidden = false
   back.textContent = 'Hidden Leaf ↗'
-  back.onclick = () =>
-    location.assign(suffix ? '?resume=' + traveler : '?view=market')
+  back.onclick = () => {
+    if (!arrival) return location.assign(suffix ? '?resume=' + traveler : '?view=market')
+    map = false
+    document.getElementById('atlas').close()
+    depart('leaf')
+  }
   const { hero, shade, follow } = chase(scene, camera, blocked, sample)
   const raid = invasion(
     scene,
@@ -294,36 +336,63 @@ export function start() {
   duelButton.innerHTML = '<kbd>K</kbd> Duel'
   duelButton.onclick = spar
   controls.lastChild.before(duelButton)
-  controls.firstChild.onclick = () => {
+  controls.firstChild.onclick = openMap
+  function openMap() {
+    intro = until = 0
     districts = false
     map = true
     keys.clear()
   }
   controls.lastChild.onclick = toggleLens
-  if (data.checkpoint) travel(data.checkpoint)
+  function faceGate() {
+    const start = approachGate(sandGate)
+    x = start.x
+    z = start.z
+    y = sample(x, z)
+    yaw = start.yaw
+    pitch = 0.18
+  }
+  if (arrival) faceGate()
+  else if (data.checkpoint) travel(data.checkpoint)
   else if (suffix && !data.stage)
     notify(
       'Sai reports Akatsuki activity. Reach the sentry beyond the pass and ask about Gaara.',
     )
   canvas.onclick = () => {
+    intro = 0
     if (!sparring) canvas.requestPointerLock()
   }
+  onRealmExit(()=>{
+    document.onmousemove=null
+    window.onblur=window.onkeyup=window.onkeydown=null
+  })
   document.onmousemove = (e) => {
     if (!sparring && document.pointerLockElement) {
-      yaw -= e.movementX * 0.002
-      pitch = T.MathUtils.clamp(pitch - e.movementY * 0.002, -1.4, 1.4)
+      yaw -= e.movementX * 0.002 * preferences.sensitivity / 100
+      pitch = T.MathUtils.clamp(pitch - e.movementY * 0.002 * preferences.sensitivity / 100 * (preferences.invert ? -1 : 1), -1.4, 1.4)
     }
   }
   onblur = () => keys.clear()
   onkeyup = (e) => keys.delete(e.code)
   onkeydown = (e) => {
-    if (document.getElementById('preferences').open) return
+    if (intro) {
+      intro = 0
+      if (['Space', 'Escape', 'Enter'].includes(e.code)) {
+        e.preventDefault()
+        return
+      }
+    }
+    if (e.altKey || e.metaKey || e.ctrlKey || document.getElementById('preferences').open) return
     if (map) {
       if (e.target.id === 'find-site' || e.repeat) return
       if (e.code === 'KeyM') map = false
       if (e.code === 'KeyD') districts = !districts
       if ((districts ? stops : sites)[e.key - 1])
         travel(Number(e.key) - 1 + (districts ? sites.length : 0))
+      return
+    }
+    if (!sparring && !e.repeat && e.code === 'KeyM') {
+      openMap()
       return
     }
     if (!drone && !journey && !interior && !work.active && e.code === 'KeyK') {
@@ -480,12 +549,6 @@ export function start() {
       }
       return
     }
-    if (e.code === 'KeyM') {
-      districts = false
-      keys.clear()
-      map = true
-      until = 0
-    }
     if (!map && e.code === 'KeyP') {
       const room = world.room(x, y, z)
       if (room?.role === 'Home') {
@@ -517,6 +580,19 @@ export function start() {
       message = mission.speak(near, talk)
       until = performance.now() + 5000
     }
+    if (
+      e.code === 'KeyR' &&
+      !map &&
+      !drone &&
+      Math.abs(x) < 5 &&
+      z > 366 &&
+      z < 397
+    ) {
+      yaw = Math.cos(yaw) < 0 ? 0 : Math.PI
+      pitch = 0.09
+      hero.actor.rotation.y = yaw + Math.PI
+      return
+    }
     if (e.code === 'KeyR' && roof && !map) {
       x = roof.x
       z = roof.z
@@ -547,6 +623,7 @@ export function start() {
   let last = performance.now()
   renderer.setAnimationLoop((t) => {
     if (document.hidden || document.getElementById('preferences').open) {
+      gate.update({ x, y, z }, 0, false)
       last = t
       keys.clear()
       return
@@ -557,6 +634,25 @@ export function start() {
     storm = sky.tick(dt, t, time)
     blow(dt, storm, camera)
     raid.collapse.update(dt, x, z)
+    if(preferences.steady) intro=0
+    if (intro) {
+      intro = Math.max(0, intro - dt)
+      const blend = T.MathUtils.smoothstep(intro, 0, 2.45)
+      gate.update({ x, y, z }, dt, false)
+      follow(dt, x, y, z, yaw, pitch, 0, false)
+      camera.position.x += 2.54 * blend
+      camera.position.y += 2.76 * blend
+      camera.position.z -= 1.03 * blend
+      camera.lookAt(x, y + 1.09 + 0.42 * blend, z + 3 * blend)
+      hud.hidden = false
+      hud.textContent = 'Forest fringe   ·   Land of Wind     Space   Skip'
+      controls.hidden = status.hidden = true
+      raid.pause()
+      outside(t)
+      return
+    }
+    if (sparring || journey || interior || drone)
+      gate.update({ x, y, z }, dt, false)
     if (sparring) {
       raid.pause()
       hud.hidden = status.hidden = true
@@ -722,6 +818,11 @@ export function start() {
       v = 0
     }
     follow(dt, x, y, z, yaw, pitch, v, first || !!room)
+    gate.update(
+      { x, y, z },
+      dt,
+      !map && !room && !terrace && !work.active && !v && !clean,
+    )
     if (
       !map &&
       raid.tick(dt, {
@@ -821,13 +922,20 @@ export function start() {
         : activity(room)
           ? 'P   ' + activity(room)[0]
           : ''
+    const trailHint =
+      Math.abs(x) < 5 && z > 366 && z < 397
+        ? Math.cos(yaw) < 0
+          ? 'R   Face the canyon     W + Shift   Run to Hidden Sand'
+          : 'W + Shift   Follow the canyon     R   Face the forest gate'
+        : ''
     const prompt = work.active
       ? activityText
       : combatText
         ? combatText
         : t < until
           ? message
-          : [action, activityHint, roof ? 'R   Climb roof' : '']
+          : trailHint ||
+            [action, activityHint, roof ? 'R   Climb roof' : '']
               .filter(Boolean)
               .join('     ') ||
             'WASD   Move     Shift   Run     ↔   Look     M   Travel     F   Drone     U   Hospital     O   Residence'

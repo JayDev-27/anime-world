@@ -93,9 +93,12 @@ export function mountainCell(cx, cz, step = 1) {
     v = new T.Vector3()
   for (const i of edges) {
     const x = positions[i * 3],
-      y = positions[i * 3 + 1],
       z = positions[i * 3 + 2]
-    v.set(y - elevation(x + 1, z), 1, y - elevation(x, z + 1)).normalize()
+    v.set(
+      elevation(x - 1, z) - elevation(x + 1, z),
+      2,
+      elevation(x, z - 1) - elevation(x, z + 1),
+    ).normalize()
     normal.setXYZ(i, v.x, v.y, v.z)
   }
   const color = new T.Color(),

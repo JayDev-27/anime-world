@@ -4,7 +4,9 @@ import { radius } from './exam-ground.js'
 import { random } from './route.js'
 import { gardenLots } from './city.js'
 import { crown } from '../../../shared/crown.js'
+import { indexCrown } from './crown-index.js'
 export { crown }
+const foliage = (...args) => indexCrown(crown(...args))
 
 export function grove(b) {
   const { shapes, part, beam } = b
@@ -13,15 +15,15 @@ export function grove(b) {
   // Extra leaves and twigs draw from their own streams, so tree placement
   // that follows on the main stream stays where it was.
   shapes.flowers = blossomSpray()
-  shapes.far = crown(rng, 21, 22)
-  shapes.near = crown(rng, 34, 58, true, { rng: random(626), extra: 12, twigs: true })
-  shapes.bush = crown(rng, 14, 40, true, { rng: random(627), extra: 14 })
+  shapes.far = foliage(rng, 21, 22)
+  shapes.near = foliage(rng, 34, 58, true, { rng: random(626), extra: 12, twigs: true })
+  shapes.bush = foliage(rng, 14, 40, true, { rng: random(627), extra: 14 })
   const detail = random(179)
-  shapes.twig = crown(detail, 9, 14)
-  shapes.middle = crown(detail, 30, 40)
-  shapes.sparse = crown(detail, 12, 10)
+  shapes.twig = foliage(detail, 9, 14)
+  shapes.middle = foliage(detail, 30, 40)
+  shapes.sparse = foliage(detail, 12, 10)
   shapes.canopy = shapes.far
-  shapes.lookout = crown(detail, 24, 72, true, { rng: random(628), extra: 12, twigs: true })
+  shapes.lookout = foliage(detail, 24, 72, true, { rng: random(628), extra: 12, twigs: true })
   const branchRng = random(625)
   const green = [0x98b842, 0x789732, 0x51843a, 0x416e36, 0x5b903c, 0x91a834, 0x3d7336]
   function tree(x, z, h, near = false, y = 0, flowering = false) {

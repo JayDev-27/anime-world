@@ -1,3 +1,4 @@
+import { listenRealm } from '../../../shared/realm-life.js'
 import { advance, cycle, duel, invoke, target } from '../character/duel.js'
 
 const paths = [
@@ -100,12 +101,12 @@ export function siegeHUD(follow) {
   pad.onlostpointercapture = () => {
     stickX = stickZ = 0
   }
-  addEventListener('blur', () => {
+  listenRealm('blur', () => {
     keys.clear()
     stickX = stickZ = 0
   })
-  addEventListener('keyup', (e) => keys.delete(e.code))
-  addEventListener(
+  listenRealm('keyup', (e) => keys.delete(e.code))
+  listenRealm(
     'keydown',
     (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return

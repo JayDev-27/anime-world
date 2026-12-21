@@ -1,3 +1,4 @@
+import { corps } from './corps.js'
 import { lessons } from './practice.js'
 // Smiths keep their identities at their own workshops. Route indices belong
 // to walkers only, so changing the order of the buildings won't rename anyone.
@@ -195,6 +196,48 @@ const followUp = {
   ],
 }
 
+for (const [id, line, where, tip] of [
+  [
+    'tanjiro',
+    'The wind changes just as the cedar path bends. Can you smell the charcoal?',
+    'Follow the avenue north to the meeting terrace.',
+    'Breathe out through the cut. Let your shoulders drop.',
+  ],
+  [
+    'nezuko',
+    'Nezuko waves and points to the trees above the roofs.',
+    'She traces a winding path east toward the cherry pass.',
+    'She taps twice on her palm, then waits for you to copy her.',
+  ],
+  [
+    'zenitsu',
+    'I can hear them practising from here. How many swords do they have up there?',
+    'Listen for the drum just past the south gate.',
+    'One step. I can manage one step. Maybe we should start there.',
+  ],
+  [
+    'inosuke',
+    'Race me to the top! Last one there has to carry the firewood.',
+    'Straight up the hill. Look for the big meeting hall.',
+    'Watch my feet. If I plant them too close together, shove me!',
+  ],
+  [
+    'flame',
+    'You made it up the steps. Now try the climb with a steady breath.',
+    'Take the east path to the ridge bell.',
+    'Keep your eyes on the far end of the path. Your feet will follow.',
+  ],
+]) {
+  residents[id] = {
+    name: corps[id][0],
+    line,
+    topics: [
+      ['Which way?', where],
+      ['Any advice?', tip],
+    ],
+  }
+  followUp[id] = ['Show me again.', tip]
+}
 for (const [id, [name, title, line, tip, steps]] of Object.entries(lessons)) {
   residents[id] = {
     name: name + ' · ' + title,

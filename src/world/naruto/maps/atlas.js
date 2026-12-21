@@ -1,3 +1,5 @@
+import { portalPin } from './portal-pin.js'
+import { leafGate } from './crossroads.js'
 import { woods, streets, annotations, mapCamera } from './cartography.js'
 import { southTrack, crossings, exam, stream, trail } from './exam-ground.js'
 import { buildings, sites, bridges, gardenLots } from './city.js'
@@ -65,7 +67,7 @@ function pinShape(c) {
     <use href="#icon-${c.id}" x="-8" y="-29" width="16" height="16" color="${c.color}"/>`
 }
 
-export function atlas(jump) {
+export function atlas(jump, returnToGate) {
   definitions()
   const get = (id) => document.getElementById(id)
   const modal = get('atlas'),
@@ -235,7 +237,7 @@ export function atlas(jump) {
     sand.hidden = !!document.body.dataset.traveler
     select(null)
     const local = rows.filter((r) => r.outside === inWoods).map((r) => r.row)
-    list.prepend(...local)
+    list.prepend(portalRow, ...local)
     list.scrollTop = 0
     view.fit(inWoods)
     forest.setAttribute('aria-pressed', String(inWoods))
@@ -255,7 +257,9 @@ export function atlas(jump) {
     search.value = ''
     select(null)
     filter()
+    if (document.pointerLockElement) document.exitPointerLock()
     modal.showModal()
+    get('close-map').focus()
     page(inForest)
     list.scrollTop = 0
   }
@@ -326,6 +330,15 @@ export function atlas(jump) {
     btn.onclick = () => go(a)
     row.prepend(btn)
   }
+  const { button, pin, tags } = portalPin(leafGate, () => {
+    modal.close()
+    returnToGate()
+  })
+  const portalRow = document.createElement('div')
+  portalRow.append(button)
+  rows.push({ row: portalRow, tags })
+  marks.push({ g: pin, x: leafGate.x, z: leafGate.z })
+  pinLayer.append(pin)
   icon.onclick = open
   icon.onkeydown = (e) => {
     if (['Enter', ' '].includes(e.key)) open()
@@ -335,13 +348,16 @@ export function atlas(jump) {
     open,
     modal,
     move(x, z) {
+      if (player.x === x && player.z === z) return
       inForest = z > 77
       player = { x, z }
       mini.setAttribute('transform', `translate(${-x * 0.84} ${-z * 0.84}) scale(.84)`)
       mark()
     },
     face(angle) {
+      if (angle === yaw) return
       yaw = angle
+      mark()
     },
   }
 }

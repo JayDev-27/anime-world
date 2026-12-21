@@ -1,3 +1,4 @@
+import { onRealmExit } from '../shared/realm-life.js'
 import { change, choicesOf, defaults, persist, presets, restore, schema } from './options.js'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -14,10 +15,13 @@ export const preferences = restore(storage, reduced)
 const listeners = new Set()
 export function onPreferences(fn) {
   listeners.add(fn)
+  onRealmExit(() => listeners.delete(fn))
   fn(preferences)
   return () => listeners.delete(fn)
 }
 
+let realm
+let local
 const tabs = [
   ['graphics', 'Graphics'],
   ['display', 'Display'],
@@ -106,9 +110,35 @@ const rows = [
   ['controls', 'sensitivity', 'Camera sensitivity', 'Speed of mouse and touch look.', percent],
   ['controls', 'invert', 'Invert vertical look', 'Drag up to look down.'],
   ['controls', 'steady', 'Reduce camera motion', 'Calmer story cameras and fewer shakes.'],
-  ['audio', 'volume', 'Story effects', 'Volume of story sounds and impacts.', percent],
+  [
+    'audio',
+    'volume',
+    'Sound effects',
+    'Volume for portal chimes, story effects and train whistles.',
+    percent,
+  ],
 ]
 
+// Only offer controls wired to the current renderer.
+const shared = new Set([
+  'renderScale',
+  'exposure',
+  'grading',
+  'showFps',
+  'hudScale',
+  'sensitivity',
+  'invert',
+  'steady',
+  'volume',
+])
+let available
+const categoryIcons = {
+  graphics: 'M3 5h18v14H3z M3 16l5-6 4 5 3-3 6 6 M16 8h1v1h-1z',
+  display: 'M3 4h18v12H3z M12 16v4 M8 20h8',
+  interface: 'M3 4h18v16H3z M3 9h18 M9 9v11',
+  controls: 'M8 6h8q4 0 5 8t-6 2H9q-7 6-6-2t5-8 M6 11h4 M8 9v4 M15 12h.4 M18 10h.4',
+  audio: 'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12',
+}
 const dialog = document.getElementById('preferences')
 const toggle = document.getElementById('preferences-toggle')
 const form = dialog.querySelector('form')
@@ -118,26 +148,44 @@ const about = form.querySelector('.about')
 let tab = 'graphics'
 
 nav.innerHTML = tabs
-  .map(([id, name]) => `<button type="button" role="tab" data-tab="${id}">${name}</button>`)
+  .map(
+    ([id, name]) =>
+      `<button type="button" role="tab" id="tab-${id}" aria-controls="settings-panel" data-tab="${id}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${categoryIcons[id]}"/></svg>${name}</button>`,
+  )
   .join('')
-panel.innerHTML = rows
-  .map(([group, id, label]) => {
-    const rule = schema[id]
-    let control
-    let title = `<label for="pref-${id}">${label}</label>`
-    if (rule === 'flag')
-      control = `<input id="pref-${id}" name="${id}" type="checkbox" role="switch">`
-    else if (choicesOf(id)) {
-      title = `<span>${label}</span>`
-      control = `<span class="stepper"><button type="button" data-step="-1" aria-label="Previous ${label} option">‹</button><output name="${id}-value"></output><button type="button" data-step="1" aria-label="Next ${label} option">›</button></span>`
-    } else
-      control = `<input id="pref-${id}" name="${id}" type="range" min="${rule[0]}" max="${rule[1]}" step="${rule[2]}"><output name="${id}-value"></output>`
-    return `<div class="row${id === 'quality' ? ' lead' : ''}" data-group="${group}" data-id="${id}">${title}${control}</div>`
-  })
-  .join('')
+export function configureSettings() {
+  realm = new URLSearchParams(location.search).get('realm')
+  local = ['demon-slayer', 'water-seven', 'sand'].includes(realm)
+  document.body.classList.toggle('realm-hud', local)
+  toggle.hidden = false
+  available = rows.filter(([, id]) => !local || shared.has(id))
+  panel.innerHTML = available
+    .map(([group, id, label]) => {
+      const rule = schema[id]
+      let control
+      let title = `<label for="pref-${id}">${label}</label>`
+      if (rule === 'flag')
+        control = `<input id="pref-${id}" name="${id}" type="checkbox" role="switch">`
+      else if (choicesOf(id)) {
+        title = `<span>${label}</span>`
+        control = `<span class="stepper"><button type="button" data-step="-1" aria-label="Previous ${label} option">‹</button><output name="${id}-value"></output><button type="button" data-step="1" aria-label="Next ${label} option">›</button></span>`
+      } else
+        control = `<input id="pref-${id}" name="${id}" type="range" min="${rule[0]}" max="${rule[1]}" step="${rule[2]}"><output name="${id}-value"></output>`
+      return `<div class="row${id === 'quality' ? ' lead' : ''}" data-group="${group}" data-id="${id}">${title}${control}</div>`
+    })
+    .join('')
+  show('graphics')
+  apply()
+}
 
 function show(id) {
   tab = id
+  panel.setAttribute('aria-labelledby', 'tab-' + id)
+  panel.scrollTop = 0
+  form.querySelector('.category h3').textContent = tabs.find(([key]) => key === id)[1]
+  const canvas = document.querySelector('body > canvas')
+  form.querySelector('.category span').textContent =
+    id === 'graphics' && canvas ? canvas.width + ' × ' + canvas.height : ''
   for (const b of nav.children) {
     const selected = b.dataset.tab === id
     b.setAttribute('aria-selected', selected)
@@ -158,7 +206,10 @@ function apply() {
     const input = form.querySelector(`[name="${id}"]`)
     const out = form.querySelector(`[name="${id}-value"]`)
     if (input?.type === 'checkbox') input.checked = value
-    else if (input) input.value = value
+    else if (input) {
+      input.value = value
+      input.style.setProperty('--fill', (100 * (value - input.min)) / (input.max - input.min) + '%')
+    }
     if (out) out.textContent = format(value)
   }
   const root = document.documentElement.style
@@ -166,7 +217,28 @@ function apply() {
   document.body.classList.toggle('compact', preferences.compact)
   document.body.classList.toggle('no-compass', !preferences.compass)
   document.body.classList.toggle('show-fps', preferences.showFps)
+  if (local) {
+    const grade = {
+      natural: 'saturate(.93)',
+      cinematic: '',
+      vivid: 'saturate(1.2) contrast(1.04)',
+      'warm dusk': 'sepia(.23) saturate(1.12)',
+    }[preferences.grading]
+    root.setProperty(
+      '--realm-filter',
+      [preferences.exposure === 100 ? '' : 'brightness(' + preferences.exposure + '%)', grade]
+        .filter(Boolean)
+        .join(' ') || 'none',
+    )
+    document.body.classList.add('realm-hud')
+  }
+  updatePerformance()
   for (const fn of listeners) fn(preferences)
+  if (dialog.open && tab === 'graphics') {
+    const canvas = document.querySelector('body > canvas')
+    if (canvas)
+      form.querySelector('.category span').textContent = canvas.width + ' × ' + canvas.height
+  }
 }
 
 function set(id, raw) {
@@ -175,7 +247,17 @@ function set(id, raw) {
   apply()
 }
 
-nav.onclick = (e) => e.target.dataset.tab && show(e.target.dataset.tab)
+nav.onclick = (e) => {
+  const button = e.target.closest('button')
+  if (button) show(button.dataset.tab)
+}
+nav.onkeydown = (e) => {
+  const delta = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 }[e.key]
+  if (!delta) return
+  e.preventDefault()
+  const i = tabs.findIndex(([id]) => id === tab)
+  show(tabs[(i + delta + tabs.length) % tabs.length][0])
+}
 form.oninput = (e) => {
   const el = e.target
   if (!el.name) return
@@ -199,19 +281,71 @@ panel.onkeydown = (e) => {
   row.querySelector(`[data-step="${e.key === 'ArrowLeft' ? -1 : 1}"]`).click()
 }
 form.querySelector('.reset').onclick = () => {
-  for (const [group, id] of rows) if (group === tab) preferences[id] = defaults[id]
-  if (tab === 'graphics') Object.assign(preferences, presets[defaults.quality])
+  for (const [group, id] of available) if (group === tab) preferences[id] = defaults[id]
+  if (!local && tab === 'graphics') Object.assign(preferences, presets[defaults.quality])
   if (tab === 'controls') preferences.steady = reduced
   persist(storage, preferences)
   apply()
 }
-show('graphics')
-apply()
+let performanceFrame, monitor
+function updatePerformance() {
+  if (!local || !preferences.showFps) {
+    cancelAnimationFrame(performanceFrame)
+    performanceFrame = 0
+    monitor?.remove()
+    return
+  }
+  if (performanceFrame) return
+  monitor = document.createElement('output')
+  monitor.id = 'realm-fps'
+  monitor.setAttribute('aria-live', 'off')
+  document.body.append(monitor)
+  let previous = performance.now(),
+    report = previous
+  const times = []
+  const frame = (t) => {
+    if (t > previous) times.push(t - previous)
+    previous = t
+    if (t - report > 600 && times.length) {
+      times.sort((a, b) => a - b)
+      const mid = times[Math.floor(times.length / 2)],
+        p95 = times[Math.ceil(0.95 * times.length) - 1]
+      monitor.textContent =
+        Math.round((1000 * times.length) / times.reduce((sum, n) => sum + n, 0)) +
+        ' FPS  ·  ' +
+        mid.toFixed(1) +
+        ' ms  ·  p95 ' +
+        p95.toFixed(1)
+      report = t
+      times.length = 0
+    }
+    performanceFrame = requestAnimationFrame(frame)
+  }
+  performanceFrame = requestAnimationFrame(frame)
+}
+configureSettings()
 
 function open() {
   if (document.getElementById('launch') || document.querySelector('dialog[open]')) return
   window.dispatchEvent(new Event('blur'))
+  document.exitPointerLock?.()
+  const canvas = document.querySelector('body > canvas')
+  const enies = canvas?.dataset.stop === '1'
+  const ocean = ['rescue', 'boarding', 'voyage'].includes(canvas?.dataset.view)
+  form.querySelector('.realm').textContent =
+    realm === 'water-seven'
+      ? enies
+        ? 'Enies Lobby'
+        : ocean
+          ? 'Open sea'
+          : 'Water Seven'
+      : realm === 'demon-slayer'
+        ? 'Swordsmith Village'
+        : realm === 'sand'
+          ? 'Hidden Sand'
+          : 'Hidden Leaf'
   dialog.showModal()
+  show(tab)
   nav.querySelector('[aria-selected="true"]').focus()
 }
 toggle.onclick = open

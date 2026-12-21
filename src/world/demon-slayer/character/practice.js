@@ -1,3 +1,4 @@
+import { corps } from './corps.js'
 import * as T from 'three'
 import { buildings, ground } from '../maps/route.js'
 
@@ -5,21 +6,21 @@ import { buildings, ground } from '../maps/route.js'
 // A pair is a point the player must reach on foot, in order.
 export const lessons = {
   sound: [
-    'Nao',
+    corps.sound[0],
     'Drum cadence',
     'Listen with your feet. Strike on the gold band.',
     'Count two slow beats, then two quick ones.',
     [1.45, 1.45, 0.91, 0.91, 1.45],
   ],
   water: [
-    'Seki',
+    corps.water[0],
     'Still water',
     'Settle beside the basins. Keep both feet planted.',
     'Stay still as you tap. Movement breaks the reflection.',
     [2.1, 2.1, 1.8, 1.8],
   ],
   mist: [
-    'Fumi',
+    corps.mist[0],
     'Vanishing step',
     'Chase the marks before the mist closes in.',
     'Cut across the path. Each mark lasts three seconds.',
@@ -31,7 +32,7 @@ export const lessons = {
     ],
   ],
   love: [
-    'Hana',
+    corps.love[0],
     'Petal dance',
     'Trace the petals in a figure eight.',
     'Watch the next circle and move through its centre.',
@@ -45,7 +46,7 @@ export const lessons = {
     ],
   ],
   serpent: [
-    'Ruiya',
+    corps.serpent[0],
     'Needle path',
     'Thread the gaps in my practice lane.',
     'Weave from side to side. Do not jump over the marks.',
@@ -57,14 +58,14 @@ export const lessons = {
     ],
   ],
   wind: [
-    'Hayate',
+    corps.wind[0],
     'Gust parry',
     'Meet the gust just as the ribbon changes colour.',
     'The last two gusts come close together.',
     [1.7, 1.13, 1.42, 0.88, 0.84],
   ],
   stone: [
-    'Iwa',
+    corps.stone[0],
     'Stone carry',
     'Take the weight down the court and bring it back.',
     'Hold your footing on the return. Keep both feet down.',
@@ -76,7 +77,7 @@ export const lessons = {
     ],
   ],
   butterfly: [
-    'Kinu',
+    corps.butterfly[0],
     'Cup catch',
     'Catch the cups as I slide them across the table.',
     'They come faster each time. Watch the gold band.',

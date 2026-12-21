@@ -3,7 +3,7 @@ const tau = 2 * Math.PI
 export const clips = ['Idle', 'Walk', 'Sprint', 'Leap', 'Invocation', 'Turn']
 
 // One motor drives the traveler, costume previews and temporary forms.
-export function strideDriver({ hip, body, head, limbs, orbit, update }) {
+export function strideDriver({ hip, body, head, limbs, orbit, update, legLength = 0.887, hipHeight = 0.957 }) {
   let time = 0,
     phase = 0,
     moving = 0,
@@ -45,7 +45,7 @@ export function strideDriver({ hip, body, head, limbs, orbit, update }) {
     const sway = Math.cos((phase - stance * 0.1) * tau)
     const bob = Math.cos((phase - stance * 0.5) * tau * 2)
     hip.position.y =
-      0.957 +
+      hipHeight +
       0.005 * breath +
       (-0.039 - 0.059 * sprint + (0.032 - 0.076 * sprint) * bob) * stride -
       0.114 * impact
@@ -90,7 +90,7 @@ export function strideDriver({ hip, body, head, limbs, orbit, update }) {
         (0.112 + 0.245 * sprint) * lift * stride +
         air * (s === 1 ? 0.134 + 0.248 * rise : 0.155 + 0.056 * rise)
       const down = hip.position.y - ankle
-      const bend = Math.acos(clamp(Math.hypot(down, reach) / 0.887, 0.04, 1))
+      const bend = Math.acos(clamp(Math.hypot(down, reach) / legLength, 0.04, 1))
       thigh.rotation.x = -Math.atan2(reach, down) - bend
       shin.rotation.x = bend * 2
       foot.rotation.x = -thigh.rotation.x - shin.rotation.x + roll

@@ -135,7 +135,7 @@ test('slow frames cannot apply queued growth from an abandoned destination', () 
   }
 })
 
-test('all twenty arrivals retain identical instance transforms, colors and collision after cancellation', () => {
+test('all named arrivals retain identical instance transforms, colors and collision after cancellation', () => {
   const camera = new PerspectiveCamera(57, 16 / 9, 0.06, 450)
   const scene = new Scene()
   const update = buildForest(scene, ground, clear, camera)
@@ -166,6 +166,7 @@ test('all twenty arrivals retain identical instance transforms, colors and colli
     assert.equal(update.pending(), 0, stop[0])
     initial.set(stop[0], snapshot())
   }
+  update.prepareStops()
   for (const stop of [...stops].reverse()) {
     arrive(['off-route', '', -620, 500, 0])
     assert.ok(update.pending() > 0)

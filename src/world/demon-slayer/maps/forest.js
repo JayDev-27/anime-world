@@ -1,3 +1,4 @@
+import { shrineClearing, cedars } from './shrine.js'
 import * as T from 'three'
 import { stops } from './route.js'
 
@@ -38,7 +39,7 @@ function specimen(species, detail) {
     texCoords.push(u, w)
     const gain = value * 1.6
     colors.push(color.r * gain, color.g * gain, color.b * gain)
-    motion.push(bend, flower, fringe)
+    motion.push(bend, flower, timber ? -1 : fringe)
     return points.length / 3 - 1
   }
 
@@ -181,6 +182,16 @@ function specimen(species, detail) {
   } else if (species === 'cedar' || snow) {
     const apex = v(0.47, 14.35, -0.24)
     stem(base, apex, 0.34, 0.045, fine ? 14 : 6)
+    if (fine) {
+      // Taper buried root flares into the same stem, preserving
+      // the independent seed used for the main branch positions.
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.4
+        const knee = offset(base, a, 0.36, 0.96)
+        stem(v(0, 0.85 + 0.12 * Math.sin(a), 0), knee, 0.16, 0.118, 6)
+        stem(knee, offset(base, a + 0.18, 0.87, 0.53), 0.126, 0.042, 5)
+      }
+    }
     const tint = new T.Color(snow ? 0x315260 : 0x34734b)
     const sunlit = snow ? frost : new T.Color(0x609148)
     const dark = new T.Color(snow ? 0x243e47 : 0x234734)
@@ -250,6 +261,15 @@ function specimen(species, detail) {
             faces[j] = faces[j + 1]
             faces[j + 1] = index
           }
+        // Outlying sprays break up the triangular fans at middle distance too.
+        if (detail === 1 && i % 3 !== 0) {
+          const bough = offset(half, outward, width * 0.78, -0.07)
+          const branch = offset(bough, a + side * 0.66, size * 0.37, -0.22)
+          const tuft = offset(branch, a + side * 0.48, 0.15, 0.23)
+          const tipId = vertex(branch, n, tint, 0.83, 0.8, 0, 0.72)
+          const forkId = vertex(tuft, n, sunlit, 1.05, 0.92, 0, 0.93)
+          faces.push(middle, flank, tipId, flank, tipId, forkId)
+        }
         if (!fine) continue
         for (let j = 0; j < 5; j++) {
           const u = 0.12 + j * 0.18
@@ -397,6 +417,13 @@ function leafMaterial(time, dusk) {
           float fleck=texture2D(map,vMapUv).r;
           if(fleck < edgeFade * (1.0 - smoothstep(26.,90.,vViewPosition.z))) discard;
           float grain=texture2D(map,vMapUv*vec2(4.7,1.85)).r;
+          float barkDetail=1.-smoothstep(.003,.029,fwidth(vMapUv.x));
+          if(edgeFade<-.5){
+            float groove=vMapUv.x*31.+1.54*sin(vMapUv.y*26.+4.*grain)+3.1*fleck;
+            float scar=smoothstep(.67,.94,sin(groove));
+            float moss=smoothstep(.68,.95,.56*grain+.44*fleck);
+            diffuseColor.rgb*=mix(vec3(1.),vec3(.91+.23*sin(groove*2.)-.35*scar)+moss*vec3(.02,.32,.06),barkDetail);
+          }
           float sunlit=smoothstep(.74,.91,fleck*.77+grain*.23);
           diffuseColor.rgb*=mix(.78,1.23,grain);
           diffuseColor.rgb *= (.69+.32*sunlit+.14*fleck)*mix(vec3(.72,.89,1.12),vec3(1.17,1.09,.89),sunlit);
@@ -433,7 +460,10 @@ export function buildForest(scene, ground, clear, camera) {
     return { x, z, y, matrix, color, level: -1 }
   }
   function plant(species, x, z, size) {
-    batches.get(species).push(growth(x, ground(x, z), z, size, rand))
+    const item = growth(x, ground(x, z), z, size, rand)
+    if (shrineClearing(x, z, size)) return false
+    batches.get(species).push(item)
+    return true
   }
 
   // Jittered cells keep the skyline broken up while preserving a clear path
@@ -460,7 +490,7 @@ export function buildForest(scene, ground, clear, camera) {
             ? 'maple'
             : 'cedar'
       const size = 0.77 + rand() * 0.55
-      plant(species, x, z, size)
+      if (!plant(species, x, z, size)) continue
       villageTrunks.push({ x, z, r: size * (species === 'cedar' || snowy ? 0.31 : 0.4) })
     }
 
@@ -472,6 +502,11 @@ export function buildForest(scene, ground, clear, camera) {
     plant(bush ? 'shrub' : 'grass', x, z, 0.6 + rand() * 0.76)
   }
 
+  const ridgeRandom = sequence(5903)
+  for (const { x, z, size } of cedars) {
+    batches.get('snow').push(growth(x, ground(x, z), z, size, ridgeRandom))
+    villageTrunks.push({ x, z, r: size * 0.31 })
+  }
   // Extend the valley grid with coordinate-seeded cells. Generation order and
   // the direction of approach never change which plants occupy the border.
   const cells = 6,
@@ -579,6 +614,28 @@ export function buildForest(scene, ground, clear, camera) {
       budget -= cost
     }
   }
+  // Pre-index the finite arrival footprints once. These are shallow lists of
+  // shared plant references; selection never copies matrices or grows tiles.
+  const footprints = new Map()
+  let active
+  function indexArrival(key) {
+    const [cx, cz] = key.split(',').map(Number)
+    const rows = new Map(
+      [...batches].map(([species, plants]) => [species, plants.slice(0, fixed.get(species))]),
+    )
+    const nearby = []
+    for (let dx = -treeRadius; dx <= treeRadius; dx++)
+      for (let dz = -treeRadius; dz <= treeRadius; dz++) {
+        const tile = destinations.get(cx + dx + ',' + (cz + dz))
+        const ring = Math.max(Math.abs(dx), Math.abs(dz))
+        for (const tree of tile.trees) {
+          rows.get(tree.species).push(tree)
+          if (ring <= 1) nearby.push(tree)
+        }
+        if (ring <= coverRadius) for (const plant of tile.cover) rows.get(plant.species).push(plant)
+      }
+    footprints.set(key, { rows, nearby })
+  }
   let tileX, tileZ
   function recenter(x, z) {
     const cx = Math.floor(x / tileWidth),
@@ -602,6 +659,11 @@ export function buildForest(scene, ground, clear, camera) {
         if (!tile.keepCover) tile.cover = null
         grid.delete(key)
       }
+    }
+    active = footprints.get(cx + ',' + cz)
+    if (active) {
+      for (const tree of active.nearby) trunks.push(tree)
+      return true
     }
     for (let dx = -treeRadius; dx <= treeRadius; dx++)
       for (let dz = -treeRadius; dz <= treeRadius; dz++) {
@@ -664,9 +726,11 @@ export function buildForest(scene, ground, clear, camera) {
       mesh.receiveShadow = true
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       scene.add(mesh)
+      mesh.geometry.computeBoundingSphere()
+      mesh.boundingSphere = new T.Sphere()
       return { mesh, limit: range * range }
     })
-    layers.push({ plants, meshes })
+    layers.push({ species, plants, meshes })
   }
   // Cull distant instances individually. Keep a generous margin at the edges
   // and retain nearby shadow casters behind the player while the camera orbits.
@@ -678,6 +742,8 @@ export function buildForest(scene, ground, clear, camera) {
   const lastRotation = new T.Quaternion(),
     lastLens = new T.Matrix4()
   const probe = new T.Sphere()
+  const boundsBox = new T.Box3(),
+    extent = new T.Vector3()
   function update(t, night) {
     const elapsed = t - time.value
     time.value = t
@@ -714,25 +780,42 @@ export function buildForest(scene, ground, clear, camera) {
       drain(cached && elapsed > 0 && elapsed < 0.0185 ? 1372 : 784)
       streamed = true
     }
-    for (const { plants, meshes } of layers) {
+    for (const layer of layers) {
+      const { meshes } = layer
+      const plants = active?.rows.get(layer.species) ?? layer.plants
       let changed = streamed
       for (const plant of plants) {
         const distance = (plant.x - x) ** 2 + (plant.z - z) ** 2
         let level = 0
         while (level < meshes.length && distance > meshes[level].limit) level++
-        if (cull && level < meshes.length && distance > 40 * 40) {
-          probe.center.set(plant.x, plant.y + 8, plant.z)
-          probe.radius = 19 + Math.sqrt(distance) * 0.1
+        if (
+          cull &&
+          level < meshes.length &&
+          (!meshes[level].mesh.castShadow || distance > 40 * 40)
+        ) {
+          const bounds = meshes[level].mesh.geometry.boundingSphere
+          probe.copy(bounds).applyMatrix4(plant.matrix)
+          // Allow for wind, crown spread and the full cached camera motion.
+          probe.radius = 1.25 * probe.radius + 3 + 0.07 * probe.center.distanceTo(camera.position)
           if (!frustum.intersectsSphere(probe)) level = meshes.length
         }
         if (level !== plant.level) changed = true
         plant.level = level
       }
       if (!changed) continue
-      for (const { mesh } of meshes) mesh.count = 0
+      for (const { mesh } of meshes) {
+        mesh.count = 0
+        mesh.boundingBox ??= new T.Box3()
+        mesh.boundingBox.makeEmpty()
+      }
       for (const { level, matrix, color } of plants) {
         if (level >= meshes.length) continue
         const { mesh } = meshes[level]
+        // Accumulate exact instance extents while packing. Avoid reading
+        // every uploaded matrix back to build a second bounding sphere.
+        probe.copy(mesh.geometry.boundingSphere).applyMatrix4(matrix)
+        boundsBox.setFromCenterAndSize(probe.center, extent.setScalar(probe.radius * 2))
+        mesh.boundingBox.union(boundsBox)
         mesh.setMatrixAt(mesh.count, matrix)
         mesh.setColorAt(mesh.count++, color)
       }
@@ -744,7 +827,8 @@ export function buildForest(scene, ground, clear, camera) {
           buffer.addUpdateRange(0, mesh.count * buffer.itemSize)
           buffer.needsUpdate = true
         }
-        mesh.computeBoundingSphere()
+        mesh.boundingBox.getBoundingSphere(mesh.boundingSphere)
+        mesh.boundingSphere.radius += 2
       }
     }
   }
@@ -752,6 +836,7 @@ export function buildForest(scene, ground, clear, camera) {
   // first render. No generation work remains on named travel clicks.
   update.prepareStops = () => {
     while (waiting.length) prepare()
+    for (const key of arrivals) if (!footprints.has(key)) indexArrival(key)
   }
   update.pending = () => queue.length
   update.trunks = trunks

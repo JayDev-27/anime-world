@@ -1,3 +1,9 @@
+import { listenRealm, ownRenderer, drawNext } from '../../shared/realm-life.js'
+import { seaAtlas } from './maps/atlas.js'
+import { realmGate, arriving, travelerSlot } from '../../shared/realm-gate.js'
+import { rescueActor } from './character/rescue-actor.js'
+import { approach, inlay, landfalls, oceanArch } from './maps/landfalls.js'
+import { rescue } from './maps/rescue.js'
 import {
   toggleSeat,
   seatAction,
@@ -25,18 +31,28 @@ import { interiors } from './maps/rooms.js'
 import * as T from 'three'
 import { atmosphere } from '../../shared/atmosphere.js'
 import { singleChannel } from './maps/reflection.js'
-import { onPreferences } from '../../entry/settings.js'
+import { onPreferences, preferences } from '../../entry/settings.js'
 import { kit, gold, green } from './maps/kit.js'
 import { city } from './maps/city.js'
 import { ocean } from './maps/water.js'
 import { railway, locomotive } from './maps/line.js'
-import { points, berth, landing, streetHeight, radius, move, rideSeconds, aboard } from './maps/route.js'
+import {
+  points,
+  berth,
+  landing,
+  streetHeight,
+  radius,
+  move,
+  rideSeconds,
+  aboard,
+} from './maps/route.js'
 import './sea.css'
 
 export function sail() {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(63, 1, 0.08, 1400)
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+  ownRenderer(renderer, scene)
   const canvas = renderer.domElement
   const clock = { value: 0 }
   atmosphere({ scene, mat: { breeze: clock } })(false)
@@ -77,7 +93,11 @@ export function sail() {
   scene.add(skyline)
   const residents = population(scene)
   const traffic = harbour(scene)
-  const avatar = travelerAvatar()
+  const avatar = travelerAvatar(travelerSlot())
+  const gates = landfalls.map((gate) => {
+    inlay(scene, gate)
+    return realmGate(scene, gate)
+  })
   const chase = camera.clone(),
     body = {},
     boom = {}
@@ -90,6 +110,7 @@ export function sail() {
   const swimmer = new T.Vector4(0, 0, 0, -1),
     light = { value: 1 }
   const railWake = new T.Vector3()
+  const shipWake = new T.Vector3()
   const refresh = ocean(
     scene,
     clock,
@@ -102,6 +123,7 @@ export function sail() {
       court.detail(view, mirror)
     },
     railWake,
+    shipWake,
   )
   let swim = null,
     exitWater = null
@@ -140,15 +162,17 @@ export function sail() {
   const root = document.createElement('section')
   root.id = 'seaway'
   root.innerHTML = `<header><div class="rose">✥</div><div><small>REALM 02 &nbsp; / &nbsp; GRAND LINE</small><h1></h1></div></header>
- <nav><button id="vista">Panorama</button><button id="route">Destinations</button><a href="./">Exit</a></nav>
+ <nav><button id="atlas-open" aria-haspopup="dialog" aria-keyshortcuts="M"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>Map · M</button><button id="vista">Panorama</button><button id="route">Destinations</button><a href="./">Exit</a></nav>
  <aside hidden></aside>
  <div class="guides"><span>WASD · Move</span><span>Drag · Look</span><span>Shift · Run</span><span>Space · Jump</span></div>
  <button id="sea-jump" hidden>Jump</button><button id="dive" hidden>R · Dive in</button><button id="travel" hidden></button><div id="pad"><i></i></div>
+ <div id="voyage-line" role="status" aria-atomic="true" hidden><b></b><span></span></div>
  <button id="coach-view" hidden></button>
  <div id="journey" hidden><small>PUFFING TOM</small><strong></strong><progress max="1"></progress><span></span></div>`
   const find = (id) => root.querySelector(id)
   const title = find('h1'),
     travel = find('#travel'),
+    caption = find('#voyage-line'),
     menu = find('aside'),
     journey = find('#journey')
   const p = { ...points[0] }
@@ -191,7 +215,7 @@ export function sail() {
     )
     resize()
   })
-  addEventListener('resize', resize)
+  listenRealm('resize', resize)
   const remember = () => {
     try {
       sessionStorage.setItem('aw:sea-stop', String(stop))
@@ -199,13 +223,12 @@ export function sail() {
       /* Session-only travel */
     }
   }
-  function place(i) {
+  function place(i, v = points[i]) {
     exitWater = null
     previousMode = null
     lift = null
     swim = null
     room = null
-    const v = points[i]
     Object.assign(p, v)
     jump = vy = 0
     boat = null
@@ -218,8 +241,36 @@ export function sail() {
   const gardens = start.get('stop') === 'enies-lobby'
   if (gardens) stop = 1
   place(gardens ? points.findIndex((p) => p.name === 'Main Gate') : stop ? 4 : 0)
+  function land(index) {
+    stop = index
+    Object.assign(p, approach(landfalls[index]))
+    pitch = 0
+    previousMode = null
+    remember()
+    refresh()
+  }
+  const arrival = landfalls.findIndex((g) => arriving(g.id))
+  if (arrival >= 0) land(arrival)
+  let encounter = null,
+    backdrop = null
+  if (arriving('ocean')) {
+    stop = 0
+    pitch = 0.034
+    backdrop = realmGate(scene, oceanArch)
+    encounter = rescue(scene, clock, rescueActor(), p, travelerSlot())
+    launch.visible = false
+    liftView(null, camera)
+  }
   const entry = () =>
-    exitWater || room || overview || lift || ride !== null || chat.active || swim || !menu.hidden
+    encounter ||
+    exitWater ||
+    room ||
+    overview ||
+    lift ||
+    ride !== null ||
+    chat.active ||
+    swim ||
+    !menu.hidden
       ? null
       : waterEntry(p, boat)
   const waterButton = find('#dive')
@@ -239,6 +290,7 @@ export function sail() {
     refresh()
   }
   function board() {
+    if (encounter) return encounter.action()
     if (rider) {
       toggleSeat(rider, service(stop, ride))
       return
@@ -397,9 +449,48 @@ export function sail() {
     find('#pad i').style.transform = ''
   }
   const chat = conversation(root, reset)
-  addEventListener('blur', reset)
+  function chartPosition() {
+    const label = encounter ? 'Open Sea' : rider ? 'Sea Railway' : stop ? 'Enies Lobby' : 'Water Seven'
+    const lock = encounter ? 'The rescue is paused. Resume to reach Water Seven.'
+      : rider ? 'The train is paused. Visit after arrival.'
+      : room || boat || swim || exitWater || lift || jump || vy ? 'Return to the street to visit landmarks.' : ''
+    const location = { ...p, stop, pitch, label, lock, atSea: !!encounter || !!rider }
+    if (rider) {
+      const trip = service(stop, ride)
+      location.x = trip.x + rider.u
+      location.z = 96 + rider.v
+      location.yaw = rider.heading - Math.PI
+    } else if (encounter) location.yaw = encounter.heading - Math.PI
+    else if (swim) location.yaw = swim.heading - Math.PI
+    else if (!room && !overview && !boat && !lift && Number.isFinite(body.yaw))
+      location.yaw = body.yaw - Math.PI
+    if (lift) {
+      location.x = camera.position.x
+      location.z = camera.position.z
+      location.yaw = camera.rotation.y
+    }
+    location.look = p.yaw
+    return location
+  }
+  const atlas = seaAtlas(find('#atlas-open'), chartPosition, (target) => {
+    stop = target.stop
+    place(target.index, target.landing)
+    if (target.kind === 'Portal') pitch = 0
+    remember()
+    sun.target.position.x = stop * 760
+    sun.position.x = stop * 760 - 259
+    renderer.shadowMap.needsUpdate = true
+    document.title = 'Anime World · ' + (stop ? 'Enies Lobby' : 'Water Seven')
+  }, () => {
+    reset()
+    menu.hidden = true
+    // The paused frame cannot retire a portal's Enter handler on its own.
+    for (const gate of gates) gate.update({ x: p.x, y: body.y ?? 0, z: p.z }, 0, false)
+  })
+  listenRealm('blur', reset)
   const jumpButton = find('#sea-jump')
   function leap() {
+    if (encounter) return
     if (swim && !overview && climb(p)) return board()
     if (
       exitWater ||
@@ -418,7 +509,7 @@ export function sail() {
     vy = 6.8
   }
   jumpButton.onclick = leap
-  addEventListener('keydown', (e) => {
+  listenRealm('keydown', (e) => {
     if (document.querySelector('dialog[open]')) return
     if (chat.key(e)) return
     if (e.code === 'KeyC' && !e.repeat) viewSwitch.onclick()
@@ -430,7 +521,7 @@ export function sail() {
     }
     pressed.add(e.code)
   })
-  addEventListener('keyup', (e) => pressed.delete(e.code))
+  listenRealm('keyup', (e) => pressed.delete(e.code))
   function drag(node, fn, release) {
     let id = null,
       x,
@@ -454,6 +545,8 @@ export function sail() {
     }
   }
   drag(canvas, (x, y) => {
+    x *= preferences.sensitivity / 100
+    y *= (preferences.invert ? -1 : 1) * preferences.sensitivity / 100
     if (ride !== null) {
       if (rider.external) rider.angle = T.MathUtils.clamp(rider.angle - x * 0.004, -1.07, 0.54)
       else rider.look = T.MathUtils.clamp(rider.look + x * 0.005, -1.12, 1.12)
@@ -488,7 +581,19 @@ export function sail() {
   const write = (o, s) => {
     if (o.textContent !== s) o.textContent = s
   }
+  function motion(dt) {
+    const distance = (key('ShiftLeft') || key('ShiftRight') || stick.length() > 0.9 ? 10 : 5.2) * dt
+    return direction
+      .set(key('KeyD') - key('KeyA') + stick.x, key('KeyW') - key('KeyS') - stick.y)
+      .clampLength(0, 1)
+      .multiplyScalar(distance)
+  }
   function draw(now) {
+    if (atlas.open) {
+      last = now
+      drawNext(draw)
+      return
+    }
     const dt = document.querySelector('dialog[open]') ? 0 : Math.min(0.08, (now - last) * 0.001)
     last = now
     clock.value += dt
@@ -504,6 +609,56 @@ export function sail() {
     sun.intensity = 1.04 + day * 1.58
     p.yaw += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.65
     pitch = T.MathUtils.clamp(pitch + (key('ArrowUp') - key('ArrowDown')) * dt * 1.35, -1.45, 1.35)
+    if (encounter) {
+      const result = encounter.frame(dt, camera, avatar, swimmer, motion(dt), pitch, steady)
+      caption.hidden = !result.cue
+      if (result.cue) {
+        write(caption.firstElementChild, result.cue[0])
+        write(caption.lastElementChild, result.cue[1])
+      }
+      shipWake.set(-29, result.z ?? 380, result.speed ?? 0)
+      if (result.phase === 'ashore') {
+        shipWake.z = 0
+        encounter.dispose()
+        encounter = null
+        reset()
+        land(0)
+        renderer.shadowMap.needsUpdate = true
+        history.replaceState(null, '', '?realm=water-seven&gate=water&traveler=' + travelerSlot())
+        document.title = 'Anime World · Water Seven'
+        backdrop.dispose()
+        backdrop = null
+        find('.guides').hidden = find('#pad').hidden = false
+      } else {
+        const swimming = result.phase === 'rescue'
+        const feet = { ...p, y: swimming ? -1.3 : 2.84 }
+        for (const gate of gates) gate.update(feet, dt, false)
+        backdrop.update(feet, dt, false)
+        write(title, result.title)
+        write(travel, 'E · ' + result.action)
+        travel.hidden = !result.action
+        jumpButton.hidden = find('#route').hidden = find('#vista').hidden = true
+        find('.guides').hidden = find('#pad').hidden = !swimming
+        write(find('.guides span'), 'WASD · Swim')
+        find('.guides span:nth-child(4)').hidden = true
+        canvas.dataset.view = result.phase
+        canvas.dataset.position = [p.x.toFixed(2), p.z.toFixed(2)].join(',')
+        canvas.dataset.swimming = String(swimming)
+        canvas.dataset.thirdPerson = 'true'
+        canvas.dataset.stop = '0'
+        light.value = day
+        port.visible = detailedPort(camera.position)
+        skyline.visible = !port.visible && skyline.userData.inView(camera)
+        train(service(0, 0), clock.value, port.visible, false)
+        traffic(clock.value, port.visible, wakes, null, dt)
+        residents(camera, townTime, false, chat)
+        if (port.visible) cityDetail(camera, false, true)
+        court(camera, p, clock.value, false, false, chat, dt, renderer.shadowMap.needsUpdate)
+        renderer.render(scene, camera)
+        drawNext(draw)
+        return
+      }
+    }
     let ridingPose
     if (ride !== null) {
       const previous = ride
@@ -574,12 +729,7 @@ export function sail() {
       camera.lookAt(cx, cy, cz)
     } else {
       if (ride === null) {
-        const distance =
-          (key('ShiftLeft') || key('ShiftRight') || stick.length() > 0.9 ? 10 : 5.2) * dt
-        direction
-          .set(key('KeyD') - key('KeyA') + stick.x, key('KeyW') - key('KeyS') - stick.y)
-          .clampLength(0, 1)
-          .multiplyScalar(distance)
+        motion(dt)
         const a = Math.cos(p.yaw),
           b = Math.sin(p.yaw)
         if (exitWater) {
@@ -891,17 +1041,23 @@ export function sail() {
       camera.lookAt(target.x, eyeY - (camera.aspect < 0.9 ? 0.301 : 0.206), target.z)
       if (stop && !room) court.detail(camera, false, renderer.shadowMap.needsUpdate)
     }
+    for (const gate of gates)
+      gate.update(
+        { x: p.x, y: body.y ?? 0, z: p.z },
+        dt,
+        mode === 'street' && menu.hidden && !chat.active,
+      )
     port.visible = detailedPort(view.position) || (!stop && overview)
     skyline.visible = !port.visible && skyline.userData.inView(view)
     if (!room && port.visible) cityDetail(view, false, !renderer.shadowMap.needsUpdate)
     renderer.render(current, view)
-    requestAnimationFrame(draw)
+    drawNext(draw)
   }
   if (stop) {
     sun.position.x += 760
     sun.target.position.x = 760
   }
-  document.title = 'Anime World · Sea Railway'
+  document.title = encounter ? 'Anime World · Open Sea' : stop ? 'Anime World · Enies Lobby' : 'Anime World · Water Seven'
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, root)
   if (start.has('clean')) root.hidden = true

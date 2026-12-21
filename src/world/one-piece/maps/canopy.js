@@ -12,7 +12,15 @@ export function canopy(detail) {
   const vertex = (p, n, value, u = 0, v = 0, mode = -1) => {
     pos.push(p.x, p.y, p.z)
     norm.push(n.x, n.y, n.z)
-    col.push(value * 0.96, value, value * 0.79)
+    // Cool the shaded underside and warm the sun-facing leaf edges. The
+    // same local sample colours the distance shell and the close sprays.
+    const exposure = T.MathUtils.smoothstep(p.y + n.y * 0.23, 0.04, 1.12)
+    const occlusion = 0.78 + 0.22 * exposure
+    col.push(
+      value * (0.68 + 0.43 * exposure) * occlusion,
+      value * occlusion,
+      value * (1.16 - 0.49 * exposure),
+    )
     blade.push(u, v, mode)
   }
   const base = new T.IcosahedronGeometry(1, detail === 2 ? 1 : 0)
@@ -74,6 +82,8 @@ export function canopy(detail) {
             .addScaledVector(axis, (v - 0.31) * length)
             .addScaledVector(across, u * length * 0.379)
             .addScaledVector(radial, (1 - Math.abs(u)) * 0.095 * length)
+          // Opposing corners bend by different amounts along the midrib.
+          p.addScaledVector(radial, length * v * (0.091 * u * Math.sin(phi) - 0.064))
           vertex(
             p,
             n

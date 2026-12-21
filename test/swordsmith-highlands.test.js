@@ -1,8 +1,17 @@
+import { buildForest } from '../src/world/demon-slayer/maps/forest.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Scene, Vector3 } from 'three'
+import {
+  PerspectiveCamera,
+  DoubleSide,
+  Mesh,
+  MeshBasicMaterial,
+  Raycaster,
+  Scene,
+  Vector3,
+} from 'three'
 import { highlands, mountainCell } from '../src/world/demon-slayer/maps/highlands.js'
-import { blocked, floor, ground, stops } from '../src/world/demon-slayer/maps/route.js'
+import { clear, blocked, floor, ground, stops } from '../src/world/demon-slayer/maps/route.js'
 
 test('The four old borders and mountain stops admit continuous walking', () => {
   const samples = [
@@ -62,4 +71,28 @@ test('Backtracking retains local terrain, far travel releases stale geometry', (
   assert.equal(released, count)
   assert.equal(scene.children.length, count)
   assert.ok(scene.getObjectByName('Highlands 19,-16'))
+})
+
+test('the bell path, cherry gate and northern descent have bounded grades with a clear walking lane', () => {
+  const camera = new PerspectiveCamera(57, 16 / 9, 0.06, 450)
+  const forest = buildForest(new Scene(), ground, clear, camera)
+  for (const [x, z, dx, dz, length, limit] of [
+    [-20, -120, 1, 0, 68, 0.86],
+    [48, -120, 0, -1, 100, 0.54],
+    [-20, -53, 0, -1, 108, 0.85],
+  ]) {
+    let y = ground(x, z)
+    for (let i = 0; i <= length; i++) {
+      const a = x + i * dx,
+        b = z + i * dz
+      if (i % 10 === 0) {
+        camera.position.set(a, y + 2, b)
+        forest(i, 0)
+      }
+      const next = ground(a, b)
+      assert.ok(Math.abs(next - y) < limit, 'grade at ' + a + ',' + b)
+      assert.ok(!blocked(a, b, forest.trunks), 'obstruction at ' + a + ',' + b)
+      y = next
+    }
+  }
 })

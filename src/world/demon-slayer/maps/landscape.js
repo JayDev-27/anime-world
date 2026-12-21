@@ -65,6 +65,13 @@ export function landscape(scene) {
       float crest=smoothstep(28.,74.,land.y+7.*sin(dot(land.xz,vec2(.23,.18))));
       float facing=dot(normalize(nLand),normalize(vec3(-.69,.78,.49)));
       float steep=1.-smoothstep(.23,.91,nLand.y);
+      // Dark wet gravel follows the actual water level, even on the rising reach.
+      if(abs(land.x-31.)<11.){
+        float distanceToStream=abs(land.x-31.-3.*sin(.08*land.z)-1.2*sin(.19*land.z));
+        float height=land.y-32.*smoothstep(50.,147.,land.z)+.44;
+        float damp=(1.-smoothstep(.03,.48,height+grain-.88))*(1.-smoothstep(4.6,5.8,distanceToStream));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.062,.086,.089)*(.62+.79*grain),damp*.82);
+      }
       if(steep>.001) {
         // Vary the projection around the mountain. Slanted fracture planes
         // cross near-vertical blocks, with lichen collecting on the shelves.
@@ -86,15 +93,22 @@ export function landscape(scene) {
         vec3 minerals=mix(stone*tint, vec3(.17,.266,.062),lichen);
         vec3 rock=minerals*max(.36,1.+2.46*(strata-.91))*(shade+rim);
         float flutes=sin(crossSlope.x*.74+crossSlope.y*.18+.83*sin(land.y*.32)+23.*(veins-.89));
-        float blockLight=.69+.34*smoothstep(-.13,.05,flutes)+.26*smoothstep(.65,.84,flutes);
+        float blockLight=.69+.34*smoothstep(-.21,.16,flutes)+.26*smoothstep(.57,.94,flutes);
         rock*=blockLight*mix(vec3(.62,.72,1.14),vec3(1.1,1.04,.92),smoothstep(-.26,.19,nLand.x));
         float ledge=smoothstep(.48,.72,nLand.y+.13*flutes)*smoothstep(41.,71.,land.y+5.*flutes);
+        float mossVeil=smoothstep(.36,.67,nLand.y+.12*flutes+.5*(strata-.9))*(1.-smoothstep(18.,58.,land.y));
+        rock=mix(rock,vec3(.095,.17,.066)*(.81+.42*lightPatch),mossVeil*.72);
         rock=mix(rock,vec3(.73,.85,1.),ledge);
         diffuseColor.rgb=mix(diffuseColor.rgb,rock,steep*.94);
       }
       if(crest>.0){
         float snowline=land.y+9.*sin(land.x*.18+.42*sin(land.z*.62))+39.*(stain-.88);
-        float frost=smoothstep(67.,81.,snowline)*smoothstep(.21,.64,nLand.y);
+        // Snow gathers inside branching gullies. Shaded ribs remain visible
+        // through the blue atmospheric layer, even across the valley.
+        float seam=sin(.47*land.x+.26*land.z+.11*land.y+1.2*sin(land.z*.12+land.y*.06));
+        float gully=smoothstep(.48,.95,seam+.18*sin(land.x*1.15+land.z*.7));
+        float frost=smoothstep(68.,82.,snowline+9.*gully)*smoothstep(.18,.66,nLand.y+.18*gully);
+        diffuseColor.rgb*=1.-.22*steep*(1.-gully)*crest;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.92,1.),frost);
         vec3 split=mix(vec3(.58,.73,1.15),vec3(1.24,1.08,.92),smoothstep(.19,.32,facing));
         diffuseColor.rgb*=mix(vec3(1.),split,crest*(1.-.65*rain));
@@ -128,7 +142,7 @@ export function landscape(scene) {
       }
       float farRidge=smoothstep(42.,131.,length(cameraPosition-land));
       float veil=exp(-.009*pow(abs(land.y-21.-4.*sin(land.x*.085+wetClock*.06)),2.));
-      outgoingLight=mix(outgoingLight, mix(vec3(.59,.79,1.),vec3(.094,.123,.26),dusk),farRidge*(.16+.42*veil));
+      outgoingLight=mix(outgoingLight, mix(vec3(.59,.79,1.),vec3(.094,.123,.26),dusk),farRidge*(.10+.46*veil));
       if(film>.001){
         // Mirror the two rows of lanterns across the wet road plane.
         vec3 ray=land-cameraPosition;
@@ -188,9 +202,10 @@ export function landscape(scene) {
   }
   for (let i = 0; i < 2500; i++) {
     const z = rand() * 300 - 119
-    const x = river(z) + (i % 2 ? 1 : -1) * (3.2 + rand() * 2.35)
+    const x = river(z) + (i % 2 ? 1 : -1) * (4.28 + 1.16 * (rand() * 2 - 1) ** 3)
     const s = 0.09 + rand() ** 4 * 0.39
-    if (!span(z)) rock(x, ground(x, z) - 0.04, z, s, s * 0.5, s * 1.4, i % 4 ? 0x787568 : 0x595940)
+    if (!span(z))
+      rock(x, ground(x, z) - s * 0.13, z, s, s * 0.5, s * 1.4, i % 4 ? 0x787568 : 0x595940)
   }
   for (let i = 0; i < 62; i++) {
     const x = 49 + 6.35 * Math.sin(i * 2.4),
@@ -281,6 +296,9 @@ export function landscape(scene) {
  vec2 drift=vec2(p.x+.28*sin(p.y*2.+t),p.y+t*.63);
  vec3 eye=normalize(cameraPosition-pos);
  float shore=abs(p.x-31.-3.*sin(p.y*.08)-1.2*sin(p.y*.19));
+ // Shear ripples downstream along the local curve of the channel.
+ float bankSlope=.24*cos(.08*p.y)+.228*cos(.19*p.y);
+ drift.x-=bankSlope*.22*sin(p.y*2.7+t);
  float edge=(p.x>40. && abs(p.y+39.)<6.)?length((p-vec2(49.,-39.))/vec2(6.,4.)):shore*.24;
  float radius=length(p-wake.xy);
  float circle=sin(radius*18.-t*7.)*exp(-1.3*radius)*wake.z;
@@ -288,16 +306,34 @@ export function landscape(scene) {
  float age=fract(time*1.67+fract(sin(dot(floor(cell),vec2(41.,71.)))*2737.));
  float rain=(1.-smoothstep(.01,.055,abs(length(fract(cell)-.5)-age*.44)))*(1.-age)*storm;
  vec3 normal=normalize(vec3(.088*sin(drift.x*9.+wave)+circle,.99,.081*wave+rain*.39+circle));
- float fres=pow(1.-abs(dot(eye,normal)),3.);
+ // Small refracted gravel cells fade into the deeper channel.
+ vec2 bed=p*5.3+normal.xz*.58;
+ vec2 gravel=fract(bed+.17*sin(bed.yx*1.72))-.5;
+ float pebble=1.-smoothstep(.25,.48,length(gravel*vec2(.92,1.22)));
+ float shoal=smoothstep(.48,.96,edge)*(1.-smoothstep(.04,.22,fwidth(bed.y)));
+ float caustic=abs(sin(8.7*drift.x+wave*.41)+sin(drift.y*5.14+sin(11.*p.x+t)));
+ float fres=pow(max(0.,1.-abs(dot(eye,normal))),3.);
  vec3 reflection=reflect(-eye,normal);
  float tree=smoothstep(.16,.39,reflection.y+.064*sin(reflection.x*46.)+.12*cos(reflection.z*13.));
+ float mist=exp(-7.*abs(reflection.y-.32));
+ float windLine=sin(dot(drift,vec2(24.,3.))+wave*.71);
+ float streak=smoothstep(.94,1.,windLine)*smoothstep(.42,.82,sin(drift.y*2.2-t+wave*.27));
  vec3 sky=mix(vec3(.026,.105,.105),vec3(.59,.84,1.),tree);
  vec3 c=mix(vec3(.012,.128,.158),vec3(.102,.52,.355),smoothstep(.19,1.1,edge));
- c=mix(c,sky,.18+.68*fres);
+ c+=shoal*(vec3(.12,.096,.061)*pebble+vec3(.092,.21,.17)*(1.-smoothstep(.01,.14,caustic)))*(1.-storm);
+ // Dampen the mirrored sky in very shallow water so the bank remains visible.
+ c=mix(c,sky,(.16+.66*fres)*(1.-.52*shoal));
+ // Long intermittent filaments collect on either side of the current.
+ float seam=shore+.12*sin(p.y*2.3+t)+.06*wave;
+ float eddy=exp(-11.*abs(seam-3.42))*smoothstep(-.4,.64,sin(drift.y*3.2+wave*.34));
+ float lace=exp(-15.*abs(seam-4.11))*smoothstep(-.36,.54,sin(3.8*drift.y+wave*.33));
+ c+=vec3(.42,.65,.61)*lace;
+ c+=vec3(.32,.57,.59)*eddy;
+ c+=vec3(.49,.76,.86)*(.16*mist*fres+.21*streak*(1.-storm));
  float glint=pow(max(0.,dot(reflection,normalize(vec3(-.69,.78,.49)))),118.);
  float strand=sin(drift.x*17.+wave*.64)+cos(drift.y*11.+sin(drift.x*9.));
  float foam=smoothstep(.77,1.05,edge)*smoothstep(.17,.88,strand*.44+wave*.32);
- c+=vec3(.57,.88,.92)*(.52*foam+.19*rain+.58*abs(circle)+.12*smoothstep(1.83,2.,strand));
+ c+=vec3(.57,.88,.92)*(.29*foam+.19*rain+.58*abs(circle)+.12*smoothstep(1.83,2.,strand));
  c+=vec3(1.,.87,.59)*glint*1.9*(1.-storm);
  gl_FragColor=vec4(c*mix(vec3(1.),vec3(.19,.25,.43),night),clamp(.91-.39*edge+.4*fres+.33*foam,.48,1.));
  #include <colorspace_fragment>

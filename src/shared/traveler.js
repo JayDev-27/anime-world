@@ -1,3 +1,4 @@
+import { dressTraveler } from './wayfarer.js'
 import * as T from 'three'
 import { gold, cream, iron, pi } from './palette.js'
 import { workday } from './workday.js'
@@ -449,7 +450,7 @@ export function rig(index, role, close = false, civic = false) {
     }
     root.updateMatrixWorld()
   }
-  return { pieces, pose, height: root.scale.x }
+  return { pieces, pose, height: root.scale.x, bones: {root, hips, chest, head, limbs} }
 }
 
 // Bake seated and indoor poses into the surrounding static prop batch.
@@ -536,10 +537,15 @@ export function batches(scene, inside = false, street = false) {
 }
 
 // Preview traveler shared by independently playable realms. No campaign rig is loaded here.
-export function travelerAvatar() {
+export function travelerAvatar(slot) {
   const group = new T.Group()
-  const batch = batches(group, true)
   const actor = rig(376, 'passenger', true)
+  const {root} = actor.bones
+  root.scale.setScalar(1)
+  dressTraveler(actor.bones, slot)
+  group.add(root)
+  const shade=new T.Mesh(new T.CircleGeometry(.36,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.28,color:0x1f1824,depthWrite:false}))
+  group.add(shade)
   const body = {}
   group.name = 'Preview traveler'
   return (parent, frame, time, swim = null) => {
@@ -555,8 +561,8 @@ export function travelerAvatar() {
     body.sitting = frame.sitting ?? 0
     body.swimmer = swim
     if (swim) body.gait = body.air = body.run = 0
-    batch.clear()
-    batch.draw(actor, time, body)
-    batch.flush()
+    actor.pose(time,body)
+    shade.visible=!swim&&!body.sitting
+    shade.position.set(body.x,body.y+.03-(body.altitude??0),body.z)
   }
 }

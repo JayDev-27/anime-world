@@ -1,3 +1,4 @@
+import { listenRealm } from '../../../shared/realm-life.js'
 import { lanes, wallX } from './neighborhoods.js'
 import { gardenLots } from './city.js'
 import { trees, roadside, portals } from './exam-ground.js'
@@ -212,7 +213,7 @@ export function mapCamera(svg, onView = () => {}) {
   document.getElementById('zoom-in').onclick = () => zoom(1.5)
   document.getElementById('zoom-out').onclick = () => zoom(1 / 1.5)
   document.getElementById('map-reset').onclick = () => fit(center === regions.forest)
-  addEventListener('resize', () => {
+  listenRealm('resize', () => {
     if (svg.isConnected && svg.closest('dialog')?.open) draw()
   })
   return { fit, look, zoom, redraw: draw }

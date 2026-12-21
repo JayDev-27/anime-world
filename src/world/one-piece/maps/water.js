@@ -6,7 +6,7 @@ import { axis } from './route.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
-export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, railWake) {
+export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, railWake, shipWake) {
   const spray = shorelineSplash(scene, clock, swimmer)
   const sea = new Reflector(oceanSurface(), {
     textureWidth: 896,
@@ -19,6 +19,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, ra
   const selectTiles = oceanTiles(sea)
   const mat = sea.material
   mat.transparent = true
+  mat.uniforms.shipWake = { value: shipWake }
   mat.uniforms.railWake = { value: railWake }
   mat.uniforms.time = clock
   mat.uniforms.wakes = { value: wakes }
@@ -44,7 +45,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, ra
   mat.fragmentShader = `
  uniform float time;
  uniform sampler2D tDiffuse,grain;
- uniform vec3 railWake;
+ uniform vec3 railWake,shipWake;
  uniform vec4 wakes[6],swimmer,trail[5];
  uniform float sunlight;
  varying vec4 projected;
@@ -175,6 +176,13 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, ra
     color+=vec3(.07,.19,.2)*sunlight*surge*reef*lace;
   }
   // Twin bow waves spread beyond the paddle spray and dissolve astern.
+  if(shipWake.z>.001){
+    float aft=p.y-shipWake.y+7.;
+    float reach=abs(p.x-shipWake.x)-1.1-.312*aft+shift.x*.42;
+    float froth=1.-smoothstep(.07,1.21,abs(reach));
+    froth+=.52*(1.-smoothstep(-.5,.5,reach))*smoothstep(8.,14.,aft);
+    foam+=shipWake.z*froth*smoothstep(0.,4.,aft)*(1.-smoothstep(12.,43.,aft))*smoothstep(.18,.66,ripple);
+  }
   if(railWake.z>.005 && abs(p.y-96.)<24.){
     float tail=11.-(p.x-railWake.x)*railWake.y;
     float outboard=abs(p.y-96.)+.48*shift.x;
