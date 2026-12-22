@@ -29,8 +29,7 @@ try {
       if (step === 'market') await p.keyboard.down('w')
       const sample = await p.evaluate(async () => {
         const c = document.querySelector('body > canvas'),
-          gl = c.getContext('webgl2'),
-          ext = gl.getExtension('WEBGL_debug_renderer_info')
+          surface = c
         const points = []
         for (let i = 0; i < 46; i++) points.push(await new Promise(requestAnimationFrame))
         const a = points
@@ -42,7 +41,7 @@ try {
           p95Ms: +a[42].toFixed(1),
           maxMs: +a[44].toFixed(1),
           heap: performance.memory.usedJSHeapSize,
-          gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+          gpu: surface.dataset.adapter || surface.dataset.backend,
         }
       })
       samples.push({ trip, step, ...sample })

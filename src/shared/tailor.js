@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { cream, iron, gold, brick } from './palette.js'
 
 // Each row traces an elliptical cross-section from the chin or hem upwards.
@@ -193,22 +194,8 @@ export function cuts() {
 
 // Stepped shadows retain the local palette even under the port's orange lamps.
 export function costumeMaterial() {
-  const mat = new T.MeshLambertMaterial()
-  mat.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-      float light=dot(normalize(normal),normalize(vec3(-.36,.66,.75)));
-      float edge=abs(dot(normalize(normal),normalize(vViewPosition)));
-      float band=smoothstep(.18,.24,light);
-      vec3 tint=mix(vec3(.56,.48,.57),vec3(1.07,1.025,.99),band);
-      tint+=.088*smoothstep(.79,.84,light);
-      outgoingLight=mix(diffuseColor.rgb*tint,outgoingLight,.24);
-      outgoingLight*=mix(.48,1.,smoothstep(.05,.19,edge));
-      #include <opaque_fragment>
-    `,
-    )
-  }
+  const mat = new T.MeshLambertNodeMaterial()
+  nodes.weave(mat)
   return mat
 }
 const ink = 0x211528

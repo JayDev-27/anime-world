@@ -499,3 +499,35 @@ body:has(#valley) #preferences-toggle {
     font-size: 11px;
   }
 }
+
+body:has(#ridge-atlas:not([hidden])) #preferences-toggle {
+  display: none;
+}
+#valley #ridge-atlas {
+  --gilt: var(--gold-light);
+  --jade: #bcf4e4;
+  background: #17182bcb;
+}
+#valley .folio {
+  background: linear-gradient(127deg, #43496f, #282c50);
+  border-color: #e5c895;
+}
+#valley .terrain {
+  background: linear-gradient(135deg, #2e4f50, #4a7163);
+  isolation: isolate;
+}
+#valley .sheet canvas {
+  mask-image: radial-gradient(ellipse, #000 63%, #0007);
+}
+#valley .places button:is(:hover, [aria-pressed='true']) {
+  background: var(--iris);
+  color: #fff;
+}
+#valley .pin {
+  background: var(--night-ink);
+  color: white;
+}
+#valley .pin:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: var(--gold-light);
+  color: var(--night-ink);
+}

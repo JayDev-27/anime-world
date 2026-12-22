@@ -35,8 +35,7 @@ try {
     await p.waitForTimeout(step === 'duel' ? 350 : 1200)
     if (!env.SHOTS_ONLY) {
       const stats = await p.evaluate(async () => {
-        const gl = document.querySelector('body > canvas').getContext('webgl2')
-        const ext = gl.getExtension('WEBGL_debug_renderer_info')
+        const surface = document.querySelector('body > canvas')
         const times = []
         let since = await new Promise(requestAnimationFrame)
         for (let n = 0; n < 150; n++) {
@@ -47,9 +46,9 @@ try {
         times.sort((a, b) => a - b)
         const ms = (q) => +times[Math.ceil(150 * q) - 1].toFixed(2)
         return {
-          gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
-          width: gl.drawingBufferWidth,
-          height: gl.drawingBufferHeight,
+          gpu: surface.dataset.adapter || surface.dataset.backend,
+          width: surface.width,
+          height: surface.height,
           median: ms(0.5),
           p95: ms(0.95),
           max: ms(1),

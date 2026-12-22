@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { random } from '../../../shared/math.js'
 
 // Clip a cell against every perpendicular bisector, including the extra
@@ -167,49 +168,8 @@ export function fracture(root, box) {
   }))
     g.setAttribute(k, new T.Float32BufferAttribute(values, k === 'spin' ? 2 : 3))
   const elapsed = { value: 0 }
-  const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.elapsed = elapsed
-    s.vertexShader =
-      'varying vec2 stoneUV;attribute vec3 origin,velocity;attribute vec2 spin;uniform float elapsed;\n' +
-      s.vertexShader
-        .replace(
-          '#include <beginnormal_vertex>',
-          `
-   float age=max(0.,elapsed-spin.y);
-   float speed=sqrt(velocity.y*velocity.y+19.62*max(.0,origin.y-.115));
-   float land=(velocity.y+speed)/9.81;
-   float fall=min(land,age);
-   float bounce=clamp(age-land,0.,speed*.043);
-   float life=fall+bounce*.48;
-   float angle=spin.x*life;
-   vec3 axis=normalize(vec3(.7,spin.x*.24,.64));
-   float cs=cos(angle),sn=sin(angle);
-   mat3 skew=mat3(0.,axis.z,-axis.y,-axis.z,0.,axis.x,axis.y,-axis.x,0.);
-   mat3 rot=mat3(1.)+sn*skew+(1.-cs)*skew*skew;
-   vec3 objectNormal=rot*normal;
-  `,
-        )
-        .replace(
-          '#include <begin_vertex>',
-          `
-   stoneUV=position.yz;
-   vec3 transformed=origin+rot*(position-origin);
-   transformed.xz+=velocity.xz*life;
-   transformed.y+=(velocity.y-4.905*fall)*fall+(.211*speed-4.905*bounce)*bounce;
-  `,
-        )
-    s.fragmentShader =
-      'varying vec2 stoneUV;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-    #include <color_fragment>
-    float fleck=fract(sin(dot(floor(stoneUV*184.),vec2(13.21,43.81)))*3549.);
-    diffuseColor.rgb*=.88+.18*fleck;
-  `,
-      )
-  }
+  const mat = new T.MeshLambertNodeMaterial({ vertexColors: true, side: T.DoubleSide })
+  nodes.shards(mat, {elapsed: elapsed})
   const fragments = new T.Mesh(g, mat)
   fragments.frustumCulled = false
   wall.add(fragments)

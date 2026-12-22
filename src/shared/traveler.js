@@ -1,3 +1,4 @@
+import { contactShade } from '../render/contact.ts'
 import { dressTraveler } from './wayfarer.js'
 import * as T from 'three'
 import { gold, cream, iron, pi } from './palette.js'
@@ -450,7 +451,7 @@ export function rig(index, role, close = false, civic = false) {
     }
     root.updateMatrixWorld()
   }
-  return { pieces, pose, height: root.scale.x, bones: {root, hips, chest, head, limbs} }
+  return { pieces, pose, height: root.scale.x, bones: { root, hips, chest, head, limbs } }
 }
 
 // Bake seated and indoor poses into the surrounding static prop batch.
@@ -489,13 +490,8 @@ export function batches(scene, inside = false, street = false) {
     shapes[type] = mesh
   }
   const contact = new T.InstancedMesh(
-    new T.CircleGeometry(0.377, 18),
-    new T.MeshBasicMaterial({
-      color: 0x36211e,
-      transparent: true,
-      opacity: 0.243,
-      depthWrite: false,
-    }),
+    new T.CircleGeometry(0.475, 18),
+    contactShade(0x36211e, 0.39),
     inside ? 6 : 100,
   )
   contact.frustumCulled = false
@@ -540,15 +536,18 @@ export function batches(scene, inside = false, street = false) {
 export function travelerAvatar(slot) {
   const group = new T.Group()
   const actor = rig(376, 'passenger', true)
-  const {root} = actor.bones
+  const { root } = actor.bones
   root.scale.setScalar(1)
   dressTraveler(actor.bones, slot)
   group.add(root)
-  const shade=new T.Mesh(new T.CircleGeometry(.36,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,opacity:.28,color:0x1f1824,depthWrite:false}))
+  const shade = new T.Mesh(
+    new T.CircleGeometry(0.49, 24).rotateX(-Math.PI / 2),
+    contactShade(0x1f1824, 0.58),
+  )
   group.add(shade)
   const body = {}
   group.name = 'Preview traveler'
-  return (parent, frame, time, swim = null) => {
+  function show(parent, frame, time, swim = null) {
     group.visible = !!frame
     if (!frame) {
       body.lastPose = undefined
@@ -561,8 +560,14 @@ export function travelerAvatar(slot) {
     body.sitting = frame.sitting ?? 0
     body.swimmer = swim
     if (swim) body.gait = body.air = body.run = 0
-    actor.pose(time,body)
-    shade.visible=!swim&&!body.sitting
-    shade.position.set(body.x,body.y+.03-(body.altitude??0),body.z)
+    actor.pose(time, body)
+    shade.visible = !swim && !body.sitting
+    const height = Math.max(0, body.altitude ?? 0)
+    const penumbra = 1 + 0.19 * height
+    shade.scale.set(penumbra, 1, penumbra * 0.78)
+    shade.material.opacity = 0.58 / (1 + height * 1.34)
+    shade.position.set(body.x, body.y + 0.03 - height, body.z)
   }
+  show.subjects = [root, shade]
+  return show
 }

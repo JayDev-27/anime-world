@@ -1,5 +1,7 @@
+import { registerWoodland } from './woodland.js'
+import * as nodes from './material-nodes.js'
 import { shrineClearing, cedars } from './shrine.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { stops } from './route.js'
 
 const tau = Math.PI * 2
@@ -178,6 +180,36 @@ function specimen(species, detail) {
         fine ? 9 : 6,
         fine ? 12 : 0,
       )
+    }
+    // The upper shoots break up the low mound. Keep their geometry in the
+    // nearest band and consume no random samples from the tree scaffold.
+    if (fine && !snow) {
+      const tip = new T.Color(0x98c64d)
+      const shade = new T.Color(0x398252)
+      for (let i = 0; i < 16; i++) {
+        const a = 2.4 * i
+        const root = offset(v(0, 0.24, 0), a, 0.24 + 0.14 * Math.cos(i), 0.093 * Math.sin(i))
+        const top = offset(root, a, 0.44 + 0.15 * Math.sin(i), 0.49 + 0.17 * Math.cos(i * 3.3))
+        const spine = vertex(root, up, shade, 0.5)
+        const flank = vertex(offset(root, a + 1.57, 0.029, 0), up, shade, 0.55)
+        const end = vertex(top, up, tip, 0.84, 0.25)
+        faces.push(spine, flank, end)
+        for (let k = 0; k < 3; k++) {
+          const p = root.clone().lerp(top, 0.38 + k * 0.23)
+          const dir = a + (k % 2 ? -0.81 : 0.81)
+          spray(
+            p,
+            dir,
+            0.205 - 0.026 * k,
+            0.061,
+            0.102 + 0.035 * k,
+            k === 2 ? tip : shade,
+            0.62 + k * 0.28,
+            0.81,
+            2,
+          )
+        }
+      }
     }
   } else if (species === 'cedar' || snow) {
     const apex = v(0.47, 14.35, -0.24)
@@ -377,67 +409,9 @@ function leafMaterial(time, dusk) {
   map.minFilter = T.LinearMipmapLinearFilter
   map.magFilter = T.LinearFilter
   map.needsUpdate = true
-  const material = new T.MeshLambertMaterial({ map, vertexColors: true, side: T.DoubleSide })
+  const material = new T.MeshLambertNodeMaterial({ map, vertexColors: true, side: T.DoubleSide })
   material.shadowSide = T.FrontSide
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.forestTime = time
-    shader.uniforms.forestDusk = dusk
-    shader.vertexShader =
-      'uniform float forestTime; attribute vec3 growth; varying float edgeFade; varying float flower;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-        #include <begin_vertex>
-        vec3 stem = (instanceMatrix * vec4(position, 1.)).xyz;
-        // Inverse rotation maps the world breeze into each tree's local frame.
-        vec2 breeze = vec2(.96,.28);
-        vec2 localWind = vec2(dot(instanceMatrix[0].xz,breeze),dot(instanceMatrix[2].xz,breeze));
-        // A site-dependent bend and lower branch spread vary the crown
-        // without affecting trunk foot positions or the shared LOD seeds.
-        float shape=sin(dot(instanceMatrix[3].xz,vec2(.73,1.7)));
-        transformed.xz*=1.+.21*shape*smoothstep(1.8,6.,position.y)*(1.-smoothstep(8.,14.,position.y));
-        transformed.x+=shape*.46*smoothstep(2.,14.,position.y);
-        float wave = sin(dot(instanceMatrix[3].xz,vec2(.16,.07)) - forestTime*1.48);
-        float ripple = sin(dot(stem.xz,vec2(1.31,.94)) + stem.y*.65 - forestTime*3.74);
-        float flex = smoothstep(.9,14.,position.y);
-        transformed.xz += localWind * (flex * .18 * wave + growth.x * (.052*wave + .029*ripple));
-        flower = growth.y; edgeFade=growth.z;
-      `,
-      )
-    shader.fragmentShader =
-      'uniform float forestDusk; varying float edgeFade; varying float flower;\n' +
-      shader.fragmentShader
-        .replace(
-          '#include <map_fragment>',
-          `// Fade foreground branches along the third-person sightline.
-          float gap=length(vViewPosition.xy*vec2(1.,.69));
-          float fade=max(smoothstep(.34,1.5,gap),smoothstep(3.9,5.1,vViewPosition.z));
-          fade*=smoothstep(.46,1.52,vViewPosition.z);
-          if(fade<1. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>=fade)discard;
-          float fleck=texture2D(map,vMapUv).r;
-          if(fleck < edgeFade * (1.0 - smoothstep(26.,90.,vViewPosition.z))) discard;
-          float grain=texture2D(map,vMapUv*vec2(4.7,1.85)).r;
-          float barkDetail=1.-smoothstep(.003,.029,fwidth(vMapUv.x));
-          if(edgeFade<-.5){
-            float groove=vMapUv.x*31.+1.54*sin(vMapUv.y*26.+4.*grain)+3.1*fleck;
-            float scar=smoothstep(.67,.94,sin(groove));
-            float moss=smoothstep(.68,.95,.56*grain+.44*fleck);
-            diffuseColor.rgb*=mix(vec3(1.),vec3(.91+.23*sin(groove*2.)-.35*scar)+moss*vec3(.02,.32,.06),barkDetail);
-          }
-          float sunlit=smoothstep(.74,.91,fleck*.77+grain*.23);
-          diffuseColor.rgb*=mix(.78,1.23,grain);
-          diffuseColor.rgb *= (.69+.32*sunlit+.14*fleck)*mix(vec3(.72,.89,1.12),vec3(1.17,1.09,.89),sunlit);
-          float glint=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),3.);
-          diffuseColor.rgb+=vec3(.13,.19,.11)*glint*sunlit;`,
-        )
-        .replace(
-          '#include <emissivemap_fragment>',
-          `
-        #include <emissivemap_fragment>
-        totalEmissiveRadiance += flower * vec3(.52,.23,.95) * (.18 + .64 * forestDusk);
-      `,
-        )
-  }
+  nodes.canopyWind(material, { forestTime: time, forestDusk: dusk })
   return material
 }
 
@@ -507,6 +481,7 @@ export function buildForest(scene, ground, clear, camera) {
     batches.get('snow').push(growth(x, ground(x, z), z, size, ridgeRandom))
     villageTrunks.push({ x, z, r: size * 0.31 })
   }
+  registerWoodland(scene, villageTrunks)
   // Extend the valley grid with coordinate-seeded cells. Generation order and
   // the direction of approach never change which plants occupy the border.
   const cells = 6,
@@ -767,6 +742,7 @@ export function buildForest(scene, ground, clear, camera) {
       lastLens.copy(camera.projectionMatrix)
       frustum.setFromProjectionMatrix(
         projection.multiplyMatrices(lastLens, camera.matrixWorldInverse),
+        camera.coordinateSystem,
       )
     }
     lastX = x

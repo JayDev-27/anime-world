@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#202523" />
+    <meta name="theme-color" content="#3C416B" />
     <link rel="icon" href="/src/entry/crest.svg" />
     <title>Anime World · Hidden Leaf Village</title>
     <link rel="stylesheet" href="/src/style.css" />
@@ -20,7 +20,7 @@
       <div id="petals" aria-hidden="true"></div>
       <div id="brand">
         <img src="/src/entry/crest.svg" alt="" />
-        <div><span>A</span>nime <span>W</span>orld</div>
+        <h1><span>Anime</span> <span>World</span></h1>
         <i aria-hidden="true"></i>
       </div>
       <div id="loading">
@@ -29,7 +29,16 @@
         <button id="retry" hidden>Try again</button>
       </div>
       <dialog id="opening" aria-label="Anime World opening">
-        <video playsinline muted preload="none" aria-label="The traveler's dream"></video>
+        <video playsinline muted preload="none" aria-label="The traveler's dream">
+          <track kind="captions" src="/src/entry/arrival.vtt" srclang="en" label="English" default />
+        </video>
+        <section id="film-summary" aria-labelledby="film-heading" tabindex="0" hidden>
+          <h2 id="film-heading">The traveler’s dream</h2>
+          <p>Moonlight fills a quiet bedroom. A traveler falls asleep watching a screen. A golden blade hangs in the dark, surrounded by ten rings. Each ring holds a different world.</p>
+          <p>Gold cracks spread through the sky. Ships struggle in rough water. People run through walled streets. A vortex opens over a city, and a mountain splits. Whole worlds collide.</p>
+          <p>The traveler falls through the light and lands in a burning village. Across the rubble, a giant steps out of the smoke. The traveler rises to face her.</p>
+          <p>Ten rings surround the words <em>Anime World</em>.</p>
+        </section>
         <div id="film-status" role="status">Loading opening…</div>
         <div class="film-controls">
           <button id="film-play" aria-label="Pause" title="Pause">
@@ -45,6 +54,12 @@
               <path class="audible" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
             </svg>
           </button>
+          <button id="film-captions" aria-pressed="true" aria-label="English captions" title="English captions">CC</button>
+          <button id="film-read" aria-controls="film-summary" aria-expanded="false" aria-label="Read opening" title="Read opening">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 6Q7 2 2 4v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15M5 9l4 1m6 0 4-1M5 13l4 1m6 0 4-1"/>
+            </svg>
+          </button>
           <button id="film-skip">
             Skip
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 7 7-7 7m8-14 7 7-7 7" /></svg>
@@ -52,17 +67,22 @@
         </div>
         <progress id="film-progress" aria-label="Opening progress" value="0" max="1"></progress>
       </dialog>
-      <button id="replay" hidden>Replay intro</button>
       <div id="choose" hidden>
-        <div id="heading">Choose Your Traveler</div>
+        <div id="heading">Choose your traveler</div>
         <div id="slots" role="radiogroup" aria-labelledby="heading"></div>
-        <button id="enter">Play Story</button>
-        <div id="preview-note">
-          <a id="gate-start" href="?play=1&amp;gate=leaf">✧ Realm gates</a>
-          <a href="?play" style="color: inherit">Free roam · Skip the story</a>
-          <a href="?realm=sand" style="margin-left:1em;color:#ffe2a1">Hidden Sand ↗</a>
-          <a href="?realm=water-seven" style="margin-left:1em;color:#ffe2a1">Water Seven ↗</a>
-          <a href="?realm=demon-slayer" style="margin-left:1em;color:#ffe2a1">Swordsmith Village ↗</a>
+        <div id="title-actions" role="group" aria-label="Start game">
+          <button id="enter">Play Story</button>
+          <a id="gate-start" href="?play=1&amp;gate=leaf">Realm Gates</a>
+          <a id="roam-start" href="?play">Free Roam</a>
+          <button id="realm-list" aria-controls="preview-note" aria-expanded="false">Explore Realms</button>
+          <button id="title-settings" aria-haspopup="dialog">Settings</button>
+          <button id="replay" hidden>Replay Intro</button>
+        </div>
+        <div id="preview-note" role="group" aria-label="Explore realms" hidden>
+          <a href="?realm=sand">Hidden Sand</a>
+          <a href="?realm=water-seven">Water Seven</a>
+          <a href="?realm=demon-slayer">Swordsmith Village</a>
+          <button id="realms-back">Back</button>
         </div>
       </div>
     </div>
@@ -191,7 +211,7 @@
       </details>
     </dialog>
     <dialog id="atlas" aria-labelledby="atlas-title">
-      <svg id="atlas-map" aria-label="Travel map" viewBox="-304 -174 608 288">
+      <svg id="atlas-map" tabindex="0" role="group" aria-label="Travel map. Use arrow keys to pan, plus and minus to zoom." viewBox="-304 -174 608 288">
         <g id="chart"></g>
         <g id="pins"></g>
         <g id="here" aria-hidden="true">
@@ -222,7 +242,11 @@
       <button id="close-map" aria-label="Close map" title="Close map (M)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
-      <aside class="atlas-index" aria-label="Locations">
+      <button id="atlas-index-toggle" aria-controls="location-index" aria-expanded="true" title="Toggle locations">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12"/></svg>
+        <span>Locations</span>
+      </button>
+      <aside id="location-index" class="atlas-index" aria-label="Locations">
         <input
           id="find-site"
           type="search"
@@ -262,6 +286,13 @@
           <button id="map-door">Enter</button>
         </div>
       </section>
+      <svg class="atlas-rose" aria-hidden="true" viewBox="-55 -66 110 121">
+        <circle r="41"/><circle r="34"/>
+        <path class="rose-point" d="M-32-32L0-10 32-32 10 0 32 32 0 10-32 32-10 0Z"/>
+        <path class="rose-gold" d="M0-50L9-9 50 0 9 9 0 50-9 9-50 0-9-9Z"/>
+        <path class="rose-ink" d="M0-50L9-9 0 0ZM50 0L9 9 0 0ZM0 50L-9 9 0 0ZM-50 0L-9-9 0 0Z"/>
+        <circle r="5"/><text x="0" y="-52" text-anchor="middle">N</text>
+      </svg>
       <div class="atlas-zoom" role="group" aria-label="Zoom">
         <button id="zoom-in" aria-label="Zoom in">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
@@ -305,7 +336,7 @@
           <span class="realm"></span>
           <button class="close" aria-label="Close settings">×</button>
         </header>
-        <nav class="tabs" role="tablist" aria-label="Settings categories"></nav>
+        <nav class="tabs" role="tablist" aria-orientation="vertical" aria-label="Settings categories"></nav>
         <div class="settings-pane">
           <div class="category"><h3></h3><span></span></div>
           <div class="rows" id="settings-panel" role="tabpanel"></div>

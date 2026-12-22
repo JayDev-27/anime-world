@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { relief, tau } from './basin.js'
 
 export const cacti = [
@@ -116,32 +117,12 @@ export function well(k, group, x, z) {
   k.post(wood, 0, 1.13, 0.18, 0.59, 0.58, 0.59)
   for (const y of [0.9, 1.33]) k.post(brass, 0, y, 0.18, 0.616, 0.052, 0.616)
   const clock = { value: 0 }
-  const water = new T.MeshPhongMaterial({
+  const water = new T.MeshPhongNodeMaterial({
     color: 0x248985,
     shininess: 88,
     specular: 0xffebc2,
   })
-  water.onBeforeCompile = (shader) => {
-    shader.uniforms.rippleTime = clock
-    shader.fragmentShader =
-      'uniform float rippleTime;\n' +
-      shader.fragmentShader.replace(
-        '#include <normal_fragment_begin>',
-        `
-   #include <normal_fragment_begin>
-   vec2 p=vUv*2.-1.;
-   float t=rippleTime;
-   float d=length(p-vec2(.0,-.1));
-   vec2 waves=vec2(sin(p.y*37.+t*2.+sin(p.x*18.)),cos(p.x*22.+t*1.3+p.y*12.));
-   waves+=p/max(.01,d)*cos(51.*d-t*6.)*exp(-2.2*d);
-   normal=normalize(normal+mat3(viewMatrix)*vec3(.084*waves.x,0.,-.084*waves.y));
-   float rim=smoothstep(.57,1.,length(p));
-   float sky=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
-   diffuseColor.rgb*=1.-rim*.72;
-   diffuseColor.rgb+=vec3(.38,.72,.85)*sky+vec3(.027,.14,.13)*pow(.5+.5*sin(39.*d-t*3.+waves.x),8.);
-  `,
-      )
-  }
+  nodes.pool(water, {rippleTime: clock})
   water.defines = { USE_UV: '' }
   const pool = new T.Mesh(new T.CircleGeometry(2.06, 64), water)
   pool.position.set(x, relief(x, z) + 0.73, z - 1)

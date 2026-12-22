@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 
 // One arched bay per cell. The instanced plane repeats complete cells along each floor.
 export function bays() {
@@ -58,34 +59,7 @@ export function bays() {
   texture.colorSpace = T.SRGBColorSpace
   texture.wrapS = texture.wrapT = T.RepeatWrapping
   texture.anisotropy = 4
-  const mat = new T.MeshLambertMaterial({ map: texture })
-  mat.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying float style;\n' +
-      s.vertexShader.replace(
-        '#include <uv_vertex>',
-        `
- #include <uv_vertex>
- style=fract(sin(dot(instanceMatrix[3].xz,vec2(73.2,2.86)))*398.4);
- vMapUv=uv*max(vec2(1.),floor(vec2(length(instanceMatrix[0].xyz)/(2.55+style*.89)+.5,length(instanceMatrix[1].xyz)/3.45+.5)));
- `,
-      )
-    s.fragmentShader =
-      'varying float style;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
- vec2 cell=fract(vMapUv);
- float trim=step(.268,abs(cell.x-.5))*step(abs(cell.x-.5),.45)*step(diffuseColor.g,.43)*step(.205,cell.y)*step(cell.y,.67);
- vec3 pigment=diffuseColor.rgb;
- vec3 shutters=style<.28?vec3(2.6,.61,.39):style<.64?vec3(.74,.96,.9):vec3(.45,.88,1.43);
- pigment*=mix(vec3(1.),shutters,trim);
- float glass=step(abs(cell.x-.5),.215)*step(.23,cell.y)*step(cell.y,.69);
- float sunshine=fract(sin(dot(floor(vMapUv),vec2(73.,7.2))+style*58.)*342.);
- if(sunshine>.79) pigment+=glass*vec3(.13,.071,.011);
- diffuseColor.rgb=pigment*mix(vec3(1.),vColor.rgb,smoothstep(.51,.92,pigment.g));
- `,
-      )
-  }
+  const mat = new T.MeshLambertNodeMaterial({ map: texture })
+  nodes.shutters(mat)
   return mat
 }

@@ -1,5 +1,6 @@
+import * as nodes from './material-nodes.js'
 import { assignments, shift } from './streetDetail/activity.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { population, sample, wardRoutes } from './routine.js'
 import { ground } from './route.js'
@@ -22,13 +23,7 @@ export function uniforms(template, count) {
         limbs = new Float32Array(n)
       const side = Math.sign(p.x)
       const joint =
-        p.y < 0.56
-          ? side
-          : Math.abs(p.x) > 0.25 && p.y < 1.1
-            ? side * 2
-            : p.y > 1.34
-              ? 3
-              : 0
+        p.y < 0.56 ? side : Math.abs(p.x) > 0.25 && p.y < 1.1 ? side * 2 : p.y > 1.34 ? 3 : 0
       for (let j = 0; j < n; j++) {
         ink.toArray(colors, j * 3)
         limbs[j] = joint
@@ -40,33 +35,8 @@ export function uniforms(template, count) {
   const geometry = mergeGeometries(parts)
   const motion = new T.InstancedBufferAttribute(new Float32Array(count * 2), 2)
   geometry.setAttribute('motion', motion)
-  const material = new T.MeshLambertMaterial({ vertexColors: true })
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'attribute float joint; attribute vec2 motion;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
- if(joint>2.5){
-   float turn=motion.x*.13+min(1.,motion.y)*.105;
-   transformed.xz=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*transformed.xz;
-   transformed.y+=.009*motion.x;
- }else if(abs(joint)>.5){
- bool sleeve=abs(joint)>1.5;
- if(motion.y<0. && !sleeve){
-   float leg=.66-transformed.y;
-   transformed.y=.66-max(0.,leg-.32);
-   transformed.z+=min(.32,leg);
- } else {
- float pivot=sleeve?1.23:.66;
- float lift=motion.y;
- if(lift>2.)lift=joint>0.?lift-3.:.14;
- float angle=sign(joint)*motion.x*(sleeve?-.57:1.)-(sleeve?lift:0.);
- float c=cos(angle),s=sin(angle);
- transformed.yz=mat2(c,s,-s,c)*(transformed.yz-vec2(pivot,0.))+vec2(pivot,0.);
- } }`,
-      )
-  }
+  const material = new T.MeshLambertNodeMaterial({ vertexColors: true })
+  nodes.pedestrian(material)
   const mesh = new T.InstancedMesh(geometry, material, count)
   mesh.frustumCulled = false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -91,8 +61,7 @@ export function neighborhood(scene, costume, objects = [], broken) {
               : role === 'Student'
                 ? 'Student'
                 : 'Resident'
-    const style =
-      group === 'Resident' ? person.index % 3 : group === 'Student' ? 1 : 0
+    const style = group === 'Resident' ? person.index % 3 : group === 'Student' ? 1 : 0
     const id = group + style
     if (!batches.has(id)) {
       const mesh = uniforms(costume(style, group), people.length)
@@ -105,7 +74,7 @@ export function neighborhood(scene, costume, objects = [], broken) {
   // Contact shade stays attached to each walking or working NPC.
   const feet = new T.InstancedMesh(
     new T.CircleGeometry(0.43, 12),
-    new T.MeshBasicMaterial({
+    new T.MeshBasicNodeMaterial({
       color: 0x482e21,
       transparent: true,
       opacity: 0.28,
@@ -115,13 +84,13 @@ export function neighborhood(scene, costume, objects = [], broken) {
   )
   const freight = new T.InstancedMesh(
     new T.BoxGeometry(0.46, 0.54, 0.31),
-    new T.MeshLambertMaterial({ color: 0x9b6036 }),
+    new T.MeshLambertNodeMaterial({ color: 0x9b6036 }),
     people.length,
   )
   feet.frustumCulled = freight.frustumCulled = false
   const baskets = new T.InstancedMesh(
     new T.CylinderGeometry(0.23, 0.16, 0.26, 12),
-    new T.MeshLambertMaterial({ color: 0xbe8344 }),
+    new T.MeshLambertNodeMaterial({ color: 0xbe8344 }),
     people.length,
   )
   baskets.frustumCulled = false
@@ -141,9 +110,7 @@ export function neighborhood(scene, costume, objects = [], broken) {
             : person.home
       if (Math.abs(base.x - x) > 86 || Math.abs(base.z - z) > 88) continue
       if (person.ward !== undefined && !person.guard && storm > 0.65) continue
-      const state = person.anchor
-        ? shift(person, time, storm, phase)
-        : sample(person, time, storm)
+      const state = person.anchor ? shift(person, time, storm, phase) : sample(person, time, storm)
       if (state.task === 'resting') continue
       const dx = x - state.x,
         dz = z - state.z,
@@ -176,11 +143,7 @@ export function neighborhood(scene, costume, objects = [], broken) {
             : !state.moving && !talking && !person.guard
               ? 0.72 + Math.sin(stride * 0.57) * 0.32
               : 0
-      pose.position.set(
-        state.x,
-        y - (state.seated ? 0.17 : 0) + Math.abs(walk) * 0.06,
-        state.z,
-      )
+      pose.position.set(state.x, y - (state.seated ? 0.17 : 0) + Math.abs(walk) * 0.06, state.z)
       pose.rotation.set(0, talking ? Math.atan2(dx, dz) : state.yaw, 0)
       pose.scale.setScalar(person.scale)
       pose.updateMatrix()

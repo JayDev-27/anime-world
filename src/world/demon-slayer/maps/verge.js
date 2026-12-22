@@ -1,5 +1,7 @@
+import { understory } from './understory.js'
+import * as nodes from './material-nodes.js'
 import { shrineClearing } from './shrine.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { buildings, ground, lamps, trail } from './route.js'
 
 // Tapered grass ribbons with a darker root and a pale, wind-driven tip.
@@ -69,7 +71,6 @@ export function verge(scene) {
     for (let i = 0; i < 148; i++) {
       const z = -44 + random() * 90
       const x = side * (4.16 + random() * 0.65)
-      if (side < 0 && Math.abs(z - 43) < 2.15) continue
       if (Math.abs(z) < 2.5 || Math.abs(z + 28) < 2.6) continue
       if (
         buildings.some(
@@ -97,27 +98,16 @@ export function verge(scene) {
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
   const wind = { value: new T.Vector2() }
-  const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.wind = wind
-    shader.vertexShader =
-      'attribute float bend; uniform vec2 wind;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-      #include <begin_vertex>
-      float gust=sin(wind.x*2.3+position.z*1.8+position.x*.6);
-      transformed.x+=bend*(.08+.18*wind.y)*gust;
-      transformed.z+=bend*.053*cos(3.*wind.x-position.x);
-    `,
-      )
-  }
+  const material = new T.MeshLambertNodeMaterial({ vertexColors: true, side: T.DoubleSide })
+  nodes.grassWind(material, { wind: wind })
   const mesh = new T.Mesh(geometry, material)
   mesh.receiveShadow = true
   mesh.name = 'Valley verge'
   scene.add(mesh)
+  const borders = understory(scene, material)
   return (t, night, player, storm) => {
     wind.value.set(t, storm)
+    borders(player)
     mesh.visible = Math.abs(player.x) < 46 && player.z < 143 && player.z > -77
   }
 }

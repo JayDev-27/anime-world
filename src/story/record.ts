@@ -1,0 +1,20 @@
+import { journal } from './quest.js'
+import { onRealmExit } from '../shared/realm-life.js'
+
+// Keep a session-only campaign visible even if storage was blocked or a write failed.
+type RecordBook = ReturnType<typeof journal>
+let running: { slot: string; book: RecordBook } | undefined
+
+export function trackCampaign(slot: string, book: RecordBook) {
+  running = { slot, book }
+  onRealmExit(() => {
+    running = undefined
+  })
+}
+
+export function readCampaign(slot: string) {
+  if (running?.slot === slot) return running.book
+  // The journal can migrate older records on load. Don't persist a migration
+  // until the traveler actually resumes play.
+  return journal({ getItem: (key: string) => localStorage.getItem(key), setItem: () => {} }, slot)
+}

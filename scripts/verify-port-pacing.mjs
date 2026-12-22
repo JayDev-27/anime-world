@@ -49,12 +49,11 @@ try {
   await p.goto((process.env.SEA || 'http://localhost:5218/') + '?realm=water-seven')
   await p.waitForSelector('#seaway', { timeout: 30000 })
   report.device = await p.locator('body>canvas').evaluate((c) => {
-    const gl = c.getContext('webgl2')
-    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    const surface = c
     return {
-      width: gl.drawingBufferWidth,
-      height: gl.drawingBufferHeight,
-      gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+      width: surface.width,
+      height: surface.height,
+      gpu: surface.dataset.adapter || surface.dataset.backend,
     }
   })
   console.log(report.device)

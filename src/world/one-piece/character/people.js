@@ -294,6 +294,7 @@ export function population(scene) {
     camera.getWorldDirection(front)
     screen.setFromProjectionMatrix(
       view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      camera.coordinateSystem,
     )
     const shift = period(t)
     let nearest = null,
@@ -393,6 +394,7 @@ export function watch(town) {
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(
       view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      camera.coordinateSystem,
     )
     let nearest,
       range = 3.64

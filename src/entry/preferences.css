@@ -1,384 +1,16 @@
-#preferences .row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 54px;
-  padding: 0 14px;
-  margin: 3px 0;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  transition: background 0.15s;
-}
-#preferences .row[hidden] {
-  display: none;
-}
-#preferences .row:hover,
-#preferences .row:focus-within {
-  background: linear-gradient(90deg, rgba(240, 199, 126, 0.12), rgba(240, 199, 126, 0.03));
-  border-color: rgba(240, 199, 126, 0.22);
-}
-#preferences .row.lead {
-  min-height: 64px;
-  margin-bottom: 10px;
-  background: linear-gradient(90deg, rgba(240, 199, 126, 0.14), rgba(240, 199, 126, 0.02));
-  border-color: rgba(240, 199, 126, 0.3);
-}
-#preferences .row.lead > :first-child {
-  font:
-    600 17px Cinzel,
-    Georgia,
-    serif;
-}
-#preferences .row > :first-child {
-  flex: 1;
-  border: 0;
-  min-height: 0;
-  font-size: 15px;
-  color: var(--ink);
-  cursor: default;
-}
-#preferences .row input[type='checkbox'] {
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  width: 46px;
-  height: 24px;
-  margin: 0 0 0 auto;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 240, 210, 0.35);
-  background: rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  transition: 0.2s;
-}
-#preferences .row input[type='checkbox']::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #d7dce2;
-  transition: 0.2s;
-}
-#preferences .row input[type='checkbox']:checked {
-  background: linear-gradient(90deg, #c99a52, #f2cf8c);
-  border-color: #ffe7b4;
-}
-#preferences .row input[type='checkbox']:checked::after {
-  left: 25px;
-  background: #fffaf0;
-}
-#preferences .row input[type='range'] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 240px;
-  height: 4px;
-  margin: 0;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.16);
-  accent-color: var(--amber);
-  cursor: pointer;
-}
-#preferences .row input[type='range']::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  transform: rotate(45deg);
-  border-radius: 3px;
-  background: linear-gradient(135deg, #fff3d6, #e2b468);
-  box-shadow: 0 0 10px rgba(255, 210, 130, 0.6);
-}
-#preferences .row input[type='range']::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
-  border-radius: 3px;
-  background: #f0c77e;
-}
-#preferences .row output {
-  width: 76px;
-  min-width: 0;
-  font:
-    700 14px Manrope,
-    sans-serif;
-  letter-spacing: 0.02em;
-  text-align: right;
-  color: var(--amber-hot);
-}
-#preferences .stepper {
-  display: grid;
-  grid-template-columns: 34px 168px 34px;
-  align-items: center;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 240, 210, 0.2);
-  background: rgba(0, 0, 0, 0.22);
-}
-#preferences .stepper output {
-  width: auto;
-  text-align: center;
-  color: var(--ink);
-}
-#preferences .stepper button {
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  font-size: 22px;
-  line-height: 1;
-  color: var(--amber);
-}
-#preferences .stepper button:hover {
-  background: rgba(240, 199, 126, 0.18);
-  color: var(--amber-hot);
-}
-#preferences .about {
-  margin: 0;
-  min-height: 52px;
-  padding: 14px 30px;
-  border-top: 1px solid rgba(236, 204, 140, 0.14);
-  background: rgba(0, 0, 0, 0.18);
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-#preferences footer {
-  position: static;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 30px 22px;
-}
-#preferences footer .keys {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
-#preferences footer .keys kbd + kbd {
-  margin-left: -2px;
-}
-#preferences footer .keys kbd:nth-of-type(3) {
-  margin-left: 12px;
-}
-#preferences .reset,
-#preferences .done {
-  width: auto;
-  height: 42px;
-  padding: 0 24px;
-  border-radius: 10px;
-  font:
-    600 14px Cinzel,
-    Georgia,
-    serif;
-  letter-spacing: 0.06em;
-}
-#preferences .reset {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 240, 210, 0.25);
-  color: var(--ink);
-}
-#preferences .done {
-  min-width: 160px;
-  background: linear-gradient(155deg, #ffeec9, #e2b468);
-  color: #1b2130;
-  border: 1px solid #fff4d8;
-  box-shadow: 0 6px 22px rgba(240, 190, 100, 0.3);
-}
-#preferences .done:hover {
-  box-shadow: 0 6px 30px rgba(255, 205, 120, 0.55);
-}
-
-/* Keep one uninterrupted view of the world behind the pause menu. */
-#preferences {
-  width: min(990px, 95vw);
-  height: min(674px, 91dvh);
-  padding: 0;
-  overflow: hidden;
-  color: var(--ink);
-  font:
-    500 14px Manrope,
-    sans-serif;
-  border: 1px solid #f3d49673;
-  border-radius: 18px;
-  background:
-    radial-gradient(90% 105% at 100% 6%, #30606155, transparent 69%),
-    linear-gradient(140deg, #19293afa, #0b1422fc 58%);
-  box-shadow:
-    0 30px 80px #01040bc2,
-    inset 0 1px #ffefc630;
-}
-#preferences::backdrop {
-  background: #02091688;
-  backdrop-filter: blur(5px);
-}
-#preferences[open] {
-  display: block;
-  animation: open-settings 0.18s ease-out;
-}
-@keyframes open-settings {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-#preferences form {
-  display: grid;
-  height: 100%;
-  grid-template-columns: 210px minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-}
-#preferences header,
-#preferences footer {
-  grid-column: 1/-1;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-#preferences header {
-  padding: 20px 28px;
-  border-bottom: 1px solid #ecd0983d;
-}
-#preferences header small,
-.realm,
-#preferences .category span {
-  font:
-    700 10px Manrope,
-    sans-serif;
-  color: var(--amber);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-#preferences h2 {
-  font:
-    600 32px/1.14 Cinzel,
-    serif;
-  margin: 3px 0 0;
-}
-#preferences .realm {
-  margin-left: auto;
-  color: #b1e3dc;
-  letter-spacing: 0.16em;
-}
-#preferences .realm:before {
-  content: '✧';
-  font-size: 17px;
-  margin-right: 9px;
-  vertical-align: middle;
-}
-#preferences .close {
-  height: 38px;
-  width: 38px;
-  color: var(--ink);
-  border-radius: 50%;
-  font-size: 24px;
-  border: 1px solid #f8d7975c;
-  background: #ffffff09;
-}
-#preferences .tabs {
-  position: static;
-  grid-row: 2/4;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  align-items: stretch;
-  padding: 24px 14px;
-  border-right: 1px solid #ffe0a122;
-  background: linear-gradient(175deg, #040c1621, #07121f8a);
-}
-#preferences .tabs button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 50px;
-  width: 100%;
-  padding: 0 16px;
-  font:
-    700 14px Manrope,
-    sans-serif;
-  border-radius: 8px;
-  box-shadow: none;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #becdd7;
-}
-#preferences .tabs svg {
-  width: 21px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.55;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-#preferences .tabs button[aria-selected='true'] {
-  color: #ffe2a5;
-  background: linear-gradient(90deg, #d5a96938, #d5a9690c);
-  border-color: #d5a96952;
-  box-shadow: inset 3px 0 var(--amber);
-}
-#preferences button:hover {
-  border-color: var(--amber);
-  color: var(--amber-hot);
-}
-#preferences .done:hover {
-  color: #251800;
-}
-#preferences :focus-visible {
-  outline: 2px solid #9eefe2;
-  outline-offset: 2px;
-}
-#preferences .settings-pane {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-#preferences .rows {
-  padding: 0 28px 10px;
-  overflow: auto;
-  scrollbar-color: #cda97166 transparent;
-  scrollbar-width: thin;
-}
-#preferences .category {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 24px 34px 15px;
-}
-#preferences .category h3 {
-  font:
-    600 21px Cinzel,
-    serif;
-  margin: 0;
-}
-#preferences .category span {
-  color: #9fd7cf;
-  letter-spacing: 0.1em;
-}
-#preferences .row:not(.lead) {
-  border-bottom-color: #ffffff10;
-  border-radius: 4px;
-}
-#preferences .row input[type='range'] {
-  background: linear-gradient(to right, #86d8c8 var(--fill), #ffffff2e var(--fill));
-}
-#preferences .row input[type='checkbox']:checked {
-  background: #39796c;
-  border-color: #9bead9;
-}
-#preferences .about {
-  grid-column: 2;
-  padding: 16px 34px;
-  color: #c0dad7;
-}
-#preferences footer {
-  padding: 16px 26px;
-  border-top: 1px solid #ecd09833;
+:root {
+  --indigo: #3c416b;
+  --slate: #515783;
+  --iris: #656ba0;
+  --wisteria: #777db9;
+  --lilac: #898ec7;
+  --periwinkle: #a2a7da;
+  --mist: #c7c9ff;
+  --snow: #e7e8fa;
+  --ivory: #faf6ee;
+  --gilting: #c4aa72;
+  --gold-light: #f4deaa;
+  --night-ink: #282d51;
 }
 #preferences-toggle svg {
   width: 23px;
@@ -387,13 +19,13 @@
   fill: none;
   stroke-width: 1.65;
 }
-#preferences-toggle {
+#preferences-toggle:not([hidden]) {
   display: grid;
   place-items: center;
   cursor: pointer;
 }
-body.realm-hud > canvas {
-  filter: var(--realm-filter, none);
+body:has(#launch, #hud.hidden, #mission.impact) #preferences-toggle {
+  display: none;
 }
 .realm-hud :is(#valley, #seaway) :is(header, .guides),
 .realm-hud .sand-hint {
@@ -404,112 +36,543 @@ body.realm-hud > canvas {
   z-index: 6;
   right: 3vw;
   top: 15vh;
-  color: #a1edda;
-  border: 1px solid #9bead94a;
+  color: #d9ffe9;
+  border: 1px solid #c7c9ff80;
   border-radius: 7px;
-  background: #091824d6;
+  background: #151b34ef;
   font: 12px monospace;
   padding: 7px 10px;
   pointer-events: none;
 }
-@media (max-width: 840px), (max-height: 530px) {
+#preferences {
+  box-sizing: border-box;
+  background: none;
+  border: none;
+  box-shadow: none;
+  width: min(1210px, 92vw);
+  height: min(840px, 91dvh);
+  max-width: none;
+  max-height: none;
+  color: var(--ivory);
+  padding: 0;
+  overflow: visible;
+  font:
+    700 clamp(14px, 1.18vw, 18px)/1.35 Manrope,
+    sans-serif;
+}
+#preferences::backdrop {
+  background: linear-gradient(110deg, #161b38ce, #24294978);
+  backdrop-filter: blur(9px) saturate(0.84);
+}
+#preferences[open] form {
+  display: grid;
+}
+#preferences form {
+  height: 100%;
+  width: 100%;
+  margin: auto;
+  grid-template-columns: minmax(185px, 24%) 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: clamp(10px, 1.8vh, 24px) clamp(16px, 2.9vw, 56px);
+}
+#preferences header,
+#preferences footer {
+  grid-column: 1/-1;
+  display: flex;
+  position: static;
+  align-items: center;
+  gap: 1.1em;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  color: var(--ivory);
+}
+#preferences header {
+  padding: 0 0.2em 1em;
+  border-bottom: 1px solid #dfd4ac82;
+}
+#preferences header > div {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+#preferences header > div::before {
+  content: '✦';
+  color: var(--gold-light);
+  font: normal 2.1em Georgia;
+  text-shadow: 0 0 24px #f9daa85c;
+}
+#preferences header small {
+  display: none;
+}
+#preferences h2 {
+  margin: 0;
+  color: inherit;
+  font:
+    600 1.83em/1.25 Cinzel,
+    Georgia,
+    serif;
+  letter-spacing: 0.04em;
+}
+#preferences .realm {
+  margin-left: auto;
+  font-size: 0.82em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--snow);
+}
+#preferences button {
+  font: inherit;
+  backdrop-filter: none;
+  box-shadow: none;
+  transition:
+    color 0.14s,
+    background 0.14s;
+  border: 0;
+  cursor: pointer;
+}
+#preferences .close {
+  width: 2.35em;
+  height: 2.35em;
+  min-width: 36px;
+  min-height: 36px;
+  background: var(--ivory);
+  border: 3px double #a69b89;
+  border-radius: 50%;
+  color: var(--indigo);
+  font:
+    bold 1.15em/1 Manrope,
+    sans-serif;
+}
+#preferences .close:hover {
+  background: var(--mist);
+}
+#preferences .tabs {
+  display: flex;
+  position: static;
+  flex-direction: column;
+  justify-content: flex-start;
+  height: auto;
+  align-items: stretch;
+  gap: clamp(6px, 1.35vh, 16px);
+  margin: 0;
+}
+#preferences .tabs button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  background: linear-gradient(to right, #282d51ed, #3c416bcc);
+  border: 1px solid #e9d7a980;
+  box-shadow:
+    inset 0 0 0 3px #303553,
+    inset 0 0 0 4px #acb0de3d;
+  border-radius: 3px 1.4em 1.4em 3px;
+  gap: 0.85em;
+  width: 100%;
+  height: clamp(44px, 7.4vh, 68px);
+  padding: 0 1.34em;
+  color: var(--snow);
+  font-size: 1.05em;
+  letter-spacing: 0.025em;
+  position: relative;
+}
+#preferences .tabs svg {
+  width: 1.28em;
+  height: 1.28em;
+  stroke-width: 1.7;
+}
+#preferences .tabs button:hover {
+  color: white;
+  background: var(--iris);
+}
+#preferences .tabs button[aria-selected='true'] {
+  background: linear-gradient(to right, var(--ivory), #fff 42%, #f8ecda);
+  border-color: #edce8a;
+  color: var(--indigo);
+  box-shadow:
+    0 0 18px #e4b6755c,
+    inset 0 0 0 3px #fff,
+    inset 0 0 0 4px #dcc698;
+}
+#preferences .tabs button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: 1em;
+  width: 0.51em;
+  height: 0.51em;
+  background: var(--gilting);
+  transform: rotate(45deg);
+  outline: 1px solid #c4aa7288;
+  outline-offset: 3px;
+}
+#preferences .settings-pane {
+  background: linear-gradient(147deg, #fffdf8 0%, #f4edde 100%);
+  border: 1px solid var(--gilting);
+  padding: clamp(14px, 2vw, 30px);
+  border-radius: 6px;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  box-shadow:
+    0 14px 42px #16182b54,
+    inset 0 0 0 5px var(--ivory),
+    inset 0 0 0 6px #d4c193;
+  min-width: 0;
+  min-height: 0;
+  color: var(--night-ink);
+}
+#preferences .category {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0 0.3em 0.8em;
+  justify-content: space-between;
+}
+#preferences .category h3 {
+  font:
+    600 1.16em Cinzel,
+    Georgia,
+    serif;
+  margin: 0;
+  letter-spacing: 0.04em;
+}
+#preferences .category h3::before {
+  content: '◆';
+  margin-right: 0.7em;
+  color: #af8f56;
+  font-size: 0.73em;
+}
+#preferences .category span {
+  font-weight: 700;
+  font-size: 0.83em;
+  color: var(--slate);
+  font-variant-numeric: tabular-nums;
+}
+#preferences .rows {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--periwinkle) transparent;
+  padding: 2px 0.45em 4px 2px;
+}
+#preferences .row[hidden] {
+  display: none;
+}
+#preferences .row {
+  min-height: clamp(53px, 6.9vh, 70px);
+  margin-bottom: 0.48em;
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  color: var(--night-ink);
+  border: 1px solid #dfd4bf;
+  border-radius: 2.2em;
+  padding: 0.35em 0.58em 0.35em 1.34em;
+  background: linear-gradient(95deg, #f5efe4, #ebe6e7 62%, #e7e8fa);
+}
+#preferences .row:hover,
+#preferences .row:focus-within {
+  background: #fff;
+  border-color: var(--wisteria);
+  box-shadow: 0 0 0 1px var(--wisteria);
+}
+#preferences .row.lead {
+  background: linear-gradient(95deg, #f9f6ff, #e7e8fa);
+  border-color: var(--periwinkle);
+}
+#preferences .row label {
+  flex: 1;
+  min-width: 0;
+  text-wrap: balance;
+  cursor: pointer;
+}
+#preferences .row input {
+  accent-color: var(--slate);
+  margin: 0;
+  cursor: pointer;
+}
+#preferences .row output {
+  font-size: 0.91em;
+  color: var(--indigo);
+  width: 3.7em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#preferences .stepper {
+  display: grid;
+  grid-template-columns: 2.45em minmax(0, 1fr) 2.45em;
+  align-items: center;
+  width: 42%;
+  min-width: 210px;
+  min-height: 2.4em;
+  border-radius: 2em;
+  color: #fff;
+  background: var(--indigo);
+  padding: 0 0.1em;
+}
+#preferences .stepper button {
+  color: var(--snow);
+  padding: 0;
+  line-height: 1;
+  font-size: 1.45em;
+  background: none;
+  width: 100%;
+  height: 100%;
+}
+#preferences .stepper button:hover {
+  background: var(--iris);
+  color: #fff;
+}
+#preferences select {
+  appearance: none;
+  cursor: pointer;
+  height: 2.35em;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: var(--indigo);
+  font: inherit;
+  font-size: 0.94em;
+  color: white;
+  text-align: center;
+  text-align-last: center;
+  border-radius: 0.25em;
+}
+#preferences select:hover {
+  color: var(--gold-light);
+}
+#preferences option {
+  background: var(--ivory);
+  color: var(--indigo);
+}
+#preferences .row input[type='range'] {
+  width: calc(42% - 4.5em);
+  height: 2em;
+  min-width: 72px;
+}
+#preferences .row input[type='checkbox'] {
+  appearance: none;
+  position: relative;
+  width: 3.7em;
+  height: 2em;
+  margin-right: 0.22em;
+  font: inherit;
+  border-radius: 2em;
+  background: #82829b;
+  border: 1px solid #6f708c;
+}
+#preferences .row input[type='checkbox']::after {
+  content: '';
+  display: block;
+  width: 1.48em;
+  height: 1.48em;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 0.18em;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px #0003;
+  transition: left 0.17s;
+}
+#preferences .row input[type='checkbox']:checked {
+  background: var(--slate);
+  border-color: var(--indigo);
+}
+#preferences .row input[type='checkbox']:checked::after {
+  left: 1.86em;
+  background: var(--gold-light);
+}
+#preferences .about {
+  grid-column: 2;
+  padding: 0 0.7em;
+  color: white;
+  font-size: 0.91em;
+  font-weight: 500;
+  line-height: 1.5;
+  min-height: 3em;
+  margin: 0;
+  text-shadow: 0 1px 5px #161832;
+}
+#preferences footer {
+  justify-content: flex-end;
+  padding-top: 0.15em;
+}
+#preferences .keys {
+  margin-right: auto;
+  gap: 0.55em;
+  font-size: 0.86em;
+  text-shadow: 0 1px 4px #171a34;
+}
+#preferences footer button {
+  min-height: 42px;
+  width: auto;
+  padding: 0 1.45em;
+  border-radius: 55px;
+  font-size: 0.94em;
+}
+#preferences .reset {
+  color: white;
+  border: 1px solid var(--periwinkle);
+  background: #303555db;
+}
+#preferences .done {
+  color: var(--indigo);
+  background: var(--ivory);
+  border: 3px double #b9a786;
+  min-width: 9.3em;
+}
+#preferences footer button:hover {
+  background: var(--mist);
+  color: var(--night-ink);
+}
+#preferences :focus-visible {
+  outline: 3px solid #575fb1;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+#preferences .stepper :focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: -3px;
+}
+@media (max-width: 860px), (max-height: 560px) {
   #preferences {
-    height: 95dvh;
+    width: 95vw;
+    height: 94dvh;
+    font-size: 14px;
   }
   #preferences form {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-  }
-  #preferences header {
-    padding: 12px 16px;
-    gap: 10px;
-  }
-  #preferences h2 {
-    font-size: 24px;
-  }
-  #preferences .tabs {
-    grid-row: 2;
-    flex-direction: row;
-    padding: 6px;
-    overflow-x: auto;
-    gap: 2px;
-  }
-  #preferences .tabs button {
-    padding: 0 11px;
-    font-size: 12px;
-    width: auto;
-    height: 40px;
-    flex-shrink: 0;
-  }
-  #preferences .tabs svg {
-    display: none;
-  }
-  #preferences .rows {
-    padding: 0 12px;
-  }
-  #preferences .category {
-    padding: 8px 20px;
-  }
-  #preferences .row {
-    gap: 7px;
-    padding: 8px;
-  }
-  #preferences .stepper {
-    grid-template-columns: 34px 1fr 34px;
-    width: 48%;
-  }
-  #preferences .row input[type='range'] {
-    width: 34%;
-  }
-  #preferences .row > :first-child {
-    font-size: 13px;
-  }
-  #preferences .row output {
-    font-size: 12px;
+    gap: 9px;
   }
   #preferences .about {
     grid-column: 1;
-    padding: 10px 16px;
-    font-size: 12px;
   }
-  #preferences footer {
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 10px;
+  #preferences header {
+    padding-bottom: 6px;
+  }
+  #preferences h2 {
+    font-size: 1.45em;
+  }
+  #preferences .tabs {
+    flex-direction: row;
+    gap: 6px;
+  }
+  #preferences .tabs button {
+    flex: 1;
+    gap: 0.4em;
+    justify-content: center;
+    padding: 0;
+    font-size: 0.94em;
+    height: 40px;
+    border-radius: 10px;
+  }
+  #preferences .tabs button[aria-selected='true']::after {
+    display: none;
+  }
+  #preferences .settings-pane {
+    padding: 15px 11px 10px;
   }
   #preferences footer .keys {
     display: none;
   }
+  #preferences .row {
+    min-height: 51px;
+  }
 }
-@media (max-width: 470px) {
-  #preferences .realm {
-    font-size: 9px;
-    letter-spacing: 0.04em;
+@media (max-width: 600px) {
+  #preferences .tabs {
+    gap: 3px;
   }
-  #preferences .row:has(.stepper),
-  #preferences .row:has(input[type='range']) {
-    flex-wrap: wrap;
+  #preferences .tabs button {
+    font-size: clamp(10px, 2.9vw, 13px);
+    flex-direction: column;
+    gap: 0.14em;
+    height: 54px;
+    border-radius: 7px;
   }
-  #preferences .row:has(.stepper) > span:first-child,
-  #preferences .row:has(input[type='range']) label {
-    flex: 1 0 100%;
-  }
-  #preferences .row input[type='range'] {
-    flex: 1;
+  #preferences .row {
+    border-radius: 14px;
+    padding: 0.46em 0.35em 0.46em 0.7em;
+    gap: 0.28em;
   }
   #preferences .stepper {
+    width: 51%;
+    min-width: 0;
+    grid-template-columns: 2em minmax(0, 1fr) 2em;
+    min-height: 2.7em;
+  }
+  #preferences select {
+    font-size: 12px;
+  }
+  #preferences .row:has(.stepper) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.55em 0.65em;
+  }
+  #preferences .row:has(.stepper) label {
+    padding-left: 0.2em;
+    margin-bottom: 0.15em;
+  }
+  #preferences .row:has(.stepper) .stepper {
     width: 100%;
+    grid-template-columns: 3em minmax(0, 1fr) 3em;
+  }
+  #preferences .row input[type='range'] {
+    width: 31%;
+  }
+  #preferences .row output {
+    width: 3.3em;
+  }
+  #preferences .row label {
+    font-size: 13px;
+  }
+  #preferences footer button {
+    flex: 1;
+    padding: 0 0.4em;
+  }
+  #preferences .realm {
+    font-size: 11px;
+  }
+  #preferences .about {
+    font-size: 13px;
+    min-height: 4.5em;
   }
 }
-@media (max-height: 450px) {
+@media (max-height: 520px) {
+  #preferences form {
+    gap: 5px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
   #preferences .about,
-  #preferences .category,
-  #preferences header small {
+  #preferences .category {
     display: none;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  #preferences[open] {
-    animation: none;
+  #preferences .settings-pane {
+    grid-template-rows: minmax(0, 1fr);
+    padding: 10px;
+  }
+  #preferences header {
+    border: 0;
+    padding: 0;
+  }
+  #preferences .row {
+    min-height: 43px;
+  }
+  #preferences .tabs button {
+    height: 35px;
+  }
+  #preferences footer button {
+    min-height: 34px;
+    height: 34px;
+  }
+  #preferences .close {
+    min-width: 31px;
+    min-height: 31px;
+    width: 31px;
+    height: 31px;
   }
 }

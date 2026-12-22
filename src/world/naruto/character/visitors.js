@@ -1,3 +1,4 @@
+import { contactShade } from '../../../render/contact.ts'
 import * as T from 'three'
 import { groundLevel } from '../maps/city.js'
 
@@ -44,13 +45,8 @@ export function encounters(scene) {
   let elapsed = 0
   const caption = document.getElementById('conversation')
   const pool = meetings.map((a) => ({ ...a, heading: a.yaw }))
-  const shadow = new T.CircleGeometry(0.37, 22).rotateX(-Math.PI / 2)
-  const ink = new T.MeshBasicMaterial({
-    color: 0x291f23,
-    transparent: true,
-    depthWrite: false,
-    opacity: 0.38,
-  })
+  const shadow = new T.CircleGeometry(0.48, 22).rotateX(-Math.PI / 2)
+  const ink = contactShade(0x291f23, 0.53)
   const portrait = new T.PerspectiveCamera()
   let near, speaking
   function frame(view) {

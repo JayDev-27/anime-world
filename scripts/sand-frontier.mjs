@@ -34,10 +34,8 @@ try {
   async function profile(name, count = 240) {
     const result = await page.evaluate(async (frames) => {
       const canvas = document.querySelector('body > canvas')
-      const gl = canvas.getContext('webgl2')
-      const gpu = gl.getParameter(
-        gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL,
-      )
+      const surface = canvas
+      const gpu = surface.dataset.adapter || surface.dataset.backend
       const values = []
       let last = await new Promise(requestAnimationFrame)
       for (let i = 0; i < frames; i++) {

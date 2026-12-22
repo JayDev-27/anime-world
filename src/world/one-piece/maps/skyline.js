@@ -60,6 +60,7 @@ export function portSilhouette(port) {
     return frustum
       .setFromProjectionMatrix(
         projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+        camera.coordinateSystem,
       )
       .intersectsBox(box)
   }

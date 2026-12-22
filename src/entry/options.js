@@ -19,6 +19,8 @@ export const presets = {
     characterDetail: 'low',
     foliage: 'low',
     sharpen: 0,
+    depthOfField: false,
+    motionBlur: false,
   },
   medium: {
     renderScale: 90,
@@ -31,6 +33,8 @@ export const presets = {
     characterDetail: 'medium',
     foliage: 'medium',
     sharpen: 25,
+    depthOfField: false,
+    motionBlur: false,
   },
   high: {
     renderScale: 100,
@@ -43,6 +47,8 @@ export const presets = {
     characterDetail: 'high',
     foliage: 'high',
     sharpen: 35,
+    depthOfField: false,
+    motionBlur: false,
   },
   ultra: {
     renderScale: 100,
@@ -55,6 +61,22 @@ export const presets = {
     characterDetail: 'ultra',
     foliage: 'ultra',
     sharpen: 45,
+    depthOfField: false,
+    motionBlur: false,
+  },
+  cinematic: {
+    renderScale: 100,
+    antialias: 8,
+    shadows: 'ultra',
+    occlusion: true,
+    bloom: 70,
+    haze: true,
+    viewDistance: 200,
+    characterDetail: 'ultra',
+    foliage: 'ultra',
+    sharpen: 35,
+    depthOfField: true,
+    motionBlur: true,
   },
 }
 export const graphicsKeys = Object.keys(presets.high)
@@ -67,11 +89,17 @@ export const defaults = {
   vignette: true,
   grain: true,
   fov: 48,
+  focus: 5,
+  contrast: false,
+  subtitles: 100,
+  northUp: false,
+  flashes: true,
   showFps: false,
   hudScale: 100,
   compass: true,
   hints: true,
   sensitivity: 100,
+  captions: true,
   volume: 70,
   steady: false,
   invert: false,
@@ -81,7 +109,7 @@ export const defaults = {
 // Allowed values per field. Numbers carry [min, max, step]; strings list
 // their choices; booleans are flags.
 export const schema = {
-  quality: ['low', 'medium', 'high', 'ultra', 'custom'],
+  quality: ['low', 'medium', 'high', 'ultra', 'cinematic', 'custom'],
   renderScale: [50, 100, 5],
   antialias: { choices: [0, 2, 4, 8] },
   shadows: ['off', 'low', 'medium', 'high', 'ultra'],
@@ -97,11 +125,19 @@ export const schema = {
   vignette: 'flag',
   grain: 'flag',
   fov: [40, 75, 1],
+  focus: [1, 30, 1],
+  motionBlur: 'flag',
+  depthOfField: 'flag',
+  contrast: 'flag',
+  subtitles: [90, 170, 5],
+  northUp: 'flag',
+  flashes: 'flag',
   showFps: 'flag',
   hudScale: [80, 125, 5],
   compass: 'flag',
   hints: 'flag',
   sensitivity: [25, 200, 5],
+  captions: 'flag',
   volume: [0, 100, 5],
   steady: 'flag',
   invert: 'flag',
@@ -130,7 +166,7 @@ export function sanitize(id, value) {
 // Read version 1 (five flat fields) or version 2 records. Unknown or
 // malformed fields fall back to defaults; a half-written record is ignored.
 export function restore(storage, reduced = false) {
-  const result = { ...defaults, steady: reduced }
+  const result = { ...defaults, steady: reduced, flashes: !reduced }
   let stored
   try {
     stored = JSON.parse(storage?.getItem(storageKey) ?? 'null')
@@ -176,6 +212,22 @@ export function matchPreset(values) {
   return 'custom'
 }
 
+// Preserve each realm's authored framing at the neutral slider position.
+// A wider preference carries the same angular offset through every gate.
+export function explorationFov(value, realm, aspect = 1) {
+  const base =
+    realm === 'water-seven'
+      ? aspect < 0.9
+        ? 78
+        : 61
+      : realm === 'demon-slayer'
+        ? 57
+        : realm === 'sand'
+          ? 69
+          : 48
+  return base + value - defaults.fov
+}
+
 // Distances in metres and budgets derived from the chosen levels.
 const detailLevels = {
   low: { full: 13, budget: 6, features: 22, range: 60 },
@@ -195,6 +247,7 @@ const foliageLevels = { low: 0.75, medium: 1, high: 1.25, ultra: 1.5 }
 export function resolve(values) {
   const view = values.viewDistance / 100
   return {
+    cinematic: values.quality === 'cinematic',
     scale: values.renderScale / 100,
     samples: values.antialias,
     shadowSize: shadowSizes[values.shadows],
@@ -210,6 +263,10 @@ export function resolve(values) {
     grading: schema.grading.indexOf(values.grading),
     vignette: values.vignette,
     grain: values.grain,
+    depthOfField: values.depthOfField,
+    motionBlur: values.motionBlur && !values.steady,
+    focus: values.focus,
+    steady: values.steady,
     fov: values.fov,
   }
 }

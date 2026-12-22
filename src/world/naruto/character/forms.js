@@ -1,3 +1,5 @@
+import { contactShade } from '../../../render/contact.ts'
+import { lensRadius, settleBoom, traceBoom } from '../../../render/boom.ts'
 import { listenRealm } from '../../../shared/realm-life.js'
 import { wayfarer } from './wayfarer.js'
 import { travelerSlot } from '../../../shared/realm-gate.js'
@@ -151,15 +153,7 @@ export function forms(onActivate, renderer) {
   })
   const ring = new T.TorusGeometry(1, 0.017, 5, 64, 5.42)
   for (let i = 0; i < 7; i++) fx.add(new T.Mesh(ring, energy))
-  const shadow = new T.Mesh(
-    new T.CircleGeometry(0.39, 24),
-    new T.MeshBasicMaterial({
-      color: 0x251b12,
-      transparent: true,
-      opacity: 0.46,
-      depthWrite: false,
-    }),
-  )
+  const shadow = new T.Mesh(new T.CircleGeometry(0.54, 24), contactShade(0x201725, 0.64))
   shadow.rotation.x = -Math.PI / 2
   shadow.scale.y = 0.65
   function transform(next) {
@@ -373,7 +367,7 @@ export function forms(onActivate, renderer) {
     shadow.position.copy(actor.position)
     shadow.position.y += (state.interior ? 0.064 : 0.022) - state.motion.height
     shadow.visible = !state.guided && !state.motion.water?.depth
-    shadow.material.opacity = 0.46 / (1 + state.motion.height * 1.3)
+    shadow.material.opacity = 0.64 / (1 + state.motion.height * 1.3)
     shadow.scale.setScalar(1 + state.motion.height * 0.19)
     shadow.scale.y *= 0.65
     if (close) burst = 0
@@ -393,7 +387,6 @@ export function forms(onActivate, renderer) {
     camera.copy(view, false)
     training.lens(camera)
     const open = state?.interior?.free || state.lens || free
-    let distance = 0
     const giant = active?.forms?.[special - 1] === 'Susanoo'
     const reach = close
       ? Math.max(0.84, 0.62 / camera.aspect)
@@ -406,18 +399,13 @@ export function forms(onActivate, renderer) {
           : 4.2
     const sx = Math.sin(yaw),
       sz = Math.cos(yaw)
-    for (let d = 0.14; d < reach; d += 0.14) {
-      const x = pos.x + sx * d,
-        z = pos.z + sz * d
-      if (!state.guided && (state?.roof ? state.roof.obstructed?.(x, z) : !open(x, z))) break
-      distance = d
-    }
-    // Contract immediately to keep walls in front of the lens. Only
-    // smooth the recovery, or a narrow doorway can pull the lens through.
-    boom = reset
-      ? distance
-      : Math.min(distance, boom + (distance - boom) * (1 - Math.exp(-dt * 10)))
-    distance = boom
+    const limit = state.guided
+      ? reach
+      : traceBoom(pos.x, pos.z, sx, sz, reach, lensRadius(camera), (x, z) =>
+          state.roof ? !!state.roof.obstructed?.(x, z) : !open(x, z),
+        )
+    boom = settleBoom(boom, limit, dt, reset)
+    const distance = boom
     actor.visible = distance > 0.65
     if (!actor.visible) {
       shadow.visible = fx.visible = false
@@ -447,6 +435,7 @@ export function forms(onActivate, renderer) {
     training.finish(camera)
     return camera
   }
+  follow.subjects = () => [(active ?? stand)?.actor, shadow, fx]
   follow.duelist = () => {
     const body = active ?? traveler()
     if (!body?.rig) return null

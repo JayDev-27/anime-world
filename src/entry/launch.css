@@ -18,6 +18,70 @@
 #hud[inert] {
   visibility: hidden;
 }
+/* First paint works before the renderer bundle, fonts or assets arrive. */
+#launch:not(.painted) {
+  background:
+    radial-gradient(ellipse 64% 70% at 50% 21%, #656ba0, transparent 95%),
+    linear-gradient(170deg, #3c416b 12%, #252c54 74%, #171d3a);
+}
+#launch:not(.painted)::before {
+  opacity: 0.75;
+  background:
+    radial-gradient(circle at 16% 29%, #fff4cf 0 1px, transparent 2px),
+    radial-gradient(circle at 60% 62%, #fff6d6 0 1px, transparent 1.7px),
+    radial-gradient(circle at 89% 18%, #c7c9ff 0 1px, transparent 2px);
+  background-size:
+    19rem 17rem,
+    16rem 22rem,
+    27rem 16rem;
+  mask-image: radial-gradient(ellipse, transparent 12%, #000 60%, transparent 94%);
+}
+#launch:not(.painted)::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 8% 0 16%;
+  margin: auto;
+  width: min(38vw, 34dvh, 280px);
+  aspect-ratio: 1;
+  background: url(./crest.svg) center/82% no-repeat;
+  outline: 1px solid #efe0a960;
+  outline-offset: 9px;
+  border: 1px dashed #e7e8fa66;
+  border-radius: 50%;
+  box-shadow:
+    0 0 6rem #c7c9ff20,
+    inset 0 0 3rem #c7c9ff26;
+  transform: rotate(0deg);
+  animation: compass-rise 1.3s ease-out both;
+}
+@keyframes compass-rise {
+  from {
+    opacity: 0.35;
+    transform: rotate(-12deg) scale(0.92);
+  }
+}
+#launch:not(.painted) #sky {
+  visibility: hidden;
+}
+#launch:not(.painted) #status {
+  font:
+    600 clamp(14px, 1.9dvh, 22px)/1.5 Manrope,
+    system-ui;
+  color: #fff;
+}
+#launch #loading:has(#retry:not([hidden])) {
+  background: #1b2142ed;
+  bottom: 0;
+  padding: 2em 4vw max(2em, env(safe-area-inset-bottom));
+  z-index: 2;
+}
+#launch #loading #retry {
+  min-height: 44px;
+  border: 1px solid #efdfa7;
+  border-radius: 99px;
+  padding: 0.4em 1.4em;
+}
 #launch.leaving {
   opacity: 0;
 }

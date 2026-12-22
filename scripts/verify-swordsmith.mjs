@@ -20,9 +20,8 @@ try {
     browser.version(),
     await page.evaluate(() => {
       const canvas = document.querySelector('body > canvas')
-      const gl = canvas.getContext('webgl2')
-      const info = gl.getExtension('WEBGL_debug_renderer_info')
-      return [canvas.width, canvas.height, info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)]
+      const surface = canvas
+      return [canvas.width, canvas.height, surface.dataset.adapter || surface.dataset.backend]
     }),
   )
   // Use spatial endpoints so a slow outward frame cannot lengthen only one leg.

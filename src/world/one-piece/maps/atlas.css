@@ -382,3 +382,36 @@
     display: none;
   }
 }
+
+#sea-atlas {
+  --ink: #262b4e;
+  --brass: var(--gold-light);
+  --aqua: #bcf4e4;
+  background: linear-gradient(127deg, #42496e, var(--ink));
+  border: 1px solid #e2c68d;
+}
+#sea-atlas .atlas-map {
+  background-color: #215775;
+}
+#sea-atlas .atlas-tabs button,
+#sea-atlas .atlas-tools button {
+  background: #353b5bf7;
+  border-color: #e7e8fa77;
+}
+#sea-atlas button:is([aria-pressed='true'], :hover) {
+  color: #fffbe9;
+  background: var(--slate);
+  border-color: var(--gilting);
+}
+#sea-atlas .atlas-side input {
+  background: #1c203d;
+}
+#sea-atlas .atlas-list button {
+  border-radius: 9px;
+}
+#sea-atlas .atlas-list button[aria-pressed='true'] {
+  border-color: var(--gold-light);
+}
+#sea-atlas .atlas-list button[aria-pressed='true'] i {
+  color: #ffe2a4;
+}

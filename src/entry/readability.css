@@ -1,0 +1,214 @@
+/* High visibility input, independent of realm artwork or post-processing. */
+body :is(button, select, summary, input, [role='button'], a, [tabindex]):focus-visible {
+  outline: 3px solid #fff3c7;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--indigo);
+}
+body
+  :is(#preferences, #story-log, #companion)
+  :is(button, select, input, [tabindex]):focus-visible {
+  outline: 3px solid var(--indigo);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #ffe7a4;
+}
+body .map:focus-visible {
+  border-radius: 50%;
+}
+#hud :is(#fps, #compass, .region, #party b, #power-name) {
+  text-shadow:
+    0 1px 5px #161833,
+    0 1px 3px #11152b;
+}
+#hud > nav[aria-label] {
+  zoom: 1;
+}
+#hud .map span {
+  transform: translate(-50%, -50%);
+}
+#hud #mini {
+  transform-box: view-box;
+  transform-origin: center;
+}
+body #waygate {
+  background: linear-gradient(90deg, transparent, #232745ed 10%, #363c64ee 89%, transparent);
+}
+body #wardrobe {
+  font:
+    600 15px Manrope,
+    sans-serif;
+  color: var(--ivory);
+  background: linear-gradient(128deg, #262b4dfc, #414771fa);
+  border-color: var(--gold-light);
+  border-radius: 18px 6px;
+}
+body #wardrobe h2 {
+  font:
+    600 clamp(22px, 3vw, 34px) Cinzel,
+    serif;
+}
+body #wardrobe :is(select, input) {
+  accent-color: var(--gold-light);
+}
+body #wardrobe small {
+  color: var(--gold-light);
+}
+body #wardrobe summary {
+  color: var(--mist);
+}
+body #wardrobe button:hover {
+  background: var(--ivory);
+  color: var(--indigo);
+}
+body #wardrobe :is(button, select, input) {
+  min-height: 35px;
+}
+body #wardrobe select option {
+  color: var(--night-ink);
+  background: var(--ivory);
+}
+body #book-toggle,
+body #bond-list,
+body #objective {
+  border-color: var(--gilting);
+  border-radius: 9px;
+}
+body #bond-list {
+  color: var(--ivory);
+  background: linear-gradient(150deg, #282d51fa, #383d64f7);
+}
+body :is(#seaway, #valley) nav :is(button, a),
+body .sand-tools button {
+  background: var(--glass);
+  border: 1px solid #e3ce9f8c;
+  border-radius: 11px;
+  color: var(--ivory);
+  text-shadow: 0 1px 4px #17183b;
+  font-family: Manrope, system-ui, sans-serif;
+  min-height: 39px;
+  backdrop-filter: blur(8px);
+  font-weight: 700;
+}
+body :is(#seaway, #valley) nav :is(button, a):is(:hover, :focus-visible),
+body .sand-tools button:is(:hover, :focus-visible) {
+  background: var(--ivory);
+  color: var(--indigo);
+  text-shadow: none;
+}
+body :is(#seaway, #valley) header {
+  text-shadow:
+    0 2px 5px #181d3e,
+    0 1px 11px #1d1b34;
+}
+body .sand-status,
+body .sand-hint {
+  background: var(--glass);
+  color: var(--ivory);
+  border-color: var(--gilting);
+}
+body :is(#seaway, #valley) footer,
+body #seaway .guides {
+  text-shadow: 0 1px 5px #101232;
+}
+body.steady *,
+body.steady *::before,
+body.steady *::after {
+  transition-duration: 0s !important;
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+body.steady #petals {
+  display: none;
+}
+body.quiet-lights #crossing-veil {
+  background-color: #e7e8fa;
+}
+body.quiet-lights #siege {
+  --hurt: 0 !important;
+}
+body.high-contrast {
+  --glass: #191d38;
+  --glass-solid: #191d38;
+  --speech-shade: #12152c;
+  --ink: white;
+  --hairline: #e7e8fa;
+  --muted: white;
+  --ivory: white;
+  --amber: #ffebaf;
+}
+.high-contrast
+  :is(#launch #choose, #mission .quest-heading, #hud section, #seaway header, #valley header) {
+  background: #14172e;
+  color: white !important;
+  padding: 9px 14px;
+  border-radius: 8px;
+}
+.high-contrast #launch #choose {
+  background: #11142be6;
+  width: fit-content;
+  max-width: 97%;
+  margin: auto;
+  padding: 5px 12px;
+}
+.high-contrast
+  :is(.quest-heading small, #seaway header small, #valley header small, #hud section .region) {
+  color: var(--gold-light) !important;
+}
+.high-contrast
+  :is(
+    #mission .quest-dialogue,
+    #valley #speech,
+    #seaway .exchange,
+    #seaway #voyage-line,
+    #hud #conversation,
+    #battle output,
+    #waygate,
+    #action,
+    #bookmarks #objective,
+    #bookmarks #bond-list,
+    #realm-fps,
+    #seaway .guides,
+    #valley footer,
+    .sand-status,
+    .sand-hint
+  ) {
+  background: #101329 !important;
+  color: white !important;
+  text-shadow: none;
+  border-color: #fff3c7 !important;
+}
+.high-contrast
+  :is(#mission .quest-dialogue > strong, #valley #speech > b, #seaway .exchange strong),
+.high-contrast #hud #conversation::before {
+  background: #62401d !important;
+  color: white !important;
+}
+body.high-contrast
+  :is(#preferences .rows, #preferences .row, #companion .companion-body, #story-log) {
+  color: #14182f;
+  background: #fff;
+}
+body.high-contrast :is(#preferences, #story-log, #companion) button:disabled {
+  opacity: 0.75;
+}
+body.high-contrast :is(button, a, select, input, [role='button']):focus-visible {
+  outline: 4px solid #ffdd71 !important;
+  outline-offset: 1px !important;
+  box-shadow: 0 0 0 7px #14152e !important;
+}
+@media (forced-colors: active) {
+  body :is(button, a, select, input, [role='button']):focus-visible {
+    outline: 3px solid Highlight !important;
+  }
+  button {
+    border: 1px solid ButtonText !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,3 +1,5 @@
+import { wildflowers, windowGardens } from './ground-flora.js'
+import { buildings } from './city.js'
 import { geometry, tau } from './build.js'
 import { bridges, bed } from './waterline.js'
 import { random } from './route.js'
@@ -8,34 +10,10 @@ import { onQuay } from './wharf.js'
 // leave sight lines to the bridges and a way to climb out on both sides.
 export function banks(b) {
   const rng = random(9582)
-  const petals = [],
-    colors = []
-  for (let k = 0; k < 12; k++) {
-    const a = k * 2.4,
-      x = Math.sin(a) * 0.11,
-      z = Math.cos(a) * 0.11,
-      h = 0.24 + rng() * 0.27
-    petals.push(x - 0.007, 0, z, x + 0.007, 0, z, x, h, z)
-    colors.push(0.21, 0.33, 0.03, 0.26, 0.4, 0.07, 0.52, 0.74, 0.26)
-    for (let j = 0; j < 5; j++) {
-      const s = (j * tau) / 5,
-        dx = Math.sin(s) * 0.042,
-        dz = Math.cos(s) * 0.042
-      petals.push(
-        x,
-        h - 0.012,
-        z,
-        x + dx - dz * 0.48,
-        h + 0.015,
-        z + dz + dx * 0.48,
-        x + dx + dz * 0.48,
-        h + 0.026,
-        z + dz - dx * 0.48,
-      )
-      colors.push(1, 0.61, 0.14, 1, 1, 0.92, 1, 1, 0.87)
-    }
-  }
-  b.shapes.bloom = geometry(petals, null, null, colors)
+  b.shapes.bloom = wildflowers()
+  windowGardens(b, buildings)
+  // Preserve the stream position used by the original twelve seed heads.
+  for (let k = 0; k < 12; k++) rng()
   for (const sign of [-1, 1]) {
     const p = [],
       idx = [],

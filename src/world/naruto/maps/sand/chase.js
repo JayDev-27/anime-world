@@ -1,21 +1,22 @@
-import * as T from 'three'
+import { lensRadius, settleBoom, traceBoom } from '../../../../render/boom.ts'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { wayfarer } from '../../character/wayfarer.js'
 import { travelerSlot } from '../../../../shared/realm-gate.js'
 import { eye } from '../route.js'
 import { ground } from './route.js'
 
 // Sample at less than a wall thickness. Pull in immediately, ease back out.
-export function clearance(x, y, z, yaw, blocked, floor = ground) {
-  const dx = Math.sin(yaw),
-    dz = Math.cos(yaw)
-  for (let i = 1; i <= 30; i++) {
-    const d = i * 0.14
-    const a = x + dx * d,
-      b = z + dz * d
-    if (floor(a, b, y) > y + 0.55 || blocked(a, b, y))
-      return Math.max(0, d - 0.32)
-  }
-  return 4.2
+export function clearance(x, y, z, yaw, blocked, floor = ground, radius = 0.16) {
+  return traceBoom(
+    x,
+    z,
+    Math.sin(yaw),
+    Math.cos(yaw),
+    4.2,
+    radius,
+    (u, v) => floor(u, v, y) > y + 0.55 || blocked(u, v, y),
+  )
 }
 
 export function chase(scene, camera, blocked, sample = ground) {
@@ -27,14 +28,7 @@ export function chase(scene, camera, blocked, sample = ground) {
   })
   const shade = new T.Mesh(
     new T.PlaneGeometry(1.45, 1.12),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      vertexShader:
-        'varying vec2 p; void main(){p=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:
-        'varying vec2 p; void main(){gl_FragColor=vec4(.16,.08,.05,.5*(1.-smoothstep(.03,.5,length(p))));}',
-    }),
+    nodes.groundShadow({ transparent: true, depthWrite: false }),
   )
   shade.rotation.x = -Math.PI / 2
   scene.add(actor, shade)
@@ -45,8 +39,8 @@ export function chase(scene, camera, blocked, sample = ground) {
       dz = z - actor.position.z
     const distance = Math.hypot(dx, dz)
     actor.position.set(x, y, z)
-    const limit = first ? 0 : clearance(x, y, z, yaw, blocked, sample)
-    reach = Math.min(limit, reach + dt * 6)
+    const limit = first ? 0 : clearance(x, y, z, yaw, blocked, sample, lensRadius(camera))
+    reach = settleBoom(reach, limit, dt, !initialized || distance > 3)
     actor.visible = reach > 1.15
     shade.visible = actor.visible && !v
     shade.position.set(x, y + 0.04, z)
@@ -60,8 +54,7 @@ export function chase(scene, camera, blocked, sample = ground) {
       initialized = true
     } else if (distance > 0.0001) {
       const turn = Math.atan2(dx, dz) - actor.rotation.y
-      actor.rotation.y +=
-        Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt))
+      actor.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt))
     }
     animate(dt, distance > 3 ? 0 : distance / Math.max(0.001, dt), v !== 0)
     const angle = Math.max(-0.16, Math.min(1.25, 0.27 - pitch))

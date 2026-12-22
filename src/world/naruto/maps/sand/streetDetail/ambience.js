@@ -1,9 +1,9 @@
 // Synthesized impact and cloth sounds. Use the same context and mute switch as wind.
-export function ambience(audio, noise) {
+export function ambience(audio, noise, output) {
   const pan = audio.createStereoPanner(),
     gain = audio.createGain()
   gain.gain.value = 0
-  gain.connect(pan).connect(audio.destination)
+  gain.connect(pan).connect(output)
   let next = 0
   return (a, x, z, yaw, moving) => {
     const t = audio.currentTime,

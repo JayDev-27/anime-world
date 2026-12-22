@@ -1,4 +1,6 @@
-import * as T from 'three'
+import { impact as hitSurface } from '../../../../render/reactions.ts'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { random } from '../route.js'
 import { seed } from './streetDetail/engine.js'
 import { vulnerable } from './damage.js'
@@ -8,17 +10,13 @@ export function collapses(scene, damage) {
   const pose = new T.Object3D()
   const rubble = new T.InstancedMesh(
     new T.DodecahedronGeometry(),
-    new T.MeshLambertMaterial({ flatShading: true }),
+    new T.MeshLambertNodeMaterial({ flatShading: true }),
     900,
   )
-  const pieces = new T.InstancedMesh(
-    new T.BoxGeometry(),
-    new T.MeshLambertMaterial(),
-    6 * 36,
-  )
+  const pieces = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertNodeMaterial(), 6 * 36)
   const waves = new T.InstancedMesh(
     new T.RingGeometry(0.956, 1, 64),
-    new T.MeshBasicMaterial({
+    new T.MeshBasicNodeMaterial({
       color: 0xffc983,
       transparent: true,
       depthWrite: false,
@@ -29,28 +27,7 @@ export function collapses(scene, damage) {
   )
   const dust = new T.InstancedMesh(
     new T.PlaneGeometry(),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      vertexShader: `varying vec2 p; varying float a;
-  void main(){
-    p=uv-.5;
-    a=instanceMatrix[1][1];
-    vec4 eye=modelViewMatrix*instanceMatrix[3];
-    // Dissolve near-camera dust before a single billboard covers the viewport.
-    float size=instanceMatrix[0][0];
-    float visibility=smoothstep(.12,.76,-eye.z/size);
-    a*=visibility;
-    eye.xy+=position.xy*size*sqrt(visibility);
-    gl_Position=projectionMatrix*eye;
-  }`,
-      fragmentShader: `varying vec2 p; varying float a;
-  void main(){
-    float d=length(p)+.035*sin(p.x*18.+sin(p.y*22.))+.025*cos(p.y*27.);
-    gl_FragColor=vec4(.75,.47,.25,a*(1.-smoothstep(.01,.49,d)));
-    #include <colorspace_fragment>
-  }`,
-    }),
+    nodes.dust({ transparent: true, depthWrite: false }),
     180,
   )
   for (const o of [rubble, dust, pieces, waves]) {
@@ -67,6 +44,7 @@ export function collapses(scene, damage) {
       !damage.toggle(a.id, true)
     )
       return false
+    hitSurface(scene, { x: hx, y: 0.18, z: hz }, 'sand', true)
     const rng = random(seed(a.id))
     const shards = Array.from({ length: 150 }, (_, i) => {
       const az = i * 2.4,
@@ -87,8 +65,7 @@ export function collapses(scene, damage) {
     if (!normal.lengthSq()) normal.set(x - a.x, z - a.z)
     normal.normalize()
     const bricks = Array.from({ length: 36 }, (_, i) => {
-      const angle =
-        Math.atan2(normal.x, normal.y) + (((i % 9) - 4) * 0.94) / a.r
+      const angle = Math.atan2(normal.x, normal.y) + (((i % 9) - 4) * 0.94) / a.r
       return {
         angle,
         dx: Math.sin(angle),
@@ -142,8 +119,7 @@ export function collapses(scene, damage) {
           r = a.r + q.speed * f
         const drop = T.MathUtils.smoothstep(t, land, land + 0.31)
         const lift =
-          Math.max(0, q.height + q.up * f - 9.5 * f * f) +
-          0.21 * Math.sin(drop * Math.PI)
+          Math.max(0, q.height + q.up * f - 9.5 * f * f) + 0.21 * Math.sin(drop * Math.PI)
         pose.position.set(a.x + r * q.dx, 0.145 + lift, a.z + r * q.dz)
         pose.rotation.set(
           f * q.spin * (1 - drop),
@@ -152,10 +128,7 @@ export function collapses(scene, damage) {
         )
         pose.scale.set(q.wood ? 2.44 : 0.78, q.wood ? 0.17 : 0.36, 0.29)
         pose.updateMatrix()
-        pieces.setColorAt(
-          pieces.count,
-          color.setHex(q.wood ? 0x633325 : 0xd69561),
-        )
+        pieces.setColorAt(pieces.count, color.setHex(q.wood ? 0x633325 : 0xd69561))
         pieces.setMatrixAt(pieces.count++, pose.matrix)
       }
       if (age > 0.94 && age < 1.73) {
@@ -178,11 +151,7 @@ export function collapses(scene, damage) {
           Math.max(0, bounce * (3.4 - 9 * bounce))
         const radius = q.r + q.speed * fall
         const size = q.s * (0.45 + 0.55 * Math.min(1, h))
-        pose.position.set(
-          a.x + q.dx * radius,
-          h + size * 0.22,
-          a.z + q.dz * radius,
-        )
+        pose.position.set(a.x + q.dx * radius, h + size * 0.22, a.z + q.dz * radius)
         pose.rotation.set(fall * 5, i + fall * 3, 0.45 * Math.sin(i) + fall * 2)
         pose.scale.set(size * 1.63, size * 0.72, size)
         pose.updateMatrix()
@@ -201,12 +170,9 @@ export function collapses(scene, damage) {
       }
     }
     if (waves.count) waves.instanceMatrix.needsUpdate = true
-    if (pieces.count)
-      pieces.instanceMatrix.needsUpdate =
-        pieces.instanceColor.needsUpdate = true
+    if (pieces.count) pieces.instanceMatrix.needsUpdate = pieces.instanceColor.needsUpdate = true
     if (rubble.count) {
-      rubble.instanceMatrix.needsUpdate =
-        rubble.instanceColor.needsUpdate = true
+      rubble.instanceMatrix.needsUpdate = rubble.instanceColor.needsUpdate = true
     }
     if (dust.count) dust.instanceMatrix.needsUpdate = true
   }

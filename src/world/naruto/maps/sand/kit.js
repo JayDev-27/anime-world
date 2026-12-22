@@ -1,18 +1,12 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { crown } from '../../../../shared/crown.js'
 import { random } from '../../../../shared/math.js'
 const pi = Math.PI
 // Sand batches use the district cell size and custom radial roof primitives.
-export function kit(
-  parent,
-  seed = 713,
-  clock = { value: 0 },
-  cellSize = 0,
-  extraShapes = {},
-) {
+export function kit(parent, seed = 713, clock = { value: 0 }, cellSize = 0, extraShapes = {}) {
   let owner, register
-  const rand = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (a) => a[Math.floor(rand() * a.length)]
   const triangle = new T.Shape()
   triangle.moveTo(-0.5, 0)
@@ -37,109 +31,15 @@ export function kit(
     grove: crown(random(421), 6, 13),
     glass: new T.CylinderGeometry(0.53, 0.4, 1, 6),
   }
-  const mat = new T.MeshLambertMaterial()
-  const leaf = new T.MeshLambertMaterial({
+  const mat = new T.MeshLambertNodeMaterial()
+  const leaf = new T.MeshLambertNodeMaterial({
     vertexColors: true,
     side: T.DoubleSide,
   })
-  const luminous = new T.MeshBasicMaterial()
-  leaf.onBeforeCompile = (s) => shadeLeaves(s, false)
-  function shadeLeaves(s, shellOnly) {
-    s.uniforms.wind = clock
-    s.vertexShader =
-      'uniform float wind; attribute vec3 blade; varying vec3 petal,leafSpace;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-    #include <begin_vertex>
-    petal=blade;leafSpace=position;
-    vec3 world=instanceMatrix[3].xyz;
-    float gust=wind*1.74+world.x*.62+world.z*.41;
-    transformed.x+=.022*sin(gust+position.z)*max(position.y,0.);
-    if(blade.z>.5){
-      float flutter=sin(gust*2.8+position.z*14.+position.y*28.);
-      transformed.y+=.017*flutter*blade.y;
-      transformed.z+=.021*flutter*blade.y;
-    }
-    transformed.z+=.014*cos(gust*1.28+position.x*3.)*max(position.y,0.);
-    `,
-      )
-    s.fragmentShader =
-      'varying vec3 petal,leafSpace;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-    #include <color_fragment>
-    ${
-      shellOnly
-        ? ''
-        : `if(petal.z>.5){
-      float width=pow(max(0.,sin(petal.y*3.14159)),.62);
-      float curl=sin(petal.y*47.);
-      if(abs(petal.x)>width*(.947+.053*curl))discard;
-      float vein=abs(fract((petal.y-.21*abs(petal.x))*5.)-.5);
-      diffuseColor.rgb*=vec3(.96+.29*petal.y,1.+.18*petal.y,.95)+.19*(1.-smoothstep(.02,.086,vein));
-      diffuseColor.rgb*=1.26+.28*(1.-smoothstep(.0,.086,abs(petal.x)));
-    }else`
-    } {
-      vec2 f=vec2(leafSpace.x+.65*leafSpace.z,leafSpace.y-.53*leafSpace.z)*12.;
-      f.x+=.51*floor(f.y);
-      vec2 oval=fract(f)-.5;
-      float tone=fract(sin(dot(floor(f),vec2(51.4,17.7)))*1433.);
-      float lobe=1.-smoothstep(.08,.28,dot(oval,oval)+.82*oval.x*oval.y);
-      float scale=1.-smoothstep(.17,.68,fwidth(f.y));
-      diffuseColor.rgb*=.96+scale*(.26*(tone-.5)+.45*(lobe-.49));
-    }
-    `,
-      )
-  }
-  mat.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying vec3 surfacePoint;\n' +
-      s.vertexShader.replace(
-        '#include <project_vertex>',
-        `
-    surfacePoint=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
-    #include <project_vertex>`,
-      )
-    s.fragmentShader =
-      'varying vec3 surfacePoint;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-    #include <color_fragment>
-    vec3 p=surfacePoint;
-    vec2 q=p.xz+vec2(.36,.95)*p.y;
-    float grit=fract(sin(dot(floor(q*72.),vec2(12.9898,78.233)))*43758.5453);
-    diffuseColor.rgb*=.955+.09*grit;
-    vec3 N=abs(normalize(cross(dFdx(p),dFdy(p))));
-    float fade=1.-smoothstep(60.,150.,distance(p,cameraPosition));
-    if(N.y>.35&&N.y<.965&&diffuseColor.r>diffuseColor.g*1.6){
-      vec2 tile=vec2((p.x+p.z)*3.7,p.y*5.);
-      diffuseColor.rgb*=1.+fade*(.14*cos(6.283*tile.x)-.27*smoothstep(.85,1.,fract(tile.y)));
-    }
-    if(N.y<.02&&diffuseColor.r>.52&&diffuseColor.b>.27){
-      vec2 st=vec2((p.x+p.z)*.82,p.y*1.68);
-      st.x+=.5*mod(floor(st.y),2.);
-      diffuseColor.rgb*=1.-fade*(.15*smoothstep(.46,.499,max(abs(fract(st.x)-.5),abs(fract(st.y)-.5)))+.07*fract(sin(dot(floor(st),vec2(11.,29.)))*4512.));
-    }
-    if(p.x>600. && N.y>.999 && abs(p.y-2.54)<.022 && diffuseColor.g>diffuseColor.r*1.45){
-      float turf=sin(p.x*.97+p.z*.55)+cos(1.6*p.z-.38*p.x);
-      float grass=sin(q.x*48.+cos(q.y*14.))*sin(q.y*24.+q.x*11.);
-      diffuseColor.rgb*=vec3(.99,.92,.86)+.104*turf+fade*(.16*grass+.2*(grit-.5));
-    }
-    if(N.y>.999 && (abs(p.y-2.54)<.002||p.y>=21.95)){
-      vec2 t=q*vec2(.94,1.8);
-      t.x+=.5*mod(floor(t.y),2.);
-      vec2 uv=abs(fract(t)-.5);
-      float seam=smoothstep(.465,.5,max(uv.x,uv.y));
-      float stain=fract(sin(dot(floor(t),vec2(7.13,28.1)))*4231.);
-      diffuseColor.rgb*=1.+fade*(-.13+stain*.18-.38*seam);
-    }
-    diffuseColor.rgb*=.54+.46*smoothstep(.0,2.35,p.y);
-  `,
-      )
-  }
+  const luminous = new T.MeshBasicNodeMaterial()
+  nodes.palm(leaf, { wind: clock })
+
+  nodes.masonry(mat)
   let closeLeaves
   const groups = new Map()
   const transform = new T.Object3D(),
@@ -155,11 +55,7 @@ export function kit(
     const m = transform.matrix.clone().premultiply(base)
     const size =
       cellSize ||
-      (type === 'grove'
-        ? 22
-        : Math.abs(m.elements[12]) < 130 && m.elements[14] >= 0
-          ? 36
-          : 96)
+      (type === 'grove' ? 22 : Math.abs(m.elements[12]) < 130 && m.elements[14] >= 0 ? 36 : 96)
     const key =
       type +
       ':' +
@@ -173,12 +69,7 @@ export function kit(
     const fine = Math.max(w, h, d) < 2.7 && Math.min(w, h, d) < 0.48
     groups
       .get(key)
-      .items.push([
-        m,
-        new T.Color(c),
-        fine ? (Math.max(w, h, d) < 0.9 ? 2 : 1) : 0,
-        owner,
-      ])
+      .items.push([m, new T.Color(c), fine ? (Math.max(w, h, d) < 0.9 ? 2 : 1) : 0, owner])
   }
   const box = (...args) => part('box', ...args)
   const post = (...args) => part('post', ...args)
@@ -191,16 +82,7 @@ export function kit(
       to.clone().sub(from).normalize(),
     )
     const e = new T.Euler().setFromQuaternion(q, 'YXZ')
-    post(
-      c,
-      ...from.clone().lerp(to, 0.5),
-      r,
-      from.distanceTo(to),
-      r,
-      e.y,
-      e.x,
-      e.z,
-    )
+    post(c, ...from.clone().lerp(to, 0.5), r, from.distanceTo(to), r, e.y, e.x, e.z)
   }
   function sign(label, x, y, z, w, h, yaw = 0, bg = '#174954', fg = '#ffecb7') {
     const canvas = document.createElement('canvas')
@@ -219,10 +101,7 @@ export function kit(
     const map = new T.CanvasTexture(canvas)
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 4
-    const o = new T.Mesh(
-      new T.PlaneGeometry(w, h),
-      new T.MeshLambertMaterial({ map }),
-    )
+    const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertNodeMaterial({ map }))
     o.position.set(x, y, z)
     o.rotation.y = yaw
     o.applyMatrix4(base)
@@ -243,11 +122,7 @@ export function kit(
     for (const { type, items } of groups.values()) {
       const mesh = new T.InstancedMesh(
         shapes[type],
-        type === 'glass'
-          ? luminous
-          : type === 'crown' || type === 'grove'
-            ? leaf
-            : mat,
+        type === 'glass' ? luminous : type === 'crown' || type === 'grove' ? leaf : mat,
         items.length,
       )
       if (scaleDetail) items.sort((a, b) => Number(a[2]) - Number(b[2]))
@@ -257,8 +132,7 @@ export function kit(
         mesh.setColorAt(i, c)
       })
       mesh.userData.form = type
-      mesh.castShadow =
-        type !== 'bay' && type !== 'fanlight' && type !== 'bloom'
+      mesh.castShadow = type !== 'bay' && type !== 'fanlight' && type !== 'bloom'
       mesh.receiveShadow = true
       mesh.matrixAutoUpdate = false
       if (scaleDetail) {

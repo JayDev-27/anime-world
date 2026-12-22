@@ -44,7 +44,7 @@ test('landmarks reserve collision and foliage space and emit light at their worl
     assert.ok(
       (mesh.instanceMatrix ?? mesh.geometry.attributes.position).array.every(Number.isFinite),
     )
-  const halos = scene.children.find((m) => m.isInstancedMesh && m.material.isShaderMaterial)
+  const halos = scene.children.find((m) => m.isInstancedMesh && m.material.isNodeMaterial && m.material.fragmentNode && m.material.uniforms?.dusk)
   const points = Array.from({ length: halos.count }, (_, i) =>
     new Vector3().fromArray(halos.instanceMatrix.array, 16 * i + 12),
   )

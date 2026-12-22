@@ -1,5 +1,6 @@
+import * as nodes from './material-nodes.js'
 import { exhibit } from './residence.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { halfRun, railSightline, stairwell, storey, surface } from './stairs.js'
 import { buildings } from './route.js'
 
@@ -84,50 +85,12 @@ export function furnish(door, level = 0) {
     round = new T.CylinderGeometry(0.5, 0.5, 1, 18),
     bowl = new T.CylinderGeometry(0.5, 0.29, 1, 18),
     orb = new T.SphereGeometry(0.5, 12, 9)
-  const wood = new T.MeshStandardMaterial({ roughness: 0.68 })
-  wood.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying vec3 roomPos;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nroomPos=(instanceMatrix*vec4(position,1.)).xyz;',
-      )
-    s.fragmentShader =
-      'varying vec3 roomPos;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-    #include <color_fragment>
- float v=roomPos.z+roomPos.y+.012*sin(roomPos.x*5.+sin(roomPos.x*2.));
- float grain=sin(93.*v+4.*sin(v*33.))*.046+.047*sin(28.*v)+.023*sin(250.*v);
- float weave=sin(roomPos.x*220.)*sin(roomPos.z*85.);
- diffuseColor.rgb*=1.+grain+weave*.085;
- `,
-      )
-  }
-  const focus = railSightline(
-    wood,
-    `abs(centre.z-${d.toFixed(3)})<.08 && abs(centre.x)<2.2 && centre.y>0. && centre.y<1.1`,
-  )
-  const paper = new T.MeshBasicMaterial()
-  paper.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec2 sheet;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsheet=uv;')
-    shader.fragmentShader =
-      'varying vec2 sheet;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      vec2 cell=floor(sheet*vec2(104.,370.));
-      float fibers=fract(dot(fract(cell*.1031),cell.yx+33.719))-.5;
-      float edge=smoothstep(0.,.12,min(min(sheet.x,1.-sheet.x),min(sheet.y,1.-sheet.y)));
-      diffuseColor.rgb*=(.69+.19*edge+.12*sheet.y+.067*fibers);
-      `,
-      )
-  }
-  const shadow = new T.MeshBasicMaterial({
+  const wood = new T.MeshStandardNodeMaterial({ roughness: 0.68 })
+  nodes.timber(wood)
+  const focus = railSightline(wood, d)
+  const paper = new T.MeshBasicNodeMaterial()
+  nodes.paper(paper)
+  const shadow = new T.MeshBasicNodeMaterial({
     color: 0x271625,
     transparent: true,
     opacity: 0.16,
@@ -610,7 +573,7 @@ export function furnish(door, level = 0) {
   parent = scene
   const sparks = new T.InstancedMesh(
     orb,
-    new T.MeshBasicMaterial({
+    new T.MeshBasicNodeMaterial({
       color: hearth ? 0xffad38 : 0xe0edff,
       transparent: true,
       depthWrite: false,

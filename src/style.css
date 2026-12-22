@@ -483,7 +483,6 @@ aside button {
   aspect-ratio: 1;
   width: auto;
   border-radius: 50%;
-  transform: scaleY(-1);
   border: 1.5px solid #fff9;
   cursor: pointer;
   box-shadow: 0 1px 5px #0006;

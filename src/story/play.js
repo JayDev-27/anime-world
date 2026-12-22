@@ -1,4 +1,5 @@
-import { onRealmExit, listenRealm } from '../shared/realm-life.js'
+import { gameSound } from '../shared/sound.ts'
+import { activatesControl, onRealmExit, listenRealm } from '../shared/realm-life.js'
 import { encounter, keysFor } from './battle.js'
 import { assignments } from './tasks.js'
 import { slots } from '../entry/portraits.js'
@@ -8,9 +9,13 @@ import { beats, chapter, chapters, dialogue, journal, skills } from './quest.js'
 import { stage } from '../world/naruto/maps/stages.js'
 import { cast } from '../world/naruto/character/shinobi.js'
 import { clamp } from '../shared/math.js'
+import { dialogueControls } from './dialogue.js'
+import { trackCampaign } from './record.ts'
 
-function rumble(context, masonry = false) {
-  if (!context || !preferences.volume) return
+function rumble(masonry = false) {
+  const bus = gameSound()
+  if (!bus) return
+  const { context, output } = bus
   const t = context.currentTime
   if (masonry) {
     const seconds = 1.1
@@ -25,15 +30,11 @@ function rumble(context, masonry = false) {
       const u = i / context.sampleRate
       gravel = gravel * 0.72 + (Math.random() - 0.5) * 0.51
       const rattle = Math.sin(u * 97) * Math.cos(u * 53)
-      samples[i] =
-        gravel *
-        (Math.exp(-u * 18) + rattle * rattle * Math.exp(-u * 3.3)) *
-        preferences.volume *
-        0.009
+      samples[i] = gravel * (Math.exp(-u * 18) + rattle * rattle * Math.exp(-u * 3.3)) * 0.9
     }
     const source = context.createBufferSource()
     source.buffer = buffer
-    source.connect(context.destination)
+    source.connect(output)
     source.start(t)
   }
   for (const f of [58, 92, 135]) {
@@ -43,9 +44,9 @@ function rumble(context, masonry = false) {
     wave.frequency.setValueAtTime(f * 1.7, t)
     wave.frequency.exponentialRampToValueAtTime(f * 0.42, t + 1.42)
     gain.gain.setValueAtTime(0.0001, t)
-    gain.gain.exponentialRampToValueAtTime(0.002 * preferences.volume, t + 0.045)
+    gain.gain.exponentialRampToValueAtTime(0.2, t + 0.045)
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.7)
-    wave.connect(gain).connect(context.destination)
+    wave.connect(gain).connect(output)
     wave.start()
     wave.stop(t + 1.8)
   }
@@ -59,6 +60,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
   }
   const traveler = slots.find((s) => s.id === slot)?.name ?? 'Traveler'
   const log = journal(storage, slot)
+  trackCampaign(slot, log)
   const { data } = log
   const panel = document.createElement('div')
   panel.id = 'mission'
@@ -98,8 +100,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     charge = 0,
     impact = 0,
     hold = false,
-    focus = 0,
-    sound
+    focus = 0
   let stageId = -1,
     battle,
     walking = false
@@ -125,11 +126,21 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       battle?.act(keysFor[key])
     }
     el.onlostpointercapture = () => keys.delete(key)
+    el.onkeydown = (e) => {
+      if (activatesControl(e)) keys.add(key)
+    }
+    el.onkeyup = el.onblur = () => keys.delete(key)
+    el.onclick = (e) => {
+      // Keyboard and assistive-technology clicks have no pointerdown.
+      if (e.detail === 0 && keysFor[key]) battle?.act(keysFor[key])
+    }
     find(keysFor[key] ? '.moves' : '.pad').append(el)
   }
   const active = () => data.step !== 'explore'
   const signal = new AbortController()
-  onRealmExit(()=>signal.abort())
+  onRealmExit(() => signal.abort())
+  const lines = dialogueControls(panel, log, traveler, next)
+  signal.signal.addEventListener('abort', lines.dispose, { once: true })
   function begin() {
     const i = log.index
     beat = beats[i]
@@ -140,7 +151,6 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     find('#save-warning').hidden = log.saved
     if (!active()) {
       signal.abort()
-      sound?.close()
       panel.remove()
       set?.dispose()
       hud.hidden = false
@@ -213,15 +223,16 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
           : beat.id === 'title'
             ? 'Begin your journey   ·   E'
             : 'Continue   ·   E'
+    lines.set()
     button.disabled = false
     black.style.opacity = '0'
-    if (beat.id === 'blast') rumble(sound, true)
+    if (beat.id === 'blast') rumble(true)
     if (beat.id === 'title') button.textContent = 'Meet the Hokage   ·   E'
     if (beat.id === 'hunt') find('h2').textContent = 'The Lost Titan'
     if (beat.id === 'unlocks') find('p').textContent = 'Two new forms · Four techniques each'
     if (beat.face || name === 'MC') focus = 0
     if (region === 2 && name && directions.includes(name)) focus = directions.indexOf(name) - 1
-    if (beat.id === 'investigate') rumble(sound)
+    if (beat.id === 'investigate') rumble()
     if (beat.id === 'focus') button.textContent = 'Channel   ·   0 / 3   ·   E'
   }
   function next() {
@@ -234,12 +245,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       return
     }
     if (beat.face || impact || beat.to || beat.id === 'blast') return
-    if (!sound && window.AudioContext)
-      try {
-        sound = new AudioContext()
-      } catch {
-        /* silent fallback */
-      }
+    if (lines.more()) return
     if (beat.id === 'leap') {
       impact = 0.001
       button.disabled = true
@@ -259,6 +265,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
   const listen = (name, fn) => listenRealm(name, fn, { capture: true, signal: signal.signal })
   listen('keydown', (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return
+    if (activatesControl(e)) return
     e.stopImmediatePropagation()
     if (e.code === 'Tab') return
     e.preventDefault()
@@ -294,6 +301,9 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     if (!active()) return null
     const reduced = preferences.steady
     age += dt
+    lines.step(dt)
+    // An automatic final line can release the stage during this tick.
+    if (!active()) return null
     if (beat.to) {
       const move = hold || keys.has('KeyW') || keys.has('ArrowUp')
       walking = move
@@ -331,6 +341,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       charge,
       speaker,
       impact,
+      flashes: preferences.flashes,
       battle,
       camera,
       z,
@@ -380,7 +391,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       }
       if (impact) {
         for (const cue of [strike, crash])
-          if (impact < cue && impact + dt >= cue) rumble(sound, cue === crash)
+          if (impact < cue && impact + dt >= cue) rumble(cue === crash)
         impact += dt
         black.style.opacity = String(clamp((impact - (end - 0.79)) * 2.3, 0, 1))
         if (impact > end) {
@@ -500,6 +511,6 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
   log.expire(Date.now())
   assume()
   refresh()
-  const interval=setInterval(refresh,200)
-  onRealmExit(()=>clearInterval(interval))
+  const interval = setInterval(refresh, 200)
+  onRealmExit(() => clearInterval(interval))
 }

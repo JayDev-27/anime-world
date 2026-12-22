@@ -90,7 +90,7 @@ export function arena(root, region, follow, borrowed) {
     beacon.position.set(0, 2.78 + 0.07 * Math.cos(2 * t), -5)
     beacon.rotation.y = 0.6 * Math.sin(t * 1.6)
     motes.forEach((o, i) => {
-      const burst = s?.flash > 0
+      const burst = state.flashes!==false && s?.flash > 0
       const rising = emerging || intro || beacon.visible
       o.visible = burst || rising
       if (!o.visible) return
@@ -169,7 +169,7 @@ export function arena(root, region, follow, borrowed) {
       halo.position.copy(orb.position)
       halo.rotation.set(t * 7, t * 3, t)
       light.color.setHex(s.art ? 0x63e9ff : 0xffbf75)
-      light.intensity = 6 + s.art * 34 + s.flash * 160
+      light.intensity = 6 + (state.flashes===false ? s.art * 8 : s.art * 34 + s.flash * 160)
       aim(
         boss ? 0 : 0.29 * s.x,
         boss ? 3.6 : 2.48,

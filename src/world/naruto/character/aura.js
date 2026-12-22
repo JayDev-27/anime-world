@@ -1,9 +1,10 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { joint, sides, tau, studio } from './sculpt.js'
 import { random } from '../maps/route.js'
 
 function glow(tint, alpha = 1) {
-  return new T.MeshBasicMaterial({
+  return new T.MeshBasicNodeMaterial({
     color: tint,
     transparent: true,
     opacity: alpha,
@@ -36,7 +37,11 @@ function fire(parent, material, seed, count, length, width) {
       const k = p.length / 3
       for (const sign of sides) {
         const q = a + dx + sign * w
-        p.push((r + 0.2 * v) * Math.sin(q), y + v * h, (r * 0.76 + 0.13 * v) * Math.cos(q) - 0.13 * v)
+        p.push(
+          (r + 0.2 * v) * Math.sin(q),
+          y + v * h,
+          (r * 0.76 + 0.13 * v) * Math.cos(q) - 0.13 * v,
+        )
       }
       if (j) index.push(k - 2, k - 1, k, k - 1, k + 1, k)
     }
@@ -161,34 +166,13 @@ function guardian(parent, tint, itachi) {
   s.bake()
   const surface = root.children[0]
   surface.material.dispose()
-  surface.material = new T.MeshBasicMaterial({
+  surface.material = new T.MeshBasicNodeMaterial({
     color: tint,
     transparent: true,
     opacity: 0.49,
     depthWrite: false,
   })
-  surface.material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 facet;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-     #include <begin_vertex>
-     facet=normalMatrix*normal;
-   `,
-      )
-    shader.fragmentShader =
-      'varying vec3 facet;\n' +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-     float edge=pow(1.-abs(normalize(facet).z),2.);
-     outgoingLight*=.44+edge*1.74;
-     diffuseColor.a*=.49+edge*1.23;
-     #include <opaque_fragment>
-   `,
-      )
-  }
+  nodes.auraLight(surface.material)
   const eyes = glow(0xffec87)
   for (const sign of sides) {
     const eye = mesh(root, new T.OctahedronGeometry(), eyes)
@@ -235,12 +219,15 @@ function lightning(parent, material) {
 
 function flock(parent) {
   const birds = []
-  const mat = new T.MeshBasicMaterial({ color: 0x211725, side: T.DoubleSide })
+  const mat = new T.MeshBasicNodeMaterial({ color: 0x211725, side: T.DoubleSide })
   const wing = new T.BufferGeometry()
   wing.setAttribute(
     'position',
     new T.Float32BufferAttribute(
-      [0, 0, 0, 0.13, 0.02, 0.052, 0.263, 0, -0.064, 0.171, 0, -0.046, 0.128, 0, -0.102, 0, 0, -0.062],
+      [
+        0, 0, 0, 0.13, 0.02, 0.052, 0.263, 0, -0.064, 0.171, 0, -0.046, 0.128, 0, -0.102, 0, 0,
+        -0.062,
+      ],
       3,
     ),
   )
@@ -321,7 +308,7 @@ export function aura(hero, { hip, body, limbs, actor }) {
     // The luminous cloak shares the travel mesh, including deformed hems.
     // Shift its palette in the shader so there are no spare CPU colour buffers.
     palette = body.children.find((o) => o.isMesh).material.userData.chakra
-    const dark = new T.MeshBasicMaterial({ color: 0x351c1e })
+    const dark = new T.MeshBasicNodeMaterial({ color: 0x351c1e })
     const seal = new T.TorusGeometry(0.073, 0.009, 8, 46)
     const bead = new T.TorusGeometry(0.014, 0.005, 5, 22, 5.5)
     const s = studio()
@@ -437,7 +424,12 @@ export function aura(hero, { hip, body, limbs, actor }) {
         limb.elbow.rotation.x += (0.47 - fold) * gesture
       }
       if (fireMode) {
-        aim(right, 0.04 - 0.59 * gather - 0.71 * release, 1.41 - 0.86 * release, 0.62 - 0.43 * release)
+        aim(
+          right,
+          0.04 - 0.59 * gather - 0.71 * release,
+          1.41 - 0.86 * release,
+          0.62 - 0.43 * release,
+        )
         aim(left, -0.9 + 1.32 * release, 0.59, 0.29, -0.44 * (1 - release))
         body.rotation.y += gesture * (0.38 * release - 0.26)
       } else if (medic) {
@@ -453,7 +445,12 @@ export function aura(hero, { hip, body, limbs, actor }) {
         aim(left, -0.76 + 0.67 * release, 0.74, -0.1, -0.51)
         body.rotation.y += gesture * (0.29 - 0.46 * release)
       } else {
-        aim(right, 0.43 - 0.52 * gather - 0.54 * release, 1.02 - 0.44 * release, 0.83 - 0.31 * release)
+        aim(
+          right,
+          0.43 - 0.52 * gather - 0.54 * release,
+          1.02 - 0.44 * release,
+          0.83 - 0.31 * release,
+        )
         aim(left, -0.98 + 1.52 * release, 0.34, 0.45)
         body.rotation.y += gesture * (0.57 * release - 0.31)
       }

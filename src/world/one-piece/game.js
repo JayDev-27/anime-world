@@ -1,4 +1,10 @@
-import { listenRealm, ownRenderer, drawNext } from '../../shared/realm-life.js'
+import { lightLevels } from '../../render/daylight.ts'
+import { reactions } from '../../render/reactions.ts'
+import { timeline } from '../../render/timeline.ts'
+import { finish as pipeline } from '../../render/finish.ts'
+import { resolve, explorationFov } from '../../entry/options.js'
+import { device } from '../../render/device.ts'
+import { activatesControl, listenRealm, ownRenderer } from '../../shared/realm-life.js'
 import { seaAtlas } from './maps/atlas.js'
 import { realmGate, arriving, travelerSlot } from '../../shared/realm-gate.js'
 import { rescueActor } from './character/rescue-actor.js'
@@ -28,7 +34,7 @@ import { travelerAvatar } from '../../shared/traveler.js'
 import { population } from './character/people.js'
 import { addresses, venues, moveInside, wharf, sailing, returnToStreet } from './maps/access.js'
 import { interiors } from './maps/rooms.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { atmosphere } from '../../shared/atmosphere.js'
 import { singleChannel } from './maps/reflection.js'
 import { onPreferences, preferences } from '../../entry/settings.js'
@@ -48,11 +54,13 @@ import {
 } from './maps/route.js'
 import './sea.css'
 
-export function sail() {
+export async function sail() {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(63, 1, 0.08, 1400)
-  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+  const renderer = await device()
   ownRenderer(renderer, scene)
+  const particles = reactions(renderer, scene)
+  const post = pipeline(renderer)
   const canvas = renderer.domElement
   const clock = { value: 0 }
   atmosphere({ scene, mat: { breeze: clock } })(false)
@@ -60,21 +68,12 @@ export function sail() {
   scene.fog = new T.FogExp2(0xb2deef, 0.00131)
   const hemi = scene.getObjectByProperty('isHemisphereLight', true)
   const sky = scene.children.find((o) => o.material?.uniforms?.dusk).material
-  sky.uniforms.night = { value: 0 }
-  sky.onBeforeCompile = (shader) => {
-    shader.fragmentShader =
-      'uniform float night;\n' +
-      shader.fragmentShader.replace(
-        '#include <colorspace_fragment>',
-        `
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.011,.029,.094)+sky*.063+vec3(.038,.075,.126)*a,night);
-      #include <colorspace_fragment>`,
-      )
-  }
+
   const morning = new T.Color(0xb2deef),
     midnight = new T.Color(0x39537c)
   let timeOffset = 0
-  sun.intensity = 2.62
+  const { sea, harborNight } = lightLevels
+  sun.intensity = sea.key
   sun.shadow.mapSize.set(4096, 4096)
   Object.assign(sun.shadow.camera, { left: -255, right: 255, top: 255, bottom: -255 })
   sun.shadow.camera.updateProjectionMatrix()
@@ -185,8 +184,7 @@ export function sail() {
     boat = null,
     overview = false,
     jump = 0,
-    vy = 0,
-    last = 0
+    vy = 0
   const pressed = new Set(),
     stick = new T.Vector2()
   const start = new URLSearchParams(location.search)
@@ -198,7 +196,7 @@ export function sail() {
   const label = () => (stop ? 'Water Seven' : 'Enies Lobby')
   const resize = () => {
     camera.aspect = innerWidth / innerHeight
-    camera.fov = camera.aspect < 0.9 ? 78 : 61
+    camera.fov = explorationFov(preferences.fov, 'water-seven', camera.aspect)
     camera.updateProjectionMatrix()
     chase.copy(camera)
     renderer.setSize(innerWidth, innerHeight)
@@ -207,7 +205,8 @@ export function sail() {
   onPreferences((q) => {
     volume = q.volume
     steady = q.steady
-    whistleSound.tune(volume)
+    post.configure(resolve(q))
+    refresh.configure(resolve(q))
     renderer.setPixelRatio(
       (Math.min(devicePixelRatio, 2, Math.sqrt(8294400 / (innerWidth * innerHeight))) *
         q.renderScale) /
@@ -450,10 +449,20 @@ export function sail() {
   }
   const chat = conversation(root, reset)
   function chartPosition() {
-    const label = encounter ? 'Open Sea' : rider ? 'Sea Railway' : stop ? 'Enies Lobby' : 'Water Seven'
-    const lock = encounter ? 'The rescue is paused. Resume to reach Water Seven.'
-      : rider ? 'The train is paused. Visit after arrival.'
-      : room || boat || swim || exitWater || lift || jump || vy ? 'Return to the street to visit landmarks.' : ''
+    const label = encounter
+      ? 'Open Sea'
+      : rider
+        ? 'Sea Railway'
+        : stop
+          ? 'Enies Lobby'
+          : 'Water Seven'
+    const lock = encounter
+      ? 'The rescue is paused. Resume to reach Water Seven.'
+      : rider
+        ? 'The train is paused. Visit after arrival.'
+        : room || boat || swim || exitWater || lift || jump || vy
+          ? 'Return to the street to visit landmarks.'
+          : ''
     const location = { ...p, stop, pitch, label, lock, atSea: !!encounter || !!rider }
     if (rider) {
       const trip = service(stop, ride)
@@ -472,21 +481,26 @@ export function sail() {
     location.look = p.yaw
     return location
   }
-  const atlas = seaAtlas(find('#atlas-open'), chartPosition, (target) => {
-    stop = target.stop
-    place(target.index, target.landing)
-    if (target.kind === 'Portal') pitch = 0
-    remember()
-    sun.target.position.x = stop * 760
-    sun.position.x = stop * 760 - 259
-    renderer.shadowMap.needsUpdate = true
-    document.title = 'Anime World · ' + (stop ? 'Enies Lobby' : 'Water Seven')
-  }, () => {
-    reset()
-    menu.hidden = true
-    // The paused frame cannot retire a portal's Enter handler on its own.
-    for (const gate of gates) gate.update({ x: p.x, y: body.y ?? 0, z: p.z }, 0, false)
-  })
+  const atlas = seaAtlas(
+    find('#atlas-open'),
+    chartPosition,
+    (target) => {
+      stop = target.stop
+      place(target.index, target.landing)
+      if (target.kind === 'Portal') pitch = 0
+      remember()
+      sun.target.position.x = stop * 760
+      sun.position.x = stop * 760 - 259
+      renderer.shadowMap.needsUpdate = true
+      document.title = 'Anime World · ' + (stop ? 'Enies Lobby' : 'Water Seven')
+    },
+    () => {
+      reset()
+      menu.hidden = true
+      // The paused frame cannot retire a portal's Enter handler on its own.
+      for (const gate of gates) gate.update({ x: p.x, y: body.y ?? 0, z: p.z }, 0, false)
+    },
+  )
   listenRealm('blur', reset)
   const jumpButton = find('#sea-jump')
   function leap() {
@@ -510,6 +524,7 @@ export function sail() {
   }
   jumpButton.onclick = leap
   listenRealm('keydown', (e) => {
+    if (activatesControl(e)) return
     if (document.querySelector('dialog[open]')) return
     if (chat.key(e)) return
     if (e.code === 'KeyC' && !e.repeat) viewSwitch.onclick()
@@ -546,7 +561,7 @@ export function sail() {
   }
   drag(canvas, (x, y) => {
     x *= preferences.sensitivity / 100
-    y *= (preferences.invert ? -1 : 1) * preferences.sensitivity / 100
+    y *= ((preferences.invert ? -1 : 1) * preferences.sensitivity) / 100
     if (ride !== null) {
       if (rider.external) rider.angle = T.MathUtils.clamp(rider.angle - x * 0.004, -1.07, 0.54)
       else rider.look = T.MathUtils.clamp(rider.look + x * 0.005, -1.12, 1.12)
@@ -588,14 +603,7 @@ export function sail() {
       .clampLength(0, 1)
       .multiplyScalar(distance)
   }
-  function draw(now) {
-    if (atlas.open) {
-      last = now
-      drawNext(draw)
-      return
-    }
-    const dt = document.querySelector('dialog[open]') ? 0 : Math.min(0.08, (now - last) * 0.001)
-    last = now
+  function draw(_now, dt) {
     clock.value += dt
     const townTime = clock.value + timeOffset
     const elevation = stop ? 1 : Math.cos(((portHour(townTime) - 12.5) * Math.PI) / 12)
@@ -605,8 +613,8 @@ export function sail() {
     sky.uniforms.night.value = night
     scene.fog.density = ride === null && stop && !overview ? 0.0032 : 0.00131
     scene.fog.color.lerpColors(morning, midnight, night)
-    hemi.intensity = 1.76 - night * 0.89
-    sun.intensity = 1.04 + day * 1.58
+    hemi.intensity = T.MathUtils.lerp(sea.fill, harborNight.fill, night)
+    sun.intensity = T.MathUtils.lerp(harborNight.key, sea.key, day)
     p.yaw += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.65
     pitch = T.MathUtils.clamp(pitch + (key('ArrowUp') - key('ArrowDown')) * dt * 1.35, -1.45, 1.35)
     if (encounter) {
@@ -654,8 +662,17 @@ export function sail() {
         residents(camera, townTime, false, chat)
         if (port.visible) cityDetail(camera, false, true)
         court(camera, p, clock.value, false, false, chat, dt, renderer.shadowMap.needsUpdate)
-        renderer.render(scene, camera)
-        drawNext(draw)
+        particles.step(dt, null)
+        frames.screen.submit(
+          scene,
+          camera,
+          () => {
+            particles.draw()
+            refresh.update(renderer, camera)
+            post.draw(scene, camera)
+          },
+          ...avatar.subjects,
+        )
         return
       }
     }
@@ -1050,17 +1067,48 @@ export function sail() {
     port.visible = detailedPort(view.position) || (!stop && overview)
     skyline.visible = !port.visible && skyline.userData.inView(view)
     if (!room && port.visible) cityDetail(view, false, !renderer.shadowMap.needsUpdate)
-    renderer.render(current, view)
-    drawNext(draw)
+    particles.step(
+      dt,
+      mode === 'swimming' ? { x: swimmer.x, y: 0, z: swimmer.y } : mode === 'street' ? body : null,
+      mode === 'swimming' ? 'water' : 'stone',
+      jump > 0,
+    )
+    frames.screen.submit(
+      current,
+      view,
+      () => {
+        particles.draw()
+        if (current === scene) refresh.update(renderer, view)
+        post.draw(
+          current,
+          view,
+          undefined,
+          night,
+          0,
+          current === scene && !swim && !overview ? { object: avatar.subjects[0] } : undefined,
+        )
+      },
+      ...avatar.subjects,
+    )
   }
   if (stop) {
     sun.position.x += 760
     sun.target.position.x = 760
   }
-  document.title = encounter ? 'Anime World · Open Sea' : stop ? 'Anime World · Enies Lobby' : 'Anime World · Water Seven'
+  document.title = encounter
+    ? 'Anime World · Open Sea'
+    : stop
+      ? 'Anime World · Enies Lobby'
+      : 'Anime World · Water Seven'
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, root)
   if (start.has('clean')) root.hidden = true
-  draw(performance.now())
+  const frames = timeline(
+    renderer,
+    draw,
+    () => atlas.open || !!document.querySelector('dialog[open]'),
+  )
+  frames.prime()
+  frames.start()
   document.getElementById('launch').remove()
 }

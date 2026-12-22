@@ -1,6 +1,7 @@
+import * as nodes from './material-nodes.js'
 import { makeCorps, guests } from './corps.js'
 import { courts, point } from './practice.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import alex from './alex-fit.json' with { type: 'json' }
 import { walkers, smithId } from './conversation.js'
 import { buildings, ground } from '../maps/route.js'
@@ -691,7 +692,7 @@ export function buildArtisans(scene, camera) {
     trainer(b.id, p.x, b.y + 0.03, p.z, b.yaw - pi / 2)
   }
   for (const [id, x, z] of guests) trainer(id, x, ground(x, z), z, x < -20 ? 1.19 : -1.19)
-  const cloth = new T.MeshLambertMaterial()
+  const cloth = new T.MeshLambertNodeMaterial()
   const batches = Object.entries(groups).map(([shape, parts]) => {
     const mesh = new T.InstancedMesh(shapes[shape], cloth, parts.length)
     mesh.name = 'Artisans / ' + shape
@@ -717,26 +718,13 @@ export function buildArtisans(scene, camera) {
       mesh.instanceMatrix.needsUpdate = true
     }
   })
-  const shade = new T.MeshBasicMaterial({
+  const shade = new T.MeshBasicNodeMaterial({
     color: 0x271823,
     transparent: true,
     opacity: 0.41,
     depthWrite: false,
   })
-  shade.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec2 radial;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nradial=uv-.5;',
-      )
-    shader.fragmentShader =
-      'varying vec2 radial;\n' +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        'diffuseColor.a*=1.-smoothstep(.06,.5,length(radial));\n#include <opaque_fragment>',
-      )
-  }
+  nodes.floorOcclusion(shade)
   const shadows = new T.InstancedMesh(
     new T.PlaneGeometry(1.08, 0.77).rotateX(-pi / 2),
     shade,
@@ -752,6 +740,7 @@ export function buildArtisans(scene, camera) {
       camera.updateWorldMatrix(true, false)
       frustum.setFromProjectionMatrix(
         matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+        camera.coordinateSystem,
       )
     }
     let changed = false

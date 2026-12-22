@@ -1,10 +1,11 @@
+import * as N from 'three/tsl'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { sides, studio, tau } from './sculpt.js'
 import { skeleton } from './shinobi.js'
 import { outfit } from './outfit.js'
 import { portrait } from './portrait.js'
 import { strideDriver } from './stride.js'
-import { dither } from './residents.js'
+
 
 function dress(s, rig, style, hero) {
   const { rings, ball, lock, seam } = s
@@ -243,19 +244,9 @@ export function resident(style, colors) {
     const m = o.material
     if (!m || m.userData.reveal) return
     m.userData.reveal = reveal
-    const previous = m.onBeforeCompile
-    m.onBeforeCompile = (shader, renderer) => {
-      previous?.call(m, shader, renderer)
-      shader.uniforms.reveal = reveal
-      shader.fragmentShader =
-        'uniform float reveal;\n' +
-        dither +
-        shader.fragmentShader.replace(
-          '#include <clipping_planes_fragment>',
-          '#include <clipping_planes_fragment>\nif(reveal<.999&&ditherAt(gl_FragCoord.xy)<1.-reveal)discard;',
-        )
-    }
-    m.customProgramCacheKey = () => 'resident-reveal'
+    const threshold=N.reference("value","float", reveal)
+const noise=N.screenCoordinate.xy.dot(N.vec2(.06711056,.00583715)).fract().mul(52.9829189).fract()
+m.maskNode=threshold.greaterThanEqual(.999).or(noise.greaterThanEqual(threshold.oneMinus()))
   })
   const animate = strideDriver(rig)
   const actor = rig.actor

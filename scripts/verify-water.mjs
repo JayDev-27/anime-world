@@ -219,10 +219,9 @@ try {
   await page.locator('#party button').first().click()
   await wait(1700)
   const device = await canvas.evaluate((c) => {
-    const gl = c.getContext('webgl2')
-    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    const surface = c
     return {
-      gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown',
+      gpu: surface.dataset.adapter || surface.dataset.backend,
       size: [c.width, c.height],
     }
   })

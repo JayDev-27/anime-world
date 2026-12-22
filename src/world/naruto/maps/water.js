@@ -1,4 +1,9 @@
-import * as T from 'three'
+import { riverPatches, riverWindow } from '../../../render/mirror-window.ts'
+import { waterView } from '../../../render/water-view.ts'
+import { mirrorLens } from '../../../render/mirror.js'
+import { onRealmExit } from '../../../shared/realm-life.js'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { geometry, tau } from './build.js'
 import { bed, creek, naka } from './waterline.js'
 import { creekBed, stream } from './exam-ground.js'
@@ -11,7 +16,7 @@ export function mirrorLevel({ x, y, z }) {
   return (!river && !woods) || y < level + 0.04 || y > 16 ? null : level
 }
 
-// Both channels share one small, clipped reflection and one ring buffer.
+// Both channels share one clipped reflection and one ring buffer.
 // Mirroring the player view preserves perspective at water level even as
 // the chase camera retracts near railings.
 export function reflection(renderer, scene, surfaces, uniforms) {
@@ -25,26 +30,31 @@ export function reflection(renderer, scene, surfaces, uniforms) {
   })
   // Only fixed workshop batches have stable bounds in scene coordinates.
   // Moving actors and the sky always use the normal mirror camera.
-  const batches = scene.children.filter(
-    (o) => o.isInstancedMesh && !o.matrixAutoUpdate && o.boundingSphere && !o.children.length,
-  )
+  const batches = []
+  scene.traverse((o) => {
+    if (o.isInstancedMesh && !o.matrixAutoUpdate && o.boundingSphere && !o.children.length)
+      batches.push(o)
+  })
+  const region = riverWindow()
+  const patches = surfaces.map((s) => s.userData.riverPatches)
+  const combined = patches.every(Boolean) ? patches.flat() : null
   const hidden = []
   const side = new T.Plane()
   const center = new T.Vector3()
   const sphere = new T.Sphere()
-  const target = new T.WebGLRenderTarget(640, 360)
+  const target = new T.RenderTarget(640, 360, { type: T.HalfFloatType })
+  onRealmExit(() => target.dispose())
   const mirror = new T.PerspectiveCamera()
-  const aim = new T.Vector3(),
-    plane = new T.Plane()
-  const clip = new T.Vector4(),
-    corner = new T.Vector4()
+  const reflectLens = mirrorLens(mirror)
   uniforms.mirrorMap = { value: target.texture }
   uniforms.toMirror = { value: new T.Matrix4() }
   uniforms.mirroring = { value: 0 }
-  let last = -1
-  let lastLevel, lastChannels, hadRipples
+  const cadence = waterView(target, 0.065)
+  let lastLevel,
+    lastChannels,
+    lastImpulse = 0
   const active = (r) => r.w > 0 && uniforms.clock.value - r.z <= 1.88
-  return (view, time) => {
+  function draw(view, time) {
     const level = mirrorLevel(view.position)
     if (level === null || renderer.shadowMap.needsUpdate) {
       uniforms.mirroring.value = 0
@@ -52,7 +62,7 @@ export function reflection(renderer, scene, surfaces, uniforms) {
     }
     view.updateWorldMatrix(true, false)
     clipFromWorld.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse)
-    frustum.setFromProjectionMatrix(clipFromWorld)
+    frustum.setFromProjectionMatrix(clipFromWorld, view.coordinateSystem)
     const visible =
       Number(frustum.intersectsBox(channels[0])) |
       (channels[1] && frustum.intersectsBox(channels[1]) ? 2 : 0)
@@ -61,36 +71,20 @@ export function reflection(renderer, scene, surfaces, uniforms) {
       uniforms.mirroring.value = 0
       return
     }
-    const ripples = uniforms.rings?.value.some(active) ?? false
-    if (
-      uniforms.mirroring.value &&
-      level === lastLevel &&
-      visible === lastChannels &&
-      (!ripples || hadRipples) &&
-      time - last < 0.065
-    )
-      return
+    let impulses = 0
+    if (uniforms.rings)
+      for (const ring of uniforms.rings.value) if (active(ring)) impulses += ring.w
+    const ripples = impulses > 0
+    const force =
+      !uniforms.mirroring.value ||
+      level !== lastLevel ||
+      visible !== lastChannels ||
+      impulses > lastImpulse
+    if (!cadence.due(view, time, force)) return
     lastChannels = visible
-    hadRipples = ripples
+    lastImpulse = impulses
     lastLevel = level
-    last = time
-    mirror.copy(view, false)
-    mirror.position.y = 2 * level - view.position.y
-    view.getWorldDirection(aim)
-    aim.y *= -1
-    mirror.lookAt(aim.add(mirror.position))
-    mirror.updateMatrixWorld()
-    uniforms.toMirror.value.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)
-    // Oblique near plane in camera space, as in Three's Reflector.
-    plane.setComponents(0, 1, 0, -level + 0.025).applyMatrix4(mirror.matrixWorldInverse)
-    clip.set(...plane.normal, plane.constant)
-    const p = mirror.projectionMatrix.elements
-    corner.set(Math.sign(clip.x) / p[0], Math.sign(clip.y) / p[5], -1, (1 + p[10]) / p[14])
-    clip.multiplyScalar(2 / clip.dot(corner))
-    p[2] = clip.x
-    p[6] = clip.y
-    p[10] = clip.z + 1
-    p[14] = clip.w
+    reflectLens(renderer, view, level, uniforms.toMirror.value)
     // A ribbon entirely left or right of clip X=0 cannot sample the
     // opposite side except through distortion. In UV units the shader adds
     // at most .06 * (.214 + 8 * 1.36 * .28) with all eight ripples active.
@@ -102,7 +96,19 @@ export function reflection(renderer, scene, surfaces, uniforms) {
     uniforms.mirroring.value = 0
     target.scissorTest = false
     try {
-      if (visible !== 3 && !channel.intersectsPlane(side)) {
+      const coverage = visible === 3 ? combined : patches[visible - 1]
+      if (coverage) {
+        if (!region.fit(target, coverage, frustum, uniforms.toMirror.value, impulses)) return
+        if (target.scissorTest)
+          for (const obj of batches) {
+            if (!obj.visible) continue
+            sphere.copy(obj.boundingSphere).applyMatrix4(obj.matrixWorld)
+            if (region.outside(sphere)) {
+              hidden.push(obj)
+              obj.visible = false
+            }
+          }
+      } else if (visible !== 3 && !channel.intersectsPlane(side)) {
         const sign = Math.sign(side.distanceToPoint(channel.getCenter(center)))
         const pad = ripples ? 0.42 : 0.04
         // Keep the original pixel grid. Scissor only fragments beyond the
@@ -140,6 +146,7 @@ export function reflection(renderer, scene, surfaces, uniforms) {
     }
     uniforms.mirroring.value = 1
   }
+  return Object.assign(draw, { configure: cadence.configure, invalidate: cadence.invalidate })
 }
 
 function ribbon(b, material, woods) {
@@ -175,76 +182,10 @@ function ribbon(b, material, woods) {
     b.mesh(geometry(floor, indices, coords), gravel, false)
   }
   const surface = b.mesh(geometry(p, indices, uv), material, false)
+  surface.userData.riverPatches = riverPatches(surface.geometry.getAttribute('position'), width + 1)
   surface.renderOrder = 1
   return surface
 }
-const vertexShader = `
-  varying vec3 world;
-  varying vec2 channel;
-  varying vec4 projected;
-  uniform float clock;
-  uniform mat4 toMirror;
-  void main(){
-    world=position;
-    channel=uv;
-    projected=toMirror*vec4(world,1.);
-    float a=dot(world.xz,vec2(1.5,3.5))+clock*2.2;
-    float b=dot(world.xz,vec2(3.8,-.75))+clock*1.5;
-    world.y+=.027*sin(a)+.018*cos(b)+.009*sin(2.*a+b);
-    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-  }`
-const fragmentShader = `
-  varying vec3 world;
-  varying vec2 channel;
-  varying vec4 projected;
-  uniform float clock,mirroring;
-  uniform sampler2D grain, mirrorMap;
-  uniform vec3 sunlight;
-  uniform vec4 rings[8];
-  void main(){
-    vec2 p=world.xz;
-    vec2 flow=mix(vec2(.16,.91),vec2(.96,.12),channel.y)*clock;
-    float n=texture2D(grain,p*.09+flow*.036).g;
-    float m=texture2D(grain,p*.164-flow*.021).r;
-    float h=channel.x;
-    vec3 V=normalize(cameraPosition-world);
-    float a=dot(p,vec2(1.5,3.5))+clock*2.2;
-    float b=dot(p,vec2(3.8,-.75))+clock*1.5;
-    vec2 N=vec2(.045*cos(a)-.07*sin(b),.093*cos(a)+.018*sin(b));
-    N+=.068*cos(2.*a+b)+vec2(n-.46,m-.48)*.26;
-    N*=.66;
-    float crest=0.;
-    for(int i=0;i<8;i++){
-      vec4 r=rings[i];
-      float age=clock-r.z;
-      if(age<0. || age>1.88 || r.w<=0.) continue;
-      vec2 d=p-r.xy;
-      float dist=length(d);
-      float delta=dist-age*1.52+min(age*2.,1.)*(.18*sin(a+2.*m)+.12*cos(b+3.*n));
-      float mask=exp(-13.*delta*delta)*r.w*(1.-smoothstep(.05,1.88,age));
-      float wave=sin(delta*31.+2.*m);
-      N+=d/max(.01,dist)*wave*mask*.28;
-      crest+=smoothstep(.38,.98,wave)*mask*smoothstep(.25,.88,n+.32*sin(3.*a+5.*b));
-    }
-    vec3 normal=normalize(vec3(-N.x,1.,-N.y));
-    float fresnel=pow(1.-clamp(dot(V,normal),0.,1.),3.);
-    vec2 st=.5+.5*projected.xy/max(.001,projected.w)+N*vec2(.06,.107);
-    float valid=smoothstep(.0,.04,min(min(st.x,st.y),min(1.-st.x,1.-st.y)));
-    vec3 reflected=mix(vec3(.34,.6,.74)*sunlight,texture2D(mirrorMap,st).rgb,valid*mirroring);
-    float ripple=sin(p.x*7.+sin(p.y*3.7+clock)+4.*n)+cos(p.y*6.+sin(p.x*4.-clock)+3.*m);
-    float caustic=smoothstep(.78,1.,1.-abs(ripple));
-    float deep=smoothstep(.03,1.32,h);
-    vec3 water=mix(vec3(.08,.39,.29),vec3(.004,.137,.174),deep);
-    water*=.69+.75*n+.15*m;
-    water+=vec3(.35,.62,.48)*caustic*.23*(1.-deep);
-    float glitter=pow(max(0.,dot(reflect(-V,normal),normalize(vec3(-.82,.37,-.63)))),128.);
-    float foam=1.-smoothstep(.0,.105,abs(h-.065+n*.08-.047*sin(a)));
-    vec3 c=mix(water*sunlight,reflected,.23+.74*fresnel);
-    c+=vec3(.79,1.,1.)*(.52*crest+.13*foam+.18*smoothstep(1.81,2.,ripple));
-    c+=sunlight*glitter*2.5;
-    gl_FragColor=vec4(c,clamp(.4+.55*deep+fresnel+.4*crest+.21*foam,.4,1.));
-    #include <colorspace_fragment>
-  }`
 
 export function waterways(b, renderer) {
   const rings = Array.from({ length: 8 }, () => new T.Vector4(0, 0, -10, 0))
@@ -254,18 +195,13 @@ export function waterways(b, renderer) {
     rings: { value: rings },
     sunlight: { value: b.scene.getObjectByProperty('isDirectionalLight', true).color },
   }
-  const material = new T.ShaderMaterial({
-    uniforms,
-    vertexShader,
-    fragmentShader,
-    transparent: true,
-    depthWrite: false,
-  })
-  const surfaces = [ribbon(b, material, false), ribbon(b, material, true)]
+  const surfaces = [ribbon(b, b.mat.plain, false), ribbon(b, b.mat.plain, true)]
   const reflect = reflection(renderer, b.scene, surfaces, uniforms)
+  const material = nodes.river({ uniforms, transparent: true, depthWrite: false })
+  for (const surface of surfaces) surface.material = material
   const drops = new T.InstancedMesh(
     new T.IcosahedronGeometry(1),
-    new T.MeshBasicMaterial({ color: 0xd4ffff, transparent: true, opacity: 0.79 }),
+    new T.MeshBasicNodeMaterial({ color: 0xd4ffff, transparent: true, opacity: 0.79 }),
     96,
   )
   drops.frustumCulled = false
@@ -282,13 +218,14 @@ export function waterways(b, renderer) {
     drop = 0,
     wait = 0,
     cut
-  return (dt, pos, motion, view, revision) => {
+  function step(dt, pos, motion, revision) {
     const clock = uniforms.clock.value
     const w = motion.water
     if (cut !== revision) {
       for (const d of spray) d.life = 0
       for (const r of rings) r.w = 0
       cut = revision
+      reflect.invalidate()
       wait = 0
     }
     wait -= dt
@@ -340,6 +277,10 @@ export function waterways(b, renderer) {
       drops.setMatrixAt(drops.count++, temp.matrix)
     }
     drops.instanceMatrix.needsUpdate = true
-    reflect(view, clock)
+  }
+  return {
+    step,
+    configure: reflect.configure,
+    reflect: (view) => reflect(view, uniforms.clock.value),
   }
 }

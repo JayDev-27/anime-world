@@ -15,21 +15,42 @@ function draw(canvas) {
   const ctx = canvas.getContext('2d')
   ctx.scale(2, 2)
   ctx.translate(half, half)
-  for (let z = -half; z < half; z += 2) {
-    let prev = elevation(-half, z)
-    for (let x = -half; x < half; x += 2) {
-      const y = elevation(x, z),
-        shade = Math.round(Math.max(-7, Math.min(8, (prev - y) * 1.9)))
-      const band = Math.min(12, Math.floor(y / 7))
-      ctx.fillStyle = 'hsl(' + (190 - band * 2) + ' 33% ' + (14 + band * 1.3 + shade) + '%)'
-      ctx.fillRect(x, z, 2, 2)
-      if (Math.floor(y / 9) !== Math.floor(prev / 9)) {
-        ctx.fillStyle = '#c7dbb42d'
-        ctx.fillRect(x, z, 1, 2)
-      }
-      prev = y
+  // Paint one metre per sample. Contour bands and slopes come from the
+  // walkable height field, including the low saddle at the river crossing.
+  const paper = document.createElement('canvas')
+  paper.width = paper.height = half * 2
+  const paperContext = paper.getContext('2d')
+  const pixels = paperContext.createImageData(paper.width, paper.height)
+  const ramp = [
+    [139, 181, 105],
+    [80, 139, 91],
+    [80, 127, 86],
+    [147, 159, 88],
+    [194, 167, 106],
+    [213, 188, 134],
+    [227, 202, 147],
+  ]
+  for (let z = -half; z < half; z++) {
+    for (let x = -half; x < half; x++) {
+      const h = elevation(x, z),
+        left = elevation(x - 1, z),
+        above = elevation(x, z - 1)
+      const index = ((z + half) * half * 2 + x + half) * 4
+      const tone = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(h / 17)))]
+      const steep = Math.hypot(h - left, h - above)
+      const contour =
+        Math.floor(left / 10) !== Math.floor(h / 10) ||
+        Math.floor(above / 10) !== Math.floor(h / 10)
+      const grain = 4 * Math.sin(x * 2.67 + z * 1.86) + 2.7 * Math.sin(z * 0.2 + x * 0.49)
+      const sun = Math.max(-33, Math.min(31, (h - left + h - above) * 16))
+      const value = sun + grain - (contour ? 24 : 0)
+      for (let i = 0; i < 3; i++)
+        pixels.data[index + i] = (steep > 1.08 ? [167, 129, 88][i] : tone[i]) + value
+      pixels.data[index + 3] = 255
     }
   }
+  paperContext.putImageData(pixels, 0, 0)
+  ctx.drawImage(paper, -half, -half)
   function line(points, color, width) {
     ctx.strokeStyle = color
     ctx.lineWidth = width
@@ -39,8 +60,13 @@ function draw(canvas) {
     ctx.stroke()
   }
   const stream = Array.from({ length: 82 }, (_, i) => [river(i * 4 - 114), i * 4 - 114])
-  line(stream, '#326975', 9)
-  line(stream, '#83d1ca', 1.3)
+  line(stream, '#4b654a', 12)
+  line(stream, '#e8d69a', 10.8)
+  line(stream, '#9be2c5', 9.6)
+  line(stream, '#38a1a3', 7.6)
+  ctx.setLineDash([3, 7, 1.5, 4])
+  line(stream, '#b5f1d6', 1.1)
+  ctx.setLineDash([])
   for (const [x, z] of [
     [-20, -84],
     [-20, -108],
@@ -81,14 +107,24 @@ function draw(canvas) {
       [0, shrine.z],
       [shrine.x, shrine.z],
     ],
-  ])
-    line(points, '#d9b97d', 1.6)
+  ]) {
+    line(points, '#7b6048', 3.4)
+    line(points, '#f3dc9a', 2.35)
+  }
   ctx.fillStyle = '#ecd8a57d'
   for (const b of buildings) {
     ctx.save()
     ctx.translate(b.x, b.z)
     ctx.rotate(-b.yaw)
+    ctx.fillStyle = '#413930af'
+    ctx.fillRect(-b.w / 2 + 0.9, -b.d / 2 + 1.5, b.w, b.d)
+    ctx.fillStyle = '#b3674a'
     ctx.fillRect(-b.w / 2, -b.d / 2, b.w, b.d)
+    ctx.fillStyle = '#edb980'
+    ctx.fillRect(-b.w / 2, -b.d / 2, b.w, b.d * 0.5)
+    ctx.lineWidth = 0.6
+    ctx.strokeStyle = '#563d36'
+    ctx.strokeRect(-b.w / 2, -b.d / 2, b.w, b.d)
     ctx.restore()
   }
   ctx.fillStyle = '#f5e6c4'
@@ -103,8 +139,13 @@ function draw(canvas) {
     ['Wisteria Gate', -94, 151],
     ['East Ridge', 101, -117],
     ['N', 178, -172],
-  ])
+  ]) {
+    ctx.strokeStyle = '#223d3d'
+    ctx.lineWidth = 2.6
+    ctx.lineJoin = 'round'
+    ctx.strokeText(name, x, z)
     ctx.fillText(name, x, z)
+  }
   line(
     [
       [171, -155],

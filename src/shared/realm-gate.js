@@ -1,4 +1,4 @@
-import { onRealmExit, listenRealm } from './realm-life.js'
+import { activatesControl, onRealmExit, listenRealm } from './realm-life.js'
 import { seal, warmup, cancelWarmup, steadyPassage, crossRealm } from '../entry/passage.js'
 
 import { realms, destinations, passageURL, crosses } from './realm-path.js'
@@ -45,7 +45,7 @@ function hud() {
       if (!current || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]'))
         return
       if (e.code !== 'Enter' && e.code !== 'BracketLeft' && e.code !== 'BracketRight') return
-      if (bar.contains(e.target) && e.code === 'Enter') return
+      if (activatesControl(e)) return
       e.preventDefault()
       e.stopImmediatePropagation()
       if (e.repeat) return

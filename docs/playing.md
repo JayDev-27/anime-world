@@ -2,7 +2,22 @@
 
 Choose **Alex** or **Anya** and press **Play Story** to start [Episode 1 · The Collision of Worlds](episode-one.md). Your browser saves a checkpoint for each traveler. The film plays once per tab. Use **Replay intro** on the selection screen to watch again. The [mission replay](https://jaydev-27.github.io/anime-world/?rehearse) leaves your regular saves untouched.
 
-- **Esc** or the sliders button opens camera, volume and HUD settings. The film has its own sound control and starts muted.
+The film starts muted. Use **CC** for English captions, the book button for a text version, or **Skip** to go straight to traveler selection. With reduced motion or light flashes disabled, playback waits for you to press Play. Replaying the film doesn't change your checkpoint.
+
+## Finding your way
+
+- **Backquote** or the compass button opens the traveler menu. Review your journal, rings, forms and techniques there. Gates and the map become available when your current objective allows travel. Returning to the title leaves your story checkpoint intact and resets a free-roam position.
+- On the village map, press **/** to find a site. A numbered pin covers several nearby places. Select it to zoom in or choose a destination directly from the index. Use **+** and **−** to zoom and the arrow keys to pan when the map has focus. An individual pin shows a travel card. Choose **Door** in the index to go inside a building.
+- During a conversation, **Log** shows earlier lines. **Auto** allows time to read each page. **Skip** advances to the next action or chapter boundary. You still make the choices and play the encounters.
+- For a picture, open **Photo mode** in the traveler menu. Drag the view or use the arrows away from a slider. Set zoom, tilt, exposure and colour. Turn on depth of field to set a focus distance in metres. **H** toggles the controls. **Save PNG** captures the world without the guide grid or menus. **Esc** restores the playing camera.
+
+## Comfort and display
+
+Open **Settings** from the title, the sliders button or **Esc** during play. In **Interface**, adjust dialogue size and HUD scale separately, lock north up, enable high contrast, turn on captions or disable light flashes. In **Controls**, choose **Reduce camera motion** for a steady view. Tab between controls and use the arrow keys to switch sections. Your browser remembers these choices when local storage is available.
+
+**High** is the default. **Ultra** uses full resolution, combined edge smoothing and deeper shadows. **Cinematic** adds a longer view distance and lens effects for shots where frame time matters less. **Display** includes a performance overlay. The game tries WebGPU first and can use WebGL 2. To test the fallback directly, add `?backend=webgl2` to a local game URL or `&backend=webgl2` if it already has options.
+
+## Story controls
 
 - Press **E** to speak, **W** to follow the objective and **Space** to jump into the rescue. On touchscreens use the action below the dialogue.
 - Channel three pulses with the Sage. In the interrogation, use **A**, **W** and **D** or choose the speaker by name.
@@ -13,7 +28,7 @@ Choose **Alex** or **Anya** and press **Play Story** to start [Episode 1 · The 
 
 [![The rescue on Market Street](captures/street/jump.jpg)](street-rescue.md)
 
-[![Choose Alex or Anya](captures/street/selection.jpg)](launch.md)
+[![Choose Alex or Anya in the meadow](captures/realm-light/launch/selection.jpg)](realm-light-results.md)
 
 | Start here | Try this |
 | --- | --- |

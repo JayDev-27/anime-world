@@ -30,7 +30,7 @@ try {
   }
   const profile = () =>
     page.evaluate(async () => {
-      const gl = document.querySelector('body > canvas').getContext('webgl2')
+      const surface = document.querySelector('body > canvas')
       const frames = []
       let last = performance.now()
       for (let i = 0; i < 100; i++) {
@@ -41,9 +41,7 @@ try {
       }
       frames.sort((a, b) => a - b)
       return [
-        gl.getParameter(
-          gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL,
-        ),
+        surface.dataset.adapter || surface.dataset.backend,
         frames[49],
         frames[94],
         frames[99],

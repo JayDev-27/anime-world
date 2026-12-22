@@ -1,0 +1,117 @@
+{
+  "browser": "159.0.8154.113",
+  "os": "darwin arm64",
+  "cpu": "Apple M2",
+  "backend": "webgpu",
+  "quality": "ultra",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "seconds": 5,
+  "laps": 1,
+  "route": [
+    "landing",
+    "forest"
+  ],
+  "sample": "Browser timeline timestamp of each submitted HDR frame after the launch or portal overlay clears. Startup latency, first visible second, traversal and post-GC heap reported separately.",
+  "errors": [],
+  "warnings": [],
+  "samples": [
+    {
+      "lap": 1,
+      "id": "landing",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 1920,
+        "height": 1080
+      },
+      "readyMs": 2978,
+      "loadingFrames": 36,
+      "cold": {
+        "intervals": 88,
+        "ms": 1466.5,
+        "fps": 60.01,
+        "worstSecond": 60,
+        "median": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8,
+        "over50": 0,
+        "over100": 0
+      },
+      "warm": {
+        "intervals": 273,
+        "ms": 5033.2,
+        "fps": 54.24,
+        "worstSecond": 44,
+        "median": 16.7,
+        "p95": 33.3,
+        "p99": 33.4,
+        "max": 33.4,
+        "over50": 0,
+        "over100": 0
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 629,
+      "peakTriangles": 4312294,
+      "geometries": 180,
+      "textures": 45,
+      "trackedGpuMB": 207.54,
+      "cameraExcursion": 5,
+      "heapMB": 116.89,
+      "postGcMB": 73.28,
+      "backingMB": 113.78
+    },
+    {
+      "lap": 1,
+      "id": "forest",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 1920,
+        "height": 1080
+      },
+      "readyMs": 1979,
+      "loadingFrames": 1,
+      "cold": {
+        "intervals": 45,
+        "ms": 2466.6,
+        "fps": 18.24,
+        "worstSecond": 0.87,
+        "median": 33.3,
+        "p95": 50,
+        "p99": 1149.89,
+        "max": 1149.89,
+        "over50": 2,
+        "over100": 1
+      },
+      "warm": {
+        "intervals": 171,
+        "ms": 4983.2,
+        "fps": 34.32,
+        "worstSecond": 33,
+        "median": 33.3,
+        "p95": 33.4,
+        "p99": 33.4,
+        "max": 33.5,
+        "over50": 0,
+        "over100": 0
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 554,
+      "peakTriangles": 5517198,
+      "geometries": 175,
+      "textures": 37,
+      "trackedGpuMB": 198.87,
+      "cameraExcursion": 4.78,
+      "heapMB": 96.38,
+      "postGcMB": 71.03,
+      "backingMB": 104.72
+    }
+  ],
+  "gpu": [
+    "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Version 27.2.1 (Build 26B131))"
+  ]
+}

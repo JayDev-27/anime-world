@@ -1,3 +1,4 @@
+import * as nodes from './material-nodes.js'
 import { courtVisibility } from './courtVisibility.js'
 import { rimSpray } from './spray.js'
 import { arcadeFront } from './portico.js'
@@ -7,7 +8,7 @@ import { gardens } from './planting.js'
 import { gatehouse, rearKeep } from './gatehouse.js'
 import { escarpment, rearCrossing } from './escarpment.js'
 import { lamp } from './quay.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { kit, iron, green, gold, cream, pi } from './kit.js'
 import { waterfront, upperBay } from './waterfront.js'
 import { lookout, rim, barracks, courtX, avenueFixtures, civicDoors } from './precinct.js'
@@ -16,63 +17,7 @@ import { watch } from '../character/people.js'
 function abyss(parent, clock, grain) {
   const sheet = new T.Mesh(
     new T.CylinderGeometry(151, 137, 114, 384, 48, true),
-    new T.ShaderMaterial({
-      uniforms: { time: clock, grain: { value: grain } },
-      side: T.BackSide,
-      vertexShader: `
-   varying vec2 st;
-   uniform float time;
-   void main(){
-     st=uv;
-     vec3 p=position;
-     float a=uv.x*6.283185;
-     float drop=1.-uv.y;
-     float v=1.-drop*drop;
-     st.y=v;
-     float crest=exp(-drop*14.);
-     float r=137.+v*12.25+4.25*crest;
-     p.xz=normalize(p.xz)*r;
-     p.y=114.*v-57.+crest*(.16+.115*sin(73.*a+time*3.)+.08*sin(138.*a-time*2.));
-     p.xz*=1.+(.005*sin(a*45.+time+v*23.)+.007*sin(a*98.-v*8.+time*2.))*(1.-v);
-     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-   }`,
-      fragmentShader: `
-    varying vec2 st;
-    uniform float time;
-    uniform sampler2D grain;
-    void main(){
-      // Advect detail down the face. The increasing length of the stream
-      // with depth makes surface foam accelerate as it leaves the lip.
-      float v=st.y;
-      float phase=sqrt(1.014-v);
-      float a=st.x*6.2831853;
-      float t=time*.196;
-      float roll=texture2D(grain,vec2(st.x*8.,v*.42+t*.126)).r;
-      float u=st.x+.00042*sin(41.*a+v*7.+roll*2.)+.00013*sin(169.*a+5.*v);
-      float drift=t-phase;
-      float channel=texture2D(grain,vec2(u*22.,drift*.18)).r;
-      float silk=texture2D(grain,vec2(u*101.,drift*.39)).r;
-      float jet=texture2D(grain,vec2(u*189.,drift*.78-.024*channel)).r;
-      float bubbles=texture2D(grain,vec2(st.x*72.,drift*4.1+silk*.036)).r;
-      float ridges=smoothstep(.23,.74,.42*roll+.58*channel);
-      float streak=smoothstep(.48,.78,.41*channel+.37*silk+.22*jet);
-      float threads=smoothstep(.55,.77,jet)*(.29+.71*silk);
-      float froth=texture2D(grain,vec2(u*43.,drift*1.76+.061*jet)).r;
-      float rim=smoothstep(.96,1.01,v+.029*(bubbles-.5)+.019*silk+.064*(froth-.5));
-      float ribbon=smoothstep(.47,.8,.33*jet+.36*silk+.31*froth);
-      float crest=smoothstep(.90,1.,v+.054*(bubbles-.48));
-      vec3 c=mix(vec3(.003,.038,.216),vec3(.009,.215,.598),ridges);
-      c+=vec3(.016,.094,.19)*silk;
-      c+=vec3(.22,.41,.53)*ribbon*(.23+.77*bubbles);
-      c=mix(c,vec3(.25,.705,.96),.31*crest+.24*jet);
-      c=mix(c,vec3(.75,.947,1.),clamp(.73*streak*(.41+bubbles)+.68*threads,0.,.97));
-      c=mix(c,vec3(.93,.983,1.),min(1.,rim+.36*crest*bubbles));
-      float fog=1.-smoothstep(.04,.71,v+.27*(roll-.56)+.121*(bubbles-.5));
-      c=mix(c,vec3(.58,.838,1.),fog*.96);
-      gl_FragColor=vec4(c,1.);
-      #include <colorspace_fragment>
-    }`,
-    }),
+    nodes.waterfall({uniforms: { time: clock, grain: { value: grain } },side: T.BackSide,}),
   )
   sheet.position.set(0, -56.75, -128)
   // The vertex shader curls the rim out over the sea.
@@ -81,22 +26,7 @@ function abyss(parent, clock, grain) {
   parent.add(sheet, rimSpray(clock))
   const bottom = new T.Mesh(
     new T.CircleGeometry(152, 128),
-    new T.ShaderMaterial({
-      uniforms: { time: clock, grain: { value: grain } },
-      vertexShader: `varying vec2 st;
-      void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 st;
-      uniform sampler2D grain;
-      uniform float time;
-      void main(){
-        vec2 p=st-.5;
-        float mist=texture2D(grain,p*2.7+time*.019).r;
-        float wisp=texture2D(grain,p*8.-time*.034+mist*.38).r;
-        float depth=smoothstep(.24,.59,length(p)+mist*.2+wisp*.14);
-        gl_FragColor=vec4(mix(vec3(.018,.12,.31),vec3(.65,.89,1.),depth),1.);
-        #include <colorspace_fragment>
-      }`,
-    }),
+    nodes.whiteWater({uniforms: { time: clock, grain: { value: grain } },}),
   )
   bottom.rotation.x = -pi / 2
   bottom.position.set(0, -112, -128)
@@ -121,20 +51,7 @@ export function justice(scene, clock, grain) {
     ball(gold, x, h + 6, z, 0.271, 0.27, 0.271)
     const banner = new T.Mesh(
       new T.PlaneGeometry(4.35, 2.36, 20, 4),
-      new T.ShaderMaterial({
-        uniforms: { time: clock, offset: { value: x } },
-        side: T.DoubleSide,
-        vertexShader: `uniform float time,offset;varying vec2 st;
-   void main(){st=uv;vec3 p=position;p.z+=uv.x*.64*sin(uv.x*8.-time*4.+offset+uv.y);p.y+=uv.x*.25*cos(uv.x*6.-time*3.+offset);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-        fragmentShader: `varying vec2 st;void main(){
-     vec2 p=(st-.5)*vec2(1.84,1.);
-     float a=abs(length(p)-.227);
-     float crest=min(a,min(abs(p.x),abs(p.y))+step(.33,length(p)));
-     vec3 c=mix(vec3(.96,.95,.89),vec3(.025,.14,.23),1.-smoothstep(.02,.03,crest));
-     gl_FragColor=vec4(c,1.);
-     #include <colorspace_fragment>
-   }`,
-      }),
+      nodes.foam({uniforms: { time: clock, offset: { value: x } },side: T.DoubleSide,}),
     )
     banner.position.set(x + 2.19, h + 4.49, z)
 

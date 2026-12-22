@@ -1,3 +1,4 @@
+import {softParticles} from '../../../../render/materials.js'
 import { escarpment, currents } from './horizon.js'
 import { geology } from './geology.js'
 import { capital } from './capital.js'
@@ -292,9 +293,9 @@ export function build(scene, damage) {
       3,
     ),
   )
-  const wind = new T.Points(
+  const wind = softParticles(
     dust,
-    new T.PointsMaterial({ size: 0.048, color: 0xffefbe }),
+    { size: 0.048, color: 0xffefbe },
   )
   scene.add(wind)
   k.origin(0, 0, 180)

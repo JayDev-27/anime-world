@@ -1,18 +1,11 @@
+import { gameSound } from '../../../shared/sound.ts'
+
 // Short two-pipe steam whistle synthesised locally. Start only on boarding.
 export function whistle() {
-  let context, gain
-  function tune(volume) {
-    if (gain) gain.gain.setTargetAtTime(volume / 100, context.currentTime, 0.015)
-  }
   function signal(volume, arrival = false) {
-    if (!volume || !globalThis.AudioContext) return
-    if (!context) {
-      context = new AudioContext()
-      gain = context.createGain()
-      gain.connect(context.destination)
-    }
-    tune(volume)
-    context.resume().catch(() => {})
+    const bus=gameSound()
+    if(!volume||!bus)return
+    const {context,output:gain}=bus
     for (const offset of arrival ? [0, 0.39] : [0]) {
       const t = context.currentTime + offset
       for (const frequency of [392, 493.88, 784]) {
@@ -33,5 +26,5 @@ export function whistle() {
       }
     }
   }
-  return { tune, signal }
+  return { signal }
 }

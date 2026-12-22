@@ -1,4 +1,10 @@
-import { listenRealm, ownRenderer, onRealmExit } from '../../shared/realm-life.js'
+import { screeObstacle } from './maps/scree.js'
+import { lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
+import { reactions } from '../../render/reactions.ts'
+import { timeline } from '../../render/timeline.ts'
+import { device } from '../../render/device.ts'
+import { activatesControl, listenRealm, ownRenderer, onRealmExit } from '../../shared/realm-life.js'
+import { explorationFov } from '../../entry/options.js'
 import { onPreferences, preferences } from '../../entry/settings.js'
 import { atlas, nearestStop } from './maps/atlas.js'
 import { realmGate, arriving, travelerSlot } from '../../shared/realm-gate.js'
@@ -13,7 +19,7 @@ import { wildlife } from './character/wildlife.js'
 import { conversations } from './character/chat.js'
 import { storey, roomCamera } from './maps/stairs.js'
 import { openHouse, nearDoor, doors } from './maps/interiors.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { company } from './character/swordsman.js'
 import { sparring } from './character/spar.js'
 import { buildArchitecture } from './maps/architecture.js'
@@ -39,25 +45,28 @@ import {
 } from './maps/route.js'
 import './valley.css'
 
-export function explore() {
+export async function explore() {
   document.title = 'Anime World · Swordsmith Village'
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.06, 450)
-  const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+  const renderer = await device()
   ownRenderer(renderer, scene)
+  const particles = reactions(renderer, scene)
   const canvas = renderer.domElement
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7) * preferences.renderScale / 100)
+    renderer.setPixelRatio((Math.min(devicePixelRatio, 1.7) * preferences.renderScale) / 100)
     renderer.setSize(innerWidth, innerHeight)
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
   }
   let renderScale
-  onPreferences(q=>{
-    if (renderScale===q.renderScale) return
-    renderScale=q.renderScale
+  onPreferences((q) => {
+    camera.fov = explorationFov(q.fov, 'demon-slayer')
+    camera.updateProjectionMatrix()
+    if (renderScale === q.renderScale) return
+    renderScale = q.renderScale
     resize()
   })
   listenRealm('resize', resize)
@@ -83,7 +92,7 @@ export function explore() {
   ui.innerHTML = `<header><small>REALM 03  /  DEMON SLAYER</small><strong></strong></header>
  <div id="practice" hidden><span></span><div><i></i></div></div><div id="bout" hidden></div><div id="actions"><button id="spar" hidden></button><button id="strike" hidden>J · Cut</button><button id="guard" hidden>K · Guard</button><button id="train" hidden></button><button id="talk" hidden></button><span id="threshold" hidden></span></div>
  <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><nav><button id="storm">Rain</button><button id="route" aria-expanded="false">Map · M</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
- <aside id="ridge-atlas" role="dialog" aria-label="Valley map" hidden></aside>
+ <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Valley map" hidden></aside>
  <footer>WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Map</footer>
  <div id="valley-pad"><button data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button data-key="Space">Jump</button></div>`
   document.getElementById('hud').style.display = 'none'
@@ -162,7 +171,7 @@ export function explore() {
       return
     return { ...d, house: house ?? openHouse(door), open: 1 }
   }
-  const paint = ink(renderer)
+  const paint = ink(renderer, camera)
   const traveler = new T.Group()
   const squad = company(traveler),
     pose = squad.recruit(0x3b4a66, 0, travelerSlot()),
@@ -179,6 +188,7 @@ export function explore() {
     clearPrompt()
     const wasOpen = !panel.hidden
     panel.hidden = !open
+    for (const child of ui.children) if (child !== panel) child.inert = open
     if (open) {
       gate.update({ x, y: body.y, z }, 0, false)
       showAtlas(...position(), previous)
@@ -240,8 +250,18 @@ export function explore() {
     clock()
   }
   listenRealm('keydown', (e) => {
+    if (activatesControl(e)) return
     if (document.querySelector('dialog[open]')) return
     if (!panel.hidden) {
+      if (e.key === 'Tab') {
+        const items = panel.querySelectorAll('button:not([hidden]):enabled')
+        const first = items[0],
+          last = items[items.length - 1]
+        if (document.activeElement === (e.shiftKey ? first : last)) {
+          e.preventDefault()
+          ;(e.shiftKey ? last : first).focus()
+        }
+      }
       if (!e.repeat && (e.code === 'KeyM' || e.code === 'Escape')) {
         e.preventDefault()
         menu(false)
@@ -280,19 +300,22 @@ export function explore() {
   canvas.onpointermove = (e) => {
     if (busy()) return
     if (!canvas.hasPointerCapture(e.pointerId)) return
-    yaw -= e.movementX * 0.004 * preferences.sensitivity / 100
-    tilt = clamp(tilt + e.movementY * 0.004 * preferences.sensitivity / 100 * (preferences.invert ? -1 : 1), -0.12, 1.05)
+    yaw -= (e.movementX * 0.004 * preferences.sensitivity) / 100
+    tilt = clamp(
+      tilt +
+        ((e.movementY * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
+      -0.12,
+      1.05,
+    )
   }
   canvas.onwheel = (e) => {
     if (!busy()) distance = clamp(distance + 0.004 * e.deltaY, 2.8, 8)
   }
-  let last = performance.now(),
-    t = 0
+  let t = 0
   const target = new T.Vector3()
-  let firstPaint = true
-  function frame(now) {
-    const dt = document.querySelector('dialog[open]') ? 0 : clamp((now - last) * 0.001, 0, 0.05)
-    last = now
+  let firstPaint = true,
+    lastBoom
+  function frame(_now, dt) {
     t += dt
     night += (+dark - night) * (1 - Math.exp(-dt * 1.55))
     if (document.querySelector('dialog[open]')) keys.clear()
@@ -373,6 +396,7 @@ export function explore() {
         return (
           (teacher && Math.hypot(a - teacher.x, b - teacher.z) < 0.46) ||
           duel.blocked(a, b) ||
+          screeObstacle(a, b) ||
           blocked(a, b, forest.trunks)
         )
       }
@@ -429,33 +453,29 @@ export function explore() {
     )
     duel.playerTrail(blade, t, body.combat?.cut ?? 0)
     flush()
+    const cut = body.reset
     body.reset = false
     target.set(x, y + 1.32 + 0.43 * swim, z)
     let boom = distance * Math.cos(tilt)
     let incline = Math.tan(tilt)
-    for (let s = 0.4; !room && s < boom; s += 0.22) {
-      const u = x + sx * s,
-        v = z + cz * s
-      if (
-        shrineObstacle(u, v, 0.16) ||
-        overlaps(u, v, 0.19) ||
-        nearSite(u, v, 0.16) ||
-        courtWall(u, v, 0.12) ||
-        gateCamera(u, v) ||
-        forest.trunks.some((p) => (p.x - u) ** 2 + (p.z - v) ** 2 < (p.r + 0.23) ** 2)
-      ) {
-        boom = Math.max(0.4, s - 0.22)
-        break
+    const obstacle = (u, v) =>
+      screeObstacle(u, v, 0.15) ||
+      shrineObstacle(u, v, 0.16) ||
+      overlaps(u, v, 0.19) ||
+      nearSite(u, v, 0.16) ||
+      courtWall(u, v, 0.12) ||
+      gateCamera(u, v) ||
+      forest.trunks.some((p) => (p.x - u) ** 2 + (p.z - v) ** 2 < (p.r + 0.23) ** 2)
+    if (!room) {
+      boom = traceBoom(x, z, sx, cz, boom, lensRadius(camera), obstacle)
+      for (let s = 0.32; s <= boom + 0.1; s += 0.1) {
+        const d = Math.min(boom, s)
+        incline = Math.max(incline, (ground(x + sx * d, z + cz * d) + 0.54 - target.y) / d)
+        boom = Math.min(boom, Math.max(1.65, distance / Math.hypot(1, incline)))
       }
-      // Lift the camera over the hillside instead of pushing it into the traveler.
-      incline = Math.max(incline, (ground(u, v) + 0.54 - target.y) / s)
-      boom = Math.min(boom, Math.max(1.65, distance / Math.hypot(1, incline)))
-    }
-    camera.position.set(
-      x + sx * boom,
-      target.y + Math.max(boom * incline, boom < 1.5 ? 1.45 : 0),
-      z + cz * boom,
-    )
+      lastBoom = boom = settleBoom(lastBoom, boom, dt, firstPaint || cut)
+    } else lastBoom = undefined
+    camera.position.set(x + sx * boom, target.y + shoulderLift(boom, incline), z + cz * boom)
     if (room) {
       target.y = y + 1.13
       roomCamera(
@@ -480,9 +500,16 @@ export function explore() {
         Math.max(2.45, 2.1 / camera.aspect),
         k,
       )
-      for (let s = 0.35; !room && s < radius; s += 0.15) {
-        if (overlaps(x + s * Math.sin(angle), z + s * Math.cos(angle), 0.22)) radius = s
-      }
+      if (!room)
+        radius = traceBoom(
+          x,
+          z,
+          Math.sin(angle),
+          Math.cos(angle),
+          radius,
+          lensRadius(camera),
+          obstacle,
+        )
       camera.position.set(
         x + radius * Math.sin(angle),
         T.MathUtils.lerp(camera.position.y, y + (room ? 2.25 : 1.62), k),
@@ -554,30 +581,55 @@ export function explore() {
           ? 'WASD  Walk   Drag  Look   Follow the wooden steps between floors'
           : 'WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Map'
     if (hint.textContent !== controls) hint.textContent = controls
-    paint(night, shower, () => {
-      if (crossing) {
-        const door = crossing
-        renderDoor(camera, scene, door, t, night, (outside) => {
-          architecture(t, night, door, shower, outside.position)
-          if (room) return
-          const active = camera.clone()
-          camera.copy(outside)
-          artisans(t, night, body, null, shower)
-          for (const effect of effects) effect(t, night, body, shower)
-          camera.copy(active)
-        })
-      } else renderer.render(house?.scene ?? scene, camera)
-      if (firstPaint) {
-        // Include off-camera destination materials with the same lights
-        // and offscreen color space as the live scene.
-        firstPaint = false
-        renderer.compile(scene, camera)
-      }
-    })
+    particles.step(
+      dt,
+      room || crossing ? null : { x, y: swim > 0.05 ? y + swim * 0.72 : y, z },
+      swim > 0.05 ? 'water' : Math.abs(x) < 5 ? 'stone' : 'grass',
+      lift > 0,
+    )
+    frames.screen.submit(
+      world,
+      camera,
+      () => {
+        particles.draw()
+        paint(
+          world,
+          night,
+          shower,
+          () => {
+            if (crossing) {
+              const door = crossing
+              renderDoor(camera, scene, door, t, night, (outside) => {
+                architecture(t, night, door, shower, outside.position)
+                if (room) return
+                const active = camera.clone()
+                camera.copy(outside)
+                artisans(t, night, body, null, shower)
+                for (const effect of effects) effect(t, night, body, shower)
+                camera.copy(active)
+              })
+            } else renderer.render(house?.scene ?? scene, camera)
+            if (firstPaint) {
+              // Include off-camera destination materials with the same lights
+              // and offscreen color space as the live scene.
+              firstPaint = false
+              void renderer.compileAsync(scene, camera)
+            }
+          },
+          !room && !crossing && swim < 0.05 ? { object: traveler, anchor: body } : undefined,
+        )
+      },
+      traveler,
+    )
   }
-  frame(last)
+  const frames = timeline(
+    renderer,
+    frame,
+    () => !panel.hidden || !!document.querySelector('dialog[open]'),
+  )
+  frames.prime()
   document.getElementById('launch').remove()
-  renderer.setAnimationLoop(frame)
+  frames.start()
   if (import.meta.env.DEV) {
     onRealmExit(() => {
       delete window.valleyPose
@@ -616,7 +668,7 @@ export function explore() {
       crossing: !!crossing,
       passage: crossing?.along,
       z,
-      draws: renderer.info.render.calls,
+      draws: renderer.info.render.drawCalls,
       triangles: renderer.info.render.triangles,
       ...renderer.info.memory,
     })

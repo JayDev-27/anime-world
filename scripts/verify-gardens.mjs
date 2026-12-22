@@ -22,9 +22,8 @@ try {
   const data = {
     browser: browser.version(),
     device: await canvas.evaluate((c) => {
-      const gl = c.getContext('webgl2')
-      const ex = gl.getExtension('WEBGL_debug_renderer_info')
-      return [c.width, c.height, ex && gl.getParameter(ex.UNMASKED_RENDERER_WEBGL)]
+      const surface = c
+      return [c.width, c.height, surface.dataset.adapter || surface.dataset.backend]
     }),
     walks: [],
   }

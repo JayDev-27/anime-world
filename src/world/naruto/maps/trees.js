@@ -6,7 +6,24 @@ import { gardenLots } from './city.js'
 import { crown } from '../../../shared/crown.js'
 import { indexCrown } from './crown-index.js'
 export { crown }
-const foliage = (...args) => indexCrown(crown(...args))
+// Colour the exposed leaf tips on the shared geometry once. Preserve the
+// paired normals, blade mask and closed inner silhouette at every distance.
+function foliage(...args) {
+  const g = indexCrown(crown(...args))
+  const { position, blade, color } = g.attributes
+  for (let i = 0; i < position.count; i++) {
+    if (blade.getZ(i) === 0) continue
+    const exposure = Math.min(1, Math.max(0, position.getY(i) * 0.79 + 0.1))
+    const tip = blade.getZ(i) > 0 ? blade.getY(i) : 0
+    color.setXYZ(
+      i,
+      color.getX(i) * (0.79 + 0.43 * exposure + 0.19 * tip),
+      color.getY(i) * (0.94 + 0.21 * exposure + 0.08 * tip),
+      color.getZ(i) * (1.26 - 0.31 * exposure),
+    )
+  }
+  return g
+}
 
 export function grove(b) {
   const { shapes, part, beam } = b

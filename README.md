@@ -162,7 +162,7 @@ Use assets/realm-map.webp and assets/realm-cast.jpg with the realm's slug. See C
 
 ## Run locally
 
-Use **Node.js 24**, npm and a WebGL 2 browser.
+Use **Node.js 24**, npm and a browser with WebGPU or WebGL 2. The renderer uses Three.js r188, TypeScript and Vite. It tries WebGPU first. Add `?backend=webgl2` to the local URL to force the fallback.
 
 ```sh
 git clone https://github.com/JayDev-27/anime-world.git
@@ -171,7 +171,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Run `npm run check` for lint, tests and the production build. Verified merges to `main` publish to [GitHub Pages](docs/hosting.md).
+Open the URL printed by Vite. Run `npm run check` for type checking, lint, tests and the production build. The [visual study](docs/realm-light.md) and [browser results](docs/realm-light-results.md) include camera positions, comparisons and local verification commands. Verified merges to `main` publish to [GitHub Pages](docs/hosting.md).
 
 ## Character design
 
@@ -191,6 +191,6 @@ Development assistance · [OpenAI Codex](https://openai.com/codex/)
 
 ## Credits and license
 
-[MIT](LICENSE) covers the original code. The owner supplied the opening film and character references. External artwork, characters, music and brands remain subject to their respective rights. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) use the SIL Open Font License.
+[MIT](LICENSE) covers the original code. The owner supplied the opening film and character references. External artwork, characters, music and brands remain subject to their respective rights. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) use the SIL Open Font License. [Permanent Marker](public/licenses/permanent-marker.txt) by Font Diner uses Apache 2.0. [Three.js](public/licenses/three.txt) uses the MIT license.
 
 [Back to top](#anime-world)
