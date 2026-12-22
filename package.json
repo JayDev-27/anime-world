@@ -3,16 +3,19 @@
   "version": "0.1.0",
   "description": "A procedural Three.js open-world RPG",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test 'test/**/*.test.js'",
     "dev": "vite",
     "build": "vite build",
-    "check": "eslint . && npm test && npm run build",
+    "check": "npm run typecheck && eslint . && npm test && npm run build",
     "verify:leaf": "npm run build && node scripts/verify-leaf.mjs",
     "verify:motion": "npm run build && node scripts/verify-motion.mjs",
     "verify:districts": "npm run build && node scripts/districts.mjs",
     "verify:cast": "npm run build && node scripts/verify-cast.mjs",
     "verify:water": "npm run build && node scripts/verify-water.mjs",
-    "verify:launch": "npm run build && node scripts/verify-launch.mjs"
+    "verify:launch": "npm run build && node scripts/verify-launch.mjs",
+    "verify:interface": "npm run build && node scripts/verify-interface.mjs && node scripts/verify-interface.mjs --gl",
+    "verify:renderer": "npm run build && node scripts/verify-renderer.mjs",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "repository": {
     "type": "git",
@@ -30,13 +33,17 @@
   "dependencies": {
     "@fontsource/cinzel": "^5.3.1",
     "@fontsource/manrope": "^5.3.2",
-    "three": "^0.187.0"
+    "@fontsource/permanent-marker": "^5.3.1",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/three": "0.187.0",
+    "axe-core": "^4.14.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "playwright-core": "^1.66.0",
+    "typescript": "7.1.2",
     "vite": "^8.4.2"
   },
   "engines": {

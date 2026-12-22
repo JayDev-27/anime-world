@@ -1,62 +1,11 @@
-import * as T from 'three'
+import { softParticles } from '../render/materials.js'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { realms } from './realm-path.js'
 
 // The aperture has its own horizon. Its perspective shifts as the viewer
 // walks past, while the physical rings occlude both faces of the membrane.
-const surface = `
-varying vec2 p;
-uniform vec3 tint, ink, rim;
-uniform float time, sea;
-uniform vec2 parallax;
-float hash(vec2 p){
-  vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
-  q+=dot(q,q.yzx+19.19);
-  return fract((q.x+q.y)*q.z);
-}
-float noise(vec2 p){
-  vec2 i=floor(p),f=fract(p);
-  f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-}
-float cloud(vec2 q){
-  mat2 m=mat2(1.68,1.14,-1.14,1.68);
-  return noise(q)*.55+noise(m*q)*.27+noise(m*m*q)*.14+noise(m*m*m*q)*.07;
-}
-void main(){
-  float r=length(p), a=atan(p.y,p.x);
-  vec2 q=p+.16*parallax*(1.-r*r);
-  float drift=time*.075, wave=sin(a*5.-r*9.+time)*.012;
-  vec2 curl=vec2(cos(a+r*2.5-drift),sin(a+r*2.5-drift));
-  float wisps=cloud(curl*(1.7+r*2.)+vec2(r*3.-drift,drift));
-  float haze=cloud(q*vec2(2.,4.)+vec2(-drift,.17*wisps));
-  float y=q.y+.16;
-  vec3 sky=mix(ink*.16,tint,smoothstep(.0,1.1,1.-abs(y))*.82);
-  sky+=vec3(.92,.63,.36)*pow(max(0.,1.-abs(y)),7.);
-  sky+=tint*.7*smoothstep(.46,.77,haze);
-  float moon=length(q-vec2(.16,.18));
-  sky+=vec3(1.,.89,.56)*(.034/(moon+.024)+1.-smoothstep(.124,.127,moon));
-  for(int j=0;j<3;j++){
-    float layer=float(j);
-    float x=q.x+layer*parallax.x*.035;
-    float peak=cloud(vec2(x*5.+layer*12.,8.))*.26+.26*abs(x)-.12-layer*.08;
-    float ridge=peak + (1.-sea)*.23*(.5+.5*sin(x*8.+layer));
-    sky=mix(sky, mix(ink,tint,.32-layer*.13)*(.82-.15*layer),1.-smoothstep(ridge-.004,ridge+.004,y));
-  }
-  if(y<0. && sea>.5){
-    float glitter=noise(vec2(q.x*9.,y*137.+time*1.2));
-    sky=mix(ink*.38,tint*.8,exp(y*4.)*.84+glitter*.15);
-    sky+=vec3(1.,.84,.45)*smoothstep(.52,.87,glitter)*exp(-abs(q.x-.16)*7.);
-  }
-  float d=abs(r-.94+wave*(wisps+.3));
-  float arcs=.013/(.007+d)+.003/(.002+abs(d-.045));
-  float veil=smoothstep(.25,1.,r);
-  vec3 color=mix(sky,ink*.24+tint*wisps*wisps*1.5,veil);
-  color+=rim*(arcs+pow(wisps,4.)*veil*2.)+tint*pow(r,9.)*.45;
-  gl_FragColor=vec4(color,1.);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`
 
 const tau = 2 * Math.PI
 const themes = {
@@ -194,26 +143,8 @@ export function arch(id) {
     gem(metal, gold, a, 2.62, 0.16, 0.36, 0.26)
     gem(luminous, 0xffffff, a, 2.62, 0.087, 0.225, 0.36)
   }
-  const masonry = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })
-  masonry.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 rock;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nrock=position;',
-      )
-    shader.fragmentShader =
-      'varying vec3 rock;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      float vein=sin(rock.y*51.+sin(rock.x*18.+rock.z*29.)*1.4+rock.x*10.);
-      float dust=fract(52.982*fract(dot(floor(rock*130.),vec3(.06711,.00583,.1295))));
-      diffuseColor.rgb*=.94+vein*.076+(.5-dust)*.25*(1.-smoothstep(.003,.023,length(fwidth(rock))));
-    `,
-      )
-  }
+  const masonry = new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.88 })
+  nodes.veinedStone(masonry)
   function bake(parent, list, material) {
     const mesh = new T.Mesh(mergeGeometries(list), material)
     for (const g of list) g.dispose()
@@ -224,7 +155,7 @@ export function arch(id) {
   bake(
     center,
     metal,
-    new T.MeshStandardMaterial({
+    new T.MeshStandardNodeMaterial({
       vertexColors: true,
       metalness: 0.42,
       roughness: 0.31,
@@ -232,7 +163,7 @@ export function arch(id) {
     }),
   )
   const rim = new T.Color(realms[id][2])
-  bake(center, luminous, new T.MeshBasicMaterial({ color: rim.clone().multiplyScalar(2.2) }))
+  bake(center, luminous, new T.MeshBasicNodeMaterial({ color: rim.clone().multiplyScalar(2.2) }))
   const dial = []
   for (let i = 0; i < 120; i++) {
     const a = (i * tau) / 120
@@ -249,7 +180,7 @@ export function arch(id) {
   const wheel = bake(
     center,
     dial,
-    new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
+    new T.MeshBasicNodeMaterial({ vertexColors: true, side: T.DoubleSide }),
   )
   const uniforms = {
     time: { value: 0 },
@@ -261,13 +192,7 @@ export function arch(id) {
   }
   const membrane = new T.Mesh(
     new T.CircleGeometry(2.34, 112),
-    new T.ShaderMaterial({
-      uniforms,
-      side: T.DoubleSide,
-      vertexShader:
-        'varying vec2 p; void main(){p=position.xy/2.34;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: surface,
-    }),
+    nodes.portalVeil({ uniforms, side: T.DoubleSide }),
   )
   // Draw the opaque portal before the street behind it. Keep the dial on the
   // viewer's side even when the scene is drawn from a reflection camera.
@@ -283,26 +208,15 @@ export function arch(id) {
   const sparks = new T.BufferGeometry()
   const positions = new Float32Array(196 * 3)
   sparks.setAttribute('position', new T.BufferAttribute(positions, 3))
-  const swarm = new T.Points(
-    sparks,
-    new T.PointsMaterial({
-      color: rim,
-      size: 0.034,
-      transparent: true,
-      opacity: 0.96,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
-  )
-  swarm.material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <color_fragment>',
-      `
-      #include <color_fragment>
-      diffuseColor.a *= 1.-smoothstep(.08,.5,length(gl_PointCoord-.5));
-    `,
-    )
-  }
+  const swarm = softParticles(sparks, {
+    color: rim,
+    size: 0.034,
+    transparent: true,
+    opacity: 0.96,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  })
+  nodes.sparkFalloff(swarm.material)
   swarm.frustumCulled = false
   swarm.renderOrder = 2
   center.add(swarm)

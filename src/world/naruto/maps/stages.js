@@ -375,7 +375,7 @@ export function stage(chapter, world, follow) {
       const { beat, dt, age } = state
       const released = beat.id === 'release-4' || beat.id === 'release-5'
       bindings.forEach((o) => (o.visible = !briefing && !released))
-      flash.intensity = beat.id === 'blast' ? 140 * Math.exp(-age * 5) : 0
+      flash.intensity = state.flashes!==false && beat.id === 'blast' ? 140 * Math.exp(-age * 5) : 0
       cast.forEach(({ model, x, shade }, i) => {
         const { actor } = model
         const entrance = (beat.id === 'question-8' && i === 3) || (beat.id === 'witness' && i === 4)

@@ -1,3 +1,4 @@
+import * as nodes from './material-nodes.js'
 import { bough, treeHabit } from './species.js'
 import { color, geometry, tau } from './build.js'
 import { forestGrade, isPath, pathDistance, radius, roadside, stream } from './exam-ground.js'
@@ -8,7 +9,7 @@ import { fbm, noise, groundFinish } from './surfaces.js'
 // Sample in world space so neighbouring chunks have identical edge vertices.
 export function forestFloor(b) {
   const earth = b.mat.earth.clone()
-  earth.onBeforeCompile = groundFinish()
+  groundFinish(earth)
   earth.vertexColors = true
   earth.bumpMap = earth.map
   earth.bumpScale = 0.072
@@ -82,22 +83,7 @@ export function outskirts(b) {
   // Irregular wrinkled bark through the flared section. Use one material
   // and one set of root meshes for the entire woodland.
   const bark = b.mat.bark
-  bark.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
-      vec2 bUv=vMapUv;
-      float grain=texture2D(map,bUv*vec2(1.7,.86)).g;
-      float scale=texture2D(map,bUv*vec2(4.6,2.1)).r;
-      float crease=abs(sin(63.*bUv.x+3.*sin(2.3*bUv.y+17.*bUv.x)+3.*scale));
-      float stripe=sin(41.*bUv.x+4.*sin(bUv.y*3.4+2.*bUv.x)+3.*grain);
-      float groove=smoothstep(.61,.94,stripe)*smoothstep(.07,.61,grain);
-      diffuseColor.rgb*=vec3(.5+.65*grain+.42*scale-.29*groove-.33*(1.-smoothstep(.021,.16,crease)));
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,1.13,.7),
-        1.-smoothstep(.11,.61,bUv.y-grain*.32));
-    `,
-    )
-  }
+  nodes.roadsideBark(bark)
   for (const { x, y, z, r, h } of roadside) {
     const habit = treeHabit(x, z),
       twist = habit.angle

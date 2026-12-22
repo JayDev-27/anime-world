@@ -1,3 +1,4 @@
+import {impact as hitSurface} from '../../../render/reactions.ts'
 import * as T from 'three'
 import { corps } from './corps.js'
 import { company } from './swordsman.js'
@@ -281,6 +282,7 @@ export function sparring(scene, ui, artisans) {
     if (before !== s.wins + s.hits || (!wasStunned && s.stun) || (!wasBlocked && s.rebound)) {
       impact = t
       contact.set((x + foe.x) / 2, ground(x, z) + 1.29, (z + foe.z) / 2)
+      hitSurface(scene,contact,'metal')
     }
     const f = (t - impact) * 4
     if (f >= 0 && f < 1) {

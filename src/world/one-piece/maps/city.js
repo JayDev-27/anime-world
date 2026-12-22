@@ -1,3 +1,4 @@
+import { tideMarks } from './tide-marks.js'
 import { streetWindows } from './windows.js'
 import { moorings } from './swim.js'
 import { bridgeTrim, shadeTree, lamp } from './quay.js'
@@ -483,8 +484,10 @@ export function city(scene, clock, directory) {
   sign('DOCK   1', -44, 14, 76.8, 13, 3.5)
   streetWindows(lower, directory, fronts)
   const lowerDetail = finish(true)
+  const tideDetail = tideMarks(scene)
   return (camera, mirror = false, terrain = true) => {
     upperDetail(camera, mirror, terrain)
     lowerDetail(camera, mirror, terrain)
+    tideDetail(camera, mirror)
   }
 }

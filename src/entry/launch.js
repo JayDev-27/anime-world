@@ -1,4 +1,6 @@
+import { installSound } from '../shared/sound.ts'
 import { seal, configurePassage } from './passage.js'
+import { prepareSurfaces } from '../shared/surface.js'
 import { prepareModel } from '../shared/morphora.js'
 import { preferences, configureSettings } from './settings.js'
 import { leaveRealm } from '../shared/realm-life.js'
@@ -9,12 +11,20 @@ import '@fontsource/manrope/latin-500.css'
 import '@fontsource/manrope/latin-700.css'
 import '../story/story.css'
 import './hud.css'
+import '../story/dialogue.css'
 import './preferences.css'
 import '../world/naruto/maps/atlas.css'
-import { twilight } from './sky.js'
+import '../world/naruto/maps/atlas-ink.css'
+import { setupCompanion } from './companion.ts'
+import { meadow } from './meadow.ts'
+import '@fontsource/permanent-marker/latin-400.css'
+import './title.css'
+import './readability.css'
 import { portrait, slots } from './portraits.js'
 
+installSound()
 configurePassage(preferences, preflight, transfer)
+setupCompanion()
 const find = (id) => document.getElementById(id)
 let stage = find('launch')
 let hud = find('hud')
@@ -57,7 +67,7 @@ async function open(world, slot) {
   hud.inert = false
 }
 
-function choose(world) {
+function choose(world, preview) {
   const group = find('slots')
   group.innerHTML = slots
     .map(
@@ -69,7 +79,21 @@ function choose(world) {
   let selected = 0
   function select(i, focus = true) {
     selected = i
-    find('gate-start').href = passageURL('leaf', slots[i].id)
+    const id = slots[i].id
+    preview(id)
+    find('gate-start').href = passageURL('leaf', id)
+    for (const a of stage.querySelectorAll('#roam-start,#preview-note a')) {
+      const url = new URL(a.href)
+      url.searchParams.set('traveler', id)
+      a.href = url.href
+    }
+    let saved = false
+    try {
+      saved = !!JSON.parse(localStorage.getItem('aw:arrival:' + id))?.step
+    } catch {
+      /* Unavailable or damaged saves are handled by the journal. */
+    }
+    find('enter').textContent = saved && !params.has('rehearse') ? 'Continue Story' : 'Play Story'
     buttons.forEach((b, j) => {
       b.setAttribute('aria-checked', i === j)
       b.tabIndex = i === j ? 0 : -1
@@ -109,17 +133,38 @@ function choose(world) {
     await showOpening()
     buttons[selected].focus({ preventScroll: true })
   }
+  const main = find('title-actions')
+  const realmsMenu = find('preview-note')
+  const list = find('realm-list')
+  function browse(show) {
+    main.hidden = show
+    realmsMenu.hidden = !show
+    list.setAttribute('aria-expanded', String(show))
+    ;(show ? realmsMenu.firstElementChild : list).focus()
+  }
+  list.onclick = () => browse(true)
+  find('realms-back').onclick = () => browse(false)
+  find('title-settings').onclick = () => find('preferences-toggle').click()
   stage.onkeydown = (e) => {
-    if (find('opening').open || e.target === replay || e.target.tagName === 'A') return
-    if (e.key === 'Enter') {
+    if (document.querySelector('dialog[open]')) return
+    const active = [...(main.hidden ? realmsMenu : main).children]
+    if (e.key === 'Escape' && main.hidden) browse(false)
+    else if (e.key === 'Enter' && !active.includes(e.target)) {
       e.preventDefault()
-      enter()
-    }
-    if (e.key.startsWith('Arrow')) {
+      if (main.hidden) browse(false)
+      else enter()
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
       select((selected + 1) % slots.length)
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      const i = active.indexOf(e.target)
+      active[
+        (Math.max(0, i) + (e.key === 'ArrowUp' ? -1 : 1) + active.length) % active.length
+      ].focus()
     }
   }
+  find('enter').focus({ preventScroll: true })
 }
 
 async function start() {
@@ -132,46 +177,72 @@ async function start() {
     /* private tab */
   }
   const slot = chosen === 'female' || (!chosen && saved === 'female') ? 'female' : 'male'
-  const loading = prepareModel(slot)
-  if (!skip && !params.has('realm'))
-    await Promise.all([loading, prepareModel(slot === 'male' ? 'female' : 'male')])
-  else if (params.get('gate') === 'ocean') await Promise.all([loading, prepareModel('sailor')])
-  else await loading
-  if (params.get('realm') === 'sand') {
-    document.title = 'Anime World · Hidden Sand'
-    find('status').textContent = 'Crossing the Land of Wind'
-    return (await import('../world/naruto/maps/sand/game.js')).start()
+  const destination = params.get('realm')
+  const direct = ['sand', 'demon-slayer', 'water-seven'].includes(destination)
+  const title = !direct && !skip
+  // Start the world module, wardrobe and texture worker together. The title
+  // paints as soon as its own GPU is ready, even on a slow world download.
+  const progress = (width, label) => {
+    if (signal.aborted) return
+    find('status').textContent = label
+    find('progress').style.width = width + '%'
   }
-  if (params.get('realm') === 'demon-slayer') {
-    find('status').textContent = 'Entering Swordsmith Village'
-    const { explore } = await import('../world/demon-slayer/game.js')
-    explore()
-    return
-  }
-  if (params.get('realm') === 'water-seven') {
-    find('status').textContent = 'Approaching Water Seven'
-    const { sail } = await import('../world/one-piece/game.js')
-    sail()
-    return
-  }
-  if (!skip) {
-    const sky = find('sky')
-    twilight(sky)
-    stage.classList.add('painted')
-    let pending
-    addEventListener(
-      'resize',
-      () => {
-        cancelAnimationFrame(pending)
-        pending = requestAnimationFrame(() => {
-          if (!signal.aborted) twilight(sky)
-        })
-      },
-      { signal },
+  if (direct) {
+    const gate =
+      destination === 'sand'
+        ? 'sand'
+        : destination === 'demon-slayer'
+          ? 'swordsmith'
+          : params.get('gate') === 'ocean'
+            ? 'ocean'
+            : 'water'
+    progress(
+      19,
+      gate === 'sand'
+        ? 'Crossing the Land of Wind'
+        : gate === 'swordsmith'
+          ? 'Entering Swordsmith Village'
+          : gate === 'ocean'
+            ? 'Reaching the open sea'
+            : 'Approaching Water Seven',
     )
-    for (let i = 0; i < 46; i++) {
+    const game = await preflight(gate, slot)
+    progress(73, 'Preparing the realm')
+    if (gate === 'sand') {
+      document.title = 'Anime World · Hidden Sand'
+      return game.start()
+    }
+    if (gate === 'swordsmith') return game.explore()
+    return game.sail()
+  }
+  progress(12, title ? 'Opening the realms' : 'Preparing the village')
+  const preview = title
+    ? Promise.all([
+        meadow(find('sky'), signal, () => preferences.steady).then((show) => {
+          if (signal.aborted) return
+          stage.classList.add('painted')
+          progress(42, 'Gathering the travelers')
+          return show
+        }),
+        import('../shared/traveler.js'),
+        prepareModel(slot === 'male' ? 'female' : 'male'),
+        document.fonts.ready,
+      ]).then(
+        ([show, { travelerAvatar }]) =>
+          (id) =>
+            show(id, travelerAvatar),
+      )
+    : null
+  const [leaf, showTraveler] = await Promise.all([
+    import('../world/naruto/main.js'),
+    preview,
+    prepareSurfaces(),
+    prepareModel(slot),
+  ])
+  if (title) {
+    for (let i = 0; i < 32; i++) {
       const p = document.createElement('i')
-      p.style.cssText = `left:${(i * 73) % 115}%;animation-duration:${8 + (i % 9)}s;animation-delay:-${i * 3.7}s;scale:${0.35 + (i % 6) / 5}`
+      p.style.cssText = `left:${(i * 73) % 115}%;animation-duration:${9 + (i % 9)}s;animation-delay:-${i * 3.7}s;scale:${0.35 + (i % 6) / 5}`
       find('petals').append(p)
     }
     // Keep the game's global shortcuts out of the entry UI.
@@ -183,18 +254,14 @@ async function start() {
       },
       { signal },
     )
-    await paint()
-    find('progress').style.width = '38%'
-    await Promise.all([document.fonts.ready, wait(650)])
-    find('status').textContent = 'Preparing the Hidden Leaf'
-    find('progress').style.width = '72%'
-    await paint()
   }
-  const world = (await import('../world/naruto/main.js')).village()
+  progress(72, 'Preparing the Hidden Leaf')
+  if (title) await paint()
+  const world = await leaf.village()
   if (skip) return open(world, resume)
   find('progress').style.width = '100%'
   find('status').textContent = 'Village ready'
-  await wait(800)
+  await paint()
   let seen = false
   try {
     seen = sessionStorage.getItem('aw:opening') === '1'
@@ -209,7 +276,7 @@ async function start() {
       /* Replay stays available */
     }
   }
-  choose(world)
+  choose(world, showTraveler)
 }
 
 async function preflight(id, slot) {
@@ -225,6 +292,7 @@ async function preflight(id, slot) {
     module,
     prepareModel(slot),
     id === 'ocean' ? prepareModel('sailor') : null,
+    id === 'leaf' ? prepareSurfaces() : null,
   ])
   return game
 }
@@ -237,6 +305,7 @@ async function reveal(veil) {
   veil.remove()
 }
 function failed(error) {
+  events.abort()
   document.documentElement.classList.remove('crossing')
   find('crossing-veil')?.remove()
   console.error(error)
@@ -248,7 +317,8 @@ function failed(error) {
     document.body.append(retry)
     return
   }
-  find('status').textContent = 'Couldn’t open the realm. Check your connection and WebGL support.'
+  find('status').textContent =
+    'Couldn’t open the realm. Check your connection and support for WebGPU or WebGL 2.'
   find('retry').hidden = false
   find('retry').onclick = () => location.reload()
 }
@@ -256,6 +326,9 @@ function failed(error) {
 let transferring = false
 async function transfer(href, back = false) {
   const url = new URL(href, location.href)
+  // Preserve explicit backend and profiling overrides during in-place crossings.
+  for (const key of ['backend', 'measure', 'tone'])
+    if (params.has(key) && !url.searchParams.has(key)) url.searchParams.set(key, params.get(key))
   const id = url.searchParams.get('gate')
   if (transferring || !Object.hasOwn(realms, id)) {
     location.reload()
@@ -269,7 +342,11 @@ async function transfer(href, back = false) {
     if (!back) history.pushState(null, '', url)
     leaveRealm()
     for (const element of [...document.body.children]) {
-      if (!element.matches('script,#preferences,#preferences-toggle,#realm-fps,#crossing-veil'))
+      if (
+        !element.matches(
+          'script,#preferences,#preferences-toggle,#realm-fps,#crossing-veil,#companion,#companion-toggle,#photo-studio',
+        )
+      )
         element.remove()
     }
     document.body.prepend(...layout.map((node) => node.cloneNode(true)))
@@ -281,10 +358,10 @@ async function transfer(href, back = false) {
     delete document.body.dataset.castawayModel
     document.title = 'Anime World · ' + realms[id][0]
     configureSettings()
-    if (id === 'leaf') await open(game.village())
-    else if (id === 'sand') game.start()
-    else if (id === 'swordsmith') game.explore()
-    else game.sail()
+    if (id === 'leaf') await open(await game.village())
+    else if (id === 'sand') await game.start()
+    else if (id === 'swordsmith') await game.explore()
+    else await game.sail()
     await reveal(veil)
   } catch (error) {
     // Recover once through the ordinary cold-start error path.

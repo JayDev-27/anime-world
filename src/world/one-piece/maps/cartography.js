@@ -185,9 +185,26 @@ export function drawChart(c, view, player, pins, selected) {
   const { width: w, height: h, scale: k } = view
   const t = tools(c)
   const g = c.createRadialGradient(w * 0.4, h * 0.47, 10, w * 0.4, h * 0.47, Math.max(w, h) * 0.76)
-  g.addColorStop(0, '#195c69')
-  g.addColorStop(1, '#071c30')
+  g.addColorStop(0, '#329591')
+  g.addColorStop(0.43, '#247988')
+  g.addColorStop(1, '#17425c')
   t.box(w / 2, h / 2, w, h, g)
+  // Anchor current strokes to sea coordinates as the chart pans and zooms.
+  const spacing = 24 * Math.pow(2, -Math.floor(Math.log2(k)))
+  const z0 = view.z - h / (2 * k),
+    x0 = view.x - w / (2 * k)
+  const wave = spacing * k
+  for (let row = Math.floor(z0 / spacing); row * spacing < z0 + h / k; row++) {
+    for (let col = Math.floor(x0 / spacing); col * spacing < x0 + w / k; col++) {
+      const a = Math.sin(row * 17.77 + col * 1.17),
+        b = Math.sin(row * 8.17 - col * 234.49)
+      if (a < 0.35) continue
+      const px = (col * spacing - x0) * k + b * wave * 0.34,
+        py = (row * spacing - z0) * k + wave * 0.42 * a
+      t.line(px, py, px + wave * 0.38, py - 1.5, '#c6fbe441', 1)
+      t.line(px + wave * 0.25, py + 2.3, px + wave * 0.52, py + 2, '#d5fee633', 0.9)
+    }
+  }
   c.save()
   c.translate(w / 2 - view.x * k, h / 2 - view.z * k)
   c.scale(k, k)

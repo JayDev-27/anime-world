@@ -1,3 +1,4 @@
+import { impact as hitSurface, streak } from '../../../render/reactions.ts'
 import { listenRealm } from '../../../shared/realm-life.js'
 import * as T from 'three'
 import { arts, lane, stance, trace } from './drill.js'
@@ -258,6 +259,14 @@ export function tempest() {
       const size = a.radius * 0.48
       const progress = Math.min(1, c.age / a.charge)
       if (t >= 0) focus.lerpVectors(c.start, c.end, Math.min(1, t / c.duration))
+      if (t >= 0 && impact < 0 && t - (c.strokeAt ?? -1) >= 0.036) {
+        streak(scene, focus)
+        c.strokeAt = t
+      }
+      if (impact >= 0 && c.end && !c.struck) {
+        hitSurface(scene, c.end, c.hit ? 'wood' : state.roof ? 'stone' : 'earth', hot)
+        c.struck = true
+      }
       orb.visible = impact < 0.22
       orb.position.copy(focus)
       orb.scale.setScalar(size * progress * (1 + Math.max(0, impact) * 7))

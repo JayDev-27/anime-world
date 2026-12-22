@@ -1,0 +1,227 @@
+{
+  "started": {
+    "time": "2026-12-22T08:37:05.224Z",
+    "load1m": 7.96,
+    "lowPower": false,
+    "source": "Battery Power"
+  },
+  "browser": "159.0.8154.113",
+  "os": "darwin arm64",
+  "cpu": "Apple M2",
+  "backend": "webgpu",
+  "quality": "ultra",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "seconds": 4,
+  "laps": 1,
+  "route": [
+    "forest",
+    "landing",
+    "street",
+    "canal"
+  ],
+  "sample": "Browser timeline timestamp of each submitted HDR frame after the launch or portal overlay clears. Startup latency, first visible second by submission time, traversal and post-GC heap reported separately.",
+  "errors": [],
+  "warnings": [],
+  "samples": [
+    {
+      "lap": 1,
+      "id": "forest",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 1920,
+        "height": 1080
+      },
+      "load1m": 7.2,
+      "readyMs": 3040,
+      "loadingFrames": 1,
+      "cold": {
+        "intervals": 48,
+        "ms": 1521.3,
+        "fps": 31.55,
+        "worstSecond": 28.7,
+        "median": 26.3,
+        "p95": 73.1,
+        "p99": 195.6,
+        "max": 195.6,
+        "over50": 6,
+        "over100": 1
+      },
+      "warm": {
+        "intervals": 103,
+        "ms": 3999.8,
+        "fps": 25.75,
+        "worstSecond": 20.32,
+        "median": 33.4,
+        "p95": 50.1,
+        "p99": 50.1,
+        "max": 66.6,
+        "over50": 8,
+        "over100": 0
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 553,
+      "peakTriangles": 3839242,
+      "geometries": 175,
+      "textures": 37,
+      "trackedGpuMB": 200.25,
+      "cameraExcursion": 3.94,
+      "heapMB": 152.91,
+      "postGcMB": 43.19,
+      "backingMB": 111.87
+    },
+    {
+      "lap": 1,
+      "id": "landing",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 1920,
+        "height": 1080
+      },
+      "load1m": 7.34,
+      "readyMs": 6381,
+      "loadingFrames": 22,
+      "cold": {
+        "intervals": 75,
+        "ms": 1570.7,
+        "fps": 47.75,
+        "worstSecond": 41.55,
+        "median": 16.4,
+        "p95": 72.8,
+        "p99": 110.4,
+        "max": 110.4,
+        "over50": 4,
+        "over100": 2
+      },
+      "warm": {
+        "intervals": 148,
+        "ms": 4083.2,
+        "fps": 36.25,
+        "worstSecond": 26,
+        "median": 33.3,
+        "p95": 33.4,
+        "p99": 50,
+        "max": 183.3,
+        "over50": 1,
+        "over100": 1
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 540,
+      "peakTriangles": 1903540,
+      "geometries": 180,
+      "textures": 45,
+      "trackedGpuMB": 210.65,
+      "cameraExcursion": 3.57,
+      "heapMB": 118.72,
+      "postGcMB": 45.65,
+      "backingMB": 122.67
+    },
+    {
+      "lap": 1,
+      "id": "street",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 1920,
+        "height": 1080
+      },
+      "load1m": 8.9,
+      "readyMs": 6267,
+      "loadingFrames": 1,
+      "cold": {
+        "intervals": 44,
+        "ms": 1482.8,
+        "fps": 29.67,
+        "worstSecond": 27.95,
+        "median": 25.8,
+        "p95": 118.8,
+        "p99": 153.4,
+        "max": 153.4,
+        "over50": 4,
+        "over100": 3
+      },
+      "warm": {
+        "intervals": 108,
+        "ms": 4049.9,
+        "fps": 26.67,
+        "worstSecond": 22.62,
+        "median": 33.3,
+        "p95": 50.1,
+        "p99": 83.3,
+        "max": 116.7,
+        "over50": 9,
+        "over100": 1
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 671,
+      "peakTriangles": 2449014,
+      "geometries": 452,
+      "textures": 82,
+      "trackedGpuMB": 223.1,
+      "cameraExcursion": 3.89,
+      "heapMB": 217.58,
+      "postGcMB": 45.28,
+      "backingMB": 118.25
+    },
+    {
+      "lap": 1,
+      "id": "canal",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 1920,
+        "height": 1080
+      },
+      "load1m": 8.83,
+      "readyMs": 6666,
+      "loadingFrames": 1,
+      "cold": {
+        "intervals": 27,
+        "ms": 1356.6,
+        "fps": 19.9,
+        "worstSecond": 16.84,
+        "median": 24.4,
+        "p95": 171.6,
+        "p99": 474.7,
+        "max": 474.7,
+        "over50": 3,
+        "over100": 3
+      },
+      "warm": {
+        "intervals": 104,
+        "ms": 3983.2,
+        "fps": 26.11,
+        "worstSecond": 23.23,
+        "median": 33.4,
+        "p95": 50.1,
+        "p99": 66.6,
+        "max": 83.4,
+        "over50": 7,
+        "over100": 0
+      },
+      "peakDispatches": 0,
+      "peakDrawCalls": 709,
+      "peakTriangles": 4554576,
+      "geometries": 248,
+      "textures": 36,
+      "trackedGpuMB": 208.31,
+      "cameraExcursion": 0,
+      "heapMB": 204.38,
+      "postGcMB": 45.06,
+      "backingMB": 116.18
+    }
+  ],
+  "gpu": [
+    "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Version 27.2.1 (Build 26B131))"
+  ],
+  "finished": {
+    "time": "2026-12-22T08:37:52.250Z",
+    "load1m": 11.65,
+    "lowPower": false,
+    "source": "Battery Power"
+  }
+}

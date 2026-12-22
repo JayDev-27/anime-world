@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 
 export const shrine = { id: 'swordsmith', x: -38, y: 32, z: 148, yaw: Math.PI / 2 }
 export const landing = { x: shrine.x + 4.5, z: shrine.z, yaw: shrine.yaw }
@@ -66,27 +67,9 @@ export function shrineSetting(scene) {
     wood = 0x733328,
     ink = 0x302331,
     slate = 0x494655
-  const paper = new T.MeshBasicMaterial({ color: 0xffcf87 })
-  const solid = new T.MeshStandardMaterial({ roughness: 0.78 })
-  solid.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying vec3 localStone;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nlocalStone=(instanceMatrix*vec4(position,1.)).xyz;',
-      )
-    s.fragmentShader =
-      'varying vec3 localStone;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
- #include <color_fragment>
- float seam=sin(dot(localStone,vec3(17.,99.,7.))+2.*sin(21.*localStone.z));
- float grit=fract(sin(dot(floor(localStone*93.),vec3(33.,11.,67.)))*587.21);
- diffuseColor.rgb*=.95+.056*seam+.154*(grit-.5);
- `,
-      )
-  }
+  const paper = new T.MeshBasicNodeMaterial({ color: 0xffcf87 })
+  const solid = new T.MeshStandardNodeMaterial({ roughness: 0.78 })
+  nodes.stoneGrain(solid)
   const frame = new T.Object3D()
   function add(g, c, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
     const key = c === null ? paper : g
@@ -234,16 +217,7 @@ export function shrineSetting(scene) {
     mesh.castShadow = mesh.receiveShadow = !glow
     root.add(mesh)
   }
-  const light = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-    uniforms: { brightness: { value: 1 } },
-    vertexShader:
-      'varying vec2 xy; void main(){xy=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
-    fragmentShader:
-      'varying vec2 xy;uniform float brightness;void main(){float a=max(0.,1.-2.*length(xy));gl_FragColor=vec4(1.,.41,.095,a*a*brightness);}',
-  })
+  const light = nodes.shrineGlow({transparent: true,depthWrite: false,blending: T.AdditiveBlending,uniforms: { brightness: { value: 1 } },})
   const pools = new T.InstancedMesh(new T.PlaneGeometry(3.95, 3.95).rotateX(-Math.PI / 2), light, 6)
   let i = 0
   for (const s of [-1, 1])

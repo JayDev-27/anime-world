@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { buildings, ground, orchard, river } from './route.js'
 
 const V = (x, y, z) => new T.Vector3(x, y, z)
@@ -139,78 +140,11 @@ function cherry(seed, far = false) {
 export function grove(scene) {
   const clock = { value: 0 },
     gust = { value: 0 }
-  const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  const material = new T.MeshLambertNodeMaterial({ vertexColors: true, side: T.DoubleSide })
   // Both passes use the same world breeze, including on rotated trunks.
   const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking })
-  function wind(s) {
-    s.uniforms.clock = clock
-    s.uniforms.gust = gust
-    s.vertexShader =
-      'attribute float bend;attribute vec2 bloomUV;varying vec2 blossom;uniform float clock,gust;varying vec3 woodPos;varying float petal;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-  #include <begin_vertex>
-  vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
-  petal=bend;woodPos=p;blossom=bloomUV;
-  float blade=step(0.,bend)*(1.-step(.8,bend));
-  float flex=mix(smoothstep(.65,4.1,position.y),bend,blade);
-  float wave=sin(.54*p.x+.19*p.z-clock*1.76);
-  float flutter=sin(clock*4.17+p.y*2.4-p.z*1.7)*max(0.,bend);
-  float curl=smoothstep(.832,.86,bend)*sin(clock*4.8+dot(p.xz,vec2(3.6,2.1)));
-  transformed.y+=curl*(.009+.018*gust);
-  float sway=flex*(.066+.068*gust)*(.32+wave+.24*flutter);
-  vec2 move=vec2(sway,.29*sway+.019*flex*cos(p.z*1.4+clock));
-  vec2 axis=instanceMatrix[0].xz;
-  transformed.xz+=vec2(dot(axis,move),dot(instanceMatrix[2].xz,move))/dot(axis,axis);
-  `,
-      )
-  }
-  depth.onBeforeCompile = wind
-  material.onBeforeCompile = (s) => {
-    wind(s)
-    s.fragmentShader =
-      'varying vec3 woodPos;varying float petal;varying vec2 blossom;\n' +
-      s.fragmentShader
-        .replace(
-          '#include <color_fragment>',
-          `
-   #include <color_fragment>
-   float gap=length(vViewPosition.xy*vec2(1.,.78));
-   float fade=smoothstep(.66,1.89,vViewPosition.z)*max(smoothstep(.55,1.38,gap),smoothstep(3.6,5.,vViewPosition.z));
-   if(fade<1.&&fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>=fade)discard;
-   if(petal<0.){
-     float ridge=dot(woodPos.xz,vec2(37.,51.))+sin(13.*woodPos.y+woodPos.z*17.);
-     float knot=sin(94.*woodPos.y+2.*sin(ridge*.35));
-     diffuseColor.rgb*=.83+.12*sin(ridge)+.12*cos(3.4*ridge)+.19*smoothstep(.68,.88,knot);
-   }
-  `,
-        )
-        .replace(
-          '#include <opaque_fragment>',
-          `
-   float rim=1.-abs(dot(normalize(vViewPosition),normal));
-   float flower=step(.8,petal);
-   float heart=flower*(1.-smoothstep(.83,.841,petal));
-   vec3 sheen=mix(vec3(1.),vec3(1.,.71,.64),flower);
-   float crown=smoothstep(.23,.89,dot(normal,mat3(viewMatrix)*normalize(vec3(-.69,.78,.49))));
-   float tips=smoothstep(.852,.86,petal);
-   outgoingLight+=diffuseColor.rgb*tips*(.14+.21*crown)*vec3(1.,.74,.62);
-   outgoingLight+=diffuseColor.rgb*max(0.,petal)*(.08+.24*rim*rim*sheen);
-   outgoingLight=mix(outgoingLight,vec3(1.,.52,.13)*(.2+dot(outgoingLight,vec3(.33))),heart*.68);
-   // Fade the fine radial veins and pollen tips before they shimmer.
-   float detail=1.-smoothstep(.035,.14,fwidth(blossom.x)+fwidth(blossom.y));
-   if(flower*detail>.01){
-     float radius=length(blossom);
-     float angle=atan(blossom.y,blossom.x+.00001);
-     float vein=cos(15.*angle+.7*sin(5.*angle+radius));
-     float dust=length(vec2((radius-.25-.043*cos(5.*angle))*8.,sin(5.*angle)));
-     outgoingLight*=1.+.084*detail*vein*(1.-smoothstep(.33,.88,radius));
-     outgoingLight+=vec3(.98,.61,.14)*detail*(1.-smoothstep(.21,.51,dust));
-   }
-   #include <opaque_fragment>`,
-        )
-  }
+
+  nodes.petalWind(material, {clock: clock, gust: gust})
   const trees = orchard.map(([x, z]) => [x, z, 1.44])
   for (const b of buildings.filter((b) => b.id === 'love' || b.id === 'estate')) {
     for (const sign of [-1, 1])

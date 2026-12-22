@@ -7,36 +7,35 @@ import { treeHabit } from './species.js'
 // Batch tree silhouettes by ink. No per-frame rebuilding as the player moves.
 export function woods() {
   const inks = new Map()
+  let shade = '',
+    glint = ''
   for (const { x, z, h } of [...trees, ...roadside, ...gardenLots]) {
     const habit = treeHabit(x, z)
     const ink = h
       ? { cedar: '#385d51', pine: '#426753', maple: '#73915a', zelkova: '#618358' }[habit.name]
       : '#86a360'
     const r = Math.round(h ? Math.min(6, h * 0.25) * habit.breadth : 6)
-    const path =
-      'M' +
-      (Math.round(x) - r) +
-      ' ' +
-      Math.round(z) +
-      'a' +
-      r +
-      ' ' +
-      r +
-      ' 0 1 0 ' +
-      2 * r +
-      ' 0a' +
-      r +
-      ' ' +
-      r +
-      ' 0 1 0 ' +
-      -2 * r +
-      ' 0'
+    const px = Math.round(x),
+      pz = Math.round(z)
+    const conifer = habit.name === 'cedar' || habit.name === 'pine'
+    const path = conifer
+      ? `M${px} ${pz - 2 * r}l${-r} ${2 * r}h${r / 2}l${-r} ${r}h${3 * r}l${-r} ${-r}h${r / 2}Z`
+      : `M${px - r} ${pz}q0 ${-r} ${r * 0.5} ${-r}q${r} ${-r} ${r * 1.5} ${r}q0 ${r} ${-r} ${r}q${-r} 0 ${-r} ${-r}Z`
+    shade += `M${px - r} ${pz + r}l${r} ${-r * 0.5}h${r * 1.6}l${r * 0.7} ${r * 0.7}l${-r * 2} ${r * 0.4}z`
+    glint += conifer
+      ? `M${px} ${pz - 1.6 * r}l${-r * 0.68} ${r * 1.52}l${r * 0.68} ${-r * 0.35}Z`
+      : `M${px - r * 0.8} ${pz}q0 ${-r} ${r} ${-r}l${-r * 0.48} ${r * 0.5}Z`
     inks.set(ink, (inks.get(ink) || '') + path)
   }
-  return Array.from(
-    inks,
-    ([ink, d]) => `<path d="${d}" fill="${ink}" stroke="#335c44" stroke-width=".45"/>`,
-  ).join('')
+  return (
+    `<path d="${shade}" fill="#254938" opacity=".43"/>` +
+    Array.from(
+      inks,
+      ([ink, d]) =>
+        `<path d="${d}" fill="${ink}" stroke="#294e3d" stroke-width=".5" stroke-linejoin="round"/>`,
+    ).join('') +
+    `<path fill="#dee48f" d="${glint}" opacity=".65"/>`
+  )
 }
 
 export function streets() {
@@ -51,12 +50,15 @@ export function streets() {
   for (const points of lanes) {
     grid += 'M' + points.map(([x, z]) => x.toFixed(1) + ' ' + z).join('L')
   }
-  return `<path d="M-${wallX} -100H${wallX}V54H-${wallX}Z" fill="#d2af7c" stroke="#634730" stroke-width="4"/>
-  <path d="${grid}" fill="none" stroke="#eed098" stroke-width="4.3"/>
+  return `<path d="M-${wallX} -100H${wallX}V54H-${wallX}Z" fill="url(#chart-city)" stroke="#68573b" stroke-width="5"/>
+  <path d="M-${wallX} -100H${wallX}V54H-${wallX}Z" fill="url(#chart-silt)" stroke="#c8ad75" stroke-width="3"/>
+  <path d="M-${wallX} -100H${wallX}V54H-${wallX}Z" fill="none" stroke="#645338" stroke-width="2.4" stroke-dasharray="1 5"/>
+  <path d="${grid}" fill="none" stroke="#bb8d5e" stroke-width="5.6" opacity=".68"/>
+  <path d="${grid}" fill="none" stroke="#fbe2ab" stroke-width="4.3"/>
   <path d="M0-55V54" stroke="#ffe7af" stroke-width="9"/>
   <path d="M100-100V53" stroke="#aa8258" stroke-width="15"/>
-  <path d="M100-100V53" stroke="#52999a" stroke-width="12"/>
-  <path d="M97-99V53" stroke="#9ed5c0" stroke-width="1"/>`
+  <path d="M100-100V53" stroke="#37a6ab" stroke-width="12"/>
+  <path d="M95-99V53M105-99V53" stroke="#9fe3c2" stroke-width="1.9"/><path d="M98-99V53" stroke="#b5ecc0" stroke-dasharray="4 4 12 9" stroke-width=".9"/>`
 }
 export function annotations() {
   const gates = portals
@@ -85,10 +87,15 @@ export function annotations() {
 // side panels leave open; zoom multiplies that fit. Pins and labels read the
 // current units-per-pixel to keep a constant on-screen size.
 export const regions = { village: { x: 0, z: -30 }, forest: { x: 0, z: 178 } }
-export function frame(width, height, narrow) {
-  const inset = narrow
-    ? { left: 12, right: 12, top: 132, bottom: height * 0.42 }
-    : { left: 388, right: 96, top: 128, bottom: 76 }
+export function frame(width, height, narrow, folded = false) {
+  const inset =
+    !folded && height <= 531
+      ? { left: width < 761 ? 261 : 318, right: 67, top: 78, bottom: 14 }
+      : folded
+        ? { left: 48, right: 78, top: narrow ? 116 : 98, bottom: 48 }
+        : narrow
+          ? { left: 12, right: 12, top: 132, bottom: height * 0.42 }
+          : { left: 388, right: 96, top: 128, bottom: 76 }
   const w = Math.max(160, width - inset.left - inset.right),
     h = Math.max(160, height - inset.top - inset.bottom)
   const k = Math.min(w / 608, h / 288)
@@ -104,6 +111,10 @@ export function mapCamera(svg, onView = () => {}) {
     scale = 1,
     center = regions.village,
     gesture = null
+  const modal = svg.closest('dialog')
+  const toggle = document.getElementById('atlas-index-toggle')
+  const index = document.getElementById('location-index')
+  const search = document.getElementById('find-site')
   const touches = new Map()
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
   const max = 6
@@ -113,7 +124,7 @@ export function mapCamera(svg, onView = () => {}) {
   }
   function draw() {
     const { width, height } = size()
-    const f = frame(width, height, width < 761)
+    const f = frame(width, height, width < 761, index.hidden)
     const k = f.k * scale,
       w = width / k,
       h = height / k
@@ -130,12 +141,13 @@ export function mapCamera(svg, onView = () => {}) {
     document.getElementById('zoom-level').style.height =
       ((Math.log(scale) / Math.log(max)) * 100).toFixed(1) + '%'
     svg.classList.toggle('magnified', scale > 1)
+    svg.classList.toggle('overview', k < 0.9)
     onView(1 / k, scale)
   }
   function fit(forest) {
     center = forest ? regions.forest : regions.village
     const { width, height } = size()
-    const f = frame(width, height, width < 761)
+    const f = frame(width, height, width < 761, index.hidden)
     scale = 1
     x = center.x - f.dx
     z = center.z - f.dz
@@ -151,7 +163,7 @@ export function mapCamera(svg, onView = () => {}) {
   function look(px, pz, level = scale) {
     scale = clamp(level, 1, max)
     const { width, height } = size()
-    const f = frame(width, height, width < 761)
+    const f = frame(width, height, width < 761, index.hidden)
     x = px - f.dx / scale
     z = pz - f.dz / scale
     draw()
@@ -210,6 +222,41 @@ export function mapCamera(svg, onView = () => {}) {
     },
     true,
   )
+  function fold(value) {
+    const { width, height } = size()
+    const old = frame(width, height, width < 761, index.hidden)
+    index.hidden = value
+    modal.classList.toggle('index-folded', value)
+    toggle.setAttribute('aria-expanded', String(!value))
+    look(x + old.dx / scale, z + old.dz / scale)
+  }
+  toggle.onclick = () => fold(!index.hidden)
+  modal.addEventListener('close', () => {
+    index.hidden = false
+    modal.classList.remove('index-folded')
+    toggle.setAttribute('aria-expanded', 'true')
+    touches.clear()
+    gesture = null
+  })
+  modal.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target === search) return
+    if (e.key === '/') {
+      e.preventDefault()
+      if (index.hidden) fold(false)
+      search.focus()
+      return
+    }
+    if (e.key === '+' || e.key === '=' || e.key === '-') {
+      e.preventDefault()
+      zoom(e.key === '-' ? 1 / 1.35 : 1.35)
+    }
+    if (e.target !== svg || !e.key.startsWith('Arrow')) return
+    e.preventDefault()
+    if (scale === 1) zoom(1.5)
+    x += (55 / scale) * ((e.key === 'ArrowRight') - (e.key === 'ArrowLeft'))
+    z += (55 / scale) * ((e.key === 'ArrowDown') - (e.key === 'ArrowUp'))
+    draw()
+  })
   document.getElementById('zoom-in').onclick = () => zoom(1.5)
   document.getElementById('zoom-out').onclick = () => zoom(1 / 1.5)
   document.getElementById('map-reset').onclick = () => fit(center === regions.forest)

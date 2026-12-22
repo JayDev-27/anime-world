@@ -1,4 +1,6 @@
-import * as T from 'three'
+import { contactShade } from '../../../render/contact.ts'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { walkers, traffic } from '../maps/footpaths.js'
 import { tau } from '../maps/build.js'
 
@@ -27,7 +29,6 @@ export function stepAt(phase, stride, out) {
 
 // Screen-door cross-fade. The simple and detailed bodies use complementary
 // thresholds of one pattern, so together they cover each pixel exactly once.
-export const dither = `float ditherAt(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}\n`
 
 // Ease each walker's detail toward its target: inside the full-detail
 // radius (with a soft band) and within the nearest-first budget.
@@ -47,25 +48,9 @@ export function detailTargets(distances, { full, budget }, out = []) {
 }
 
 export function residents(scene, detail, bodies = traffic().bodies) {
-  const material = new T.MeshLambertMaterial()
-  material.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'attribute float fade; varying float vFade;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade=fade;')
-    s.fragmentShader =
-      'varying float vFade;\n' +
-      dither +
-      s.fragmentShader.replace(
-        '#include <clipping_planes_fragment>',
-        '#include <clipping_planes_fragment>\nif(vFade<.999&&ditherAt(gl_FragCoord.xy)>=vFade)discard;',
-      )
-  }
-  const blob = new T.MeshBasicMaterial({
-    color: 0x23171a,
-    transparent: true,
-    opacity: 0.31,
-    depthWrite: false,
-  })
+  const material = new T.MeshLambertNodeMaterial()
+  nodes.crowdFade(material)
+  const blob = contactShade(0x23171a, 0.44)
   const capacity = walkers.length + cooks.length
   const groups = []
   function batch(geometry, n, mat = material) {
@@ -88,7 +73,7 @@ export function residents(scene, detail, bodies = traffic().bodies) {
   const taper = batch(new T.CylinderGeometry(0.41, 0.5, 1, 12), 32)
   const hat = batch(new T.ConeGeometry(0.5, 1, 18), 1)
   const block = batch(new T.BoxGeometry(), 8)
-  const shadow = batch(new T.CircleGeometry(0.5, 15).rotateX(-Math.PI / 2), 1, blob)
+  const shadow = batch(new T.CircleGeometry(0.62, 15).rotateX(-Math.PI / 2), 1, blob)
   const root = new T.Object3D(),
     local = new T.Object3D(),
     world = new T.Matrix4()

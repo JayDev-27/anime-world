@@ -1,5 +1,6 @@
+import * as nodes from './material-nodes.js'
 import { courts, cascade } from './training.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { buildings, ground, sites, river, trail, orchard } from './route.js'
 
 // Small workshops and trail markers are built in local metres, then batched
@@ -15,41 +16,9 @@ export function landmarks(scene) {
     brass = 0xe2a24f,
     paper = 0xffefd6
   const lanternLight = { value: 0 }
-  const solid = new T.MeshLambertMaterial({ flatShading: true })
-  solid.onBeforeCompile = (s) => {
-    s.uniforms.lanternLight = lanternLight
-    s.vertexShader =
-      'varying vec3 sitePos;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nsitePos=(instanceMatrix*vec4(position,1.)).xyz;',
-      )
-    s.fragmentShader =
-      'varying vec3 sitePos;uniform float lanternLight;\n' +
-      s.fragmentShader
-        .replace(
-          '#include <color_fragment>',
-          `
-     #include <color_fragment>
-     vec3 p=sitePos;
-     float band=p.y+.078*sin(dot(p.xz,vec2(2.7,1.35)))+.017*sin(11.*p.x+7.*p.z);
-     float seam=abs(fract(3.71*band)-.5);
-     float patina=.91+.16*smoothstep(.02,.08,seam)+.066*sin(97.*band+sin(p.x*27.));
-     diffuseColor.rgb*=mix(1.,patina,1.-smoothstep(.004,.03,fwidth(band)));
-   `,
-        )
-        .replace(
-          '#include <opaque_fragment>',
-          `
-    if(sitePos.z < -115. && sitePos.z > -125. && sitePos.x > -11. && sitePos.x < 56.) {
-      float offset=sitePos.x< -2.?sitePos.x+7.:mod(sitePos.x+1.,8.)-4.;
-      vec2 delta=vec2(offset,abs(sitePos.z+120.)-1.89);
-      outgoingLight+=lanternLight*vec3(.84,.35,.07)*exp(-.39*dot(delta,delta))*(.23+.17*abs(dot(normal,normalize(vViewPosition))));
-    }
-    #include <opaque_fragment>`,
-        )
-  }
-  const lamp = new T.MeshBasicMaterial()
+  const solid = new T.MeshLambertNodeMaterial({ flatShading: true })
+  nodes.polishedWood(solid, { lanternLight: lanternLight })
+  const lamp = new T.MeshBasicNodeMaterial()
   const object = new T.Object3D(),
     root = new T.Object3D()
   const groups = [],
@@ -353,24 +322,11 @@ export function landmarks(scene) {
     }
   const lightMist = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1),
-    new T.ShaderMaterial({
+    nodes.halos({
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
       uniforms: { dusk: { value: 0 } },
-      vertexShader: `varying vec2 p;
-   void main(){
-    p=uv-.5;
-    vec4 eye=viewMatrix*instanceMatrix[3];
-    eye.xyz+=vec3(position.xy*instanceMatrix[0].x,.21);
-    gl_Position=projectionMatrix*eye;
-   }`,
-      fragmentShader: `varying vec2 p;uniform float dusk;
-    void main(){
-      float glow=pow(max(0.,1.-length(p)*2.),3.);
-      gl_FragColor=vec4(1.,.38,.09,glow*(.13+.55*dusk));
-      #include <colorspace_fragment>
-    }`,
     }),
     lights.length,
   )
@@ -395,7 +351,7 @@ export function landmarks(scene) {
   for (const [x, z] of orchard) blossoms.push(new T.Vector3(x, ground(x, z) + 4.28, z))
   const wind = new T.InstancedMesh(
     new T.OctahedronGeometry(1),
-    new T.MeshBasicMaterial(),
+    new T.MeshBasicNodeMaterial(),
     640 + blossoms.length * 22,
   )
   wind.frustumCulled = false
@@ -417,7 +373,7 @@ export function landmarks(scene) {
   scene.add(wind)
   const smoke = new T.InstancedMesh(
     rock,
-    new T.MeshBasicMaterial({
+    new T.MeshBasicNodeMaterial({
       color: 0x9fb1ce,
       transparent: true,
       opacity: 0.088,

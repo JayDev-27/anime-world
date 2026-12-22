@@ -1,5 +1,6 @@
+import * as nodes from './material-nodes.js'
 import { servings } from './servings.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 
 // The front opens to a real kitchen recess. The upper storey and roof keep
 // the same footprint and alignment as the adjoining market buildings.
@@ -46,30 +47,7 @@ export function ramenCounter(b, kit, z) {
   // on moving closed tubes so the wisps hold up from the side and above.
   const steam = new T.InstancedMesh(
     new T.CylinderGeometry(0.065, 0.026, 0.8, 10, 20, true),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: { time: b.mat.breeze },
-      vertexShader: `uniform float time;
-      varying float fog;
-      void main(){
-        float offset=instanceMatrix[3].z*43.8;
-        float p=uv.y;
-        float t=time*2.27-7.4*p+offset;
-        vec3 v=position;
-        v.x+=p*(.082*sin(t)+.044*cos(t*1.58)+.085*p);
-        v.z+=p*.093*sin(t*.86);
-        vec4 mv=modelViewMatrix*instanceMatrix*vec4(v,1.);
-        float view=abs(dot(normalMatrix*normal,normalize(mv.xyz)));
-        fog=.18*pow(view,2.)*smoothstep(0.,.16,p)*(1.-smoothstep(.23,1.,p))*(.76+.24*sin(t));
-        gl_Position=projectionMatrix*mv;
-      }`,
-      fragmentShader: `varying float fog;
-      void main(){
-        gl_FragColor=vec4(1.,.92,.83,fog);
-        #include <colorspace_fragment>
-      }`,
-    }),
+    nodes.steam({transparent: true,depthWrite: false,uniforms: { time: b.mat.breeze },}),
     20,
   )
   for (let j = 0; j < 20; j++) {

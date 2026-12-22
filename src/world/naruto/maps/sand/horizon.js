@@ -1,6 +1,8 @@
+import { softParticles } from '../../../../render/materials.js'
+import * as nodes from './material-nodes.js'
 import { crossing } from './crossing.js'
 import { sandstone } from './strata.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { random } from '../route.js'
 import { tau, rim, polar, gap, city, infill } from './basin.js'
 
@@ -32,20 +34,10 @@ export function escarpment(scene, k) {
     for (const [j, [v, r, tone]] of profile.entries()) {
       for (let i = 0; i < 12; i++) {
         const a = (tau * i) / 12
-        const d =
-          w *
-          r *
-          (1 + 0.13 * Math.sin(3 * a + phase) + 0.08 * Math.sin(5 * a + v))
-        const y =
-          v * h - 3 + Math.min(1, r * 4) * w * 0.07 * Math.cos(a + phase)
-        pos.push(
-          x + Math.cos(a) * d + lean * w * v,
-          y,
-          z + Math.sin(a) * d * 0.76,
-        )
-        const c = pigment
-          .clone()
-          .multiplyScalar(tone * (0.91 + 0.09 * Math.sin(a * 4 + phase)))
+        const d = w * r * (1 + 0.13 * Math.sin(3 * a + phase) + 0.08 * Math.sin(5 * a + v))
+        const y = v * h - 3 + Math.min(1, r * 4) * w * 0.07 * Math.cos(a + phase)
+        pos.push(x + Math.cos(a) * d + lean * w * v, y, z + Math.sin(a) * d * 0.76)
+        const c = pigment.clone().multiplyScalar(tone * (0.91 + 0.09 * Math.sin(a * 4 + phase)))
         colors.push(c.r, c.g, c.b)
         if (!j) continue
         const p = first + 12 * j + i,
@@ -55,19 +47,12 @@ export function escarpment(scene, k) {
     }
   }
   // Related outcrops share a shoulder, with long low saddles between groups.
-  for (const a of [
-    0.23, 0.84, 1.25, 1.97, 2.89, 3.28, 4.04, 4.33, 5.22, 5.78,
-  ]) {
+  for (const a of [0.23, 0.84, 1.25, 1.97, 2.89, 3.28, 4.04, 4.33, 5.22, 5.78]) {
     const height = 105 + rand() * 50
     for (let i = 0; i < 4; i++) {
       const angle = a + (i - 1.5) * 0.056 + rand() * 0.017
       const [x, z] = polar(angle, rim(angle) + 52)
-      stack(
-        x,
-        z,
-        24 + rand() * 11,
-        height * (1 - 0.13 * Math.abs(i - 1)) + rand() * 10,
-      )
+      stack(x, z, 24 + rand() * 11, height * (1 - 0.13 * Math.abs(i - 1)) + rand() * 10)
     }
   }
   for (const side of [-1, 1]) {
@@ -132,30 +117,13 @@ export function escarpment(scene, k) {
 export function currents(scene, broken) {
   const sky = new T.Mesh(
     new T.SphereGeometry(2400, 32, 16),
-    new T.ShaderMaterial({
+    nodes.desertSky({
       side: T.BackSide,
       depthWrite: false,
       uniforms: {
         zenith: { value: scene.background },
         haze: { value: scene.fog.color },
       },
-      vertexShader: `varying float altitude; varying vec3 ray;
- void main(){
- ray=position/2400.; altitude=ray.y;
- gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
- gl_Position.z=gl_Position.w;
- }`,
-      fragmentShader: `uniform vec3 zenith,haze;
- varying float altitude; varying vec3 ray;
- void main(){
- float f=smoothstep(-.07,.42,altitude);
- gl_FragColor=vec4(mix(mix(zenith,haze,.78),zenith,f)*(1.-.24*max(0.,altitude)),1.);
- vec2 skyUV=ray.xz/max(.07,altitude);
- float w=sin(skyUV.x*3.+sin(skyUV.y*3.))+.46*sin(skyUV.y*7.+skyUV.x*1.4)+.22*sin(skyUV.y*17.+skyUV.x*7.);
- float clouds=smoothstep(.78,1.17,w)*smoothstep(.09,.34,altitude);
- gl_FragColor.rgb=mix(gl_FragColor.rgb,haze,clouds*.44);
- #include <colorspace_fragment>
- }`,
     }),
   )
   sky.frustumCulled = false
@@ -168,31 +136,23 @@ export function currents(scene, broken) {
   birds.setAttribute('position', wing)
   const flock = new T.Mesh(
     birds,
-    new T.MeshBasicMaterial({ side: T.DoubleSide, color: 0x473632 }),
+    new T.MeshBasicNodeMaterial({ side: T.DoubleSide, color: 0x473632 }),
   )
   flock.frustumCulled = false
   scene.add(flock)
   const kilns = city.filter((a) => a.family === 17 && !infill.includes(a))
   const points = new T.BufferGeometry(),
-    p = new T.BufferAttribute(new Float32Array(kilns.length * 14 * 3), 3)
+    p = new T.InstancedBufferAttribute(new Float32Array(kilns.length * 14 * 3), 3)
   points.setAttribute('position', p)
-  const smoke = new T.Points(
-    points,
-    new T.PointsMaterial({
-      size: 1.95,
-      color: 0xf4e2c4,
-      transparent: true,
-      opacity: 0.13,
-      depthWrite: false,
-    }),
-  )
+  const smoke = softParticles(points, {
+    size: 1.95,
+    color: 0xf4e2c4,
+    transparent: true,
+    opacity: 0.13,
+    depthWrite: false,
+  })
   smoke.frustumCulled = false
-  smoke.material.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      'diffuseColor.a*=1.-smoothstep(.07,.5,length(gl_PointCoord-.5));\n#include <opaque_fragment>',
-    )
-  }
+  nodes.smokeEdge(smoke.material)
   scene.add(smoke)
   const phases = Array.from({ length: p.count }, rand)
   return (seconds, strength) => {

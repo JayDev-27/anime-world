@@ -1,9 +1,10 @@
+import * as nodes from './material-nodes.js'
 import { insideLip, screened } from './courtVisibility.js'
 import { canopy } from './canopy.js'
 import { fanlights } from './fanlights.js'
 import { envelope, behindTerrace } from './visibility.js'
 import { bays } from './facade.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { crown } from '../../../shared/crown.js'
 import { random } from '../../../shared/math.js'
 
@@ -33,179 +34,24 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
     grove: garden ? canopy(1) : crown(random(421), 6, 13),
     glass: new T.CylinderGeometry(0.53, 0.4, 1, 6),
   }
-  const mat = new T.MeshLambertMaterial()
-  const leaf = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  const luminous = new T.MeshBasicMaterial()
+  const mat = new T.MeshLambertNodeMaterial()
+  const leaf = new T.MeshLambertNodeMaterial({ vertexColors: true, side: T.DoubleSide })
+  const luminous = new T.MeshBasicNodeMaterial()
   leaf.customProgramCacheKey = () => (garden ? 'garden-leaf' : 'leaf')
   // Beyond the individual leaf range the closed crown has no cutouts.
   // A discard-free variant lets the depth buffer reject hidden fragments.
-  const shell = garden ? new T.MeshLambertMaterial({ vertexColors: true }) : null
+  const shell = garden ? new T.MeshLambertNodeMaterial({ vertexColors: true }) : null
   if (shell) {
     shell.customProgramCacheKey = () => 'garden-shell'
-    shell.onBeforeCompile = (s) => shadeLeaves(s, true)
+    nodes.distantCrown(shell, { wind: clock })
   }
-  leaf.onBeforeCompile = (s) => shadeLeaves(s, false)
-  function shadeLeaves(s, shellOnly) {
-    s.uniforms.wind = clock
-    s.vertexShader =
-      'uniform float wind; attribute vec3 blade; varying vec3 petal,leafSpace;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-    #include <begin_vertex>
-    petal=blade;leafSpace=position;
-    vec3 world=instanceMatrix[3].xyz;
-    float gust=wind*1.74+world.x*.62+world.z*.41;
-    transformed.x+=.022*sin(gust+position.z)*max(position.y,0.);
-    if(blade.z>.5){
-      float flutter=sin(gust*2.8+position.z*14.+position.y*28.);
-      transformed.y+=.017*flutter*blade.y;
-      transformed.z+=.021*flutter*blade.y;
-    }
-    transformed.z+=.014*cos(gust*1.28+position.x*3.)*max(position.y,0.);
-    `,
-      )
-    s.fragmentShader =
-      'varying vec3 petal,leafSpace;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-    #include <color_fragment>
-    ${
-      garden && !shellOnly
-        ? `
-    // Cut only the part of the canopy between a retracted camera and the
-    // traveler. The rest of the crown and its ground shadow remain intact.
-    if(vViewPosition.z<3.4){
-      float radius=length(vViewPosition.xy);
-      float cut=smoothstep(.5,1.08,radius)+smoothstep(2.15,3.4,vViewPosition.z);
-      if(cut<fract(dot(floor(gl_FragCoord.xy),vec2(.25,.6875)))+.001) discard;
-    }`
-        : ''
-    }
-    ${
-      shellOnly
-        ? ''
-        : `if(petal.z>.5){
-      float width=pow(max(0.,sin(petal.y*3.14159)),.62);
-      float curl=sin(petal.y*47.);
-      if(abs(petal.x)>width*(.947+.053*curl))discard;
-      float vein=abs(fract((petal.y-.21*abs(petal.x))*5.)-.5);
-      diffuseColor.rgb*=vec3(.96+.29*petal.y,1.+.18*petal.y,.95)+.19*(1.-smoothstep(.02,.086,vein));
-      diffuseColor.rgb*=1.26+.28*(1.-smoothstep(.0,.086,abs(petal.x)));
-    }else`
-    } {
-      vec2 f=vec2(leafSpace.x+.65*leafSpace.z,leafSpace.y-.53*leafSpace.z)*12.;
-      f.x+=.51*floor(f.y);
-      vec2 oval=fract(f)-.5;
-      float tone=fract(sin(dot(floor(f),vec2(51.4,17.7)))*1433.);
-      float lobe=1.-smoothstep(.08,.28,dot(oval,oval)+.82*oval.x*oval.y);
-      float scale=1.-smoothstep(.17,.68,fwidth(f.y));
-      diffuseColor.rgb*=.96+scale*(.26*(tone-.5)+.45*(lobe-.49));
-    }
-    `,
-      )
-  }
+  if (!garden) nodes.leafWindPort(leaf, { wind: clock })
+  else nodes.leafWindGarden(leaf, { wind: clock })
+
   mat.customProgramCacheKey = () => (windows ? 'shop' : garden ? 'civic' : 'outside')
-  mat.onBeforeCompile = (s) => {
-    if (windows) s.uniforms.roomLight = windows
-    s.vertexShader =
-      'varying vec3 surfacePoint;\n' +
-      s.vertexShader.replace(
-        '#include <project_vertex>',
-        `
-    surfacePoint=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
-    #include <project_vertex>`,
-      )
-    s.fragmentShader =
-      (windows ? 'uniform vec4 roomLight;\n' : '') +
-      'varying vec3 surfacePoint;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-    #include <color_fragment>
-    vec3 p=surfacePoint;
-    vec2 q=p.xz+vec2(.36,.95)*p.y;
-    float grit=fract(sin(dot(floor(q*72.),vec2(12.9898,78.233)))*43758.5453);
-    diffuseColor.rgb*=.955+.09*grit;
-    vec3 N=abs(normalize(cross(dFdx(p),dFdy(p))));
-    float fade=1.-smoothstep(60.,150.,distance(p,cameraPosition));
-    if(N.y>.35&&N.y<.965&&diffuseColor.r>diffuseColor.g*1.6){
-      vec2 tile=vec2((p.x+p.z)*3.7,p.y*5.);
-      diffuseColor.rgb*=1.+fade*(.14*cos(6.283*tile.x)-.27*smoothstep(.85,1.,fract(tile.y)));
-    }
-    if(N.y<.02&&diffuseColor.r>.52&&diffuseColor.b>.27){
-      vec2 st=vec2((p.x+p.z)*.82,p.y*1.68);
-      st.x+=.5*mod(floor(st.y),2.);
-      diffuseColor.rgb*=1.-fade*(.15*smoothstep(.46,.499,max(abs(fract(st.x)-.5),abs(fract(st.y)-.5)))+.07*fract(sin(dot(floor(st),vec2(11.,29.)))*4512.));
-    }
-    if(p.x>600. && N.y>.999 && abs(p.y-2.54)<.022 && diffuseColor.g>diffuseColor.r*1.45){
-      float turf=sin(p.x*.97+p.z*.55)+cos(1.6*p.z-.38*p.x);
-      float grass=sin(q.x*48.+cos(q.y*14.))*sin(q.y*24.+q.x*11.);
-      diffuseColor.rgb*=vec3(.99,.92,.86)+.104*turf+fade*(.16*grass+.2*(grit-.5));
-    }
-    ${
-      garden
-        ? `
-    if(abs(p.x-760.)<16. && p.z< -50. && p.z> -133. && p.y<6.55 && diffuseColor.r>.102 && diffuseColor.r<.46 && diffuseColor.g<.136){
-      float grain=p.z*48.+2.7*sin(p.y*2.1+.7*cos(p.z*9.));
-      diffuseColor.rgb*=1.+(.071*sin(grain)+.043*cos(grain*2.7))*(1.-smoothstep(5.,22.,distance(p,cameraPosition)));
-    }
-    // Mosaic glass on the green court panels, with darker grout and mottling.
-    if(N.y<.04 && diffuseColor.g>diffuseColor.r*2. && diffuseColor.g>diffuseColor.b*1.28){
-      vec2 panel=vec2(p.x+p.z,p.y);
-      vec2 cut=vec2(panel.x+panel.y,panel.y-panel.x)*4.6;
-      float fleck=fract(sin(dot(floor(cut),vec2(7.39,29.74)))*4392.);
-      float seam=max(abs(fract(cut.x)-.5),abs(fract(cut.y)-.5));
-      float wash=sin(panel.x*3.7+.7*sin(panel.y*4.1))*sin(panel.y*2.3+cos(panel.x*3.7));
-      diffuseColor.rgb*=1.+.155*wash+(.53*(fleck-.5)-.28*smoothstep(.44,.5,seam))*(1.-smoothstep(9.,34.,distance(p,cameraPosition)));
-    }
-    `
-        : ''
-    }
-    ${
-      garden
-        ? `
-    vec2 quay=vec2(abs(p.x-760.),p.z);
-    bool woodDeck=abs(p.y-2.54)<.002 && ((quay.x>=16. && quay.x<=48. && abs(p.z-56.)<4.) ||
-      (abs(quay.x-29.)<3. && p.z>=27. && p.z<72.));
-    if(woodDeck && N.y>.999){
-      vec2 board=abs(p.z-56.)<4.?quay.yx:quay;
-      float grain=board.y*176.+2.9*sin(board.x*2.2+.4*cos(board.y*41.))+1.3*sin(board.x*6.);
-      float ink=.095*sin(grain)+.061*cos(grain*1.9)+.068*sin(grain*.37);
-      diffuseColor.rgb*=1.+ink*(1.-smoothstep(.4,3.7,fwidth(grain)));
-    }else`
-        : ''
-    }
-    if(N.y>.999 && (abs(p.y-2.54)<.002||p.y>=21.95${garden ? '||abs(p.y-7.22)<.002||abs(p.y-2.555)<.001' : ''})){
-      vec2 t=q*vec2(.94,1.8);
-      t.x+=.5*mod(floor(t.y),2.);
-      vec2 uv=abs(fract(t)-.5);
-      float seam=smoothstep(.465,.5,max(uv.x,uv.y));
-      float stain=fract(sin(dot(floor(t),vec2(7.13,28.1)))*4231.);
-      diffuseColor.rgb*=1.+fade*(-.13+stain*.18-.38*seam);
-    }
-    diffuseColor.rgb*=.54+.46*smoothstep(.0,2.35,p.y);
-    ${
-      windows
-        ? `
-      float gap=roomLight.y*1.6/roomLight.z;
-      float dx=roomLight.x-p.x;
-      vec2 pane=vec2(p.z-.354*dx,p.y+.455*dx-2.38);
-      pane.x=(fract(pane.x/gap+.5*roomLight.z)-.5)*gap;
-      vec2 border=(1.-smoothstep(vec2(.542,.929),vec2(.732,1.132),abs(pane)))*smoothstep(vec2(.01),vec2(.088),abs(pane));
-      float sun=border.x*border.y*(1.-smoothstep(.43,.52,abs(p.z-.354*dx)/roomLight.y))*roomLight.w;
-      diffuseColor.rgb*=vec3(.946,.905,.912)+sun*vec3(.87,.667,.443);
-      if(p.y<.035){
-        float grain=sin(p.x*194.+.7*sin(p.z*2.8)+3.*sin(p.x*19.+p.z*.6));
-        diffuseColor.rgb*=1.+.058*grain;
-      }
-    `
-        : ''
-    }
-  `,
-      )
-  }
+  if (windows) nodes.facadeShop(mat, { roomLight: windows })
+  else if (garden) nodes.facadeGarden(mat)
+  else nodes.facadePort(mat)
   let closeLeaves
   const groups = new Map()
   const transform = new T.Object3D(),
@@ -274,7 +120,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
     const map = new T.CanvasTexture(canvas)
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 4
-    const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map }))
+    const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertNodeMaterial({ map }))
     o.position.set(x, y, z)
     o.rotation.y = yaw
     o.applyMatrix4(base)

@@ -1,3 +1,4 @@
+import { explorationFov } from '../../../../entry/options.js'
 import { counter } from './counter.js'
 import { relief } from './basin.js'
 import { flare } from './flare.js'
@@ -40,7 +41,7 @@ function invader() {
   finish()
   return body
 }
-export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
+export function invasion(scene, hero, world, damage, notify, camera, ceiling, settings = {}) {
   const root = new T.Group()
   scene.add(root)
   const units = patrols(),
@@ -65,10 +66,7 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
   const enemyFX = counter(root, units.length)
   const collapse = collapses(scene, damage),
     summon = summons(root, ceiling)
-  const orb = new T.Mesh(
-    new T.IcosahedronGeometry(0.43, 2),
-    new T.MeshBasicMaterial(),
-  )
+  const orb = new T.Mesh(new T.IcosahedronGeometry(0.43, 2), new T.MeshBasicMaterial())
   const shock = new T.Mesh(
     new T.TorusGeometry(1, 0.035, 6, 64),
     new T.MeshBasicMaterial({ transparent: true, depthWrite: false }),
@@ -81,14 +79,7 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
   bar.innerHTML =
     '<strong></strong><span><kbd>B</kbd> Guard</span>' +
     powers
-      .map(
-        (a, i) =>
-          '<button><kbd>' +
-          (i + 1) +
-          '</kbd> ' +
-          a.name +
-          ' <span></span></button>',
-      )
+      .map((a, i) => '<button><kbd>' + (i + 1) + '</kbd> ' + a.name + ' <span></span></button>')
       .join('') +
     '<small></small>'
   document.body.append(bar)
@@ -100,20 +91,13 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
     player,
     regen = 0
   function cast(index) {
-    if (
-      !player?.open ||
-      !powers[index] ||
-      ready[index] > 0 ||
-      (shot && !shot.hit)
-    )
-      return
+    if (!player?.open || !powers[index] || ready[index] > 0 || (shot && !shot.hit)) return
     const { x, y, z, yaw } = player,
       power = powers[index]
     const target = aim(x, y, z, yaw, power.range, units, damage.broken)
     const end = new T.Vector3(
       target.x,
-      (target.enemy?.y ?? (target.building ? 0 : relief(target.x, target.z))) +
-        1.15,
+      (target.enemy?.y ?? (target.building ? 0 : relief(target.x, target.z))) + 1.15,
       target.z,
     )
     const from = new T.Vector3(x, y + 1.14, z)
@@ -121,14 +105,15 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
     ready[index] = power.cool
   }
   buttons.forEach((b, i) => (b.onclick = () => cast(i)))
-  const rest = camera.fov
+  const initialFov = camera.fov
+  const rest = () => (settings.fov == null ? initialFov : explorationFov(settings.fov, 'sand'))
   function lens(fov) {
     if (camera.fov === fov) return
     camera.fov = fov
     camera.updateProjectionMatrix()
   }
   function pause() {
-    lens(rest)
+    lens(rest())
     bar.hidden = true
     root.visible = false
     player = null
@@ -152,9 +137,7 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
       if (harm) {
         hp = Math.max(0, hp - harm)
         regen = 6
-        notify(
-          guard ? 'Blocked · ' + harm : 'Hit · ' + harm + '   Hold B to guard',
-        )
+        notify(guard ? 'Blocked · ' + harm : 'Hit · ' + harm + '   Hold B to guard')
       }
       if (!e.hp || Math.abs(e.x - x) > 90 || Math.abs(e.z - z) > 90) continue
       const d = Math.hypot(e.x - x, e.z - z)
@@ -175,10 +158,7 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
         pose.position.y += 2.19 + 0.07 * Math.sin(now * 4)
         pose.scale.set(0.148, 0.24, 0.148)
         pose.updateMatrix()
-        markers.setColorAt(
-          markers.count,
-          color.setHex(e.wind ? 0xffc442 : 0xff3423),
-        )
+        markers.setColorAt(markers.count, color.setHex(e.wind ? 0xffc442 : 0xff3423))
         markers.setMatrixAt(markers.count++, pose.matrix)
       }
       if (e.wind) {
@@ -211,8 +191,7 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
           const arm = hero.rig.limbs[1]
           arm.arm.rotation.x -= 1.36 * Math.min(1, t * 5)
           arm.elbow.rotation.x -= 0.31
-          if (t < 0.28)
-            from.copy(arm.elbow.localToWorld(new T.Vector3(0, -0.31, 0)))
+          if (t < 0.28) from.copy(arm.elbow.localToWorld(new T.Vector3(0, -0.31, 0)))
         }
         if (shot.enemy && shot.enemy.hp) {
           shot.x = end.x = shot.enemy.x
@@ -227,16 +206,8 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
           shot.hit = true
           const r = impact(shot, units, damage, collapse, p)
           if (r.walls || r.kills)
-            notify(
-              power.name +
-                ' · ' +
-                r.kills +
-                ' defeated · ' +
-                r.walls +
-                ' collapsed',
-            )
-          else if (shot.building && !vulnerable(shot.building))
-            notify('Protected structure')
+            notify(power.name + ' · ' + r.kills + ' defeated · ' + r.walls + ' collapsed')
+          else if (shot.building && !vulnerable(shot.building)) notify('Protected structure')
         }
       }
       if (shot.hit) {
@@ -249,7 +220,7 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
         if (u >= 1) shot = null
       }
     }
-    if (shot?.index >= 2 && hero.actor.visible) {
+    if (!settings.steady && shot?.index >= 2 && hero.actor.visible) {
       const pulse = Math.sin((Math.PI * shot.age) / (shot.power.delay + 0.86))
       // Slide to the open side of a street, checking every step against the walls.
       const offset = 2.85 * pulse * pulse
@@ -266,31 +237,24 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
       origin.x += dx * shift
       origin.z += dz * shift
       camera.rotateY(-Math.atan2(shift, 9))
-      lens(rest + 22 * pulse * pulse)
+      lens(rest() + 22 * pulse * pulse)
       camera.rotateX(pulse * pulse * (shot.index === 3 ? 0.5 : 0.34))
       if (shot.hit) {
         const t = shot.age - shot.power.delay
         camera.rotateZ(0.034 * Math.sin(t * 41) * Math.exp(-t * 6))
       }
-    } else lens(rest)
-    if (hero.actor.visible) {
+    } else lens(rest())
+    if (!settings.steady && hero.actor.visible) {
       let recoil = 0,
         tilt = 0
       for (const { a, t } of collapse.active) {
         if (t > 1.94) continue
         const range = Math.hypot(a.x - x, a.z - z)
         const facing =
-          -((a.x - x) * Math.sin(p.yaw) + (a.z - z) * Math.cos(p.yaw)) /
-          Math.max(0.01, range)
-        const strength =
-          Math.max(0, facing) * Math.min(1, 24 / Math.max(1, range))
-        tilt = Math.max(
-          tilt,
-          strength * 0.19 * Math.sin((Math.PI * t) / 1.94) ** 2,
-        )
-        if (t > 0.94)
-          recoil +=
-            strength * Math.sin((t - 0.94) * 39) * Math.exp(-5 * (t - 0.94))
+          -((a.x - x) * Math.sin(p.yaw) + (a.z - z) * Math.cos(p.yaw)) / Math.max(0.01, range)
+        const strength = Math.max(0, facing) * Math.min(1, 24 / Math.max(1, range))
+        tilt = Math.max(tilt, strength * 0.19 * Math.sin((Math.PI * t) / 1.94) ** 2)
+        if (t > 0.94) recoil += strength * Math.sin((t - 0.94) * 39) * Math.exp(-5 * (t - 0.94))
       }
       camera.rotateX(tilt + recoil * 0.021)
       camera.rotateZ(recoil * 0.012)
@@ -311,8 +275,7 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling) {
         : target.enemy
           ? 'Raider · ' + target.enemy.hp + ' HP'
           : a
-            ? (vulnerable(a) ? 'Target · ' : 'Protected · ') +
-              (a.name ?? a.venue.name)
+            ? (vulnerable(a) ? 'Target · ' : 'Protected · ') + (a.name ?? a.venue.name)
             : nearest < 18
               ? 'Raider nearby · ' + Math.ceil(nearest) + ' m'
               : '',

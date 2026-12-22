@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 
 export const tau = 2 * Math.PI
 export const point = (p) => new T.Vector3(...p)
@@ -14,59 +15,10 @@ export function joint(parent, x = 0, y = 0, z = 0, name = '') {
 // A rigid batch per animated joint. Details share vertex colours and do not
 // cost a separate draw for each strand, finger or stitch.
 export function studio(compact = false) {
-  const cloth = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
+  const cloth = new T.MeshLambertNodeMaterial({ side: T.DoubleSide, vertexColors: true })
   cloth.userData.chakra = { value: 0 }
   cloth.userData.moisture = { value: new T.Vector3() }
-  cloth.onBeforeCompile = (s) => {
-    s.uniforms.moisture = cloth.userData.moisture
-    s.uniforms.chakra = cloth.userData.chakra
-    s.vertexShader =
-      'varying float altitude; varying vec3 garmentPoint;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\ngarmentPoint=position;altitude=(modelMatrix*vec4(position,1.)).y;',
-      )
-    s.fragmentShader =
-      'uniform vec3 moisture; varying float altitude; uniform float chakra; varying vec3 garmentPoint;\n' +
-      s.fragmentShader
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
-    vec3 V=normalize(vViewPosition);
-    float key=dot(normal,normalize(vec3(-.36,.66,.85)));
-    float rim=pow(1.-max(0.,dot(normal,V)),3.);
-    float ramp=.62+.18*smoothstep(-.17,-.1,key)+.21*smoothstep(.35,.5,key);
-    float ambient=clamp(dot(outgoingLight,vec3(.27,.65,.08))/(dot(diffuseColor.rgb,vec3(.27,.65,.08))+.001),.1,1.);
-    outgoingLight=.32*outgoingLight+diffuseColor.rgb*ramp*(.46+.3*ambient);
-    outgoingLight+=rim*vec3(.072,.085,.105)*(.24+.76*max(0.,normal.y));
-    float edge=abs(dot(normal,V));
-    outgoingLight*=.49+.51*smoothstep(.015,.175,edge);
-    vec2 thread=(garmentPoint.xy+garmentPoint.zz*vec2(.58,-.69))*310.;
-    float weave=1.-smoothstep(.22,.6,length(fwidth(thread)));
-    outgoingLight*=1.+weave*.047*cos(thread.x*6.283)*sin(thread.y*6.283);
-    if(moisture.y>.001) {
-      vec2 fibre=garmentPoint.xy+garmentPoint.zz*vec2(.31,.59);
-      float edgeWet=moisture.x+.02*sin(fibre.x*87.)+.009*sin(fibre.x*153.);
-      float wet=moisture.y*(1.-smoothstep(edgeWet-.16,edgeWet+.04,altitude));
-      vec2 drop=fract(fibre*vec2(97.,34.)+vec2(0.,moisture.z))-.5;
-      float beads=(1.-smoothstep(.025,.135,length(drop)))*weave;
-      float sheen=pow(max(0.,dot(normal,normalize(V+vec3(.17,.79,.53)))),24.);
-      outgoingLight*=1.-wet*vec3(.58,.5,.42);
-      outgoingLight+=wet*vec3(.39,.59,.72)*(.71*sheen+.27*rim+beads);
-    }
-    if(chakra>.5){
-      vec3 c=diffuseColor.rgb;
-      float ink=1.-smoothstep(.03,.122,max(c.r,max(c.g,c.b)));
-      ink=max(ink,1.-smoothstep(.026,.086,c.g+.12*c.r));
-      vec3 fire=mix(vec3(1.34,.29,.012),vec3(1.52,.865,.152),smoothstep(.02,.68,edge));
-      vec3 radiance=fire*(.74+.34*key)+.11*c;
-      if(c.r>.85 && c.b>.19)radiance=mix(outgoingLight,radiance,.45);
-      outgoingLight=mix(radiance,vec3(.047,.012,.004),ink);
-    }
-    #include <opaque_fragment>
-  `,
-    )
-  }
+  nodes.clothLight(cloth, {moisture: cloth.userData.moisture, chakra: cloth.userData.chakra})
   const batches = new Map()
   function add(parent, tint, g, shade) {
     let batch = batches.get(parent)

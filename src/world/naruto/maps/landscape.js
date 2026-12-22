@@ -1,6 +1,7 @@
+import * as nodes from './material-nodes.js'
 import { highlands } from './highlands.js'
 import { monument } from './monument.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { color, geometry } from './build.js'
 import { fbm, noise, groundFinish } from './surfaces.js'
 import { clamp, summit } from './route.js'
@@ -55,7 +56,7 @@ export function cliffStrips(grid, columns, width) {
 function ground({ mesh, mat, rng, part, pick, box, sight }) {
   const m = mat.earth.clone()
   m.vertexColors = true
-  m.onBeforeCompile = groundFinish()
+  groundFinish(m)
   m.bumpMap = m.map
   m.bumpScale = 0.062
   const avenue = mesh(
@@ -119,17 +120,7 @@ export function landscape(b) {
   rock.vertexColors = true
   rock.bumpMap = rock.map
   rock.bumpScale = 0.083
-  rock.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
-      vec3 mineral = texture2D(map,vMapUv).rgb;
-      float seam = abs(sin(6.9*vMapUv.x+sin(vMapUv.y*3.2)+.27*mineral.r));
-      float shadow = (1.-smoothstep(.023,.095,seam))*smoothstep(.34,.61,mineral.r);
-      diffuseColor.rgb*=(.71+.41*mineral)*(1.-.41*shadow);
-    `,
-    )
-  }
+  nodes.rockGrain(rock)
   const cliffPoint = (u, v) => {
     const x = 656 * u - 328
     const ridge = 74 + 6 * fbm(x * 0.07, 0) + 1.5 * Math.sin(0.046 * x) + noise(x * 0.36, 0) * 2
@@ -215,7 +206,7 @@ export function landscape(b) {
       y / 12,
     ]
   })
-  b.mesh(ridge, new T.MeshLambertMaterial({ vertexColors: true }))
+  b.mesh(ridge, new T.MeshLambertNodeMaterial({ vertexColors: true }))
   // The path sits behind the portrait fronts. A rough edge hides the
   // join between the top of the cliff and its walkable cap.
   const cap = grid(550, 24, (u, v) => {

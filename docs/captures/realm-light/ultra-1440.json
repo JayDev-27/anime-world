@@ -1,0 +1,179 @@
+{
+  "started": {
+    "time": "2026-12-22T08:48:08.711Z",
+    "load1m": 35.34,
+    "lowPower": false,
+    "source": "Battery Power"
+  },
+  "browser": "159.0.8154.113",
+  "os": "darwin arm64",
+  "cpu": "Apple M2",
+  "backend": "webgpu",
+  "quality": "ultra",
+  "viewport": [
+    2560,
+    1440
+  ],
+  "seconds": 3,
+  "laps": 1,
+  "route": [
+    "landing",
+    "forest",
+    "canals"
+  ],
+  "sample": "Browser timeline timestamp of each submitted HDR frame after the launch or portal overlay clears. Startup latency, first visible second by submission time, traversal and post-GC heap reported separately.",
+  "errors": [],
+  "warnings": [],
+  "samples": [
+    {
+      "lap": 1,
+      "id": "landing",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 2560,
+        "height": 1440
+      },
+      "load1m": 36.34,
+      "readyMs": 7175,
+      "loadingFrames": 9,
+      "cold": {
+        "intervals": 46,
+        "ms": 1597.3,
+        "fps": 28.8,
+        "worstSecond": 27.21,
+        "median": 33,
+        "p95": 46.7,
+        "p99": 120.3,
+        "max": 120.3,
+        "over50": 2,
+        "over100": 2
+      },
+      "warm": {
+        "intervals": 75,
+        "ms": 3099.9,
+        "fps": 24.19,
+        "worstSecond": 21,
+        "median": 33.3,
+        "p95": 66.7,
+        "p99": 66.7,
+        "max": 66.7,
+        "over50": 18,
+        "over100": 0
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 516,
+      "peakTriangles": 1626720,
+      "geometries": 179,
+      "textures": 44,
+      "trackedGpuMB": 258.49,
+      "cameraExcursion": 2.89,
+      "heapMB": 62.32,
+      "postGcMB": 45.45,
+      "backingMB": 122.53
+    },
+    {
+      "lap": 1,
+      "id": "forest",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 2560,
+        "height": 1440
+      },
+      "load1m": 34.42,
+      "readyMs": 5956,
+      "loadingFrames": 1,
+      "cold": {
+        "intervals": 12,
+        "ms": 1350.2,
+        "fps": 8.89,
+        "worstSecond": 4.78,
+        "median": 36,
+        "p95": 671.1,
+        "p99": 671.1,
+        "max": 671.1,
+        "over50": 4,
+        "over100": 4
+      },
+      "warm": {
+        "intervals": 54,
+        "ms": 2966.5,
+        "fps": 18.2,
+        "worstSecond": 15.74,
+        "median": 50,
+        "p95": 66.8,
+        "p99": 66.8,
+        "max": 66.8,
+        "over50": 20,
+        "over100": 0
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 555,
+      "peakTriangles": 3839242,
+      "geometries": 175,
+      "textures": 37,
+      "trackedGpuMB": 248.34,
+      "cameraExcursion": 2.79,
+      "heapMB": 96.69,
+      "postGcMB": 43.39,
+      "backingMB": 111.87
+    },
+    {
+      "lap": 1,
+      "id": "canals",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 2560,
+        "height": 1440
+      },
+      "load1m": 33.83,
+      "readyMs": 3421,
+      "loadingFrames": 1,
+      "cold": {
+        "intervals": 42,
+        "ms": 1455,
+        "fps": 28.87,
+        "worstSecond": 28.52,
+        "median": 32.2,
+        "p95": 51.8,
+        "p99": 112.5,
+        "max": 112.5,
+        "over50": 3,
+        "over100": 1
+      },
+      "warm": {
+        "intervals": 83,
+        "ms": 3083.2,
+        "fps": 26.92,
+        "worstSecond": 23,
+        "median": 33.3,
+        "p95": 66.7,
+        "p99": 66.8,
+        "max": 66.8,
+        "over50": 9,
+        "over100": 0
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 851,
+      "peakTriangles": 4040493,
+      "geometries": 147,
+      "textures": 86,
+      "trackedGpuMB": 316.29,
+      "cameraExcursion": 4.31,
+      "heapMB": 54.21,
+      "postGcMB": 42.94,
+      "backingMB": 64.74
+    }
+  ],
+  "gpu": [
+    "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Version 27.2.1 (Build 26B131))"
+  ],
+  "finished": {
+    "time": "2026-12-22T08:48:41.606Z",
+    "load1m": 33.83,
+    "lowPower": false,
+    "source": "Battery Power"
+  }
+}

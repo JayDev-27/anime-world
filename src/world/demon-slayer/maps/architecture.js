@@ -1,73 +1,13 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 
 // UVs measured in metres on each instance keep the grain and fired tile scale
 // constant across a lintel, a narrow sash and the entire inn roof.
 function finish(kind, weather) {
-  const m = new T.MeshLambertMaterial()
+  const m = new T.MeshLambertNodeMaterial()
   m.customProgramCacheKey = () => 'smith-' + kind
-  m.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying vec2 grain;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-      #include <begin_vertex>
-      vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-      vec2 surface=abs(normal.x)>.5?size.zy:abs(normal.y)>.5?size.xz:size.xy;
-      grain=uv*surface;
-      ${kind === 'wood' ? 'if (surface.y>surface.x) grain=grain.yx;' : ''}
-      grain.x+=floor(fract(dot(instanceMatrix[3].xz,vec2(.71,.29)))*13.);
-    `,
-      )
-    s.fragmentShader =
-      `varying vec2 grain;
-      float timberHash(vec2 p){
-        vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
-        v+=dot(v,v.yzx+33.33);
-        return fract((v.x+v.y)*v.z);
-      }
-    ` +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      vec2 q=grain;
-      float visible=1.-smoothstep(.015,.15,length(fwidth(q)));
-      float dust=timberHash(floor(q*118.))-.5;
-      ${
-        kind === 'tile'
-          ? `
-        q*=vec2(4.,4.6);
-        vec2 tile=fract(q);
-        float seam=smoothstep(.0,.065,tile.y)*smoothstep(.0,.06,tile.x);
-        float roll=sin(tile.x*6.28318);
-        float shade=.79+.19*seam+.22*roll+.17*(timberHash(floor(q))-.5)+.19*pow(tile.y,6.);
-        diffuseColor.rgb*=mix(.97,shade+.06*dust,visible);
-      `
-          : `
-        float ring=q.y*215.+4.*sin(7.*q.y+1.6*q.x)+.8*sin(4.*q.x+33.*q.y);
-        float streaks=sin(ring)*.067+.08*sin(ring*.22)+.13*(timberHash(vec2(0.,floor(ring)))-.5);
-        diffuseColor.rgb*=1.+visible*(streaks+.13*dust);
-      `
-      }
-    `,
-      )
-    if (kind === 'tile') {
-      s.uniforms.roofWeather = weather
-      s.fragmentShader =
-        'uniform vec2 roofWeather;\n' +
-        s.fragmentShader.replace(
-          '#include <opaque_fragment>',
-          `
-        float glancing=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
-        float crest=.54+.46*cos(grain.x*25.13);
-        float highlight=glancing*(.3+.7*crest)*(.085+roofWeather.y*.14);
-        outgoingLight*=1.-.23*roofWeather.y;
-        outgoingLight+=mix(vec3(.62,.81,1.),vec3(.24,.48,1.),roofWeather.x)*highlight;
-        #include <opaque_fragment>`,
-        )
-    }
-  }
+  if (kind === 'wood') nodes.grainWood(m)
+  else nodes.grainTile(m, { roofWeather: weather })
   return m
 }
 
@@ -87,67 +27,15 @@ function batches(scene) {
   shape.lineTo(0, 1)
   shape.closePath()
   const end = new T.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)
-  const plain = new T.MeshLambertMaterial()
+  const plain = new T.MeshLambertNodeMaterial()
   // A soft band below each overhang persists at night, when directional
   // shadow strength fades. Measure in local metres along the plaster.
-  const wall = new T.MeshLambertMaterial()
-  wall.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec2 wallUV;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-      #include <begin_vertex>
-      wallUV=vec2((position.y+.5)*length(instanceMatrix[1].xyz),abs(normal.z));
-      `,
-      )
-    shader.fragmentShader =
-      'varying vec2 wallUV;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      float edge = mod(wallUV.x,3.2);
-      float shade = 1.-smoothstep(1.94,3.08,edge)*(.24+.23*wallUV.y);
-      diffuseColor.rgb*=shade*mix(.62,1.,smoothstep(.2,.91,wallUV.x));
-      `,
-      )
-  }
-  const paper = new T.MeshLambertMaterial({ emissive: 0xff9738 })
+  const wall = new T.MeshLambertNodeMaterial()
+  nodes.wallPlaster(wall)
+  const paper = new T.MeshLambertNodeMaterial({ emissive: 0xff9738 })
   const lampTime = { value: 0 }
-  paper.onBeforeCompile = (shader) => {
-    shader.uniforms.lampTime = lampTime
-    shader.vertexShader =
-      'varying vec3 screenUV;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-      #include <begin_vertex>
-      // Use the fixed sill height and panel width so sliding leaves stay lit.
-      float seed = dot(vec2(instanceMatrix[3].y,length(instanceMatrix[0].xyz)),vec2(5.43,3.71));
-      if(abs(length(instanceMatrix[1].xyz)-1.559)>.001) seed+=dot(instanceMatrix[3].xz,vec2(.73,.37));
-      screenUV=vec3(uv,fract(sin(seed)*417.73));`,
-      )
-    shader.fragmentShader =
-      'varying vec3 screenUV; uniform float lampTime;\n' +
-      shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        `
-      #include <emissivemap_fragment>
-      vec2 sheet=screenUV.xy;
-      float seed=screenUV.z;
-      vec2 center=sheet-vec2(.26+.48*seed,.43);
-      float glow=exp(-4.8*dot(center,center));
-      float edge=smoothstep(0.,.09,min(min(sheet.x,1.-sheet.x),min(sheet.y,1.-sheet.y)));
-      vec2 thread=floor(sheet*vec2(58.,312.));
-      float fiber=fract(dot(fract(thread*.1031),thread.yx+31.17))-.5;
-      float pulp=1.+.14*fiber*(1.-smoothstep(.002,.016,length(fwidth(sheet))));
-      diffuseColor.rgb*=pulp*(.81+.19*edge);
-      totalEmissiveRadiance*=mix(vec3(.48,.31,.24),vec3(1.3,1.27,1.48),seed)
-        *(.43+.68*glow+.09*edge+.024*sin(lampTime*4.+seed*30.))*pulp;`,
-      )
-  }
-  const fire = new T.MeshBasicMaterial()
+  nodes.litScreens(paper, { lampTime: lampTime })
+  const fire = new T.MeshBasicNodeMaterial()
   const bulb = new T.LatheGeometry(
     Array.from({ length: 25 }, (_, i) => {
       const y = i / 24

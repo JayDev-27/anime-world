@@ -1,8 +1,9 @@
+import * as nodes from './material-nodes.js'
 import { chambers } from './chambers.js'
 import { tradeDetails } from './bench.js'
 import { shopfront } from './shopfront.js'
 import { furnish, livedIn, stairway } from './furnish.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { kit, cream, gold, iron, brick, pi } from './kit.js'
 import { workshop } from './workshop.js'
 import { shopkeeper } from '../character/people.js'
@@ -43,28 +44,7 @@ export function interiors(limit = 5) {
 // One batched shadow plane per footprint, including a narrow contact core and
 // a soft edge. The upper storey and rugs share the same floor datum.
 function floorShade(room, plan) {
-  const shadow = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    vertexShader: `
-      varying vec2 local;
-      varying vec2 size;
-      void main(){
-        size=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
-        local=(uv-.5)*size;
-        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
-      }`,
-    fragmentShader: `
-      varying vec2 local;
-      varying vec2 size;
-      void main(){
-        vec2 q=abs(local)-size*.5+.505;
-        float d=length(max(q,0.))+min(max(q.x,q.y),0.);
-        float shade=.34*(1.-smoothstep(-.13,.44,d))+.19*(1.-smoothstep(-.06,.116,d));
-        gl_FragColor=vec4(.031,.011,.027,shade);
-        #include <colorspace_fragment>
-      }`,
-  })
+  const shadow = nodes.floorShadow({transparent: true,depthWrite: false,})
   const mesh = new T.InstancedMesh(new T.PlaneGeometry(), shadow, plan.blocks.length)
   const m = new T.Matrix4()
   plan.blocks.forEach(({ x, z, w, d }, i) => {
@@ -84,7 +64,7 @@ function buildRoom(plan) {
   room.add(ambient)
   const panes = new T.InstancedMesh(
     new T.BoxGeometry(0.074, 2.13, 1.26),
-    new T.MeshBasicMaterial(),
+    new T.MeshBasicNodeMaterial(),
     2 * win,
   )
   room.add(panes)
@@ -523,30 +503,7 @@ function buildRoom(plan) {
     // The valve follows the same local counter frame as the boiler.
     const plume = new T.Mesh(
       new T.CylinderGeometry(0.153, 0.019, 0.765, 12, 24, true),
-      new T.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: T.DoubleSide,
-        uniforms: { t: mist },
-        vertexShader: `
-        uniform float t;
-        varying vec2 v;
-        void main(){
-          v=uv;
-          vec3 p=position;
-          p.x+=uv.y*.096*sin(uv.y*6.3-t*2.3);
-          p.z+=uv.y*.063*cos(uv.y*7.2-t*1.7);
-          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-        }`,
-        fragmentShader: `
-        uniform float t;
-        varying vec2 v;
-        void main(){
-          float a=.05+.037*sin(10.*v.y-3.*t+sin(v.x*12.566));
-          gl_FragColor=vec4(.89,.93,1.,a*(1.-smoothstep(.05,1.,v.y)));
-          #include <colorspace_fragment>
-        }`,
-      }),
+      nodes.boilerSteam({transparent: true,depthWrite: false,side: T.DoubleSide,uniforms: { t: mist },}),
     )
     plume.position.set(
       b.x + Math.cos(plan.keeper.yaw) * u,

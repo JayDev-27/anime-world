@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { color, geometry, tau } from './build.js'
 
 // Frontal control points measured in the owner's 2172x724 study. The third
@@ -933,7 +934,7 @@ export function monument(b) {
       0.93,
     )
   }
-  const stone = new T.MeshStandardMaterial({
+  const stone = new T.MeshStandardNodeMaterial({
     map: b.mat.rock.map,
     side: T.DoubleSide,
     vertexColors: true,
@@ -942,11 +943,6 @@ export function monument(b) {
     bumpScale: 0.016,
   })
   // Retain the quarry grain at a lower contrast on dressed faces.
-  stone.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      'diffuseColor.rgb*=.76+.235*texture2D(map,vMapUv).rgb;',
-    )
-  }
+  nodes.faceGrain(stone)
   b.mesh(geometry(p, indices, uv, c), stone)
 }

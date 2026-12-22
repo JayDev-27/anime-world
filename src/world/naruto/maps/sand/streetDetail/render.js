@@ -1,5 +1,6 @@
+import * as nodes from './material-nodes.js'
 import { airspace } from '../airspace.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { local } from './engine.js'
 
 // One live instance buffer per primitive. Refill only when the camera leaves
@@ -41,21 +42,10 @@ export function stream(scene, plan, compose, damage) {
   scene.add(root)
   const wind = { value: 0 },
     clock = { value: 0 }
-  const solid = new T.MeshLambertMaterial()
-  const lamp = new T.MeshBasicMaterial()
-  const fabric = new T.MeshLambertMaterial({ side: T.DoubleSide })
-  fabric.onBeforeCompile = (s) => {
-    s.uniforms.wind = wind
-    s.uniforms.clock = clock
-    s.vertexShader =
-      'uniform float clock,wind;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
- float wave=sin(clock+position.x*4.0+instanceMatrix[3].x);
- transformed.z+=wind*wave*pow(.5-position.y,2.0);`,
-      )
-  }
+  const solid = new T.MeshLambertNodeMaterial()
+  const lamp = new T.MeshBasicNodeMaterial()
+  const fabric = new T.MeshLambertNodeMaterial({ side: T.DoubleSide })
+  nodes.clothWind(fabric, { wind: wind, clock: clock })
   const shapes = {
     box: new T.BoxGeometry(),
     post: new T.CylinderGeometry(0.5, 0.5, 1, 10),
@@ -67,90 +57,34 @@ export function stream(scene, plan, compose, damage) {
   // Motion stays in local space until the final instance transform.
   // Upper pivots suspend tags and arms, roots hold plant stems in place.
   const animated = {}
-  function motion(name, shape, code) {
+  function motion(name, shape, move) {
     shapes[name] = shape
-    const material = solid.clone()
-    material.customProgramCacheKey = () => 'street-' + name
-    material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { clock, wind })
-      shader.vertexShader =
-        'uniform float clock,wind;\n' +
-        shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\n' + code,
-        )
-    }
-    animated[name] = material
+    animated[name] = move(solid.clone(), { clock, wind })
   }
-  motion(
-    'canopy',
-    canopy(),
-    'transformed.x += wind * (.08+.23*position.y) * sin(clock*1.2 + instanceMatrix[3].x + 4.*position.y);',
-  )
+  motion('canopy', canopy(), nodes.canopyMotion)
+  motion('sprout', shapes.orb.clone(), nodes.sproutMotion)
+  motion('joint', shapes.box.clone(), nodes.jointMotion)
+  motion('tag', shapes.box.clone(), nodes.tagMotion)
+  motion('wing', shapes.box.clone(), nodes.wingMotion)
   animated.canopy.side = T.DoubleSide
-  motion(
-    'sprout',
-    shapes.orb.clone(),
-    'transformed.x += wind * sin(clock + instanceMatrix[3].x) * (.5 + position.y);',
-  )
-  for (const name of ['joint', 'tag'])
-    motion(
-      name,
-      shapes.box.clone(),
-      `
-      float theta = sin(clock + instanceMatrix[3].x) * ${name === 'joint' ? '0.65' : 'wind'};
-      float c = cos(theta), s = sin(theta);
-      vec2 pivot = vec2(.5,0.);
-      vec2 size = vec2(length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-      transformed.yz = mat2(c,s,-s,c)*((position.yz-pivot)*size)/size+pivot;
-    `,
-    )
-  motion(
-    'wing',
-    shapes.box.clone(),
-    `
-    float t = clock * .18;
-    float flap = .6 * sin(clock * 4. + instanceMatrix[3].x);
-    float side = sign(instanceMatrix[2].x);
-    vec3 p = vec3(8.*cos(t), .76*sin(2.*t), 8.*sin(t));
-    float span = (position.x+.5)*.43;
-    p += vec3(cos(t),0.,sin(t))*side*span*cos(flap);
-    p.y += span*sin(flap)+position.y*.05;
-    p += vec3(-sin(t),0.,cos(t))*position.z*.18;
-    transformed = vec3(-side*p.z/.43,p.y/.05,side*p.x/.18);
-  `,
-  )
   // A soft footprint of light on the sand costs one shared draw at dusk.
   shapes.glow = new T.PlaneGeometry()
-  const glow = new T.MeshBasicMaterial({
+  const glow = new T.MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
   })
-  glow.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec2 radial;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nradial = position.xy;',
-      )
-    shader.fragmentShader =
-      'varying vec2 radial;\n' +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        'diffuseColor.a *= pow(max(0.,1.-4.*dot(radial,radial)), 2.);\n#include <opaque_fragment>',
-      )
-  }
+  nodes.falloff(glow)
   animated.glow = glow
   // Soft, local contact occlusion under stalls, pots and walls.
   shapes.contact = new T.PlaneGeometry()
-  const contact = new T.MeshBasicMaterial({
+  const contact = new T.MeshBasicNodeMaterial({
     color: 0x603424,
     transparent: true,
     opacity: 0.42,
     depthWrite: false,
   })
-  contact.onBeforeCompile = glow.onBeforeCompile
+  nodes.falloff(contact)
   animated.contact = contact
   const air = airspace(damage?.broken)
   const pools = {},
@@ -161,17 +95,12 @@ export function stream(scene, plan, compose, damage) {
     if (!m || m.count === m.instanceMatrix.count) {
       const next = new T.InstancedMesh(
         shapes[type],
-        type === 'fabric'
-          ? fabric
-          : type === 'light'
-            ? lamp
-            : animated[type] || solid,
+        type === 'fabric' ? fabric : type === 'light' ? lamp : animated[type] || solid,
         m ? m.count * 2 : 256,
       )
       next.count = m?.count || 0
       next.frustumCulled = false
-      next.receiveShadow =
-        type !== 'glow' && type !== 'contact' && type !== 'light'
+      next.receiveShadow = type !== 'glow' && type !== 'contact' && type !== 'light'
       next.castShadow = next.receiveShadow && type !== 'fabric'
       next.setColorAt(0, color)
       if (m) {
@@ -227,8 +156,7 @@ export function stream(scene, plan, compose, damage) {
     active = []
     count = 0
     for (const a of plan.tiles.around(x, z, 150)) {
-      if (damage?.broken.has(a.building) || damage?.broken.has(a.other))
-        continue
+      if (damage?.broken.has(a.building) || damage?.broken.has(a.other)) continue
       const d = Math.hypot(x - a.x, y - a.y, z - a.z)
       if (d > a.lod[2] || (!a.r && d > a.lod[1])) continue
       current = a
@@ -236,22 +164,9 @@ export function stream(scene, plan, compose, damage) {
       if (lit && a.animation === 'light' && d < 35)
         add('glow', 0xffa345, 0, 0.029 - a.y, 0.94, 4, 4, 1, -Math.PI / 2)
       if (d < 40) {
-        if (a.r)
-          add(
-            'contact',
-            0xffffff,
-            0,
-            0.038,
-            0,
-            4 * a.r,
-            3 * a.r,
-            1,
-            -Math.PI / 2,
-          )
-        if (a.type === 'porch')
-          add('contact', 0xffffff, 0, 0.05, -1.43, 6.3, 2.7, 1, -Math.PI / 2)
-        if (a.type === 'terrace')
-          add('contact', 0xffffff, 0, 0.025, 0, 6.3, 4.7, 1, -Math.PI / 2)
+        if (a.r) add('contact', 0xffffff, 0, 0.038, 0, 4 * a.r, 3 * a.r, 1, -Math.PI / 2)
+        if (a.type === 'porch') add('contact', 0xffffff, 0, 0.05, -1.43, 6.3, 2.7, 1, -Math.PI / 2)
+        if (a.type === 'terrace') add('contact', 0xffffff, 0, 0.025, 0, 6.3, 4.7, 1, -Math.PI / 2)
       }
       active.push(a)
     }

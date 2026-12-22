@@ -25,10 +25,8 @@ try {
   console.log(
     browser.version(),
     await page.evaluate(() => {
-      const gl = document.querySelector('body > canvas').getContext('webgl2')
-      return gl.getParameter(
-        gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL,
-      )
+      const surface = document.querySelector('body > canvas')
+      return surface.dataset.adapter || surface.dataset.backend
     }),
   )
   const key = (k) => page.keyboard.press(k)

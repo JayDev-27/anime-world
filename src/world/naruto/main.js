@@ -1,4 +1,7 @@
-import { listenRealm, ownRenderer, drawNext } from '../../shared/realm-life.js'
+import { reactions } from '../../render/reactions.ts'
+import { timeline } from '../../render/timeline.ts'
+import { device } from '../../render/device.ts'
+import { listenRealm, ownRenderer } from '../../shared/realm-life.js'
 import { sightline } from './maps/sightline.js'
 import { realmGate, arriving } from '../../shared/realm-gate.js'
 import { leafGate, approachGate } from './maps/crossroads.js'
@@ -25,7 +28,7 @@ import { room } from './maps/interior.js'
 import { districts } from './maps/districts.js'
 import { air } from './maps/air.js'
 import { finish, displayScale } from './maps/finish.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { controls } from './maps/controls.js'
 import { workshop } from './maps/build.js'
 import { landscape, atmosphere } from './maps/landscape.js'
@@ -36,20 +39,18 @@ import { onPreferences } from '../../entry/settings.js'
 import { resolve } from '../../entry/options.js'
 import { heads } from '../../entry/hud.js'
 
-export function village() {
+export async function village() {
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(48, 1, 0.075, 1100)
-  const renderer = new T.WebGLRenderer({
-    antialias: false,
-    powerPreference: 'high-performance',
-  })
+  const renderer = await device()
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   ownRenderer(renderer, scene)
+  const particles = reactions(renderer, scene)
   document.body.append(renderer.domElement)
-  const sight = sightline()
+  const sight = sightline({ stableCoverage: !!renderer.backend.isWebGPUBackend })
   const b = workshop(scene, undefined, sight)
   const daylight = atmosphere(b)
   const lighting = (dusk) => {
@@ -97,7 +98,6 @@ export function village() {
   }
   resize()
   listenRealm('resize', resize)
-  const sun = scene.getObjectByProperty('isDirectionalLight', true)
   let current = null
   const update = controls(
     camera,
@@ -152,6 +152,7 @@ export function village() {
     lastStage = null
     quality = q
     render.configure(q)
+    water.configure(q)
     if (previous?.scale !== q.scale) resize()
     if (camera.fov !== q.fov) {
       camera.fov = q.fov
@@ -160,49 +161,42 @@ export function village() {
     crowd.detail = q.crowd
     b.ranges.view = q.view
     b.ranges.foliage = q.foliage
-    if (previous?.shadowSize !== q.shadowSize || previous?.softShadows !== q.softShadows) {
-      renderer.shadowMap.enabled = q.shadowSize > 0
-      if (q.shadowSize) {
-        sun.shadow.mapSize.set(q.shadowSize, q.shadowSize)
-        sun.shadow.radius = q.softShadows ? 2.6 : 1.6
-        sun.shadow.map?.dispose()
-        sun.shadow.map = null
-      }
-      renderer.shadowMap.needsUpdate = true
-    }
   })
   let prologue
-  const settings = document.getElementById('preferences')
-  let last = 0
-  let shown = null
+  const frames = timeline(
+    renderer,
+    draw,
+    () =>
+      !!document.querySelector(
+        '#preferences[open],#companion[open],#photo-studio[open],#story-log[open],#wardrobe[open],#atlas[open]',
+      ),
+  )
   function present(world, view) {
+    particles.draw()
+    hud.tick(performance.now(), view)
+    if (world === scene) water.reflect(view)
     if (world === scene && !renderer.shadowMap.needsUpdate) {
       forestVisibility.screen(view.position)
       sight.screen(view, portal.visible)
     }
     try {
-      render(world, view)
+      const [traveler, contact] = follow.subjects()
+      render(
+        world,
+        view,
+        world === scene && contact?.visible && traveler?.parent === scene ? traveler : undefined,
+      )
     } finally {
       sight.restore()
       forestVisibility.restore()
     }
   }
-  function draw(t) {
-    hud.tick(t, shown?.view ?? camera)
-    if (settings.open) {
-      updatePortal(0)
-      // Hold the simulation but keep presenting, so graphics changes preview live.
-      last = t
-      if (shown) present(shown.world, shown.view)
-      drawNext(draw)
-      return
-    }
-    const dt = Math.min((t - last) / 1000, 0.1)
+  function draw(t, dt) {
     const stage = prologue?.(dt, t * 0.001)
     population.visible = !stage
     if (stage) {
+      particles.step(dt, null)
       updatePortal(dt)
-      last = t
       b.mat.breeze.value = t * 0.001
       if (
         stage === scene &&
@@ -215,24 +209,20 @@ export function village() {
         forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
       }
       lastStage = stage
-      render(stage, camera)
-      shown = { world: stage, view: camera }
-      drawNext(draw)
+      frames.screen.submit(stage, camera, () => render(stage, camera))
       return
     }
     prologue = null
     const duelView = fight(dt, camera)
     if (duelView) {
+      particles.step(dt, null)
       updatePortal(dt)
-      last = t
       population.visible = false
       b.mat.breeze.value = t * 0.001
       forecast(dt)
       b.refine(duelView.position)
       forestVisibility(duelView.position, renderer.shadowMap.needsUpdate)
-      present(scene, duelView)
-      shown = { world: scene, view: duelView }
-      drawNext(draw)
+      frames.screen.submit(scene, duelView, () => present(scene, duelView))
       return
     }
     const state = update(dt)
@@ -243,7 +233,6 @@ export function village() {
     )
     state.talking = !!visitors.speaking
     updatePortal(dt, running && state.roaming && !state.talking)
-    last = t
     b.mat.breeze.value = t * 0.001
     if (!current) forecast(dt)
     wind(t * 0.001)
@@ -276,16 +265,32 @@ export function village() {
       const singleView = !renderer.shadowMap.needsUpdate && mirrorLevel(view.position) === null
       if (singleView) sight.aim(view, portal.visible)
       crowd(t * 0.001, camera.position, visitors.speaking, singleView ? sight.person : null)
-      water(dt, camera.position, state.motion, view, state.cut)
+      water.step(dt, camera.position, state.motion, state.cut)
     }
-    present(world, view)
-    shown = { world, view }
-    if (running) drawNext(draw)
+    const feet = camera.position
+    const w = state.motion.water
+    const wet = w?.depth > 0.025
+    const ground = wet
+      ? 'water'
+      : state.roof
+        ? 'wood'
+        : Math.abs(feet.x) > 93 || feet.z > 74
+          ? 'grass'
+          : 'earth'
+    particles.step(
+      dt,
+      current || state.elevated || state.guided || state.talking
+        ? null
+        : { x: feet.x, y: wet ? w.level : feet.y - travelerEye, z: feet.z },
+      ground,
+      state.jump && !wet,
+    )
+    frames.screen.submit(world, view, () => present(world, view), ...follow.subjects())
   }
 
   // Render the real first frame before the title clears, then sleep behind selection.
   let running = false
-  draw(performance.now())
+  frames.prime()
   function play(slot) {
     if (running) return
     if (slot)
@@ -299,8 +304,7 @@ export function village() {
         renderer,
       })
     running = true
-    last = performance.now()
-    drawNext(draw)
+    frames.start()
   }
 
   return { play }

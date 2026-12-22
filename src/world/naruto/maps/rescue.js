@@ -97,7 +97,7 @@ export function rescue(root, box, particles) {
   }
   const warm = lamp.color.clone()
   const flare = new T.Color(0xffb357)
-  return (time, { beat, age, impact: t, dt = 1 / 60 }) => {
+  return (time, { beat, age, impact: t, dt = 1 / 60, flashes=true }) => {
     evacuate(time, dt, beat)
     const pose = actionAt(t)
     const { launch, fly, fall, swing } = pose
@@ -161,7 +161,7 @@ export function rescue(root, box, particles) {
     particles(time, t - crash, rise)
     cast.visible = rise > 0
     cast.position.z = 7.4 - 2.38 * (1 - rise)
-    const flash = Math.max(0, 1 - Math.min(Math.abs(t - strike), Math.abs(t - crash)) * 6)
+    const flash = flashes ? Math.max(0, 1 - Math.min(Math.abs(t - strike), Math.abs(t - crash)) * 6) : 0
     lamp.position.set(flash, 3.4 - 0.85 * flash, 14.8 - 1.92 * flash)
     lamp.intensity = 24 + 92 * flash
     lamp.color.copy(warm).lerp(flare, flash)

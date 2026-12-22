@@ -1,0 +1,28 @@
+{
+  "browser": "159.0.8154.113",
+  "backend": "webgl2",
+  "checks": {
+    "title": [],
+    "title-realms": [],
+    "settings": [],
+    "settings-mobile": [],
+    "title-mobile": [],
+    "dialogue-large": [],
+    "journal": [],
+    "dialogue-log": [],
+    "dialogue-landscape": [],
+    "dialogue-mobile": [],
+    "hud": [],
+    "traveler-menu": [],
+    "destinations": [],
+    "map": [],
+    "map-mobile": [],
+    "traveler-mobile": [],
+    "photo": []
+  },
+  "errors": [],
+  "photo": {
+    "bytes": 2216015,
+    "colors": 7362
+  }
+}

@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 
 // The porch extends 1.24 m past the facade. Both cameras measure the same
 // signed distance from the open panels, even on the rotated shop rows.
@@ -79,7 +80,7 @@ export function doorwayView(renderer, traveler) {
     }
   }
 
-  const buffer = new T.WebGLRenderTarget(1, 1)
+  const buffer = new T.RenderTarget(1, 1, { type: T.HalfFloatType })
   const up = new T.Vector3(0, 1, 0)
   const lens = new T.PerspectiveCamera()
   const rotation = new T.Quaternion()
@@ -87,16 +88,7 @@ export function doorwayView(renderer, traveler) {
   const size = new T.Vector2()
   const pane = new T.Mesh(
     new T.PlaneGeometry(),
-    new T.ShaderMaterial({
-      uniforms: { viewMap: { value: buffer.texture }, size: { value: size } },
-      vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `uniform sampler2D viewMap;
-      uniform vec2 size;
-      void main(){
-        gl_FragColor=texture2D(viewMap,gl_FragCoord.xy/size);
-        #include <colorspace_fragment>
-      }`,
-    }),
+    nodes.doorView({ uniforms: { viewMap: { value: buffer.texture } } }),
   )
   return (camera, scene, d, time, night, updateOutside) => {
     const { house, inner, outer, building, along, across } = d
@@ -120,9 +112,10 @@ export function doorwayView(renderer, traveler) {
     const squeeze = T.MathUtils.smoothstep(depth, -0.38, 0.56)
     const radius = 2.68 - 1.32 * squeeze
     const sideView = 1 - T.MathUtils.smoothstep(Math.abs(Math.cos(angle)), 0, 0.86)
+    const rest = camera.fov
     const fov =
-      57 +
-      43 *
+      rest +
+      (100 - rest) *
         Math.max(squeeze, sideView) *
         (1 - T.MathUtils.smoothstep(Math.abs(along), 0.56, inRoom ? d.depth : 1.71))
     // An edge-on eye must stay clear of the wall cutaway plane. Give the
@@ -142,7 +135,8 @@ export function doorwayView(renderer, traveler) {
     const reach = Math.hypot(lateral - across, gap - along)
     camera.fov = Math.max(
       fov,
-      (1 - blend) * 2 * T.MathUtils.radToDeg(Math.atan2(1.18, Math.max(0.88, reach))) + blend * 57,
+      (1 - blend) * 2 * T.MathUtils.radToDeg(Math.atan2(1.18, Math.max(0.88, reach))) +
+        blend * rest,
     )
     camera.updateProjectionMatrix()
     const eyeHeight = 1.015 + T.MathUtils.clamp(d.tilt, -0.1, 0.31) * 0.56
@@ -184,7 +178,7 @@ export function doorwayView(renderer, traveler) {
     // Both lenses use the same projection at the join. Restore the free
     // camera lens even if the player stops exactly on the sill.
     const restore = () => {
-      camera.fov = 57
+      camera.fov = rest
       camera.updateProjectionMatrix()
     }
     traveler.visible = !crossing

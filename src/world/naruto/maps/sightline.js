@@ -31,7 +31,20 @@ export function behindSeal(eye, { min, max }) {
 // A shadow/reflection pass must always see the original batches. Keep a
 // separate compact buffer for the main view and swap the references back
 // immediately after drawing. Buffer uploads only happen on membership change.
-export function sightline() {
+export function sightline({ compactInstances = true, stableCoverage = false } = {}) {
+  // Keep sample coverage consistent when Metal repacks instanced batches.
+  // With opaque alpha every covered sample survives. r188 enables this
+  // multisample state only on multisampled targets, never in the mirror.
+  function cover(material) {
+    if (
+      stableCoverage &&
+      material &&
+      !material.transparent &&
+      material.opacity === 1 &&
+      !material.alphaMap
+    )
+      material.alphaToCoverage = true
+  }
   const batches = [],
     edited = []
   const frustum = new T.Frustum(),
@@ -98,51 +111,103 @@ export function sightline() {
     }
     return false
   }
+  // Keep bounds contiguous. Trees and brush can account for over a
+  // hundred thousand members. One Box3 plus two Vectors per member caused
+  // large garbage collections during portal transfers. The small pad covers
+  // rounding the outward faces to floats across the full world extent.
+  const itemBox = new T.Box3()
+  const groupBox = new T.Box3()
+  const stride = 12
+  function pack(array, i, box) {
+    box.min.toArray(array, 6 * i)
+    box.max.toArray(array, 6 * i + 3)
+  }
+  function inView(array, i) {
+    itemBox.min.fromArray(array, 6 * i)
+    itemBox.max.fromArray(array, 6 * i + 3)
+    return visible(itemBox)
+  }
   function track(mesh, envelope) {
+    cover(mesh.material)
     if (mesh.count < 2 || !mesh.instanceColor) return
-    const bounds = []
-    for (let i = 0; i < mesh.count; i++) {
+    const count = mesh.count
+    const bounds = new Float32Array(count * 6)
+    const blocks = count >= 2 * stride ? new Float32Array(Math.ceil(count / stride) * 6) : null
+    groupBox.makeEmpty()
+    for (let i = 0; i < count; i++) {
       mesh.getMatrixAt(i, transform)
-      bounds.push(envelope.clone().applyMatrix4(transform))
+      itemBox.copy(envelope).applyMatrix4(transform).expandByScalar(0.001)
+      pack(bounds, i, itemBox)
+      if (blocks) {
+        groupBox.union(itemBox)
+        if ((i + 1) % stride === 0 || i + 1 === count) {
+          pack(blocks, Math.floor(i / stride), groupBox)
+          groupBox.makeEmpty()
+        }
+      }
     }
-    const indices = new Int32Array(mesh.count).fill(-1)
+    const indices = compactInstances ? new Int32Array(count).fill(-1) : null
     batches.push({
       mesh,
+      count,
       bounds,
+      blocks,
       indices,
       source: mesh.instanceMatrix,
       rgb: mesh.instanceColor,
-      visible: mesh.count,
+      visible: count,
       valid: false,
     })
   }
   const body = new T.Box3()
-  function visible(box) {
+  // Occluders use actual opaque walls. An uncompacted view only trims
+  // tails at the frustum and seal and keeps the original instance IDs.
+  function visible(box, obstacles = compactInstances) {
     return (
       frustum.intersectsBox(box) &&
-      !behindWall(eye, box) &&
       !(sealActive && behindSeal(eye, box)) &&
-      !hiddenByHouse(box)
+      (!obstacles || (!behindWall(eye, box) && !hiddenByHouse(box)))
     )
   }
   function person({ x, z }) {
     // Include arm swing, contact patch, tall hats and the noodle counter.
     body.min.set(x - 1.45, -0.25, z - 1.45)
     body.max.set(x + 1.45, 2.85, z + 1.45)
-    return visible(body)
+    return visible(body, true)
   }
   function prepare(batch) {
-    const { bounds, indices, source, rgb } = batch
+    const { count, bounds, blocks, indices, source, rgb } = batch
+    // On native WebGPU a change of instance ID can change derivatives on
+    // thin edges. Keep the original buffer bindings and trim only a hidden
+    // contiguous tail. This preserves draw order and avoids all GPU uploads.
+    if (!indices) {
+      let end = count
+      while (end) {
+        const block = Math.floor((end - 1) / stride)
+        const begin = block * stride
+        if (blocks && !inView(blocks, block)) {
+          end = begin
+          continue
+        }
+        while (end > begin && !inView(bounds, end - 1)) end--
+        if (end > begin) break
+      }
+      batch.visible = end
+      return
+    }
     let n = 0,
       dirty = false
-    for (let i = 0; i < bounds.length; i++) {
-      const box = bounds[i]
-      if (!visible(box)) continue
+    for (let i = 0; i < count; i++) {
+      if (blocks && i % stride === 0 && !inView(blocks, i / stride)) {
+        i += stride - 1
+        continue
+      }
+      if (!inView(bounds, i)) continue
       if (indices[n] !== i) dirty = true
       indices[n++] = i
     }
     batch.visible = n
-    if (!n || n === bounds.length) {
+    if (!n || n === count) {
       batch.ready = false
       return
     }
@@ -168,7 +233,7 @@ export function sightline() {
     if (!matrix.equals(last) || active !== sealActive) {
       last.copy(matrix)
       eye.setFromMatrixPosition(view.matrixWorld)
-      frustum.setFromProjectionMatrix(matrix)
+      frustum.setFromProjectionMatrix(matrix, view.coordinateSystem)
       nearbyFaces()
       viewRevision++
       sealActive = active
@@ -180,6 +245,7 @@ export function sightline() {
     shortened = []
   const vertex = new T.Vector3()
   function ground(mesh, columns) {
+    cover(mesh.material)
     const g = mesh.geometry,
       stride = columns * 6 * 4
     const blocks = []
@@ -207,15 +273,16 @@ export function sightline() {
       else g.setDrawRange(first * stride, Math.min(g.index.count, end * stride) - first * stride)
     }
     for (const batch of batches) {
-      const { mesh, bounds } = batch
+      const { mesh, count } = batch
       if (!mesh.visible || !mesh.intersectsFrustum(frustum)) continue
       if (batch.valid !== viewRevision) {
         prepare(batch)
         batch.valid = viewRevision
       }
-      if (batch.visible === bounds.length) continue
+      if (batch.visible === count) continue
       edited.push(batch)
       if (batch.visible === 0) mesh.visible = false
+      else if (!compactInstances) mesh.count = batch.visible
       else {
         mesh.instanceMatrix = batch.matrices
         mesh.instanceColor = batch.colors
@@ -229,13 +296,13 @@ export function sightline() {
       g.setDrawRange(start, count)
     }
     shortened.length = 0
-    for (const { mesh, bounds, source, rgb } of edited) {
+    for (const { mesh, count, source, rgb } of edited) {
       mesh.visible = true
       mesh.instanceMatrix = source
       mesh.instanceColor = rgb
-      mesh.count = bounds.length
+      mesh.count = count
     }
     edited.length = 0
   }
-  return { building, ground, track, aim, person, screen, restore }
+  return { compactInstances, cover, building, ground, track, aim, person, screen, restore }
 }

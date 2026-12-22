@@ -1,3 +1,4 @@
+import * as nodes from './material-nodes.js'
 import { movement } from './titan-motion.js'
 import { portrait } from './titan-face.js'
 import { joint, studio } from '../../naruto/character/sculpt.js'
@@ -344,31 +345,6 @@ export function femaleTitan(root) {
   // the red muscle only. Keep the shared villager material unchanged.
   const paint = torso.children.find((o) => o.isMesh).material
   paint.customProgramCacheKey = () => 'titan-fibres-v1'
-  paint.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 objectPoint;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nobjectPoint=position;',
-      )
-    shader.fragmentShader =
-      'varying vec3 objectPoint;\n' +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
-      vec3 V=normalize(vViewPosition);
-      float edge=clamp(1.-abs(dot(normal,V)),0.,1.);
-      float light=dot(normal,normalize(vec3(-.48,.54,.67)));
-      float u=objectPoint.x+.43*objectPoint.z+.015*sin(8.*objectPoint.y);
-      float sine=sin(u*165.)*sin(u*39.);
-      float fibre=smoothstep(.1,.32,diffuseColor.r-diffuseColor.g)*(1.-smoothstep(.08,.27,diffuseColor.g));
-      vec3 key=diffuseColor.rgb*(.32+.51*smoothstep(-.31,.44,light)+.11*smoothstep(.53,.62,light));
-      outgoingLight=(.26*outgoingLight+.78*key)*(1.+.26*sine*fibre*(1.-smoothstep(.008,.036,fwidth(u))));
-      outgoingLight+=vec3(1.,.31,.051)*pow(edge,3.)*(.14+.76*smoothstep(-.4,.92,normal.y+.73*abs(normal.x)));
-      outgoingLight*=1.-.53*smoothstep(.89,1.,edge);
-      #include <opaque_fragment>
-    `,
-      )
-  }
+  nodes.surfaceBands(paint)
   return movement({ titan, torso, head, hair, eyes, arms, legs, fingers })
 }

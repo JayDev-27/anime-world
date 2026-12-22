@@ -1,5 +1,6 @@
+import * as nodes from './material-nodes.js'
 import { dressTraveler } from '../../../shared/wayfarer.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import alex from './alex-fit.json' with { type: 'json' }
 import { climbing } from './climbing.js'
 
@@ -11,7 +12,7 @@ const pi = Math.PI
 // Bones never join the draw scene. Each shape is submitted in a single batch.
 export function company(scene) {
   const groups = new Map(),
-    mat = new T.MeshStandardMaterial({ roughness: 0.76 })
+    mat = new T.MeshStandardNodeMaterial({ roughness: 0.76 })
   const box = new T.BoxGeometry(),
     round = new T.CylinderGeometry(0.5, 0.5, 1, 12),
     coat = new T.CylinderGeometry(0.38, 0.5, 1, 14),
@@ -99,24 +100,14 @@ export function company(scene) {
     part(hips, box, ink, 0, 0.09, 0.19, 0.066, 0.044, 0.015)
     const contact = new T.Mesh(
       new T.PlaneGeometry(0.93, 0.65).rotateX(-pi / 2),
-      new T.MeshBasicMaterial({
+      new T.MeshBasicNodeMaterial({
         color: 0x241723,
         transparent: true,
         opacity: 0.52,
         depthWrite: false,
       }),
     )
-    contact.material.onBeforeCompile = (s) => {
-      s.vertexShader =
-        'varying vec2 st;\n' +
-        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nst=uv-.5;')
-      s.fragmentShader =
-        'varying vec2 st;\n' +
-        s.fragmentShader.replace(
-          '#include <opaque_fragment>',
-          'diffuseColor.a*=1.-smoothstep(.09,.5,length(st));\n#include <opaque_fragment>',
-        )
-    }
+    nodes.groundContact(contact.material)
     scene.add(contact)
     const cheek = ball.clone()
     const contour = cheek.attributes.position

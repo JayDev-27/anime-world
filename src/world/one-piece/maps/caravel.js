@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { batches, rig } from '../../../shared/traveler.js'
 import { kit, cream, iron, gold, pi } from './kit.js'
 import { clinkerHull } from './hull.js'
@@ -22,41 +23,8 @@ function canvas(ship, clock, top, w, h) {
     )
   }
   g.computeVertexNormals()
-  const m = new T.MeshLambertMaterial({ side: T.DoubleSide })
-  m.onBeforeCompile = (s) => {
-    s.uniforms.breeze = clock
-    s.vertexShader =
-      'uniform float breeze; varying vec2 cloth;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
- #include <begin_vertex>
- cloth=uv;
- transformed.z+=sin(uv.y*3.14159)*.084*sin(breeze*2.1+position.y*1.7+position.x);
- `,
-      )
-    s.fragmentShader =
-      'varying vec2 cloth;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
- #include <color_fragment>
- vec2 q=cloth-.5;
- vec2 hem=abs(q);
- float seam=smoothstep(.47,.5,abs(fract(cloth.x*16.)-.5));
- vec3 linen=vec3(1.,.89,.69)*(.98-.18*seam+.016*sin(q.x*940.));
- float rim=max(hem.x,hem.y);
- if(rim>.449) linen=vec3(.015,.19,.21);
- if(abs(rim-.437)<.005) linen=vec3(.74,.32,.03);
- q.x*=1.55;
- float r=length(q);
- float ray=pow(abs(cos(4.*atan(q.y,q.x))),10.);
- if(abs(r-.215)<.014||r<.105+.23*ray) linen=vec3(.84,.37,.046);
- if(r<.069) linen=vec3(.015,.19,.21);
- diffuseColor.rgb*=linen;
- `,
-      )
-  }
+  const m = new T.MeshLambertNodeMaterial({ side: T.DoubleSide })
+  nodes.sail(m, {breeze: clock})
   ship.add(new T.Mesh(g, m))
 }
 

@@ -1,11 +1,12 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { guardian } from './guardian.js'
 import { random } from '../maps/route.js'
 import { target } from './duel.js'
 
 const tau = 2 * Math.PI
 const glow = (color, opacity = 1) =>
-  new T.MeshBasicMaterial({
+  new T.MeshBasicNodeMaterial({
     color,
     transparent: true,
     opacity,
@@ -21,7 +22,7 @@ function add(parent, geometry, material) {
 function particles(root, dust) {
   const count = dust ? 36 : 96
   const mat = dust
-    ? new T.MeshLambertMaterial({
+    ? new T.MeshLambertNodeMaterial({
         color: 0xb8a18a,
         transparent: true,
         depthWrite: false,
@@ -157,7 +158,7 @@ export function battleFX(root) {
   const fill = add(
     root,
     new T.CircleGeometry(1, 64),
-    new T.MeshBasicMaterial({
+    new T.MeshBasicNodeMaterial({
       color: 0xff2314,
       transparent: true,
       opacity: 0.42,
@@ -169,7 +170,7 @@ export function battleFX(root) {
   for (const o of [ring, hazard, fill, shock]) o.rotation.x = -Math.PI / 2
   const cloud = new T.Group()
   root.add(cloud)
-  const smoke = new T.MeshLambertMaterial({ color: 0x4a4161, flatShading: true })
+  const smoke = new T.MeshLambertNodeMaterial({ color: 0x4a4161, flatShading: true })
   for (let i = 0; i < 15; i++) {
     const m = add(cloud, new T.IcosahedronGeometry(1, 1), smoke)
     m.position.set(Math.cos(i * 2.4) * i * 0.23, Math.sin(i) * 0.46, Math.sin(i * 2.4) * i * 0.23)
@@ -186,16 +187,11 @@ export function battleFX(root) {
   const pool = add(
     root,
     new T.PlaneGeometry(1, 1),
-    new T.ShaderMaterial({
+    nodes.strikeFlare({
       uniforms: { tint: { value: new T.Color() }, strength: { value: 0 } },
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      vertexShader: `varying vec2 st;
-      void main(){st=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 st; uniform vec3 tint;uniform float strength;
-      void main(){float light=pow(max(0.,1.-dot(st,st)),3.);
-      gl_FragColor=vec4(tint,light*strength);}`,
     }),
   )
   pool.rotation.x = -Math.PI / 2
@@ -212,7 +208,7 @@ export function battleFX(root) {
     add(
       root,
       new T.ConeGeometry(0.4, 1, 6),
-      new T.MeshStandardMaterial({ color: 0x59332a, flatShading: true }),
+      new T.MeshStandardNodeMaterial({ color: 0x59332a, flatShading: true }),
     ),
   )
   let burst = 3,

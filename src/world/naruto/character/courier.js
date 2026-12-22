@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { clips, strideDriver } from './stride.js'
 
 // Original, interchangeable costume states for one articulated travel rig.
@@ -60,7 +61,7 @@ export function courier(index) {
   const [name, base, trim, glow, mask] = looks[index]
   const actor = new T.Group()
   const solid = (color, metalness = 0, roughness = 0.72) =>
-    new T.MeshStandardMaterial({ color, metalness, roughness, side: T.DoubleSide })
+    new T.MeshStandardNodeMaterial({ color, metalness, roughness, side: T.DoubleSide })
   const weave = solid(base),
     sash = solid(trim),
     black = solid(0x171824),
@@ -69,37 +70,9 @@ export function courier(index) {
     ivory = solid(mask, 0.1, 0.37),
     pale = solid(0xf6e8bd)
   for (const cloth of [weave, sash, black, leather, gold, ivory, pale]) {
-    cloth.onBeforeCompile = (shader) => {
-      shader.vertexShader =
-        'varying vec2 threadUv;\n' +
-        shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\nthreadUv=uv;',
-        )
-      shader.fragmentShader =
-        'varying vec2 threadUv;\n' +
-        shader.fragmentShader
-          .replace(
-            '#include <map_fragment>',
-            `
-        vec2 p=threadUv*vec2(92.,128.);
-        float fade=1.-smoothstep(.18,.6,length(fwidth(p)));
-        diffuseColor.rgb*=.97+fade*.073*(cos(6.283*p.x)+cos(6.283*p.y));
-      `,
-          )
-          .replace(
-            '#include <opaque_fragment>',
-            `
-        float rim=pow(1.0-abs(dot(normal,normalize(vViewPosition))),3.);
-        vec3 key=normalize(vec3(-.72,.48,.45));
-        outgoingLight+=.4*diffuseColor.rgb*max(dot(key,normal),0.)
-           +rim*vec3(.088,.115,.137)*max(.15,dot(-key,normal));
-        #include <opaque_fragment>
-      `,
-          )
-    }
+    nodes.thread(cloth)
   }
-  const light = new T.MeshBasicMaterial({ color: glow })
+  const light = new T.MeshBasicNodeMaterial({ color: glow })
   const sphere = new T.SphereGeometry(1, 24, 16),
     rod = new T.CylinderGeometry(1, 1, 1, 10)
   function shape(parent, material, geometry, x = 0, y = 0, z = 0) {

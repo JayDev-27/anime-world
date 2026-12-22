@@ -1,5 +1,6 @@
+import * as nodes from './material-nodes.js'
 import { exhibit } from './residence.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { buildings, ground, approachLamps, beacons, orchardLamps } from './route.js'
 
 // Local +Z leads away from the residence. Keep a clear central lane between
@@ -436,48 +437,10 @@ export function courts({ site, part, box, pole, lantern, rock, braid }) {
 export function cascade(scene) {
   const clock = { value: 0 },
     dusk = { value: 0 }
-  const mat = new T.ShaderMaterial({
-    transparent: true,
-    side: T.DoubleSide,
-    depthWrite: false,
-    uniforms: { clock, dusk },
-    vertexShader: `varying vec2 p;uniform float clock;
-  void main(){
-    p=uv;vec3 v=position;
-    v.z+=.29*sin(12.*uv.x)+.12*sin(47.*uv.x+clock)+1.2*(1.-uv.y*uv.y);
-    v.x*=1.+.26*(1.-uv.y);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
-  }`,
-    fragmentShader: `varying vec2 p;uniform float clock,dusk;
-  void main(){
-    float t=sqrt(max(.01,1.1-p.y))-clock*.48;
-    float u=p.x+.021*sin(10.*p.y)+.009*sin(19.*t+11.*p.x);
-    float folds=sin(35.*u+2.*sin(8.*t))+sin(112.*u+t*5.)+.49*sin(229.*u-11.*t);
-    float glints=sin(191.*u-27.*t)*sin(128.*u+33.*t);
-    float white=smoothstep(.34,1.,folds+.62*glints);
-    float mist=1.-smoothstep(.01,.25,p.y);
-    float edge=smoothstep(.0,.19,min(p.x,1.-p.x)+.036*folds);
-    vec3 c=mix(vec3(.053,.31,.42),vec3(.72,.96,1.),.17+.64*white+.19*mist);
-    c+=vec3(.08,.16,.18)*smoothstep(.73,.95,glints);
-    gl_FragColor=vec4(c*mix(vec3(1.),vec3(.18,.29,.58),dusk),edge*(.68+.17*white+.12*mist));
-    #include <colorspace_fragment>
-  }`,
-  })
+  const mat = nodes.trainingArc({transparent: true,side: T.DoubleSide,depthWrite: false,uniforms: { clock, dusk },})
   const basin = new T.Mesh(
     new T.CircleGeometry(1, 64),
-    new T.ShaderMaterial({
-      uniforms: { clock, dusk },
-      transparent: true,
-      depthWrite: false,
-      vertexShader: `varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 p;uniform float clock,dusk;void main(){
-        float r=length(p-.5);
-        float waves=sin(89.*r-clock*4.+2.*sin(26.*p.x+clock)+sin(p.y*58.));
-        float froth=smoothstep(.71,1.,waves)*(.6+.4*sin(p.y*83.+clock))+.32*smoothstep(.36,.49,r);
-        gl_FragColor=vec4(mix(vec3(.045,.34,.36),vec3(.75,.98,1.),froth)*(1.-.73*dusk),.89);
-        #include <colorspace_fragment>
-      }`,
-    }),
+    nodes.trainingImpact({uniforms: { clock, dusk },transparent: true,depthWrite: false,}),
   )
   basin.rotation.x = -Math.PI / 2
   basin.scale.set(4.12, 3.28, 1)
@@ -488,7 +451,7 @@ export function cascade(scene) {
   water.rotation.y = Math.PI / 2
   const spray = new T.InstancedMesh(
     new T.IcosahedronGeometry(0.5, 1),
-    new T.MeshBasicMaterial({
+    new T.MeshBasicNodeMaterial({
       color: 0xcaf5ff,
       transparent: true,
       opacity: 0.029,

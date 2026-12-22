@@ -101,111 +101,184 @@
   visibility: hidden;
 }
 .crossing body {
-  background: #070a1c;
+  background: #f8f7f2;
 }
 #crossing-veil {
+  --margin: clamp(14px, 2.3vw, 48px);
+  --line: #b8ab924d;
   position: fixed;
-  z-index: 2147483600;
   inset: 0;
+  z-index: 2147483600;
+  color: #3c416b;
+  font:
+    700 1rem Manrope,
+    sans-serif;
+  background: radial-gradient(ellipse at 26% 18%, #fffefa, #f8f7f3 60%, #efede8);
+  isolation: isolate;
+  animation: passage-in 0.34s both;
+}
+#crossing-veil .seal-frame {
+  position: absolute;
+  inset: var(--margin);
+  border: 1px solid #b8ab928f;
+  border-radius: 26px;
+}
+#crossing-veil b {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #faf9f4;
+  border: 1px solid #bbac93;
+  box-shadow: 0 0 0 6px #f8f7f3;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+#crossing-veil b:nth-child(1) {
+  left: 50%;
+}
+#crossing-veil b:nth-child(2) {
+  left: 100%;
+  top: 50%;
+}
+#crossing-veil b:nth-child(3) {
+  left: 50%;
+  top: 100%;
+}
+#crossing-veil b:nth-child(4) {
+  left: 0;
+  top: 50%;
+}
+#crossing-veil .vine {
+  position: absolute;
+  width: clamp(48px, 11vw, 184px);
+  fill: none;
+  stroke: #c7bda5;
+  stroke-width: 1;
+  top: calc(var(--margin) - 4px);
+  left: calc(var(--margin) - 4px);
+  z-index: 1;
+}
+#crossing-veil .vine:nth-child(even) {
+  left: auto;
+  right: calc(var(--margin) - 4px);
+  transform: scaleX(-1);
+}
+#crossing-veil .vine:nth-child(n + 3) {
+  top: auto;
+  bottom: calc(var(--margin) - 4px);
+  transform: scaleY(-1);
+}
+#crossing-veil .vine:nth-child(4) {
+  transform: scale(-1);
+}
+#crossing-veil .seals {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  width: min(77vw, 136vh, 1320px);
+  gap: clamp(5px, 2.1vw, 44px);
+}
+.seals span {
   display: grid;
   place-items: center;
-  isolation: isolate;
-  color: #fff6de;
-  background: radial-gradient(ellipse at center, #213553, #070a1c 62%);
-  animation: enter-vortex 0.5s cubic-bezier(0.3, 0.08, 0.29, 1) both;
+  position: relative;
 }
-#crossing-veil:before,
-#crossing-veil:after {
+.seals svg {
+  width: 100%;
+  overflow: visible;
+}
+.seals .lit {
+  color: color-mix(in srgb, var(--jewel), #515783 32%);
+  animation: seal-breathe 1.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--jewel), transparent 30%));
+}
+.seals .lit::before,
+.seals .lit::after {
   content: '';
-  position: absolute;
-  /* Keep the radial mask on a bounded compositor layer while a map loads. */
-  width: calc(60vmax + 50vmin);
+  width: 8%;
   aspect-ratio: 1;
-  pointer-events: none;
-  background: repeating-conic-gradient(
-    from 30deg,
-    transparent 0 2deg,
-    var(--jewel) 2.08deg,
-    transparent 2.18deg 7deg,
-    transparent 9deg,
-    var(--jewel) 9.05deg,
-    transparent 9.33deg 15deg
-  );
-  mask-image: radial-gradient(circle closest-side, transparent 10%, #0004 32%, transparent 92%);
-  animation: turn-seal 30s linear infinite;
-}
-#crossing-veil:after {
-  animation-direction: reverse;
-  animation-duration: 17s;
-  opacity: 0.52;
-}
-#crossing-veil i {
-  position: absolute;
-  width: min(64vw, 52vh);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 1px solid var(--jewel);
-  outline: 1px dashed #ffe0a499;
-  outline-offset: 11px;
-  box-shadow:
-    inset 0 0 45px -15px var(--jewel),
-    0 0 66px -14px var(--jewel);
-  animation: turn-seal 14s linear infinite;
-}
-#crossing-veil i:before,
-#crossing-veil i:after {
-  content: '';
-  position: absolute;
-  inset: 14.5%;
-  border: 1px solid #ffdb927e;
   transform: rotate(45deg);
+  background: currentColor;
+  position: absolute;
+  top: -17%;
+  box-shadow: 0 0 1em var(--jewel);
 }
-#crossing-veil i:after {
-  transform: rotate(0);
+.seals .lit::after {
+  top: 110%;
 }
-#crossing-veil strong {
-  text-shadow:
-    0 1px 8px #000,
-    0 0 28px var(--jewel);
+.travel-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: min(88vw, 970px);
+}
+.travel-tip strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
   font:
-    600 clamp(22px, 3vw, 46px) Cinzel,
+    600 clamp(20px, min(3vw, 5.6vh), 46px)/1.2 Cinzel,
     serif;
-  letter-spacing: 0.08em;
-  z-index: 1;
+}
+.travel-tip strong:before,
+.travel-tip strong:after {
+  content: '';
+  height: 1px;
+  width: clamp(22px, 6vw, 114px);
+  background: linear-gradient(90deg, transparent, #bea97d);
+}
+.travel-tip strong:after {
+  transform: rotate(180deg);
+}
+.travel-tip p {
+  font-size: clamp(14px, min(1.55vw, 3.4vh), 22px);
+  margin: 0.62em auto 0;
+  max-width: 29em;
+  text-wrap: balance;
+  line-height: 1.45;
+  color: #515783;
 }
 #crossing-veil.arrive {
   animation: none;
 }
 #crossing-veil.reveal {
-  animation: gate-reveal 0.51s ease-out both;
+  animation: passage-in 0.5s ease-out reverse both;
   pointer-events: none;
 }
-@keyframes turn-seal {
+@keyframes passage-in {
+  from {
+    opacity: 0;
+  }
   to {
-    transform: rotate(360deg);
+    opacity: 1;
   }
 }
-@keyframes enter-vortex {
-  0% {
-    opacity: 0;
-    transform: scale(0.4);
-    filter: brightness(4);
-  }
-  45% {
-    opacity: 1;
-    filter: brightness(1.7);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-    filter: brightness(1);
+@keyframes seal-breathe {
+  to {
+    transform: translateY(-3%) scale(1.05);
   }
 }
-@keyframes gate-reveal {
-  to {
-    opacity: 0;
-    transform: scale(1.9);
-    filter: brightness(2.6);
+@media (max-aspect-ratio: 1/1) {
+  #crossing-veil .seals {
+    width: 84vw;
+    top: 42%;
+  }
+  .travel-tip {
+    bottom: 22%;
+  }
+}
+@media (max-height: 480px) {
+  #crossing-veil .seals {
+    top: 42%;
+    width: 115vh;
+  }
+  .travel-tip {
+    bottom: 10%;
   }
 }
 #waygate[data-gate='sand'] {
@@ -243,7 +316,7 @@
   position: fixed;
   content: '';
   inset: 0;
-  background: radial-gradient(ellipse at center, #213553, #070a1c 62%);
+  background: #f8f7f2;
   z-index: 2147483500;
 }
 #crossing-veil {

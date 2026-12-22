@@ -12,7 +12,27 @@ export function workshop(scene, shared, sight) {
   const mat = shared?.mat ?? materials(),
     rng = random(83),
     batches = new Map()
+  // A refinement can swap a cutout branch for either solid LOD.
+  sight?.cover?.(mat.leafSolid)
+  sight?.cover?.(mat.leafCrown)
   const lods = []
+  const leafTypes = new WeakMap()
+  function foliageMaterial(g) {
+    if (!mat.leafSolid) return mat.leaf
+    if (!leafTypes.has(g)) {
+      const blade = g.getAttribute('blade')
+      let result = mat.leafSolid
+      for (let i = 0; blade && i < blade.count; i++) {
+        if (blade.getZ(i) > 0.5) {
+          result = mat.leaf
+          break
+        }
+        if (blade.getZ(i) < -0.5) result = mat.leafCrown
+      }
+      leafTypes.set(g, result)
+    }
+    return leafTypes.get(g)
+  }
   const shapes = shared?.shapes ?? {
     box: new T.BoxGeometry(),
     drum: new T.CylinderGeometry(0.5, 0.5, 1, 32),
@@ -90,6 +110,7 @@ export function workshop(scene, shared, sight) {
     const obj = new T.Mesh(g, m)
     obj.castShadow = cast
     obj.receiveShadow = true
+    sight?.cover?.(obj.material)
     scene.add(obj)
     return obj
   }
@@ -117,7 +138,11 @@ export function workshop(scene, shared, sight) {
           'blade',
           new T.Float32BufferAttribute(g.getAttribute('position').count * 3, 3),
         )
-      const obj = new T.InstancedMesh(g, mat[material], items.length)
+      const obj = new T.InstancedMesh(
+        g,
+        material === 'leaf' ? foliageMaterial(g) : mat[material],
+        items.length,
+      )
       if (material === 'leaf' && mat.leafDepth) obj.customDepthMaterial = mat.leafDepth
       for (let i = 0; i < items.length; i++) {
         obj.setMatrixAt(i, items[i][0])
@@ -182,7 +207,7 @@ export function workshop(scene, shared, sight) {
         const bounds = new T.Box3().makeEmpty()
         for (const [matrix] of items)
           bounds.expandByPoint(new T.Vector3().setFromMatrixPosition(matrix))
-        lods.push({ obj, shape, bounds })
+        lods.push({ obj, shape, bounds, foliage: material === 'leaf' })
       }
       obj.castShadow =
         material !== 'cedar' &&
@@ -210,6 +235,7 @@ export function workshop(scene, shared, sight) {
       // expensive cutout blades. The sky occupies the final opaque slot.
       if (material === 'leaf') obj.renderOrder = 1
       obj.receiveShadow = true
+      sight?.cover?.(obj.material)
       scene.add(obj)
     }
     batches.clear()
@@ -226,7 +252,8 @@ export function workshop(scene, shared, sight) {
     lastEye.copy(position)
     lastView = v
     lastFoliage = f
-    for (const { obj, shape, bounds } of lods) {
+    for (const { obj, shape, bounds, foliage } of lods) {
+      const previous = obj.geometry
       const d = bounds.distanceToPoint(position)
       if (shape === 'oldTrunk') {
         obj.geometry = d < 79 * f ? shapes.oldTrunk : shapes.farTrunk
@@ -251,6 +278,7 @@ export function workshop(scene, shared, sight) {
       } else if (shape === 'canopy' && d < 19 * f) {
         obj.geometry = shapes.lookout
       } else obj.geometry = d < 50 * f ? shapes.middle : d < 93 * f ? shapes.far : shapes.sparse
+      if (foliage && previous !== obj.geometry) obj.material = foliageMaterial(obj.geometry)
     }
   }
   return {

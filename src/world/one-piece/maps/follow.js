@@ -1,3 +1,4 @@
+import { lensRadius, settleBoom, traceBoom } from '../../../render/boom.ts'
 import { clearFloor } from './households.js'
 import { walkable, streetHeight } from './route.js'
 import { swimmable } from './swim.js'
@@ -36,22 +37,12 @@ export function follow(camera, state, body, yaw, pitch, dt, room, vehicle) {
     sz = Math.cos(yaw)
   const desired = room ? 2.9 : vehicle ? 4.95 : 4.18
   const target = desired * Math.cos(angle)
-  let boom = target
-  for (let i = 1; i <= 24; i++) {
-    const t = (target * i) / 24,
-      u = x + sx * t,
-      v = z + sz * t
-    let solid
-    if (room) solid = !clearFloor(room.plan, u, v)
-    else if (vehicle) solid = vehicle === 'boat' && !swimmable(u, v)
-    else solid = walkable(u, v) ? streetHeight(u, v) > y + 1.05 : !(x > 600 && swimmable(u, v))
-    if (solid) {
-      boom = Math.max(0.01, t - target / 24 - 0.08)
-      break
-    }
-  }
-  if (body.reset || state.boom === undefined) state.boom = boom
-  state.boom = Math.min(boom, state.boom + dt * 6.7)
+  const boom = traceBoom(x, z, sx, sz, target, lensRadius(camera), (u, v) => {
+    if (room) return !clearFloor(room.plan, u, v)
+    if (vehicle) return vehicle === 'boat' && !swimmable(u, v)
+    return walkable(u, v) ? streetHeight(u, v) > y + 1.05 : !(x > 600 && swimmable(u, v))
+  })
+  state.boom = settleBoom(state.boom, boom, dt, body.reset)
   const d = state.boom
   const aim = 1.39 + Math.max(-0.35, Math.min(1.51, pitch * 1.41))
   const height = Math.max(2.98 - 0.68 * d, Math.min(room ? 3 : 5.2, aim + d * Math.tan(angle)))

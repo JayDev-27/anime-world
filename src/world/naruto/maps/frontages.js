@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { geometry } from './build.js'
 import { random } from './route.js'
 
@@ -16,26 +17,8 @@ function laundry(b) {
       if (i && j) indices.push(n - 14, n - 1, n, n - 14, n, n - 13)
     }
   b.shapes.linen = geometry(p, indices, uv)
-  const mat = (b.mat.linen = new T.MeshLambertMaterial({ map: b.mat.plaster.map, side: T.DoubleSide }))
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.breeze = b.mat.breeze
-    s.vertexShader =
-      'uniform float breeze;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-      #include <begin_vertex>
-      transformed.z+=uv.y*uv.y*.17*sin(uv.x*3.+instanceMatrix[3].x*2.+breeze*2.-uv.y);
-    `,
-      )
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
-      #include <map_fragment>
-      diffuseColor.rgb*=1.-.29*step(.92,vMapUv.y)-.19*step(.965,vMapUv.y);
-    `,
-    )
-  }
+  const mat = (b.mat.linen = new T.MeshLambertNodeMaterial({ map: b.mat.plaster.map, side: T.DoubleSide }))
+  nodes.linen(mat, {breeze: b.mat.breeze})
 }
 
 // Usable paths are defined by the district registry. Keep raised details

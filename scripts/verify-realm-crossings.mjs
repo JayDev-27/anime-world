@@ -71,8 +71,7 @@ async function measure(id) {
   console.log(
     id,
     await page.evaluate(async () => {
-      const gl = document.querySelector('body > canvas').getContext('webgl2')
-      const info = gl.getExtension('WEBGL_debug_renderer_info')
+      const surface = document.querySelector('body > canvas')
       const times = []
       let last = await new Promise(requestAnimationFrame)
       for (let i = 0; i < 80; i++) {
@@ -82,9 +81,9 @@ async function measure(id) {
       }
       times.sort((a, b) => a - b)
       return [
-        info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
-        gl.drawingBufferWidth,
-        gl.drawingBufferHeight,
+        surface.dataset.adapter || surface.dataset.backend,
+        surface.width,
+        surface.height,
         ...[39, 75, 79].map((i) => +times[i].toFixed(2)),
         performance.memory?.usedJSHeapSize,
       ]

@@ -1,3 +1,4 @@
+import { scree } from './scree.js'
 import * as T from 'three'
 import { buildings, lamps, bath, channel, ease, elevation, path, plateau, stops } from './route.js'
 
@@ -20,6 +21,15 @@ function paint(c, x, y, z, slope) {
   c.lerp(slate, upper * 0.46)
   const crag = ease(0.26, 0.9, slope + 0.1 * n)
   c.lerp(ochre, crag).lerp(slate, crag * (0.45 + 0.32 * Math.sin(y * 0.72 + x * 0.13 + z * 0.22)))
+  // Offset bedding along the fold. A dark seam and a pale shoulder read
+  // across the haze, even where distant cells resolve only broad bands.
+  if (upper > 0) {
+    const fold = y * 0.58 + x * 0.12 + z * 0.075 + 0.55 * Math.sin(x * 0.087 + z * 0.105)
+    const lip = Math.sin(fold)
+    const rib = ease(-0.5, 0.82, lip) * (0.56 + 0.44 * Math.cos(0.21 * x - 0.06 * z))
+    c.lerp(slate, upper * (0.34 + 0.29 * crag)).lerp(ochre, rib * 0.42 * upper)
+    c.multiplyScalar(1 + upper * (0.22 * lip - 0.24 * ease(-0.27, -0.92, lip) + 0.05 * n))
+  }
   const frost = Math.max(ease(108, 128, z + n * 5), ease(70, 80, y + n * 3))
   c.lerp(snow, frost * (1 - 0.88 * crag)).multiplyScalar(0.94 + n * 0.14)
   if (z < 161 && z > -192 && Math.abs(x) < 68) {
@@ -85,6 +95,11 @@ export function mountainCell(cx, cz, step = 1) {
       fan(c, d, i === count - 1, x + step, z + step, 0, -1)
       fan(d, a, j === 0, x + step, z, -1, 0)
     }
+  const rock = scree(cx, cz, cell, step)
+  const start = positions.length / 3
+  for (const value of rock.positions) positions.push(value)
+  for (const value of rock.uv) uv.push(value)
+  for (const index of rock.indices) triangles.push(start + index)
   geometry.setIndex(triangles)
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
@@ -103,11 +118,12 @@ export function mountainCell(cx, cz, step = 1) {
   }
   const color = new T.Color(),
     colors = new Float32Array(positions.length)
-  for (let i = 0; i < normal.count; i++) {
+  for (let i = 0; i < start; i++) {
     const slope = 1 - normal.getY(i) ** 2
     paint(color, positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2], slope)
     color.toArray(colors, i * 3)
   }
+  colors.set(rock.colors, start * 3)
   geometry.setAttribute('color', new T.BufferAttribute(colors, 3))
   return geometry
 }

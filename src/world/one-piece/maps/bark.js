@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 
 // Sample a continuous tapered stem through the joints. Shared rings keep the
 // trunk closed at sharp forks. The same angular phase follows the bark upward.
@@ -46,28 +47,8 @@ export function timber(town) {
     }
   }
   function finish() {
-    const material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-    material.onBeforeCompile = (s) => {
-      s.vertexShader =
-        'varying vec2 barkUV;\n' +
-        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nbarkUV=uv;')
-      s.fragmentShader =
-        'varying vec2 barkUV;\n' +
-        s.fragmentShader.replace(
-          '#include <color_fragment>',
-          `
-        #include <color_fragment>
-        float t=barkUV.x*6.2831853;
-        float v=barkUV.y;
-        float twist=t+.041*sin(5.*t+v*3.1)+.022*sin(v*8.-t*6.);
-        float ridge=sin(twist*19.+.54*sin(36.*twist+v*5.));
-        float line=sin(41.*twist+sin(t*11.+v*2.)+.32*sin(17.*v));
-        float fleck=fract(sin(dot(floor(barkUV*vec2(187.,53.)),vec2(12.78,25.22)))*43458.2);
-        float grain=.91+.19*ridge+.09*line+.13*fleck-.26*smoothstep(.77,.97,-ridge);
-        diffuseColor.rgb*=mix(grain,1.,smoothstep(.03,.2,fwidth(t)));
-      `,
-        )
-    }
+    const material = new T.MeshLambertNodeMaterial({ vertexColors: true, side: T.DoubleSide })
+    nodes.fissures(material)
     for (const { p, c, uv, idx } of groups.values()) {
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.Float32BufferAttribute(p, 3))

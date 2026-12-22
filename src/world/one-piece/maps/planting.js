@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { random } from '../../../shared/math.js'
 import { avenueFixtures, rim, lookout } from './precinct.js'
 import { timber } from './bark.js'
@@ -234,34 +235,12 @@ function smallFlowers() {
 }
 
 function wind(clock) {
-  const m = new T.MeshLambertMaterial({
+  const m = new T.MeshLambertNodeMaterial({
     vertexColors: true,
     side: T.DoubleSide,
     emissive: 0x132104,
   })
-  m.onBeforeCompile = (s) => {
-    s.uniforms.wind = clock
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <normal_fragment_begin>',
-      `#include <normal_fragment_begin>
-      normal=normalize(mat3(viewMatrix)*vec3(.03,1.,.09));
-    `,
-    )
-    s.vertexShader =
-      'uniform float wind;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-      #include <begin_vertex>
-      vec3 root=(modelMatrix*instanceMatrix[3]).xyz;
-      float gust=sin(root.x*.83+root.z*.57+wind*2.47);
-      float fade=1.-smoothstep(16.,26.,distance(cameraPosition,root));
-      transformed.x+=transformed.y*transformed.y*(.58+.43*gust);
-      transformed.z+=.16*transformed.y*sin(wind*2.65+root.z*2.);
-      transformed*=fade;
-    `,
-      )
-  }
+  nodes.vineWind(m, {wind: clock})
   return m
 }
 

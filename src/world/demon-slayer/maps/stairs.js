@@ -1,4 +1,7 @@
-import * as T from 'three'
+import * as N from 'three/tsl'
+import { matrixOf } from '../../../render/materials.js'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 
 export const storey = 3.2
 export const halfRun = 2.16
@@ -66,27 +69,9 @@ export function stairwell() {
       block(cedar, x, y + 1.15, z, 0.13, 0.052, 0.13)
     }
   }
-  const material = new T.MeshLambertMaterial()
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 cedarPos;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\ncedarPos=(instanceMatrix*vec4(position,1.)).xyz;',
-      )
-    shader.fragmentShader =
-      'varying vec3 cedarPos;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      float band=cedarPos.x+cedarPos.y+.01*sin(5.*cedarPos.z+3.*cedarPos.y);
-      float lines=sin(113.*band+3.*sin(14.*band))+.43*sin(181.*band);
-      diffuseColor.rgb*=1.+.078*lines*(1.-smoothstep(.003,.024,fwidth(band)));
-      `,
-      )
-  }
-  const focus = railSightline(material, 'abs(centre.z+.92)<.01')
+  const material = new T.MeshLambertNodeMaterial()
+  nodes.cedar(material)
+  const focus = railSightline(material)
   const mesh = new T.InstancedMesh(cube, material, parts.length)
   parts.forEach(([matrix, color], i) => {
     mesh.setMatrixAt(i, matrix)
@@ -151,37 +136,31 @@ function project(position, target, room, surface, sx, cz, radius, tilt) {
 
 // Keep rail geometry, collision and contact intact. Only cut fragments
 // between the lens and the traveler's silhouette, never the far guard.
-export function railSightline(material, classification) {
-  const focus = { value: new T.Vector3() }
-  const base = material.onBeforeCompile
-  material.customProgramCacheKey = () => classification
-  material.onBeforeCompile = (s) => {
-    base(s)
-    s.uniforms.railFocus = focus
-    s.vertexShader =
-      'varying float guard; varying vec3 railWorld;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-      vec3 centre=instanceMatrix[3].xyz;
-      guard=(${classification})?1.:0.;
-      railWorld=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;`,
-      )
-    s.fragmentShader =
-      'uniform vec3 railFocus; varying float guard; varying vec3 railWorld;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-      if(guard>.5){
-        vec3 eye=cameraPosition-railFocus;
-        vec3 delta=railWorld-railFocus;
-        float u=dot(delta.xz,eye.xz)/max(.001,dot(eye.xz,eye.xz));
-        if(u>0. && u<1.05){
-          vec3 off=delta-u*eye;
-          if(length(off.xz)<.55*(1.-u)+.16 && abs(off.y)<1.12*(1.-u)+.2) discard;
-        }
-      }`,
-      )
-  }
+export function railSightline(material, depth) {
+  const focus = N.uniform(new T.Vector3())
+  const centre = matrixOf()[3].xyz
+  const guard = (
+    depth === undefined
+      ? centre.z.add(0.92).abs().lessThan(0.01)
+      : centre.z
+          .sub(depth)
+          .abs()
+          .lessThan(0.08)
+          .and(centre.x.abs().lessThan(2.2))
+          .and(centre.y.greaterThan(0))
+          .and(centre.y.lessThan(1.1))
+  )
+    .select(1, 0)
+    .toVarying()
+  const eye = N.cameraPosition.sub(focus)
+  const delta = N.positionWorld.sub(focus)
+  const along = delta.xz.dot(eye.xz).div(N.max(0.001, eye.xz.dot(eye.xz)))
+  const off = delta.sub(eye.mul(along))
+  const between = guard.greaterThan(0.5).and(along.greaterThan(0)).and(along.lessThan(1.05))
+  const cutsView = off.xz
+    .length()
+    .lessThan(along.oneMinus().mul(0.55).add(0.16))
+    .and(off.y.abs().lessThan(along.oneMinus().mul(1.12).add(0.2)))
+  material.maskNode = between.and(cutsView).not()
   return focus.value
 }

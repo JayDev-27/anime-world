@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { random } from '../../../shared/math.js'
 
 // Deform real cone sections in object space, including the cooler red
@@ -8,36 +9,7 @@ export function conflagration(root, hearths) {
     rng = random(203)
   const fire = new T.InstancedMesh(
     new T.ConeGeometry(1, 1, 8, 9),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-      uniforms: { clock },
-      vertexShader: `
-   uniform float clock;
-   varying float height,phase;
-   void main(){
-    float h=position.y+.5;
-    height=h;
-    phase=instanceMatrix[3].x*37.+instanceMatrix[3].z;
-    float t=clock*6.2+phase;
-    vec3 p=position;
-    p.y=h*(.87+.16*sin(t)+.17*sin(t*1.92));
-    p.x+=h*(.43*sin(t-5.*h)+.44*sin(t*.83-h*10.)+.34);
-    p.z+=h*.46*cos(t*.63-6.*h);
-    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);
-   }`,
-      fragmentShader: `
-   varying float height,phase;
-   uniform float clock;
-   void main(){
-    float heat=1.-smoothstep(.08,.94,height+.071*sin(phase+height*20.-clock*9.));
-    vec3 c=mix(vec3(1.,.039,.004),vec3(1.35,.39,.021),heat*heat);
-    c+=vec3(.07,.4,.18)*smoothstep(.72,1.,heat);
-    gl_FragColor=vec4(c,heat*.54);
-    #include <colorspace_fragment>
-   }`,
-    }),
+    nodes.flame({transparent: true,depthWrite: false,blending: T.AdditiveBlending,uniforms: { clock },}),
     hearths.length * 23,
   )
   const m = new T.Object3D()
@@ -63,35 +35,7 @@ export function conflagration(root, hearths) {
   for (let i = 0; i < 20; i++) smoke.push({ x: -0.43, y: 0.2, z: 8.34, v: rng(), type: 3 })
   const vapour = new T.InstancedMesh(
     new T.IcosahedronGeometry(1, 2),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: { clock },
-      vertexShader: `
-    attribute vec4 tint;
-    varying vec4 ink;
-    varying vec3 surface;
-    uniform float clock;
-    void main(){
-      surface=position;
-      float t=clock+float(gl_InstanceID);
-      vec3 p=position*(1.+.122*sin(position.y*7.+t)*cos(position.z*4.+t));
-      vec4 eye=modelViewMatrix*instanceMatrix*vec4(p,1.);
-      vec3 n=normalize(mat3(modelViewMatrix*instanceMatrix)*position);
-      float facing=clamp(dot(normalize(-eye.xyz),n),0.,1.);
-      ink=vec4(tint.rgb*(.81+.24*n.y),tint.a*facing*facing);
-      gl_Position=projectionMatrix*eye;
-    }`,
-      fragmentShader: `
-    varying vec4 ink;
-    varying vec3 surface;
-    uniform float clock;
-    void main(){
-      float n=sin(surface.x*8.+clock)*cos(surface.y*9.-clock)*sin(surface.z*5.4);
-      gl_FragColor=vec4(ink.rgb,ink.a*(.79+.42*n));
-      #include <colorspace_fragment>
-    }`,
-    }),
+    nodes.smoke({transparent: true,depthWrite: false,uniforms: { clock },}),
     smoke.length,
   )
   vapour.frustumCulled = false
@@ -197,7 +141,7 @@ export function scars(root, hearths) {
   root.add(
     new T.Mesh(
       g,
-      new T.MeshBasicMaterial({
+      new T.MeshBasicNodeMaterial({
         vertexColors: true,
         transparent: true,
         depthWrite: false,

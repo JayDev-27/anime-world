@@ -2,12 +2,12 @@
    story.css: the same element IDs, refined glass, keycaps and type. */
 :root {
   --hud-scale: 1;
-  --glass: linear-gradient(155deg, rgba(22, 31, 46, 0.72), rgba(9, 13, 21, 0.62));
-  --glass-solid: linear-gradient(155deg, #18212f, #0c1119);
-  --hairline: rgba(236, 204, 140, 0.38);
+  --glass: linear-gradient(155deg, rgba(60, 65, 107, 0.86), rgba(27, 30, 58, 0.79));
+  --glass-solid: linear-gradient(155deg, #3c416b, #252947);
+  --hairline: rgba(199, 201, 255, 0.54);
   --hairline-strong: rgba(246, 218, 160, 0.78);
-  --ink: #fff7e6;
-  --muted: #b9c2c9;
+  --ink: #fbf9f3;
+  --muted: #e7e8fa;
   --amber: #f0c77e;
   --amber-hot: #ffdc98;
   --title: 600 1em Cinzel, Georgia, serif;
@@ -16,15 +16,15 @@
 
 #hud {
   font-family: Manrope, system-ui, sans-serif;
-  background:
-    radial-gradient(120% 85% at 50% 45%, transparent 62%, rgba(4, 8, 14, 0.38)),
-    linear-gradient(
-      0deg,
-      rgba(5, 9, 15, 0.62),
-      transparent 24%,
-      transparent 86%,
-      rgba(6, 12, 22, 0.32)
-    );
+  /* The HDR pass already shades the lens corners. Restrict the UI scrim to
+     the text bands so the walking surface and contact shadows stay visible. */
+  background: linear-gradient(
+    0deg,
+    rgba(8, 13, 30, 0.32),
+    transparent 15%,
+    transparent 92%,
+    rgba(8, 13, 30, 0.24)
+  );
 }
 #hud > :not(#compass, #fps, #pad, #conversation) {
   zoom: var(--hud-scale);

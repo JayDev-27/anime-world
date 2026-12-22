@@ -1,4 +1,4 @@
-import { listenRealm } from '../../../shared/realm-life.js'
+import { activatesControl, listenRealm } from '../../../shared/realm-life.js'
 import { preferences } from '../../../entry/settings.js'
 import { inOffice, foyer, hall, passage } from './residence.js'
 import { locomotion } from '../character/locomotion.js'
@@ -8,7 +8,17 @@ import { immersion } from './waterline.js'
 import { free, sites, buildings, nearest, groundLevel, approach } from './city.js'
 import { views, eye, travel, clamp, summit, carvingCamera } from './route.js'
 
-export function controls(camera, canvas, changeLight, enter, gates, visitors, office, traffic, returnToGate) {
+export function controls(
+  camera,
+  canvas,
+  changeLight,
+  enter,
+  gates,
+  visitors,
+  office,
+  traffic,
+  returnToGate,
+) {
   const get = (id) => document.getElementById(id)
   const keys = new Set()
   const params = new URLSearchParams(location.search)
@@ -223,6 +233,7 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
   if (params.has('walk')) walk(true)
   if (params.has('clean')) get('hud').classList.add('hidden')
   listenRealm('keydown', (e) => {
+    if (activatesControl(e)) return
     if (e.altKey || e.ctrlKey || e.metaKey) return
     if (!map.modal.open && document.querySelector('dialog[open]')) return
     if (get('wardrobe').open || (map.modal.open && e.target.tagName === 'INPUT')) return
@@ -294,6 +305,7 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
   pad.onpointermove = steer
   pad.onlostpointercapture = reset
   const pressed = (a, b) => Number(keys.has(a) || keys.has(b))
+  let northUp
   const state = () => ({
     interior,
     roof: rooftop,
@@ -409,9 +421,16 @@ export function controls(camera, canvas, changeLight, enter, gates, visitors, of
     const water = soak(dt, pos.x, pos.y - eye, pos.z, !interior && !elevated && !rooftop)
     motion.water = water
     if (canvas.dataset.water !== water.mode) canvas.dataset.water = water.mode
-    if (lastYaw !== camera.rotation.y) {
+    if (lastYaw !== camera.rotation.y || northUp !== preferences.northUp) {
+      northUp = preferences.northUp
       lastYaw = camera.rotation.y
-      marker.setAttribute('transform', 'rotate(' + (-lastYaw * 180) / Math.PI + ')')
+      const degrees = (lastYaw * 180) / Math.PI
+      marker.setAttribute('transform', 'rotate(' + (northUp ? -degrees : 0) + ')')
+      get('mini').style.rotate = (northUp ? 0 : degrees) + 'deg'
+      get('mini').style.transformOrigin = 'center'
+      const north = document.querySelector('#hud .map span')
+      north.style.left = 50 + 49 * Math.sin(northUp ? 0 : lastYaw) + '%'
+      north.style.top = 50 - 49 * Math.cos(northUp ? 0 : lastYaw) + '%'
       map.face(lastYaw)
     }
     return state()

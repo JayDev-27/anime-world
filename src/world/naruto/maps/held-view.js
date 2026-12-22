@@ -1,5 +1,6 @@
-import * as T from 'three'
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import * as T from 'three/webgpu'
+import { texture, screenUV, positionGeometry, vec4 } from 'three/tsl'
+import { onRealmExit } from '../../../shared/realm-life.js'
 
 // Cache the HDR backdrop and depth during fixed outdoor story shots.
 // Moving cameras, village exploration and interior scenes render normally.
@@ -18,25 +19,21 @@ export function heldView(renderer) {
     cameraWorld = new T.Matrix4()
   const staticMeshes = [],
     liveMeshes = []
-  const copy = new FullScreenQuad(
-    new T.ShaderMaterial({
-      uniforms: { colorMap: { value: null }, depthMap: { value: null } },
-      depthTest: true,
-      depthFunc: T.AlwaysDepth,
-      depthWrite: true,
-      blending: T.NoBlending,
-      vertexShader: 'varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `uniform sampler2D colorMap,depthMap;
-    varying vec2 st;
-    void main(){gl_FragColor=texture2D(colorMap,st);gl_FragDepth=texture2D(depthMap,st).r;}`,
-    }),
-  )
+  const color = texture(new T.Texture(), screenUV)
+  const depth = texture(new T.DepthTexture(1, 1), screenUV)
+  const material = new T.NodeMaterial()
+  material.vertexNode = vec4(positionGeometry.xy, 0, 1)
+  material.fragmentNode = color
+  material.depthNode = depth.x
+  material.depthFunc = T.AlwaysDepth
+  material.blending = T.NoBlending
+  const copy = new T.QuadMesh(material)
   const plane = new T.Mesh(new T.PlaneGeometry(2, 2), copy.material)
   plane.frustumCulled = false
   plane.renderOrder = -1000
   function blit(from, to) {
-    copy.material.uniforms.colorMap.value = from.texture
-    copy.material.uniforms.depthMap.value = from.depthTexture
+    color.value = from.texture
+    depth.value = from.depthTexture
     renderer.setRenderTarget(to)
     copy.render(renderer)
   }
@@ -45,7 +42,7 @@ export function heldView(renderer) {
       cached.dispose()
       cached = null
     }
-    copy.material.uniforms.colorMap.value = copy.material.uniforms.depthMap.value = null
+    material.needsUpdate = true
     actors = null
     valid = false
     still = 0
@@ -87,7 +84,7 @@ export function heldView(renderer) {
             else staticMeshes.push(o)
           })
         }
-        cached ??= new T.WebGLRenderTarget(target.width, target.height, {
+        cached ??= new T.RenderTarget(target.width, target.height, {
           type: T.HalfFloatType,
           depthTexture: new T.DepthTexture(target.width, target.height),
         })
@@ -109,8 +106,8 @@ export function heldView(renderer) {
       for (const o of staticMeshes) o.visible = false
       // Restore colour and depth before opaque geometry in the same
       // render. A separate copy pass would resolve multisampling twice.
-      copy.material.uniforms.colorMap.value = cached.texture
-      copy.material.uniforms.depthMap.value = cached.depthTexture
+      color.value = cached.texture
+      depth.value = cached.depthTexture
       scene.add(plane)
       renderer.setRenderTarget(target)
       renderer.render(scene, camera)
@@ -121,5 +118,10 @@ export function heldView(renderer) {
       plane.removeFromParent()
     }
   }
+  onRealmExit(() => {
+    reset()
+    material.dispose()
+    plane.geometry.dispose()
+  })
   return { draw, reset }
 }

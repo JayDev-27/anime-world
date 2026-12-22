@@ -1,7 +1,10 @@
+import { forestDuff } from './forest-duff.js'
+import { pathGardens, rosette } from './ground-flora.js'
+import * as nodes from './material-nodes.js'
 import { behindWall } from './wall-screen.js'
 import { surface } from './surfaces.js'
 import { bough, treeHabit } from './species.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import { color, geometry, tau, workshop } from './build.js'
 import {
   crossings,
@@ -26,7 +29,8 @@ function trunk(n = 17) {
     indices = []
   for (const [j, [h, w]] of [
     [-0.09, 1.62],
-    [0.017, 1.4],
+    [0.006, 1.44],
+    [0.035, 1.18],
     [0.08, 1],
     [0.34, 0.83],
     [0.64, 0.67],
@@ -36,11 +40,18 @@ function trunk(n = 17) {
     for (let i = 0; i <= n; i++) {
       const a = (i * tau) / n,
         crease = Math.sin(7 * a + h * 2) + 0.45 * Math.sin(5 * a - h * 4)
-      const r = w * (1 + 0.11 * crease)
+      // Folds widen close to the ground. Keep both trunk LODs on the
+      // same five buttresses and graduate from cool moss to warmer bark.
+      const root = Math.max(0, 1 - Math.abs(h) / 0.12)
+      const ridge = (0.5 + 0.5 * Math.cos(5 * a + h * 3)) ** 3
+      const r = w * (1 + 0.11 * crease + root * (0.19 * ridge - 0.06))
       const k = p.length / 3
       p.push(r * Math.sin(a) + 0.58 * h, h, r * Math.cos(a) - 0.31 * h)
       uv.push((i / n) * 2, h * 3)
-      c.push(...color(h < 0.08 ? 0x80945c : 0xb7a685, 0.69 + 0.17 * crease).toArray())
+      const moss = Math.max(0, 1 - Math.max(h, 0) * (9 + 4 * Math.sin(3 * a)))
+      const bark = color(0xc5b79d, 0.61 + 0.16 * crease + 0.14 * h)
+      bark.lerp(color(0x78935a, 0.28 + ridge * 0.64), moss)
+      c.push(...bark.toArray())
       if (i && j) indices.push(k - n - 2, k - n - 1, k, k - n - 2, k, k - 1)
     }
   }
@@ -90,27 +101,12 @@ function river(b) {
 function fence(b) {
   const { x, z, r, gates } = exam
   const strip = tau / gates
-  const wire = new T.MeshStandardMaterial({ side: T.DoubleSide, color: 0x5c655e, roughness: 0.63 })
-  wire.onBeforeCompile = (s) => {
-    s.fragmentShader =
-      'varying vec2 grid;varying float sector;\n' +
-      s.fragmentShader.replace(
-        '#include <map_fragment>',
-        `
-      if(abs(fract(sector+.5)-.5)<.172)discard;
-      vec2 q=vec2(grid.x+grid.y,grid.x-grid.y);
-      vec2 a=abs(fract(q)-.5)/max(fwidth(q),vec2(.001));
-      float thickness=min(a.x,a.y);
-      if(thickness>min(1.2,.035/max(fwidth(q.x),.002)))discard;
-    `,
-      )
-    s.vertexShader =
-      'varying vec2 grid;varying float sector;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        'sector=(.053+uv.x*6.1771853)*7.0028175;grid=uv*vec2(1960.,19.);\n#include <begin_vertex>',
-      )
-  }
+  const wire = new T.MeshStandardNodeMaterial({
+    side: T.DoubleSide,
+    color: 0x5c655e,
+    roughness: 0.63,
+  })
+  nodes.wire(wire)
   const arc = new T.CylinderGeometry(r, r, 6.8, 264, 1, true, Math.PI + 0.053, tau - 0.106)
   b.mesh(arc, wire, false).position.set(x, 3.45, z)
   for (let i = 0; i < gates; i++) {
@@ -200,7 +196,7 @@ function tower(b, kit) {
         )
       }
     }
-    const roof = new T.MeshStandardMaterial({
+    const roof = new T.MeshStandardNodeMaterial({
       vertexColors: true,
       roughness: 0.67,
       side: T.DoubleSide,
@@ -292,27 +288,14 @@ function understory(b) {
   b.shapes.farTrunk = trunk(6)
   b.shapes.runner = runner()
   const bark = surface('bark')
-  b.mat.bark = new T.MeshStandardMaterial({
+  b.mat.bark = new T.MeshStandardNodeMaterial({
     map: bark,
     bumpMap: bark,
     bumpScale: 0.055,
     roughness: 0.96,
     vertexColors: true,
   })
-  b.mat.bark.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `
-      float grain=texture2D(map,vMapUv).r;
-      float plate=texture2D(map,vMapUv*vec2(3.,2.)+vec2(0.,grain*.04)).r;
-      float ridge=smoothstep(.18,.66,grain*.75+plate*.25);
-      diffuseColor.rgb*=mix(.39,1.64,ridge)*(.66+.63*plate);
-      float colony=texture2D(map,vMapUv.yx*vec2(2.,5.)+plate*.12).r;
-      float moss=smoothstep(.42,.79,colony+.21*plate-.38*vMapUv.y);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.31,.09)*(.45+plate),moss*.73);
-    `,
-    )
-  }
+  nodes.forestBark(b.mat.bark)
   for (const { x, z, r, h, y } of trees) {
     const habit = treeHabit(x, z),
       offset = habit.angle
@@ -417,37 +400,9 @@ function understory(b) {
     const s = 0.76 + rng() * 0.73
     b.part('grass', 'leaf', 0x97b757, x, grade(x, z) - 0.053, z, s, s, s, rng() * tau)
   }
-  // Ground-height patches share two small tilted frond meshes.
-  const leaves = [],
-    tints = []
-  for (let j = 0; j < 11; j++) {
-    const a = j * 2.39,
-      dx = Math.sin(a),
-      dz = Math.cos(a),
-      size = 0.43 + rng() * 0.45
-    for (let k = 0; k < 8; k++) {
-      const v = k / 8,
-        l = v * size,
-        y = Math.sin(v * 2.72) * 0.6 * size
-      const w = (1 - v) * 0.16 + 0.025
-      for (const s of [-1, 1]) {
-        leaves.push(
-          l * dx,
-          y,
-          l * dz,
-          (l + 0.124) * dx,
-          y + 0.07,
-          (l + 0.124) * dz,
-          (l + 0.094) * dx + s * w * dz,
-          y + 0.021,
-          (l + 0.094) * dz - s * w * dx,
-        )
-        for (const value of [0.21, 0.66, 0.97])
-          tints.push(...color(0xb7d881, value + 0.3 * v).toArray())
-      }
-    }
-  }
-  b.shapes.fern = geometry(leaves, null, null, tints)
+  b.shapes.fern = rosette()
+  // Preserve the placement stream after moving mesh construction out.
+  for (let j = 0; j < 11; j++) rng()
   for (let j = 0; j < 980; j++) {
     const x = 35 + rng() * 196,
       z = 83 + rng() * 196
@@ -462,19 +417,25 @@ export function woodland(shared, kit) {
   const b = workshop(forest, shared, shared.sight)
   shared.scene.add(forest)
   forestFloor(b)
+  const updateDuff = forestDuff(b)
   river(b)
   fence(b)
   tower(b, kit)
   understory(b)
   outskirts(b)
+  pathGardens(b)
   b.finish()
   const tiles = forest.children.filter((o) => o.isInstancedMesh && o.geometry === b.shapes.rock)
-  const screened = forest.children.filter((o) => o.isInstancedMesh && o.boundingBox)
+  const screened =
+    shared.sight?.compactInstances === false
+      ? []
+      : forest.children.filter((o) => o.isInstancedMesh && o.boundingBox)
   const hidden = []
   function visibility(position, refreshShadows) {
     // Retain the far silhouette across the whole road. Fine ground cover
     // and twig batches have individual distance limits.
     b.refine(position)
+    updateDuff(position)
     if (!refreshShadows)
       for (const tile of tiles) {
         tile.visible = position.y > 14 || tile.boundingSphere.distanceToPoint(position) < 105

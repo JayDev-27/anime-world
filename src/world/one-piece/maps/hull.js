@@ -1,4 +1,5 @@
-import * as T from 'three'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { cream } from './kit.js'
 
 // Each strake has a bent outer face, dark inner plank, closed ends and a
@@ -62,21 +63,7 @@ export function clinkerHull(w, d, trim, cutaway = true) {
   g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   g.computeVertexNormals()
-  const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  m.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying vec2 plank;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', 'plank=uv;\n#include <begin_vertex>')
-    s.fragmentShader =
-      'varying vec2 plank;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-     #include <color_fragment>
-     float fibre=plank.y*435.+2.1*sin(plank.y*38.+plank.x*8.)+.65*sin(plank.x*24.);
-     diffuseColor.rgb*=.996+.081*sin(fibre)+.044*cos(fibre*2.17);
-   `,
-      )
-  }
+  const m = new T.MeshLambertNodeMaterial({ vertexColors: true, side: T.DoubleSide })
+  nodes.hullPlanks(m)
   return new T.Mesh(g, m)
 }

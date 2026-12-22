@@ -1,4 +1,6 @@
-import * as T from 'three'
+import { gateCourt } from './gate-court.js'
+import * as nodes from './material-nodes.js'
+import * as T from 'three/webgpu'
 import { color, geometry, tau } from './build.js'
 
 const roofs = [
@@ -97,7 +99,7 @@ export function architecture(b) {
       const map = new T.CanvasTexture(c)
       map.colorSpace = T.SRGBColorSpace
       map.anisotropy = 8
-      inks.set(key, new T.MeshLambertMaterial({ map, alphaTest: 0.5 }))
+      inks.set(key, new T.MeshLambertNodeMaterial({ map, alphaTest: 0.5 }))
     }
     const material = inks.get(key)
     const panel = new T.PlaneGeometry(width, height, cloth ? 16 : 1, cloth ? 7 : 1)
@@ -111,17 +113,7 @@ export function architecture(b) {
       }
       panel.computeVertexNormals()
       material.side = T.DoubleSide
-      material.onBeforeCompile = (shader) => {
-        shader.uniforms.clock = b.mat.breeze
-        shader.vertexShader =
-          'uniform float clock;\n' +
-          shader.vertexShader.replace(
-            '#include <begin_vertex>',
-            `#include <begin_vertex>
-           transformed.z+=pow(1.-uv.y,2.)*.056*sin(clock*2.3+modelMatrix[3].z+uv.x*.8);
-        `,
-          )
-      }
+      nodes.awningWind(material, {clock: b.mat.breeze})
     }
     const sign = b.mesh(panel, material, false)
     sign.position.set(x, y, z)
@@ -497,6 +489,7 @@ export function architecture(b) {
 }
 
 export function gate(b, { paint, lantern }) {
+  gateCourt(b, lantern)
   const { box, part, beam } = b
   const red = 0xb83e24
   for (const side of [-1, 1]) {

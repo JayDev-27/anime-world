@@ -53,6 +53,7 @@ export function courtVisibility() {
     camera.updateMatrixWorld()
     clip.setFromProjectionMatrix(
       vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(offset),
+      camera.coordinateSystem,
     )
     return clip
   }

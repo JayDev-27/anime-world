@@ -1,0 +1,394 @@
+Anime World · renderer and interface review · 22 December 2026
+Selected output from local runs during integration. Timing for release
+assessment comes from the production JSON files, not from the route smoke tests.
+
+npm ci
+------
+added 109 packages, and audited 110 packages in 4s
+found 0 vulnerabilities
+
+npm run check and npm audit --audit-level=high
+----------------------------------------------
+ℹ {"full":6069404,"near":1026114,"distant":493480}
+ℹ tests 371
+ℹ suites 0
+ℹ pass 371
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23418.373042
+dist/assets/index-CSgKZ_zI.css                                  106.90 kB │ gzip:  26.41 kB
+dist/assets/index-yQvU1r-2.js                                 1,100.44 kB │ gzip: 317.00 kB
+(!) Some chunks are larger than 500 kB after minification. Consider:
+✓ built in 1.29s
+found 0 vulnerabilities
+
+Startup, both selected travelers, interface and automatic WebGL 2 fallback
+--------------------------------------------------------------------------
+Chrome 159.0.8154.113 webgpu { width: 1600, height: 900 } 3233 distinct colors
+male passed [local]/
+Chrome 159.0.8154.113 webgpu { width: 844, height: 390 } 3223 distinct colors
+Chrome 159.0.8154.113 webgpu { width: 390, height: 844 } 2173 distinct colors
+female passed [local]/
+Interrupted load recovered
+title passed
+title-realms passed
+settings passed
+settings-mobile passed
+title-mobile passed
+dialogue-large passed
+journal passed
+dialogue-log passed
+dialogue-landscape passed
+dialogue-mobile passed
+hud passed
+traveler-menu passed
+destinations passed
+map passed
+map-mobile passed
+traveler-mobile passed
+photo passed
+Photo saved { bytes: 1890744, colors: 7128 }
+webgl2 automatic fallback {
+  gains: [ 0.7 ],
+  loops: 1,
+  ends: 0,
+  voices: 0,
+  steps: 1,
+  fov: 69,
+  shadows: true
+}
+Arrival lens {
+  gains: [ 1 ],
+  loops: 1,
+  ends: 1,
+  voices: 12,
+  steps: 1,
+  fov: 64,
+  shadows: false
+}
+Gate transfer {
+  gains: [ 1 ],
+  loops: 1,
+  ends: 1,
+  voices: 12,
+  steps: 6,
+  fov: 40.001613865360255,
+  shadows: false
+}
+FOV, live sun shadows, audio disposal, clustered map and keyboard focus passed {
+  gains: [ 1 ],
+  loops: 1,
+  ends: 1,
+  voices: 26,
+  steps: 6,
+  fov: 53,
+  shadows: true
+}
+
+Opening, replay and missing video
+---------------------------------
+Verified opening, controls, end, replay, settings, reload and missing media [ 1920, 1080, 45.041667, true ]
+
+Episode, saves and rewards
+--------------------------
+The Hokage has issued the ring assignment
+Annie expired after reload
+Verified 49 lines, both battles, ring, mission rewards and timed Bookmarks
+
+Layout
+------
+Anya passed unlock layout, delayed dialogue, title, assignment and Bookmark controls
+
+Realm menus and maps
+--------------------
+leaf male atlas
+settings passed leaf
+water female sea-atlas
+settings passed water
+swordsmith male ridge-atlas
+settings passed swordsmith
+sand female atlas
+settings passed sand
+enies male sea-atlas
+settings passed enies
+ocean female sea-atlas
+settings passed ocean
+
+Movement
+--------
+Free first person jump stayed on the street at 2x density
+Jump, midair steering and automatic movement [
+  { name: 'Naruto', x: 1.1367478370666504, z: 22.74066925048828 },
+  { name: 'Sasuke', x: 1.1367478370666504, z: 22.74066925048828 },
+  { name: 'Kakashi', x: 1.1367478370666504, z: 22.74066925048828 },
+  { name: 'Sakura', x: 1.1367478370666504, z: 22.74066925048828 },
+  { name: 'Itachi', x: 1.1287397146224976, z: 22.6107177734375 }
+]
+Walked off a roof onto the street [ 46, -54.566650390625 ]
+Passed travel interruption and touch jump, roof and descent
+
+Rescue, boarding, voyage and return
+-----------------------------------
+Ready leaf { milliseconds: 2693 }
+Ready ocean { milliseconds: 8682 }
+help [local]/?realm=water-seven&gate=ocean&traveler=female -23.00,382.01
+boarding [local]/?realm=water-seven&gate=ocean&traveler=female -24.90,380.83
+voyage [local]/?realm=water-seven&gate=ocean&traveler=female -27.55,356.40
+crew [local]/?realm=water-seven&gate=ocean&traveler=female -27.55,196.22
+Ready water { milliseconds: 35281 }
+Ready sand { milliseconds: 7964 }
+Ready swordsmith { milliseconds: 2200 }
+Ready enies { milliseconds: 2498 }
+Ready leaf { milliseconds: 8231 }
+Circuit passed female 0 distinct captures
+
+Collectability of previous renderers after each travel
+------------------------------------------------------
+leaf 74 MB heap 130 MB backing 0 retained
+water 52 MB heap 96 MB backing 0 retained
+sand 37 MB heap 91 MB backing 0 retained
+swordsmith 77 MB heap 121 MB backing 0 retained
+enies 59 MB heap 98 MB backing 0 retained
+leaf 118 MB heap 136 MB backing 0 retained
+water 59 MB heap 102 MB backing 0 retained
+sand 41 MB heap 94 MB backing 0 retained
+swordsmith 79 MB heap 121 MB backing 0 retained
+enies 61 MB heap 98 MB backing 0 retained
+leaf 85 MB heap 132 MB backing 0 retained
+
+Shoulder camera and player at the rock shelf
+--------------------------------------------
+webgl2 [ 1, 0 ] {
+  moved: 0.8910493753195112,
+  arm: 0.8047948506323053,
+  recovery: 0.9249657494241887
+}
+webgl2 [ 0, -1 ] {
+  moved: 0.36322878261460545,
+  arm: 0.33721161583036974,
+  recovery: 1.665403675504443
+}
+webgl2 [ -1, 0 ] {
+  moved: 0.16729725920552596,
+  arm: 0.1419835641862619,
+  recovery: 0.9634963771499088
+}
+webgl2 [ 0, 1 ] {
+  moved: 1.1078962796916585,
+  arm: 1.040996690893067,
+  recovery: 1.519793751380604
+}
+webgl2 shelf, approach, lens recovery and both crossings 788 frames
+webgpu [ 1, 0 ] {
+  moved: 0.8910493753195112,
+  arm: 0.8047948506323053,
+  recovery: 0.924965899886331
+}
+webgpu [ 0, -1 ] {
+  moved: 0.36322878261460545,
+  arm: 0.33721161583036974,
+  recovery: 1.665406397183979
+}
+webgpu [ -1, 0 ] {
+  moved: 0.16729725920552596,
+  arm: 0.1419835641862619,
+  recovery: 0.93192670332337
+}
+webgpu [ 0, 1 ] {
+  moved: 1.1078962796916585,
+  arm: 1.040996690893067,
+  recovery: 1.5203812536987016
+}
+webgpu shelf, approach, lens recovery and both crossings 787 frames
+
+Matched gate and river frames on WebGPU
+---------------------------------------
+Chrome 159.0.8154.113 webgpu
+arrival {"gpu":"apple metal-3","frames":180,"median":33.30000000000109,"p95":50,"max":100,"fps":27.8,"heap":257902347}
+s {"gpu":"apple metal-3","frames":34,"median":33.39999999999782,"p95":66.70000000000073,"max":66.70000000000073,"fps":24.6,"heap":255984470}
+w {"gpu":"apple metal-3","frames":34,"median":33.400000000001455,"p95":66.70000000000073,"max":66.79999999999927,"fps":24,"heap":252003687}
+return {"gpu":"apple metal-3","frames":180,"median":33.30000000000291,"p95":50,"max":66.79999999999927,"fps":28.5,"heap":270785343}
+[
+  {
+    first: 0,
+    peak: 0,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.6945993381076389,
+    w: 2560,
+    h: 1440
+  },
+  {
+    first: 0,
+    peak: 1,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.7479082573784722,
+    w: 2560,
+    h: 1440
+  },
+  {
+    first: 0,
+    peak: 0,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.8053729926215277,
+    w: 2560,
+    h: 1440
+  },
+  {
+    first: 0,
+    peak: 1,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.7393682183159722,
+    w: 2560,
+    h: 1440
+  },
+  {
+    first: 0,
+    peak: 0,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.8014238823784722,
+    w: 2560,
+    h: 1440
+  }
+]
+webgpu [ 100.45, 1.09, 12.1 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.8490800754458162,
+  coverage: 0.49583333333333335
+}
+webgpu [ 100.45, 1.09, 12.1 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.8520216049382716,
+  coverage: 0.5361111111111111
+}
+webgpu [ 90, 1.7, 9 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.851224279835391,
+  coverage: 0.6555555555555556
+}
+webgpu [ 110, 2.2, 16 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.8419598765432099,
+  coverage: 0.6763888888888889
+}
+webgpu [ 103, 0.3, 8 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.7515749314128943,
+  coverage: 0.5902777777777778
+}
+
+Matched gate and river frames on WebGL 2
+----------------------------------------
+Chrome 159.0.8154.113 webgl2
+arrival {"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)","frames":180,"median":33.39999999999782,"p95":66.59999999999854,"max":66.70000000000073,"fps":26.5,"heap":267881222}
+s {"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)","frames":34,"median":66.60000000000218,"p95":66.70000000000073,"max":100,"fps":18.1,"heap":270776035}
+w {"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)","frames":34,"median":33.400000000001455,"p95":66.79999999999927,"max":83.29999999999927,"fps":20.6,"heap":259496660}
+return {"gpu":"ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)","frames":180,"median":33.400000000001455,"p95":50.10000000000218,"max":83.30000000000291,"fps":24.8,"heap":269566124}
+[
+  {
+    first: 0,
+    peak: 0,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.7436895073784722,
+    w: 2560,
+    h: 1440
+  },
+  {
+    first: 0,
+    peak: 0,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.7298106553819445,
+    w: 2560,
+    h: 1440
+  },
+  {
+    first: 0,
+    peak: 0,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.8131171332465278,
+    w: 2560,
+    h: 1440
+  },
+  {
+    first: 0,
+    peak: 0,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.7621356879340278,
+    w: 2560,
+    h: 1440
+  },
+  {
+    first: 0,
+    peak: 0,
+    repeat: 0,
+    mismatch: 0,
+    changed: 0.7417618815104167,
+    w: 2560,
+    h: 1440
+  }
+]
+webgl2 [ 100.45, 1.09, 12.1 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.8483993484224965,
+  coverage: 0.49583333333333335
+}
+webgl2 [ 100.45, 1.09, 12.1 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.8510708161865569,
+  coverage: 0.5361111111111111
+}
+webgl2 [ 90, 1.7, 9 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.8177837791495199,
+  coverage: 0.6555555555555556
+}
+webgl2 [ 110, 2.2, 16 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.8422813786008231,
+  coverage: 0.6763888888888889
+}
+webgl2 [ 103, 0.3, 8 ] {
+  first: 0,
+  peak: 0,
+  repeat: 0,
+  mismatch: 0,
+  changed: 0.7501225994513031,
+  coverage: 0.5902777777777778
+}

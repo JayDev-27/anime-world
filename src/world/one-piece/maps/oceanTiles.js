@@ -39,6 +39,7 @@ export function oceanTiles(surface) {
       m
         .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
         .multiply(surface.matrixWorld),
+      camera.coordinateSystem,
     )
     let dirty = false
     for (const tile of tiles) {
