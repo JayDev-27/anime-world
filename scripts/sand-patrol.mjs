@@ -1,5 +1,5 @@
 /* global document, requestAnimationFrame, performance */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import process from 'node:process'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -115,9 +115,9 @@ try {
     await key(n)
   }
   await profile('backtracking', 150)
-  await Promise.all([profile('meteor', 120), key('2')])
-  await Promise.all([profile('hawk flight', 135), key('3')])
-  await Promise.all([profile('titan strike', 150), key('4')])
+  await Promise.all([profile('meteor', 120), key('o')])
+  await Promise.all([profile('hawk flight', 135), key('l')])
+  await Promise.all([profile('titan strike', 150), key('j')])
   // Fresh encounter with no lingering cooldowns or ruined shops.
   await page.reload()
   await page.locator('.sand-status').waitFor()

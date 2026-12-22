@@ -1,5 +1,9 @@
 // Gilded inlay and line work share a 48-unit grid at both HUD and menu sizes.
 const emblems = {
+  characters: [
+    'M16 14a8 8 0 1 0 16 0 8 8 0 1 0-16 0M8 42q0-15 16-15t16 15z',
+    'M24 31l2 4 4 1-4 2-2 4-2-4-4-2 4-1zM5 12l2 4 4 2-4 2-2 4M43 12l-2 4-4 2 4 2 2 4',
+  ],
   compass: [
     'M24 3l4 13 12-8-8 12 13 4-13 4 8 12-12-8-4 13-4-13-12 8 8-12-13-4 13-4L8 8l12 8z',
     'M24 3v42M3 24h42M20 24l4-7 4 7-4 7z',

@@ -51,11 +51,16 @@ export function traffic(paths = walkers) {
   const next = {}
   const near = []
   const distance = (x, z, p) => (x - p.x) ** 2 + (z - p.z) ** 2
-  function step(dt, player, free, motion) {
+  function step(dt, player, free, motion, held) {
     near.length = 0
     for (let i = 0; i < paths.length; i++) {
       const path = paths[i],
         a = bodies[i]
+      // Whoever is on the ground waits there, and the traveler can step over.
+      if (held?.(i)) {
+        a.speed = 0
+        continue
+      }
       const h = Math.min(dt, 0.1)
       along(path, a.clock + h, next)
       // For cross traffic a lateral sidestep would race the player down

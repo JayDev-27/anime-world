@@ -1,99 +1,13 @@
-#leaf-drill {
+/* Village extras stand in a small second row above the character's attacks:
+   the drill and the duel first, then the ally's gesture and form. */
+#leaf-drill.skills,
+#special-actions.skills {
   position: absolute;
-  display: flex;
-  gap: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: var(--edge);
-  pointer-events: auto;
-  padding: 5px;
-  background: linear-gradient(110deg, #0b1725ed, #141722c9);
-  border: 1px solid #f5d29769;
-  border-radius: 18px;
-  box-shadow: 0 6px 22px #040a1666;
+  bottom: calc(var(--edge) + 122px);
 }
-#special-actions:not([hidden]) ~ #leaf-drill {
-  bottom: calc(var(--edge) + 64px);
+#special-actions.skills {
+  left: calc(var(--edge) + 128px);
 }
-#leaf-drill button {
-  position: relative;
-  width: auto;
-  white-space: nowrap;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 0 12px;
-  height: 42px;
-  color: #fff3dc;
-  border: 0;
-  border-radius: 13px;
-  background: linear-gradient(90deg, #ffffff0f, transparent);
-  font:
-    600 13px Manrope,
-    sans-serif;
-  overflow: hidden;
-}
-#leaf-drill button:hover {
-  background: #ffffff21;
-}
-#leaf-drill svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: var(--hue);
-  stroke-width: 1.6;
-  filter: drop-shadow(0 0 5px var(--hue));
-}
-#leaf-drill kbd {
-  font:
-    11px Manrope,
-    sans-serif;
-  color: #ffe5b7a8;
-}
-#leaf-drill button::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  height: 2px;
-  left: 10%;
-  width: 80%;
-  background: var(--hue);
-  transform: scaleX(var(--ready, 1));
-  transform-origin: left;
-}
-#leaf-drill button:disabled {
-  opacity: 0.72;
-}
-@media (max-width: 900px), (pointer: coarse) {
-  #leaf-drill {
-    bottom: 12px;
-  }
-  #leaf-drill button {
-    padding: 0 8px;
-    gap: 4px;
-    font-size: 11px;
-  }
-  #leaf-drill kbd {
-    display: none;
-  }
-}
-@media (max-width: 660px), (max-height: 520px) {
-  #leaf-drill,
-  #special-actions:not([hidden]) ~ #leaf-drill {
-    bottom: auto;
-    top: 72px;
-  }
-  #leaf-drill button {
-    padding: 0 6px;
-    height: 34px;
-  }
-  #leaf-drill button:not(:last-child) span {
-    display: none;
-  }
-}
-@media (min-width: 661px) and (max-height: 520px) {
-  #special-actions[hidden] ~ #leaf-drill {
-    top: auto;
-    bottom: 6px;
-  }
+.touch :is(#leaf-drill, #special-actions #gesture) {
+  display: none !important;
 }

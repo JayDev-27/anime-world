@@ -160,6 +160,30 @@ export function exhaust(options) {
   return m
 }
 
+// line.js
+export function railSpray(options) {
+  const m = unlitSurface(options)
+  const localMatrix = matrixOf()
+  const quad = N.varyingProperty('vec2')
+  const age = N.varyingProperty('float')
+  m.vertexNode = N.Fn(() => {
+    age.assign(N.referenceAttribute('instanceColor', 'vec3').r)
+    quad.assign(N.positionGeometry.xy)
+    const centre = N.vec4(N.modelViewMatrix.mul(localMatrix[3])).toVar()
+    centre.xy.addAssign(N.positionGeometry.xy.mul(localMatrix[0][0]))
+    return N.cameraProjectionMatrix.mul(centre)
+  })()
+  m.fragmentNode = N.Fn(() => {
+    const ragged = N.sin(quad.x.mul(9).add(age.mul(13)))
+      .mul(N.sin(quad.y.mul(8).sub(age.mul(7))))
+      .mul(0.14)
+    const veil = N.smoothstep(0.1, 1, quad.length().add(ragged)).oneMinus()
+    const life = N.smoothstep(0, 0.12, age).mul(N.smoothstep(0.35, 1, age).oneMinus())
+    return N.vec4(N.mix(N.vec3(0.95, 1, 1), N.vec3(0.7, 0.9, 0.96), age), veil.mul(life).mul(0.62))
+  })()
+  return m
+}
+
 // facade.js
 export function shutters(m) {
   const localMatrix = matrixOf()
@@ -1465,7 +1489,7 @@ export function ocean(options) {
   const tDiffuse = N.texture(u.tDiffuse.value)
   const grain = N.texture(u.grain.value)
   const railWake = N.reference('value', u.railWake.value?.isColor ? 'color' : 'vec3', u.railWake)
-  const shipWake = N.reference('value', u.shipWake.value?.isColor ? 'color' : 'vec3', u.shipWake)
+  const shipWake = N.reference('value', 'vec4', u.shipWake)
   const wakes = N.uniformArray(u.wakes.value, 'vec4')
   const swimmer = N.reference('value', 'vec4', u.swimmer)
   const moored = N.uniformArray(u.moorings.value, 'vec4')
@@ -1869,14 +1893,17 @@ export function ocean(options) {
     })
 
     N.If(shipWake.z.greaterThan(0.001), () => {
-      const aft = N.float(p.y.sub(shipWake.y).add(7)).toVar()
+      // Work in the ship's own frame so the wake turns with her.
+      const away = p.sub(shipWake.xy).toVar()
+      const beam = away.x.mul(N.cos(shipWake.w)).sub(away.y.mul(N.sin(shipWake.w))).toVar()
+      const hullZ = away.x.mul(N.sin(shipWake.w)).add(away.y.mul(N.cos(shipWake.w))).toVar()
+      const aft = N.float(hullZ.add(7)).toVar()
       const reach = N.float(
-        N.abs(p.x.sub(shipWake.x)).sub(1.1).sub(N.mul(0.312, aft)).add(shift.x.mul(0.42)),
+        N.abs(beam).sub(1.1).sub(N.mul(0.312, aft)).add(shift.x.mul(0.42)),
       ).toVar()
       const froth = N.oneMinus(N.smoothstep(0.074, 1.36, N.abs(reach))).toVar()
       // Pressure line at the hull follows the taper of the waterline.
-      const hullZ = p.y.sub(shipWake.y)
-      const hullEdge = N.abs(p.x.sub(shipWake.x)).add(hullZ.mul(hullZ).mul(0.027)).sub(2.11)
+      const hullEdge = N.abs(beam).add(hullZ.mul(hullZ).mul(0.03)).sub(3.12)
       const contact = N.oneMinus(N.smoothstep(0.04, 0.41, N.abs(hullEdge.add(micro.mul(0.53)))))
       foam.addAssign(contact.mul(cells).mul(shipWake.z))
       const wash = N.smoothstep(0.2, 4, aft)
@@ -2097,7 +2124,13 @@ export function cascade(options) {
     ).toVar()
     c.assign(N.mix(c, N.vec3(0.9, 1, 1), N.clamp(streak.add(N.mul(0.86, edge)).add(foam), 0, 1)))
     c.assign(N.mix(c, N.vec3(0.53, 0.78, 0.98), N.smoothstep(290, 920, dist)))
-    gl_FragColor.assign(N.vec4(c, 1))
+    // Airborne sheets tear into strands towards the rim and the landing.
+    const torn = N.float(
+      v.x.add(lace.sub(0.5).mul(0.55)).add(n.sub(0.5).mul(0.5)).add(v.y.mul(0.16)),
+    ).toVar()
+    const strand = N.mix(1, N.smoothstep(0.26, 0.52, f), v.y.mul(0.62))
+    const cover = N.sub(1, N.smoothstep(0.62, 1.02, torn)).mul(strand).mul(0.95)
+    gl_FragColor.assign(N.vec4(c, N.mix(1, cover, v.z)))
 
     return gl_FragColor
   })

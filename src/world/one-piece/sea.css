@@ -270,15 +270,6 @@ body:has(#seaway) #preferences-toggle {
     bottom: calc(10vh + 48px);
   }
 }
-#seaway #dive {
-  position: absolute;
-  right: 4vw;
-  bottom: max(6vh, 36px);
-  color: #e6fffa;
-  background: #0a4057ee;
-  border: 1px solid #9edacb;
-  padding: 12px 20px;
-}
 @media (min-width: 740px) {
   #seaway #travel.return-from-vista {
     left: auto;
@@ -300,9 +291,6 @@ body:has(#seaway) #preferences-toggle {
 @media (pointer: coarse) {
   #seaway #sea-jump:not([hidden]) {
     display: inline-flex;
-  }
-  #seaway #dive {
-    bottom: calc(max(6vh, 36px) + 78px);
   }
   #seaway #travel {
     max-width: calc(100vw - 190px);

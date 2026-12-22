@@ -1,0 +1,305 @@
+import { Color, Euler, Group, MathUtils, Matrix4, Quaternion, Vector3 } from 'three/webgpu'
+import { preferences } from '../../entry/settings.js'
+import { createAlly } from '../guest.js'
+import { onRealmExit } from '../realm-life.js'
+import { effects } from './effects.js'
+import { sheathPose, unsheathed } from './katana.js'
+import { defaults, forget, gain, kinds, piece } from './paints.js'
+import { lengthOf, strike } from './poses.js'
+import { carried, makeProp } from './props.js'
+
+// Every rig in the game under one set of names.
+export const bones = (rig) => ({
+  hips: rig.hips ?? rig.hip,
+  chest: rig.chest ?? rig.body,
+  head: rig.head,
+  limbs: rig.limbs.map((l) => ({
+    s: l.s,
+    arm: l.arm,
+    fore: l.fore ?? l.elbow,
+    thigh: l.thigh,
+    knee: l.knee ?? l.shin,
+    foot: l.foot,
+  })),
+})
+
+const grip = new Quaternion().setFromEuler(new Euler(0.86, 0, 0))
+const turn = new Quaternion(),
+  hip = new Matrix4(),
+  spot = new Vector3(),
+  hang = new Quaternion(),
+  unit = new Vector3()
+
+// Runs the effects of any number of attacks. It knows nothing about keys,
+// cooldowns or enemies, so a duel or a cutscene can use it as well.
+export function stage(scene) {
+  const root = new Group()
+  root.name = 'Combat effects'
+  // A held backdrop must not freeze these.
+  root.userData.live = true
+  scene.add(root)
+  const free = new Map(),
+    runs = new Set(),
+    clones = []
+  let camera,
+    body,
+    hiding = 0,
+    warming = [],
+    // The run whose sword is in the hand. A combo passes it on.
+    armed = null
+
+  const make = (id) => (id.startsWith('prop:') ? makeProp(id.slice(5)) : piece(id))
+  function take(id) {
+    const node = free.get(id)?.pop() ?? make(id)
+    if (node.userData.fx) node.userData.fx = defaults()
+    node.position.set(0, 0, 0)
+    node.rotation.set(0, 0, 0, 'XYZ')
+    node.scale.setScalar(1)
+    node.visible = true
+    root.add(node)
+    return node
+  }
+  function give(id, node) {
+    node.removeFromParent()
+    if (!free.has(id)) free.set(id, [])
+    free.get(id).push(node)
+  }
+  function clone(i) {
+    if (!clones[i]) {
+      const hero = createAlly('naruto')
+      clones[i] = { hero, rig: bones(hero.rig) }
+    }
+    return clones[i]
+  }
+
+  // Build and draw everything a character needs before it is asked for.
+  const known = new Set()
+  function warm(ids) {
+    const show = (node) => {
+      node.position.set(0, -60, 0)
+      node.scale.setScalar(0.001)
+      root.add(node)
+      return node
+    }
+    const add = (id) => {
+      const node = show(take(id))
+      if (node.userData.fx) node.userData.fx.alpha = 0
+      warming.push(() => give(id, node))
+    }
+    if (!known.has('pieces')) {
+      known.add('pieces')
+      kinds.forEach(add)
+    }
+    for (const id of ids) {
+      if (known.has(id)) continue
+      known.add(id)
+      for (const name of carried[id] ?? []) add('prop:' + name)
+      if (id === 'naruto')
+        for (const i of [0, 1]) {
+          const { actor } = clone(i).hero
+          show(actor)
+          warming.push(() => {
+            actor.removeFromParent()
+            actor.scale.setScalar(1)
+          })
+        }
+    }
+    let left = 4
+    const { length } = warming
+    warm.tick = () => {
+      if (--left > 0) return
+      warming.splice(0, length).forEach((done) => done())
+      if (!warming.length) warm.tick = null
+    }
+  }
+
+  function play(attack, { from, to, yaw, step = 0, wind = attack.wind, fly = attack.fly, floor }) {
+    const pieces = []
+    const s = {
+      attack,
+      id: attack.id,
+      color: attack.color,
+      radius: attack.radius,
+      step,
+      wind,
+      hit: wind + fly,
+      end: wind + fly + attack.rest,
+      yaw,
+      dir: new Vector3(Math.sin(yaw), 0, Math.cos(yaw)),
+      from: from.clone(),
+      to: to.clone(),
+      span: Math.max(0.1, Math.hypot(to.x - from.x, to.z - from.z)),
+      feet: from.clone(),
+      hand: from.clone().setY(from.y + 1.2),
+      off: from.clone().setY(from.y + 1.2),
+      heel: from.clone(),
+      eye: from.clone().setY(from.y + 1.6),
+      seed: Math.random() * 40,
+      soil: new Color('#7d6248'),
+      age: 0,
+      fell: false,
+      put(kind, t0, t1, draw) {
+        pieces.push({ id: kind, t0, t1, draw })
+      },
+      prop(name, t0, t1, draw) {
+        pieces.push({ id: 'prop:' + name, t0, t1, draw })
+      },
+      hold(name, t0, t1, left = false) {
+        s.prop(name, t0, t1, (u, _, m) => {
+          if (!body) return
+          const { fore } = body.rig.limbs.find((l) => l.s < 0 !== left)
+          m.position.copy(left ? s.off : s.hand)
+          m.quaternion.copy(fore.getWorldQuaternion(turn)).multiply(grip)
+          m.scale.setScalar(Math.min(1, u * 14, (1 - u) * 14))
+        })
+      },
+      // A sword drawn from the hip and put back there, in one movement.
+      saber(name, t0, t1) {
+        const drawn = !!armed
+        armed = s
+        s.prop(name, t0, t1, (u, age, m) => {
+          m.visible = armed === s && !!body?.root.visible
+          if (!m.visible) return
+          const { fore } = body.rig.limbs.find((l) => l.s < 0)
+          m.position.copy(s.hand)
+          m.quaternion.copy(fore.getWorldQuaternion(turn)).multiply(grip)
+          const out = drawn ? 1 : MathUtils.smoothstep(age, t0, t0 + 0.07)
+          const back = MathUtils.smoothstep(age, t1 - 0.2, t1 - 0.02)
+          const held = out * (1 - back)
+          if (held === 1) return
+          sheathPose(body.rig.hips, hip).decompose(spot, hang, unit)
+          m.position.lerpVectors(spot, m.position, held)
+          m.quaternion.slerpQuaternions(hang, m.quaternion, held)
+        })
+        pieces.at(-1).saber = true
+      },
+      clone(i, t0, t1, side, move, late = 0) {
+        const { hero, rig } = clone(i)
+        const { actor } = hero
+        const spot = (m) => {
+          m.copy(s.feet)
+          m.x += s.dir.x * 0.15 - s.dir.z * side * 0.95
+          m.z += s.dir.z * 0.15 + s.dir.x * side * 0.95
+        }
+        pieces.push({
+          t0,
+          t1,
+          start: () => root.add(actor),
+          stop: () => actor.removeFromParent(),
+          draw(u, age, dt) {
+            spot(actor.position)
+            actor.rotation.set(0, yaw - side * 0.28, 0)
+            actor.visible = age - t0 > 0.05
+            hero.animate(dt, 0, false, -1, { water: { swim: 0, damp: 0, line: actor.position.y } })
+            const whole = lengthOf(move)
+            actor.position.y += strike(
+              rig,
+              move,
+              Math.min(age - t0 + late, whole - 0.25),
+              whole,
+            ).lift
+          },
+        })
+        for (const t of [t0, t1 - 0.08])
+          s.put('flame', t, t + 0.42, (u, _, m, f) => {
+            spot(m.position)
+            Object.assign(f, {
+              spread: 0.4,
+              rise: 1.5,
+              size: 0.95,
+              alpha: 0.2 * Math.min(1, u * 9) * (1 - u),
+            })
+            f.tone.set('#d9d3c8')
+            f.edge.set('#ffffff')
+          })
+      },
+      // The controller hides the body after the realm's own camera has run.
+      fadeBody(t0, t1) {
+        pieces.push({ t0, t1, start: () => hiding++, draw() {}, stop: () => hiding-- })
+      },
+      face: (m) => camera && m.quaternion.copy(camera.quaternion),
+      at(distance, side = 0) {
+        const x = s.from.x + s.dir.x * distance + s.dir.z * side,
+          z = s.from.z + s.dir.z * distance - s.dir.x * side
+        return new Vector3(x, floor ? floor(x, z, s.from.y) : s.from.y, z)
+      },
+      stop() {
+        for (const p of pieces) hide(p)
+        runs.delete(s)
+        if (armed === s) armed = null
+      },
+    }
+    s.pieces = pieces
+    effects[attack.id](s)
+    runs.add(s)
+    return s
+  }
+  function hide(p) {
+    if (!p.live) return
+    p.live = false
+    if (p.stop) p.stop()
+    else give(p.id, p.node)
+    p.node = null
+  }
+
+  const hand = (limb, v) => limb.fore.localToWorld(v.set(0, -0.36, 0.03))
+  // After the body has its pose for this frame.
+  function draw(dt, view, wearer) {
+    camera = view
+    body = wearer
+    gain.value = preferences.flashes ? 1 : 0.45
+    warm.tick?.()
+    for (const s of runs) {
+      s.age += dt
+      if (body && !s.loose) {
+        body.root.getWorldPosition(s.feet)
+        s.feet.y -= body.lift ?? 0
+        const [a, b] = body.rig.limbs
+        const right = a.s < 0 ? a : b,
+          left = a.s < 0 ? b : a
+        hand(right, s.hand)
+        hand(left, s.off)
+        right.foot.getWorldPosition(s.heel)
+        body.rig.head.localToWorld(s.eye.set(0, 0.12, 0.06))
+      }
+      if (!s.release && s.age >= s.wind) s.release = s.hand.clone()
+      for (const p of s.pieces) {
+        const on = s.age >= p.t0 && s.age < p.t1
+        if (!on) {
+          hide(p)
+          continue
+        }
+        if (!p.live) {
+          p.live = true
+          if (p.start) p.start()
+          else p.node = take(p.id)
+        }
+        const u = (s.age - p.t0) / (p.t1 - p.t0)
+        if (p.start) p.draw(u, s.age, dt)
+        else p.draw(u, s.age, p.node, p.node.userData.fx)
+      }
+      if (s.age >= s.end + 0.1) s.stop()
+    }
+    unsheathed(!!body && !!armed?.pieces.some((p) => p.saber && p.live))
+  }
+  function clear() {
+    for (const s of [...runs]) s.stop()
+    unsheathed(false)
+  }
+  onRealmExit(() => {
+    clear()
+    for (const one of clones) one?.hero.dispose?.()
+    root.removeFromParent()
+    forget()
+  })
+  return {
+    play,
+    draw,
+    clear,
+    warm,
+    runs,
+    get hiding() {
+      return hiding > 0
+    },
+  }
+}

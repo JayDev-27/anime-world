@@ -1,6 +1,6 @@
 /* global window,console,requestAnimationFrame */
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { blocked } from '../src/world/demon-slayer/maps/route.js'
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })

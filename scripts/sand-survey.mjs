@@ -1,4 +1,4 @@
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -35,7 +35,7 @@ try {
     await shot('dome-' + i)
   }
   await key('Home')
-  await key('l')
+  await key(',')
   await page.waitForTimeout(1600)
   await shot('sunset')
   await key('v')
@@ -53,13 +53,13 @@ try {
     .first()
     .waitFor({ timeout: 5000 })
   await key('v')
-  await key('o')
+  await key("'")
   await shot('aftermath')
   await key('m')
   await key('d')
   await page.getByRole('button', { name: /Amber Well/ }).click()
   await shot('dunes')
-  await key('l')
+  await key(',')
   await page.waitForTimeout(1600)
   await shot('night')
   assert.deepEqual(errors, [])

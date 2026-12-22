@@ -2,6 +2,7 @@ import { cliff } from './collision.js'
 import { city } from './basin.js'
 import { wardRoutes } from './routine.js'
 import { advance } from './route.js'
+// Damage by slot, from the quick attack to the finisher.
 export const powers = [
   {
     name: 'Wind cutter',

@@ -1,8 +1,11 @@
-import { portrait, slots } from './portraits.js'
+import { slots } from './portraits.js'
+import { bust } from './busts.js'
 import { badge, type Badge } from './badges.ts'
 import { crest } from './seals.ts'
 import { openSettings } from './settings.js'
 import { openStudio } from './studio.ts'
+import { openCharacters } from './characters.js'
+import { activeAlly, allies } from '../shared/allies.js'
 import { depart, travelerSlot } from '../shared/realm-gate.js'
 import { realms } from '../shared/realm-path.js'
 import { chapters, chapter, skills, ringIds, errands } from '../story/quest.js'
@@ -14,10 +17,6 @@ const link = (name: Badge, label: string, extra = '') =>
   `<button type="button" data-action="${name}" ${extra}>${badge(name)}<span>${label}</span></button>`
 const ui = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)
-const available = (el: HTMLElement | null) =>
-  !!el?.getClientRects().length && !el.matches(':disabled')
-const mapButton = () =>
-  ui('#seaway #atlas-open, #valley #route, .sand-tools button:first-child') ?? ui('#hud .map')
 
 function currentGate(): Gate {
   if (ui('#valley')) return 'swordsmith'
@@ -36,11 +35,10 @@ function overview() {
   const episode = chapter(index)
   const gate = currentGate()
   const free = !ui('#mission')
-  const hasForms = free && available(ui('#forms'))
-  const places = free && available(mapButton())
+  const ally = allies.find((a) => a.id === activeAlly())
   const head = `<div class="companion-card">
-    <div class="traveler-portrait">${portrait(slot)}<i>${crest(gate)}</i></div>
-    <div><h2>${slot.name}</h2><p>${realms[gate][0]}</p>
+    <div class="traveler-portrait">${bust(ally?.id ?? slot.id)}<i>${crest(gate)}</i></div>
+    <div><h2>${ally?.name ?? slot.name}</h2><p>${realms[gate][0]}</p>
       <div class="meter-heading">Chapter <span>${episode + 1} / ${chapters.length}</span></div>
       <meter value="${episode + 1}" min="0" max="${chapters.length}" aria-label="Story chapter"></meter>
       <div class="meter-heading">Rings <span>${data.rings.length} / ${ringIds.length}</span></div>
@@ -50,12 +48,12 @@ function overview() {
   return (
     head +
     `<div class="companion-grid">
-    ${link('map', 'Map', places ? '' : 'disabled')}
+    ${link('characters', 'Characters')}
     ${link('gates', 'Realm gates', free ? '' : 'disabled')}
     ${link('journal', 'Journal')}
     ${link('rings', 'Rings')}
     ${link('arts', 'Techniques')}
-    ${hasForms ? link('forms', 'Forms') : link('display', document.fullscreenElement ? 'Windowed' : 'Fullscreen', document.fullscreenEnabled ? '' : 'disabled')}
+    ${link('display', document.fullscreenElement ? 'Windowed' : 'Fullscreen', document.fullscreenEnabled ? '' : 'disabled')}
     ${link('camera', 'Photo mode')}
     ${link('controls', 'Controls')}
     ${link('settings', 'Settings')}
@@ -131,26 +129,34 @@ function details(action: string) {
           ['Descend', 'X'],
           ['Auto walk', 'R'],
           ['Time of day', 'T'],
+          ['Viewpoints', 'Alt 1–9'],
+          ['Techniques', 'U O L'],
+          ['Duel', 'Z'],
           ['Hide HUD', 'H'],
         ],
         sand: [
+          ['Techniques', 'U O L J'],
+          ['Guard', 'Hold B'],
           ['View', 'I'],
           ['Duel', 'K'],
           ['Hide HUD', 'H'],
         ],
-        swordsmith: [['Jump', 'Space']],
+        swordsmith: [
+          ['Jump, dive or climb out', 'Space'],
+          ['Spar, cut, guard', 'B J K'],
+        ],
         water: [
-          ['Dive', 'R'],
+          ['Jump, dive or climb out', 'Space'],
           ['Board', 'E'],
           ['Camera', 'C'],
         ],
         ocean: [
-          ['Dive', 'R'],
+          ['Jump, dive or climb out', 'Space'],
           ['Board', 'E'],
           ['Camera', 'C'],
         ],
         enies: [
-          ['Dive', 'R'],
+          ['Jump, dive or climb out', 'Space'],
           ['Board', 'E'],
           ['Camera', 'C'],
         ],
@@ -163,8 +169,10 @@ function details(action: string) {
           ]
         : [
             ['Move', 'W A S D'],
-            ['Look', 'Drag'],
-            ['Map', 'M'],
+            ['Look', 'Mouse'],
+            ['Show mouse', 'Tab, or hold Alt'],
+            ['Switch character', '1 2 3 4'],
+            ['Map', 'M, or the round map'],
             ...local[currentGate()],
             ['Portal', 'Enter'],
           ]
@@ -255,13 +263,9 @@ export function setupCompanion() {
         close()
         openSettings(action === 'input' ? 'controls' : undefined)
         break
-      case 'map':
+      case 'characters':
         close()
-        mapButton()?.click()
-        break
-      case 'forms':
-        close()
-        ui('#forms')?.click()
+        openCharacters(!ui('#mission'))
         break
       case 'camera':
         close()

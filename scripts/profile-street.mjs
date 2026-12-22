@@ -1,5 +1,5 @@
 /* global document, sessionStorage, requestAnimationFrame, performance */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import console from 'node:console'
 import { writeFile } from 'node:fs/promises'

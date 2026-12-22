@@ -1,9 +1,13 @@
-import { techniques } from './techniques.js'
+import { glyphs, powerKeys, recover, skill } from '../../../../entry/skills.js'
+import { isTouch, keyButton, stick } from '../../../../entry/touch.js'
+import { kitFor } from '../../../../shared/combat/kits.js'
+import { activeAlly } from '../../../../shared/allies.js'
+import { travelerSlot } from '../../../../shared/realm-gate.js'
 import * as T from 'three'
 import { courier } from '../../character/courier.js'
 import { arts, cast, match, stepMatch, hazard } from './clash.js'
 
-export function arena(scene, camera, hero) {
+export function arena(scene, camera, hero, strikes) {
   const root = new T.Group()
   scene.add(root)
   const rival = courier(1)
@@ -44,23 +48,6 @@ export function arena(scene, camera, hero) {
   warning.rotation.x = -Math.PI / 2
   const guard = mesh(new T.IcosahedronGeometry(1.22, 1), 0x5cfff0)
   guard.material.wireframe = true
-  const comet = new T.Group()
-  root.add(comet)
-  const magic = techniques(root, comet, mesh)
-  const seed = mesh(new T.IcosahedronGeometry(0.28, 2), 0xfffee1, comet)
-  const ribbons = Array.from({ length: 5 }, (_, i) => {
-    const arc = mesh(
-      new T.TorusGeometry(0.42 + i * 0.045, 0.029, 5, 44, 4.9),
-      0xffffff,
-      comet,
-    )
-    arc.material.blending = T.NormalBlending
-    arc.material.opacity = 0.87
-    arc.rotation.set(i * 1.2, i * 0.63, i * 3)
-    return arc
-  })
-  const halo = mesh(new T.SphereGeometry(0.61, 26, 14), 0xffffff, comet)
-  halo.material.opacity = 0.14
   const flare = mesh(new T.RingGeometry(0.88, 1, 80), 0xffffff)
   flare.rotation.x = -Math.PI / 2
   const sparks = new T.InstancedMesh(
@@ -77,20 +64,21 @@ export function arena(scene, camera, hero) {
   const hud = document.createElement('section')
   hud.className = 'wind-duel'
   hud.innerHTML =
-    '<header><strong></strong><b></b><strong></strong></header><footer>' +
-    arts
-      .map(
-        (a, i) =>
-          '<button><kbd>' +
-          (i + 1) +
-          '</kbd> ' +
-          a.name +
-          ' <span></span></button>',
-      )
-      .join('') +
-    '</footer>'
+    '<header><strong></strong><b></b><strong></strong></header><footer class="skills"></footer>'
   document.body.append(hud)
-  const buttons = [...hud.querySelectorAll('button')]
+  let id, buttons
+  // The ring shows the four attacks of whoever stepped into it.
+  function arm() {
+    id = activeAlly() ?? travelerSlot()
+    buttons = kitFor(id).map(({ name, icon, color }, i) => {
+      const b = skill(powerKeys[i], name, icon, color)
+      b.onclick = () => cast(m, i)
+      return b
+    })
+    moves.replaceChildren(...buttons, shieldButton)
+  }
+  const moves = hud.lastChild
+  const shieldButton = keyButton(skill('B', 'Guard', glyphs.shield, '#9fe8ff'), ['KeyB'])
   const [player, signal, enemy] = hud.firstChild.children
   let m
   function reset() {
@@ -98,9 +86,10 @@ export function arena(scene, camera, hero) {
   }
   function input(code) {
     if (code === 'KeyR' && m.result) reset()
+    const letter = powerKeys.indexOf(code.slice(3))
     if (code.startsWith('Digit')) cast(m, Number(code.slice(-1)) - 1)
+    else if (code.startsWith('Key') && letter >= 0) cast(m, letter)
   }
-  buttons.forEach((b, i) => (b.onclick = () => cast(m, i)))
   function fighter(unit, x, z, yaw, charge, move, fallen, stagger) {
     unit.actor.visible = true
     unit.actor.position.set(x, unit === rival ? m.leap : 0, z)
@@ -114,11 +103,14 @@ export function arena(scene, camera, hero) {
     unit.actor.updateMatrixWorld()
     return limb.elbow
   }
-  let delta = 0
+  let delta = 0,
+    thrown
   function render(dt, keys) {
     delta = dt
     const lastX = m.rivalX
-    const dir = Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
+    const dir = Math.sign(
+      Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + (Math.abs(stick.x) > 0.3 ? stick.x : 0),
+    )
     const shield = keys.has('KeyB')
     stepMatch(m, dt, dir, shield)
     const { x, time, beat, burst, cast: shot } = m
@@ -128,16 +120,26 @@ export function arena(scene, camera, hero) {
     shadows[1].material.opacity = 0.32 - 0.08 * m.leap
     const impact = burst ? Math.max(0, 1 - burst.age * 3) : 0
     const art = shot && arts[shot.index]
-    const elbow = fighter(
+    strikes.settle()
+    fighter(
       hero,
       x,
       362,
       Math.atan2(m.rivalX - x, -10),
-      shot ? Math.min(1, shot.age * 9) : shield ? 0.6 : 0,
+      shield && !shot ? 0.6 : 0,
       dir && !m.result,
       !m.hp,
       burst?.caught ? impact : 0,
     )
+    if (shot && shot !== thrown)
+      strikes.perform(id, shot.index, {
+        from: hand.set(x, 0, 362),
+        to: aim.set(m.rivalX, 0, 352),
+        wind: art.windup,
+        fly: 0.32,
+      })
+    thrown = shot
+    strikes.pose(dt, hero.actor, hero.rig, camera)
     const foe = fighter(
       rival,
       m.rivalX,
@@ -161,33 +163,6 @@ export function arena(scene, camera, hero) {
         .copy(foe.localToWorld(hand.set(0, -0.31, 0)))
         .lerp(aim.set(m.target, 0.85, 362), t)
       bolt.scale.setScalar(((0.7 + t) * attack.radius) / 1.25)
-    }
-    magic(shot, burst, time, art?.windup, m.rivalX)
-    comet.visible = !!shot
-    if (shot) {
-      const t = T.MathUtils.clamp((shot.age - art.windup) / 0.32, 0, 1)
-      comet.position
-        .copy(elbow.localToWorld(hand.set(0, -0.31, 0)))
-        .lerp(aim.set(m.rivalX, 1.22 + m.leap, 352), t)
-      comet.position.y +=
-        Math.sin(Math.PI * t) * (shot.index === 1 ? 2.3 : 0.38)
-      comet.rotation.set(
-        shot.index === 1 ? 0.36 : 0,
-        shot.index === 3 ? -0.6 : Math.atan2(x - m.rivalX, 10),
-        shot.index === 0 ? 0 : time * 7,
-      )
-      seed.visible = shot.index !== 3
-      halo.visible = shot.index !== 2
-      comet.scale.setScalar(
-        (0.6 + shot.index * 0.43) * Math.min(1, shot.age / art.windup),
-      )
-      halo.material.color.setHex(art.color)
-      seed.scale.set(1, 1, shot.index === 2 ? 4 : 1)
-      for (const arc of ribbons) {
-        arc.visible = shot.index === 3 || shot.index === 2
-        arc.material.color.setHex(art.color)
-        arc.rotation.z += dt * 8
-      }
     }
     flare.visible = sparks.visible = !!burst
     if (burst) {
@@ -218,6 +193,7 @@ export function arena(scene, camera, hero) {
       365.25 - sweep * 2.2,
     )
     camera.lookAt(x * 0.44 + m.rivalX * 0.28, 1.03 + 0.24 * m.leap, 357)
+    strikes.lens(camera)
     function label(node, value) {
       if (node.textContent !== value) node.textContent = value
     }
@@ -229,27 +205,36 @@ export function arena(scene, camera, hero) {
     label(
       signal,
       m.result
-        ? m.result + '   R  Rematch   K  Return'
+        ? m.result + (isTouch() ? '' : '   R  Rematch   K  Return')
         : warning.visible
           ? attack.label
-          : 'A / D   Dodge     B   Guard     K   Return',
+          : isTouch()
+            ? 'Dodge left or right'
+            : 'A / D   Dodge     B   Guard     K   Return',
     )
     buttons.forEach((b, i) => {
       const locked = i === 3 && m.hits < 3
-      b.disabled = !!m.result || !!shot || locked || m.ready[i] > 0
-      label(
-        b.lastChild,
-        locked ? m.hits + '/3' : m.ready[i] > 0 ? m.ready[i].toFixed(1) : '',
+      const wait = m.ready[i]
+      recover(
+        b,
+        locked ? m.hits / 3 : 1 - Math.min(1, wait / arts[i].cooldown),
+        locked ? m.hits + '/3' : wait > 0 ? wait.toFixed(1) : '',
+        !!m.result || !!shot || locked || wait > 0,
       )
     })
   }
   return {
     render,
     input,
+    over: () => !!m.result,
     show(on) {
       root.visible = on
       hud.hidden = !on
-      if (on) reset()
+      strikes.stop()
+      if (on) {
+        arm()
+        reset()
+      }
     },
   }
 }

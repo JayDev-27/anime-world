@@ -1,6 +1,6 @@
 import { doorway } from './swordsmith-walk.mjs'
 /* global document,console,window,process,performance,requestAnimationFrame */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { stats, walk, crossRoom } from './swordsmith-walk.mjs'

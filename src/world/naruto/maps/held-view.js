@@ -74,7 +74,7 @@ export function heldView(renderer) {
       if (!valid) {
         staticMeshes.length = liveMeshes.length = 0
         for (const node of scene.children) {
-          if (node === actors) continue
+          if (node === actors || node.userData.live) continue
           node.traverseVisible((o) => {
             if (!o.isMesh) return
             const nearLeaf =
@@ -94,11 +94,12 @@ export function heldView(renderer) {
         })
         // Retain the shot's light sources when capturing the background.
         liveMeshes.push(...stageMeshes)
-        for (const o of liveMeshes) o.visible = false
+        const live = scene.children.filter((node) => node.userData.live && node.visible)
+        for (const o of [...liveMeshes, ...live]) o.visible = false
         renderer.setRenderTarget(target)
         renderer.render(scene, camera)
         blit(target, cached)
-        for (const o of stageMeshes) o.visible = true
+        for (const o of [...stageMeshes, ...live]) o.visible = true
         liveMeshes.length -= stageMeshes.length
         valid = true
       }

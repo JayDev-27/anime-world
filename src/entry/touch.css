@@ -1,0 +1,552 @@
+/* Touch layout, shared by every realm. It loads last. `html.touch` is set by
+   touch.js. The doubled class outranks each realm's own rules. */
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+#stick,
+#rotate,
+.thumb-prompts,
+.thumb-more,
+.thumb-list,
+html:not(.touch) :is(.thumb.only-touch, #valley-jump) {
+  display: none !important;
+}
+html.touch {
+  --t: calc(10px + var(--safe-t));
+  --r: calc(12px + var(--safe-r));
+  --b: calc(12px + var(--safe-b));
+  --l: calc(12px + var(--safe-l));
+  --map-size: 84px;
+  --jump: 64px;
+  --skill: 50px;
+  --tool: 40px;
+  --rows: 1;
+  overscroll-behavior: none;
+}
+.touch body {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch :is(input, textarea) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Movement: rests in the corner and follows the thumb. */
+.touch #stick:not([hidden]) {
+  display: block !important;
+  position: fixed;
+  z-index: 11;
+  left: 0;
+  bottom: 0;
+  width: 40vw;
+  height: 58vh;
+  touch-action: none;
+}
+#stick > div {
+  position: absolute;
+  left: calc(var(--l) + 14px);
+  bottom: calc(var(--b) + 8px);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2px solid #fffaf066;
+  background: radial-gradient(circle, #141a3014 40%, #141a3070);
+  opacity: 0.75;
+  transition: opacity 0.2s;
+}
+#stick i {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #fff, #e8dfca);
+  box-shadow: 0 2px 9px #0b102480;
+}
+#stick.held > div {
+  opacity: 1;
+}
+#stick.fast > div {
+  border-color: #ffd98d;
+  box-shadow: 0 0 16px #ffd98d80;
+}
+
+/* The right thumb: jump in the corner, attacks around it. */
+.touch.touch .thumb {
+  position: fixed;
+  z-index: 14;
+  top: auto;
+  left: auto;
+  right: calc(var(--r) + var(--jump) / 2 - var(--skill) / 2);
+  bottom: calc(var(--b) + var(--jump) + 10px);
+  display: grid !important;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--skill) !important;
+  height: var(--skill) !important;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  transform: none;
+  color: #fffaf0;
+  font-size: 0 !important;
+  border: 2px solid #fffaf080 !important;
+  border-radius: 50% !important;
+  clip-path: none;
+  background: radial-gradient(circle at 50% 30%, #33406cdd, #141a36e0) !important;
+  box-shadow: 0 3px 12px #0b102480;
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch.touch .thumb[hidden] {
+  display: none !important;
+}
+.touch.touch .thumb:active {
+  scale: 0.92;
+}
+.touch.touch .thumb:disabled {
+  opacity: 0.5;
+}
+.touch.touch .thumb > * {
+  display: none;
+}
+.touch.touch .thumb.jump {
+  right: var(--r);
+  bottom: var(--b);
+  width: var(--jump) !important;
+  height: var(--jump) !important;
+}
+.touch .thumb.jump::before {
+  width: 30px;
+  height: 30px;
+}
+.touch.touch .thumb.extra:not([data-spot='top'], :not([data-spot])),
+.touch.touch.touch .skills .skill {
+  right: calc(var(--r) + var(--jump) + 10px + var(--col, 0) * (var(--skill) + 8px));
+  bottom: calc(var(--b) + var(--row, 0) * (var(--skill) + 8px));
+}
+.touch.touch .skills:not([hidden]) {
+  position: static;
+  display: contents;
+}
+.touch.touch.touch .skills .skill:is(.skill, #skill#skill) {
+  position: fixed;
+  z-index: 14;
+  width: var(--skill);
+  height: var(--skill);
+  touch-action: none;
+}
+.touch .skills .skill:is(.skill, #skill#skill) i {
+  width: var(--skill) !important;
+  height: var(--skill) !important;
+}
+.touch .skills .skill:is(.skill, #skill#skill) span {
+  display: none;
+}
+
+/* What E would do, beside the attack buttons. */
+.touch body :is(#hud #action, #seaway #travel, #seaway #hail, #valley #actions, #valley #threshold),
+.touch .thumb-prompts {
+  position: fixed;
+  z-index: 13;
+  top: auto;
+  left: auto;
+  right: calc(var(--r) + var(--jump) + 10px);
+  bottom: calc(var(--b) + var(--rows) * (var(--skill) + 8px) + 6px);
+  box-sizing: border-box;
+  max-width: 42vw;
+  transform: none;
+}
+.touch body :is(#hud #action, #seaway #travel, #seaway #hail, #valley #actions button),
+.touch .thumb-prompts button {
+  width: auto;
+  height: auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px 18px;
+  white-space: normal;
+  text-align: center;
+  font:
+    700 14px/1.25 Manrope,
+    system-ui,
+    sans-serif;
+  color: #fff3d1;
+  border: 1px solid #ffdc92b0;
+  border-radius: 22px;
+  background: #141a36e6;
+  box-shadow: 0 3px 12px #0b102466;
+  pointer-events: auto;
+}
+.touch body #seaway #hail {
+  bottom: calc(var(--b) + var(--rows) * (var(--skill) + 8px) + 56px);
+}
+.touch body #valley #actions {
+  flex-direction: column;
+  align-items: flex-end;
+  width: auto;
+}
+.touch .thumb-prompts {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.touch .thumb-prompts:empty,
+.touch .sand-hint {
+  display: none !important;
+}
+.touch .thumb-prompts p {
+  flex: 1 0 100%;
+  margin: 0;
+  text-align: right;
+  text-wrap: balance;
+  color: #fff3d6;
+  font:
+    700 13px/1.35 Manrope,
+    system-ui,
+    sans-serif;
+  text-shadow:
+    0 1px 3px #10162a,
+    0 0 9px #10162a;
+}
+
+/* Top left: round map and place name. */
+.touch body :is(#hud .map, #explorer .map) {
+  position: absolute;
+  top: var(--t);
+  left: var(--l);
+  width: var(--map-size);
+  height: var(--map-size);
+  zoom: 1;
+}
+.touch body:has(#explorer) :is(#seaway header, #valley header, .sand-status),
+.touch body #hud section {
+  top: var(--t);
+  bottom: auto;
+  left: calc(var(--l) + var(--map-size) + 14px);
+  max-width: calc(100vw - var(--l) - var(--r) - var(--map-size) - 330px);
+}
+.touch body:has(#explorer) .sand-status {
+  max-height: 74px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.touch body:has(#explorer) :is(#seaway h1, #valley header strong),
+.touch body .sand-status::before {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.touch body :is(#seaway, #valley) header small {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+.touch body #compass {
+  display: none;
+}
+
+/* Top right: one row of tools, then the party. */
+.touch body:has(#explorer) :is(#seaway nav, #valley nav, .sand-tools),
+.touch body #hud nav {
+  position: fixed;
+  z-index: 6;
+  top: var(--t);
+  right: var(--r);
+  left: auto;
+  gap: 5px;
+  padding: 4px calc(9px + 2 * var(--tool) + 5px) 4px 4px;
+  border-radius: 15px;
+}
+.touch body:has(#explorer) :is(#seaway nav, #valley nav, .sand-tools) :is(button, a),
+.touch body #hud nav button {
+  width: var(--tool);
+  height: var(--tool);
+  min-height: 0;
+  padding: 0;
+  touch-action: manipulation;
+}
+.touch.touch.touch body:not(:has(#mission, #launch)) :is(#preferences-toggle, #companion-toggle) {
+  top: calc(var(--t) + 4px);
+  bottom: auto;
+  left: auto;
+  width: var(--tool);
+  height: var(--tool);
+}
+.touch.touch.touch body:not(:has(#mission, #launch)) #preferences-toggle {
+  right: calc(var(--r) + 4px);
+}
+.touch.touch.touch body:not(:has(#mission, #launch)) #companion-toggle {
+  right: calc(var(--r) + 9px + var(--tool));
+}
+.touch :is(.rail, #rail#rail) {
+  top: calc(var(--t) + var(--tool) + 14px);
+  right: var(--r);
+  gap: 8px;
+  transform: none;
+  zoom: 1;
+}
+.touch :is(.rail, #rail#rail) button {
+  --row: 54px;
+  grid-template-columns: 62px;
+  width: auto;
+  touch-action: manipulation;
+}
+.touch :is(.rail, #rail#rail) :is(span, kbd) {
+  display: none;
+}
+.touch .thumb-more.thumb-more {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+[data-icon='more'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='2.2'/%3E%3Ccircle cx='12' cy='12' r='2.2'/%3E%3Ccircle cx='19' cy='12' r='2.2'/%3E%3C/svg%3E");
+}
+.touch .thumb-list:not([hidden]) {
+  display: grid !important;
+  position: fixed;
+  z-index: 30;
+  top: calc(var(--t) + var(--tool) + 16px);
+  right: calc(var(--r) + 68px);
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid #ffdc9270;
+  border-radius: 16px;
+  background: #141a36f2;
+}
+.thumb-list button {
+  width: auto;
+  height: 42px;
+  padding: 0 16px;
+  color: #fff3d1;
+  font:
+    700 13px Manrope,
+    system-ui,
+    sans-serif;
+  border: 0;
+  border-radius: 11px;
+  background: #ffffff14;
+}
+.touch body #seaway #coach-view {
+  top: calc(var(--t) + var(--tool) + 16px);
+  right: calc(var(--r) + 72px);
+  min-height: 40px;
+  padding: 6px 16px;
+  font-size: 13px;
+}
+.touch body:has(#explorer) #seaway aside {
+  top: calc(var(--t) + var(--tool) + 16px);
+  right: var(--r);
+  max-height: calc(100dvh - var(--t) - var(--b) - var(--tool) - 24px);
+  grid-template-columns: 1fr 1fr;
+  touch-action: pan-y;
+}
+.touch body #seaway aside button {
+  min-height: 40px;
+  padding: 6px 14px;
+  touch-action: manipulation;
+}
+.touch :is(#seaway .guides, #valley footer, .atlas-keys, #cursor-tip) {
+  display: none !important;
+}
+
+/* Sand health sits between the thumbs. */
+.touch .sand-field strong {
+  z-index: 12;
+  bottom: var(--b);
+  left: 41%;
+  width: 18vw;
+}
+.touch .sand-field small {
+  bottom: calc(var(--b) + 20px);
+  left: 41%;
+  max-width: 24vw;
+  white-space: normal;
+  text-align: center;
+  font-size: 12px;
+}
+
+[data-icon='jump'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l7-7 7 7M5 20l7-7 7 7'/%3E%3C/svg%3E");
+}
+[data-icon='roof'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 20h9v-6h11M4 14Q5 5 15 5m-4-3 4 3-4 4'/%3E%3C/svg%3E");
+}
+[data-icon='down'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v13m-6-6 6 6 6-6M4 21h16'/%3E%3C/svg%3E");
+}
+[data-icon='surf'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12l18 6M8 13l3-4 4 2 2-3M12 3a1.700 1.700 0 1 0 .01 0M2 19q5 3 9 2'/%3E%3C/svg%3E");
+}
+[data-icon='target'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M12 1v5M1 12h5m6 11v-5m11-6h-5M12 5a7 7 0 1 0 .01 0M12 10.500a1.500 1.500 0 1 0 .01 0'/%3E%3C/svg%3E");
+}
+
+/* Portrait: ask for landscape before play. */
+@media (orientation: portrait) {
+  .touch #rotate {
+    display: grid !important;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    padding: 24px;
+    text-align: center;
+    color: #fff6e2;
+    background: radial-gradient(circle at 50% 40%, #2c3768, #12172d);
+    font:
+      600 15px/1.5 Manrope,
+      system-ui,
+      sans-serif;
+  }
+}
+#rotate i {
+  width: 58px;
+  height: 100px;
+  border: 3px solid #ffd98d;
+  border-radius: 12px;
+  animation: tip-over 2.6s ease-in-out infinite;
+}
+@keyframes tip-over {
+  0%,
+  25% {
+    rotate: 0deg;
+  }
+  60%,
+  100% {
+    rotate: -90deg;
+  }
+}
+#rotate :is(h2, p) {
+  margin: 0;
+}
+#rotate h2 {
+  font:
+    600 24px/1.2 Cinzel,
+    Georgia,
+    serif;
+}
+#rotate button {
+  width: auto;
+  height: auto;
+  min-height: 44px;
+  padding: 10px 24px;
+  color: #1c2340;
+  font: inherit;
+  border: 0;
+  border-radius: 24px;
+  background: #ffd98d;
+}
+#rotate .stay {
+  color: #fff6e2;
+  background: none;
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: reduce) {
+  #rotate i {
+    animation: none;
+    rotate: -90deg;
+  }
+}
+
+/* Menus on a short, wide screen: everything at once, nothing under 44px. */
+.touch #hud .views button {
+  width: 40px;
+  height: 40px;
+}
+@media (max-height: 520px) {
+  .touch #companion {
+    --rail: calc(58px + var(--safe-l));
+    --trim: 14px;
+    width: min(100vw, calc(640px + var(--safe-l)));
+  }
+  .touch #companion .companion-rail {
+    box-sizing: border-box;
+    gap: 4px;
+    padding: 8px 0 calc(8px + var(--safe-b)) var(--safe-l);
+  }
+  .touch #companion .companion-rail button {
+    flex: none;
+    width: 46px;
+    height: 46px;
+  }
+  .touch #companion .companion-body {
+    padding-bottom: calc(6px + var(--safe-b));
+  }
+  .touch .companion-card {
+    grid-template-columns: 82px 1fr;
+    gap: 26px;
+    padding: 18px 32px;
+  }
+  .touch .companion-card .traveler-portrait {
+    width: 82px;
+    height: 82px;
+  }
+  .touch .companion-card h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .touch .companion-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .touch #companion .companion-grid button {
+    min-height: clamp(62px, 19dvh, 84px);
+    padding: 4px;
+    font-size: 12px;
+  }
+  .touch .companion-foot {
+    display: none;
+  }
+}
+
+/* A character's own attacks around the right thumb. */
+.touch.arc {
+  --blow: 74px;
+  --skill: 52px;
+}
+.touch.touch.touch .skills.kit .skill:is(.skill, #skill#skill) {
+  margin: 0;
+  right: calc(var(--r) + var(--jump) + 10px + var(--dx));
+  bottom: calc(var(--b) + var(--dy));
+}
+.touch .skills.kit .skill:nth-child(1) {
+  --skill: var(--blow);
+  --dx: 0px;
+  --dy: 0px;
+}
+.touch .skills.kit .skill:nth-child(2) {
+  --dx: calc(var(--blow) + 12px);
+  --dy: 0px;
+}
+.touch .skills.kit .skill:nth-child(3) {
+  --dx: calc(var(--blow) - 2px);
+  --dy: 64px;
+}
+.touch .skills.kit .skill:nth-child(4) {
+  --dx: 6px;
+  --dy: 88px;
+}
+.touch.touch.arc .thumb.extra:not([data-spot='top'], :not([data-spot])) {
+  right: calc(var(--r) + var(--jump) + 10px + var(--blow) + 12px + (var(--col, 0) + 1) * 60px);
+  bottom: var(--b);
+}
+.touch.touch.touch.arc .skills:not(.kit) .skill:is(.skill, #skill#skill) {
+  right: calc(var(--r) + var(--jump) + 10px + var(--blow) + 12px + (var(--col, 0) + 1) * 60px);
+  bottom: var(--b);
+}

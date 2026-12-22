@@ -1,11 +1,3 @@
-#leaf-drill #challenge {
-  color: #ffdfa1;
-  background: linear-gradient(105deg, #894529, #522431);
-  border: 1px solid #f9c27282;
-}
-#leaf-drill #challenge span {
-  display: inline;
-}
 body:has(#siege:not([hidden])) #hud {
   visibility: hidden;
 }
@@ -23,7 +15,7 @@ body:has(#siege:not([hidden])) #hud {
   background: linear-gradient(#0e0c1999, transparent 21%, transparent 69%, #090912b0);
   box-shadow: inset 0 0 105px rgba(221, 32, 0, var(--hurt, 0));
 }
-#siege button {
+#siege button:not(.skill) {
   display: flex;
   width: auto;
   height: auto;
@@ -41,8 +33,8 @@ body:has(#siege:not([hidden])) #hud {
 }
 #siege .exit {
   position: absolute;
-  top: 4%;
-  right: 3%;
+  top: calc(var(--edge, 24px) + 6px);
+  right: calc(var(--edge, 24px) + 116px);
 }
 #siege .health {
   position: absolute;
@@ -92,68 +84,15 @@ body:has(#siege:not([hidden])) #hud {
   text-shadow: 0 1px 3px black;
   letter-spacing: 0.05em;
 }
-#siege .moves {
-  display: flex;
-  position: absolute;
-  bottom: 4%;
-  left: 50%;
-  transform: translateX(-50%);
-  gap: 7px;
-  align-items: center;
-}
-#siege .moves button {
-  position: relative;
-  flex-direction: column;
-  gap: 4px;
-  width: 106px;
-  padding: 13px 0 9px;
-  font-size: 13px;
-  white-space: nowrap;
-  background: linear-gradient(155deg, color-mix(in srgb, var(--tone) 24%, #0a1020), #0b0e19f5 77%);
-  border-color: color-mix(in srgb, var(--tone) 56%, transparent);
-  box-shadow: 0 4px 12px #0006;
-}
-#siege .moves button:after {
-  content: '';
-  width: 78%;
-  height: 2px;
-  background: var(--tone);
-  transform: scaleX(var(--ready, 1));
-  transform-origin: left;
-  box-shadow: 0 0 9px var(--tone);
-}
-#siege .moves svg {
-  width: 38px;
-  height: 38px;
-  stroke: var(--tone);
-  filter: drop-shadow(0 0 6px var(--tone));
-}
 #siege kbd {
   font:
     700 13px Manrope,
     sans-serif;
   color: white;
 }
-#siege .moves kbd {
-  position: absolute;
-  left: 7px;
-  top: 4px;
-}
-#siege .moves button:disabled svg {
-  opacity: 0.2;
-}
-#siege .moves b {
-  position: absolute;
-  top: 23%;
-  font-size: 18px;
-}
-#siege .moves button.charged {
-  box-shadow: 0 0 22px #80cfff;
-  border-color: white;
-}
 #siege .status {
   position: absolute;
-  bottom: calc(4% + 107px);
+  bottom: 6%;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;

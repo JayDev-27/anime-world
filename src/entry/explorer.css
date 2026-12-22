@@ -1,0 +1,252 @@
+/* One exploration layout for every realm: round map and place name on the
+   left, controls top right, travelers on the right, key hints bottom left. */
+:root {
+  --map-size: clamp(126px, 10.8vw, 180px);
+}
+#explorer {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  color: var(--ink);
+  font-family: Manrope, system-ui, sans-serif;
+}
+#explorer[hidden] {
+  display: none;
+}
+#explorer > :is(.map, .party) {
+  zoom: var(--hud-scale);
+  pointer-events: auto;
+}
+#explorer .map {
+  width: var(--map-size);
+  height: var(--map-size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: #243332;
+  cursor: pointer;
+}
+#explorer .map :is(canvas, svg) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+
+/* Place name under the map, in the same type as the Hidden Leaf card. */
+body:has(#explorer) :is(#seaway, #valley) header,
+body:has(#explorer) .sand-status {
+  position: absolute;
+  top: calc(var(--edge) + var(--map-size) + 17px);
+  left: var(--edge);
+  display: block;
+  padding: 0;
+  border: 0;
+  max-width: min(330px, 42vw);
+  background: none;
+  box-shadow: none;
+}
+body:has(#explorer) .sand-status {
+  position: fixed;
+  z-index: 5;
+  font:
+    600 12.5px/1.6 Manrope,
+    sans-serif;
+  text-shadow:
+    0 1px 3px #2b160c,
+    0 0 9px #2b160ccc;
+}
+#seaway .rose {
+  display: none;
+}
+body:has(#explorer) :is(#seaway h1, #valley header strong),
+.sand-status::before {
+  display: block;
+  margin: 3px 0 0;
+  padding-bottom: 7px;
+  font:
+    600 22px/1.2 Cinzel,
+    Georgia,
+    serif;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: linear-gradient(90deg, var(--amber), rgba(240, 199, 126, 0.25) 60%, transparent)
+    bottom left / 100% 1px no-repeat;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+body .sand-status::before {
+  content: 'Hidden Sand';
+  margin-bottom: 9px;
+}
+body:has(#explorer) :is(#seaway, #valley) header small {
+  font:
+    700 10px Manrope,
+    sans-serif;
+  letter-spacing: 0.2em;
+  color: var(--amber-hot);
+}
+
+/* One control strip, ending in the shared menu and settings buttons. */
+html body:has(#explorer) :is(#preferences-toggle, #companion-toggle) {
+  z-index: 7;
+  top: calc(var(--edge) + 7px);
+  bottom: auto;
+  left: auto;
+  width: 42px;
+  height: 42px;
+}
+html body:has(#explorer) #preferences-toggle {
+  right: calc(var(--edge) + 7px);
+}
+html body:has(#explorer) #companion-toggle {
+  right: calc(var(--edge) + 58px);
+}
+body:has(#explorer) :is(#seaway nav, #valley nav, .sand-tools) {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 109px 6px 6px;
+  border-radius: 16px;
+  border: 1px solid rgba(236, 204, 140, 0.16);
+  background: linear-gradient(155deg, rgba(14, 20, 30, 0.42), rgba(8, 11, 18, 0.2));
+  backdrop-filter: blur(6px);
+}
+body:has(#explorer) .sand-tools {
+  position: fixed;
+  z-index: 5;
+}
+body:has(#explorer) .sand-tools[hidden] {
+  display: none;
+}
+body:has(#explorer) :is(#seaway nav, #valley nav, .sand-tools) :is(button, a) {
+  box-sizing: border-box;
+  width: 42px;
+  height: 42px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+  font-size: 0;
+}
+body:has(#explorer) :is(#seaway nav, #valley nav, .sand-tools) :is(button, a)[hidden] {
+  display: none;
+}
+body:has(#explorer) #seaway aside {
+  top: calc(var(--edge) + 66px);
+  right: var(--edge);
+  z-index: 2;
+  border-radius: 14px;
+}
+body:has(#explorer) #seaway #coach-view {
+  top: calc(var(--edge) + 68px);
+  right: var(--edge);
+}
+
+/* Key hints */
+body:has(#explorer) :is(#seaway .guides, #valley footer),
+body:has(#explorer) .sand-hint {
+  left: 50%;
+  bottom: var(--edge);
+  font:
+    600 12px Manrope,
+    sans-serif;
+}
+body:has(#explorer) .sand-hint {
+  border-radius: 10px;
+  padding: 8px 14px;
+}
+.compact :is(#explorer .party, #seaway header, #valley header, .sand-status) {
+  display: none !important;
+}
+
+/* The travelers step aside while a menu or a conversation is open. */
+body:has(#seaway.in-conversation, #seaway aside:not([hidden]), #valley #speech:not([hidden]), .wind-duel)
+  #explorer
+  .party,
+body:has(#seaway.in-conversation, #valley aside:not([hidden]), #voyage-line:not([hidden])) #explorer {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+  body:has(#explorer) #explorer #compass {
+    display: none;
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  :root {
+    --map-size: 96px;
+  }
+  body:has(#explorer) :is(#seaway nav, #valley nav, .sand-tools) {
+    top: calc(var(--edge) + 50px);
+    bottom: auto;
+    padding: 4px;
+    gap: 4px;
+  }
+  body:has(#explorer) :is(#seaway nav, #valley nav, .sand-tools) :is(button, a) {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+  body:has(#explorer) :is(#seaway h1, #valley header strong),
+  body .sand-status::before {
+    font-size: 17px;
+  }
+  body:has(#explorer) .sand-status {
+    font-size: 11px;
+    max-width: 46vw;
+  }
+}
+@media (pointer: coarse) {
+  body:has(#explorer) :is(.sand-hint, #seaway .guides) {
+    display: none;
+  }
+}
+
+/* Line icons for the control strip */
+[data-icon]::before {
+  content: '';
+  width: 23px;
+  height: 23px;
+  flex: none;
+  background: currentColor;
+  mask: var(--glyph) center / contain no-repeat;
+}
+[data-icon='map'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17'/%3E%3C/svg%3E");
+}
+[data-icon='view'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12q10-13 20 0-10 13-20 0M12 9a3 3 0 1 0 .01 0'/%3E%3C/svg%3E");
+}
+[data-icon='eye'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h11v9H3zM14 11l5-3v9l-5-3M6 5h4M20 3l2 2-2 2'/%3E%3C/svg%3E");
+}
+[data-icon='pin'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22q-7-8-7-13a7 7 0 0 1 14 0q0 5-7 13M12 7a2.4 2.4 0 1 0 .01 0'/%3E%3C/svg%3E");
+}
+[data-icon='exit'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3H4v18h6M9 12h12m-5-5 5 5-5 5'/%3E%3C/svg%3E");
+}
+[data-icon='rain'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 14a4.5 4.5 0 0 1 0-9 6 6 0 0 1 11 2 3.6 3.6 0 0 1 0 7zM8 17l-1.5 4m6-4L11 21m6-4-1.500 4'/%3E%3C/svg%3E");
+}
+[data-icon='sun'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7.500a4.500 4.500 0 1 0 .01 0M12 1v3m0 16v3M1 12h3m16 0h3M4.200 4.200l2 2m11.600 11.600 2 2m0-15.600-2 2M6.200 17.800l-2 2'/%3E%3C/svg%3E");
+}
+[data-icon='duel'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3l13 13m3 3 2 2M21 3 8 16m-3 3-2 2M14 18l4-4M10 18l-4-4'/%3E%3C/svg%3E");
+}
+[data-icon] > :is(svg, kbd) {
+  display: none;
+}

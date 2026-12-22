@@ -17,7 +17,7 @@ import { clearance } from '../src/world/naruto/maps/sand/chase.js'
 test('Leaf market cross street and arrival camera clear the village walls', () => {
   const arrival = approachGate(leafGate),
     gates = gateMotion()
-  assert.equal(arrival.x, -6.5)
+  assert.ok(Math.abs(arrival.x + 4.2) < 1e-9)
   const check = (x, z) => {
     assert.ok(free(x, z) && gates.clear(x, z), [x, z].join())
     assert.equal(groundLevel(x, z), 0)
@@ -29,7 +29,7 @@ test('Leaf market cross street and arrival camera clear the village walls', () =
 test('Fringe to village and back at sprint speed clears props and never crosses the portal', () => {
   const world = traversal({ broken: new Set() }, plan())
   const start = approachGate(sandGate)
-  assert.equal(start.z, 386.5)
+  assert.ok(Math.abs(start.z - 384.2) < 1e-9)
   assert.equal(
     clearance(
       start.x,

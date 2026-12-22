@@ -1,3 +1,5 @@
+import { plain } from '../../../entry/touch.js'
+import { glyphs, skill } from '../../../entry/skills.js'
 import {impact as hitSurface} from '../../../render/reactions.ts'
 import * as T from 'three'
 import { corps } from './corps.js'
@@ -157,8 +159,8 @@ export function sparring(scene, ui, artisans) {
     score = (prompt) => {
       if (hud.textContent !== prompt) hud.textContent = prompt
     }
-  const attack = ui.querySelector('#strike'),
-    guard = ui.querySelector('#guard')
+  const attack = skill('J', 'Cut', glyphs.sword, '#8fd8ff', ui.querySelector('#strike')),
+    guard = skill('K', 'Guard', glyphs.shield, '#ffd98a', ui.querySelector('#guard'))
   let near,
     match,
     hit = false,
@@ -175,7 +177,7 @@ export function sparring(scene, ui, artisans) {
     match = null
     hit = protect = false
     hud.hidden = guard.hidden = attack.hidden = true
-    start.textContent = 'B · Spar'
+    start.textContent = plain('B · Spar')
   }
   reset()
   start.onclick = () => {
@@ -191,7 +193,7 @@ export function sparring(scene, ui, artisans) {
     match = bout()
     match.s.opponent = challenger
     hud.hidden = guard.hidden = attack.hidden = false
-    start.textContent = 'B · Leave'
+    start.textContent = plain('B · Leave')
   }
   attack.onclick = () => {
     hit = true

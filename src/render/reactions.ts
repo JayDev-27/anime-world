@@ -1,6 +1,6 @@
 import { Vector4, type WebGPURenderer, type Scene } from 'three/webgpu'
 import { onRealmExit } from '../shared/realm-life.js'
-import { footfall } from '../shared/sound.ts'
+import { foley, footfall } from '../shared/sound.ts'
 import { contactMesh } from './contact-nodes.js'
 
 type Point = { x: number; y: number; z: number }
@@ -74,6 +74,7 @@ export function reactionsFor(surface: Surface, hard: boolean) {
   }
 }
 
+const dripTime = 7
 const fields = new WeakMap<Scene, ReturnType<typeof reactions>>()
 export function impact(scene: Scene, point: Point, surface: Surface = 'stone', hot = false) {
   const fx = fields.get(scene)
@@ -104,7 +105,11 @@ export function reactions(renderer: WebGPURenderer, scene: Scene) {
     stride = 0,
     previous: Point | undefined,
     airborne = false,
-    wet = false
+    wet = false,
+    swam = false,
+    soaked = 0,
+    stepped: number | undefined,
+    paddled: number | undefined
   let stamp = -1
   function emit(id: string, p: Point, k: number) {
     if (
@@ -128,8 +133,17 @@ export function reactions(renderer: WebGPURenderer, scene: Scene) {
     end = Math.max(end, time + flight[3])
     stamp = -1
   }
-  function step(dt: number, point: Point | null, surface: Surface = 'earth', air = false) {
+  // `beat` counts footfalls and `paddle` counts arm strokes, both taken from
+  // the pose on screen. A sound starts when a whole number passes.
+  function step(
+    dt: number,
+    point: Point | null,
+    surface: Surface = 'earth',
+    air = false,
+    { beat, paddle, indoors = false }: { beat?: number; paddle?: number; indoors?: boolean } = {},
+  ) {
     time += dt
+    soaked = Math.max(0, soaked - dt)
     if (!point) {
       previous = undefined
       airborne = false
@@ -137,22 +151,57 @@ export function reactions(renderer: WebGPURenderer, scene: Scene) {
       wet = false
       return
     }
+    const water = surface === 'water'
     const distance = previous ? Math.hypot(point.x - previous.x, point.z - previous.z) : 0
-    const landed = !!previous && ((!air && airborne) || (!wet && surface === 'water'))
-    if (!previous || distance > 1.1) {
-      stride = 0
-    } else if (!air) {
+    // A dive starts by naming the point it will reach, so distance says nothing.
+    const cut = !previous || (distance > 1.1 && paddle === undefined)
+    const contact = beat === undefined ? undefined : Math.floor(beat)
+    const pull = paddle === undefined ? undefined : Math.floor(paddle)
+    const side = (n?: number) => (n === undefined ? 0 : n % 2 ? 0.16 : -0.16)
+    if (!cut) {
+      const entered = water && !wet
+      const landed = !air && airborne
       stride += distance
-      const spacing = surface === 'water' ? 0.57 : distance > 0.095 ? 1.36 : 0.83
-      if (landed || stride > spacing) {
+      if (entered && (airborne || paddle !== undefined)) {
+        foley('splash', { indoors })
+        emit('water', point, 1)
+      } else if (landed) {
+        footfall(surface, 1, true, { indoors })
+        for (const id of reactionsFor(surface, true)) emit(id, point, 1)
         stride = 0
-        const strength = landed ? 1 : Math.min(0.85, 0.34 + distance * 3)
-        footfall(surface, strength, landed)
-        for (const id of reactionsFor(surface, landed)) emit(id, point, strength)
+      } else if (water && paddle !== undefined) {
+        if (pull !== paddled && stride > 0.25) {
+          stride = 0
+          foley('stroke', { pan: side(pull) })
+          emit('water', point, 0.6)
+        }
+      } else if (!air && !entered) {
+        const due =
+          contact === undefined
+            ? stride > (distance > 0.095 ? 1.36 : 0.83)
+            : contact !== stepped && stride > 0.2
+        if (due) {
+          stride = 0
+          const pace = Math.min(1, distance / Math.max(dt, 0.001) / 8)
+          const mix = { pan: side(contact), indoors }
+          footfall(surface, 0.5 + 0.5 * pace, false, mix)
+          if (pace > 0.6) foley('cloth', mix)
+          // Shoes stay wet for a few steps after a swim.
+          if (soaked > 0 && !water) foley('step-water', { ...mix, gain: 0.42 * (soaked / dripTime) })
+          for (const id of reactionsFor(surface, false)) emit(id, point, 0.34 + 0.5 * pace)
+        }
       }
-    }
+      if (air && !airborne && !water && !wet) foley('jump', { indoors })
+      if (wet && !water) {
+        if (swam) foley('climb', { indoors })
+        soaked = dripTime
+      }
+    } else stride = 0
+    stepped = contact
+    paddled = pull
     airborne = air
-    wet = surface === 'water'
+    wet = water
+    swam = water && paddle !== undefined
     previous ??= { x: 0, y: 0, z: 0 }
     previous.x = point.x
     previous.y = point.y

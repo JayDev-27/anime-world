@@ -1,13 +1,16 @@
+import { emerge } from '../../../shared/emerge.js'
 import { kit, gold, cream, pi } from './kit.js'
 
 export const landfalls = [
   { id: 'water', x: -23, y: 2.54, z: 81, yaw: 0 },
-  { id: 'enies', x: 754, y: 2.54, z: 46, yaw: 0 },
+  { id: 'enies', x: 754, y: 2.54, z: 46, yaw: Math.PI },
 ]
 export const oceanArch = { id: 'ocean', x: -19, y: 0, z: 377, yaw: 0 }
 
-export function approach({ x, z, yaw }) {
-  return { x: x + 4.5 * Math.sin(yaw), z: z + 4.5 * Math.cos(yaw), yaw }
+// Only the ground position and the heading. The street supplies the height.
+export function approach(gate) {
+  const { x, z, yaw } = emerge(gate)
+  return { x, z, yaw }
 }
 
 export function inlay(scene, gate) {

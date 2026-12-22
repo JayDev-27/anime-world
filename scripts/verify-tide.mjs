@@ -1,5 +1,5 @@
 /* global process,console,document */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { courtStops } from '../src/world/one-piece/maps/precinct.js'
@@ -48,15 +48,12 @@ try {
   for (const name of ['Sunrise Pier', 'Sunset Pier', 'Keep Shore']) {
     await go(name)
     await check(name)
-    assert.ok(await p.locator('#dive').isVisible(), name)
-    if (name === 'Sunset Pier') await p.keyboard.press('r')
-    else {
-      await p.keyboard.down('w')
-      await p.keyboard.press('Space')
-      await p.waitForFunction(() => +document.querySelector('body>canvas').dataset.altitude > 0.28)
-      await wait('swimming')
-      await p.keyboard.up('w')
-    }
+    // Only a jump goes in, and the stop stands back from the edge.
+    await p.keyboard.down('w')
+    await p.waitForTimeout(700)
+    await p.keyboard.press('Space')
+    await wait('swimming')
+    await p.keyboard.up('w')
     await p.waitForTimeout(930)
     await check(name + ' splash', 'swimming')
     const from = await position()
@@ -73,9 +70,11 @@ try {
       )
       await p.keyboard.up('s')
       await check('Second landing', 'swimming')
-      assert.match(await p.locator('#travel').innerText(), /Climb out/)
+      assert.match(await p.locator('.guides').innerText(), /Climb out/)
     }
-    await p.keyboard.press('e')
+    // A dive carries further than one stroke. Swim back within reach.
+    else await hold('s', 1500)
+    await p.keyboard.press('Space')
     if (name === 'Sunrise Pier') {
       await wait('climbing')
       assert.equal(await canvas.getAttribute('data-third-person'), 'true')

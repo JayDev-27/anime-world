@@ -1,5 +1,5 @@
 /* global window,console */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { courts } from '../src/world/demon-slayer/character/practice.js'
 import { stats, doorway } from './swordsmith-walk.mjs'

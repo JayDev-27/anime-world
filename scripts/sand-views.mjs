@@ -38,11 +38,11 @@ try {
   }
   await key('7')
   for (const name of ['sunset', 'night']) {
-    await key('l')
+    await key(',')
     await p.waitForTimeout(2300)
     await shot(name)
   }
-  await key('l')
+  await key(',')
   await key('0')
   await p.waitForTimeout(2400)
   await p.evaluate(() => {

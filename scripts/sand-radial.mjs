@@ -40,9 +40,9 @@ try {
   for (let i = 0; i < surveyViews.length; i++) {
     await key(']')
     if (i === surveyViews.length - 1) {
-      await key('j')
-      await key('j')
-      await key('j')
+      await key('.')
+      await key('.')
+      await key('.')
       await page.waitForTimeout(2200)
     }
     await page.waitForTimeout(270)

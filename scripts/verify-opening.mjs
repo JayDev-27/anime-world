@@ -1,5 +1,5 @@
 /* global document, sessionStorage */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 import { env, argv } from 'node:process'

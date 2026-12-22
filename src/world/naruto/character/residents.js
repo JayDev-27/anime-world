@@ -1,3 +1,4 @@
+import { lay } from '../../../shared/combat/bystanders.js'
 import { contactShade } from '../../../render/contact.ts'
 import * as nodes from './material-nodes.js'
 import * as T from 'three/webgpu'
@@ -47,7 +48,7 @@ export function detailTargets(distances, { full, budget }, out = []) {
   return out
 }
 
-export function residents(scene, detail, bodies = traffic().bodies) {
+export function residents(scene, detail, bodies = traffic().bodies, folk) {
   const material = new T.MeshLambertNodeMaterial()
   nodes.crowdFade(material)
   const blob = contactShade(0x23171a, 0.44)
@@ -108,6 +109,11 @@ export function residents(scene, detail, bodies = traffic().bodies) {
     const dist = (camera.x - at.x) ** 2 + (camera.z - at.z) ** 2 + camera.y ** 2
     const { range, features } = step.detail
     if (dist > range ** 2) return
+    // The nearest ones can be hit. A person who left in a puff is not drawn.
+    if (folk && dist < 40 ** 2) {
+      at.laid = folk.meet('leaf-' + id, at.x, 0, at.z)
+      if (!at.laid) return
+    } else at.laid = null
     const near = dist < features ** 2
     const cook = at.clock === undefined
     const cloth = cook ? 0xfff0cf : coats[i % coats.length],
@@ -117,8 +123,8 @@ export function residents(scene, detail, bodies = traffic().bodies) {
       pants = i % 2 ? 0x31333c : 0x3d352d
     const scale = 0.936 + 0.021 * (i % 7)
     root.position.set(at.x, cook ? 0.145 : 0, at.z)
-    root.rotation.y = at.yaw
-    root.scale.setScalar(scale)
+    root.rotation.set(0, at.yaw, 0)
+    root.scale.setScalar(scale * (at.laid?.scale ?? 1))
     root.updateMatrix()
     const stride = 1.22 * scale
     const phase = cook ? 0 : ((at.clock * walkers[i].speed) / stride + i * 0.37) % 1
@@ -128,6 +134,10 @@ export function residents(scene, detail, bodies = traffic().bodies) {
     const y = 0.89 + lift
     fade = 1
     shape(shadow, 0xffffff, 0, 0.034, 0, 0.67, 0.1, 0.48)
+    if (at.laid?.fall) {
+      lay(root, at.yaw, at.laid)
+      root.updateMatrix()
+    }
     if (detail && reveal > 0.004) {
       detail.draw(
         at,

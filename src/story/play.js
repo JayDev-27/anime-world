@@ -1,3 +1,4 @@
+import { stick } from '../entry/touch.js'
 import { gameSound } from '../shared/sound.ts'
 import { activatesControl, onRealmExit, listenRealm } from '../shared/realm-life.js'
 import { encounter, keysFor } from './battle.js'
@@ -305,10 +306,10 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     // An automatic final line can release the stage during this tick.
     if (!active()) return null
     if (beat.to) {
-      const move = hold || keys.has('KeyW') || keys.has('ArrowUp')
+      const move = hold || keys.has('KeyW') || keys.has('ArrowUp') || stick.y > 0.3
       walking = move
       if (move) z = Math.max(beat.to, z - dt * 4.6)
-      const dir = Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
+      const dir = Math.max(-1, Math.min(1, keys.has('KeyD') - keys.has('KeyA') + stick.x))
       x = clamp(x + dir * dt * 2.5, -1.15, 1.15)
       button.textContent =
         (move ? 'Walking' : 'Walk   ·   W') + '   ·   ' + Math.ceil(z - beat.to) + ' m'
@@ -488,7 +489,7 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
         ? 'Chakra step · ' + Math.ceil((until - now - 8000) / 1000) + 's'
         : data.active
           ? skills[data.active] + ' · ' + left + 's'
-          : 'Bookmark   ·   ' + (left ? left + 's' : 'J')
+          : 'Bookmark   ·   ' + (left ? left + 's' : 'Ready')
     for (const { hero, btn } of options) {
       const score = data.bonds[hero.id] ?? 0
       btn.disabled = !!left || score < 2
@@ -502,9 +503,8 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
     'keydown',
     (e) => {
       if (document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey) return
-      if (['KeyC', 'KeyV', 'KeyY', 'Digit0'].includes(e.code)) e.stopImmediatePropagation()
+      if (['KeyC', 'KeyY', 'Digit0'].includes(e.code)) e.stopImmediatePropagation()
       if (e.code === 'KeyP' && !e.repeat) pulse()
-      if (e.code === 'KeyJ' && !e.repeat) toggle.click()
     },
     true,
   )

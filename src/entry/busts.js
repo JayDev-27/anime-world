@@ -1,0 +1,87 @@
+import { everyone, isTraveler } from '../shared/allies.js'
+import { onLook, readLook } from '../shared/look.js'
+import { onRealmExit } from '../shared/realm-life.js'
+
+// Party portraits are photographs of the live models with nothing behind them.
+// Each one remembers the look it was taken in, so any change to a traveler's
+// hair, face or clothes takes a new one.
+const key = (id) => 'anime-world:bust:3:' + id
+const kept = new Map()
+const listeners = new Set()
+const lookOf = (id) => (isTraveler(id) ? JSON.stringify(readLook(id)) : '')
+
+function load(id) {
+  if (!kept.has(id)) {
+    let saved = null
+    try {
+      saved = JSON.parse(localStorage.getItem(key(id)))
+    } catch {
+      /* No storage or a damaged entry */
+    }
+    kept.set(id, typeof saved?.url === 'string' ? saved : null)
+  }
+  return kept.get(id)
+}
+const fresh = (id) => load(id)?.look === lookOf(id)
+
+export function bust(id) {
+  const { name } = everyone.find((one) => one.id === id)
+  const url = load(id)?.url
+  return url
+    ? `<img src="${url}" alt="" draggable="false">`
+    : `<b aria-hidden="true">${name[0]}</b>`
+}
+export function onBust(fn) {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
+
+let queue = new Set(),
+  busy
+// Photograph whoever has no current portrait. The studio closes afterwards.
+export function drawBusts(ids) {
+  for (const id of ids) if (!fresh(id)) queue.add(id)
+  if (queue.size) busy ??= shoot()
+  return Promise.resolve(busy)
+}
+async function shoot() {
+  let studio
+  try {
+    const { bustStudio } = await import('./bust-studio.js')
+    studio = await bustStudio()
+    while (queue.size) {
+      const [id] = queue
+      queue.delete(id)
+      const look = lookOf(id)
+      const url = await studio.shoot(id)
+      const entry = { look, url }
+      kept.set(id, entry)
+      try {
+        localStorage.setItem(key(id), JSON.stringify(entry))
+      } catch {
+        /* The portrait lasts for this visit */
+      }
+      for (const fn of listeners) fn(id)
+    }
+  } catch (error) {
+    console.warn('Party portraits unavailable', error)
+    queue = new Set()
+  } finally {
+    studio?.dispose()
+    busy = undefined
+  }
+}
+
+// Follow the creator. Wait for a pause in the changes before the next photo.
+let timer
+const waiting = new Set()
+onLook((slot) => {
+  waiting.add(slot)
+  clearTimeout(timer)
+  timer = setTimeout(function shoot() {
+    if (document.querySelector('#creator[open]')) return (timer = setTimeout(shoot, 250))
+    drawBusts([...waiting])
+    waiting.clear()
+  }, 250)
+})
+onRealmExit(() => clearTimeout(timer))

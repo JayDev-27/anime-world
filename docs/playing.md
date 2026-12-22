@@ -44,7 +44,7 @@ Open **Settings** from the title, the sliders button or **Esc** during play. In 
 
 ![Naruto, Sasuke, Kakashi, Sakura and Itachi in the same camera and light](captures/motion/lineup.jpg)
 
-In free roam you start on Market Street as Naruto. Use the portraits at the right to switch between five playable characters. Each has a base outfit and one or two temporary special forms. See the [animation reel](captures/motion/shinobi.mp4), [reference study](shinobi-study.md) and [playtest results](shinobi-review.md).
+In free roam you start as Alex or Anya. The portraits at the right show your party of up to four. Press **1–4** or choose a portrait to switch, in every realm. Open **Characters** from the traveler menu to fill the four slots with anyone the story has unlocked. Neither traveler has to be in the party. Choose a card and press a number to place it, or drag it onto a slot. **Customize look** changes Alex or Anya, and the portraits follow. Each shinobi has a base outfit and one or two temporary special forms. See the [animation reel](captures/motion/shinobi.mp4), [reference study](shinobi-study.md) and [playtest results](shinobi-review.md).
 
 [Explore the village on video](captures/forest/route.mp4) · [Village map](captures/detail/atlas.jpg) · [Hokage Rock](captures/river/panorama.jpg) · [Ichiraku](captures/detail/counter.jpg) · [Forest of Death](captures/forest/forest-map.jpg)
 
@@ -55,17 +55,19 @@ To talk to a visitor, play as a different hero and walk up to them. Naruto is by
 | Controls | Action |
 | --- | --- |
 | WASD or arrows, Shift | Walk or run. Moving from a fixed elevated view starts at the market. |
-| Drag | Look around. Use the movement pad on touchscreens. |
+| Mouse | Look around. The cursor hides while you play. Tab, Esc or holding Alt shows it. Turn this off under Controls to look by dragging. Use the movement pad on touchscreens. |
 | M or map | Switch between Village and Ground 44 or search both. Zoom with the wheel or +/− and drag to pan. Choose the name for the approach or **Door** for the entrance. |
 | E or the doorway prompt | Talk to a visitor, enter or leave a room, or take the trail at Hokage Rock. |
 | Space | Jump freely and steer in the air. Walk off a roof to drop to the street. |
 | Q, X | Leap to a roof in view or descend to its door. |
-| V or a portrait | Switch between Naruto, Sasuke, Kakashi, Sakura and Itachi. |
+| 1–4 or a portrait | Switch to that party member. V takes the next one. |
+| U, O, L | Cast Gale or Flare, or set up a target drill. |
+| Z | Challenge the Ember Warden. In the duel, U, O, L and J use the four techniques. |
 | Y or the special form button | Cycle through each character’s 30-second forms and return to base. |
 | G | Perform the character’s signature gesture while standing still. |
 | B, N, 0 | Show the front, inspect the face or return to first person. Movement cancels inspection. |
 | C | Select a form or animation. Optionally open a self-contained local GLB pack. |
-| 1–8 or the on-screen arrows | Overlook, gate, market, tea house, square, terrace, monument panorama and summit trail |
+| Alt with 1–8, or the on-screen arrows | Overlook, gate, market, tea house, square, terrace, monument panorama and summit trail |
 | R or footsteps | Follow the avenue and backtrack. Move to take control. |
 | T, H, F | Toggle dusk, hide controls or toggle fullscreen. |
 

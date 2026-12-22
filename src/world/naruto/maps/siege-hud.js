@@ -1,17 +1,15 @@
+import { glyphs, powerKeys, recover, skill } from '../../../entry/skills.js'
+import { dress, isTouch, plain, stick } from '../../../entry/touch.js'
 import { listenRealm } from '../../../shared/realm-life.js'
+import { kitFor } from '../../../shared/combat/kits.js'
 import { advance, cycle, duel, invoke, target } from '../character/duel.js'
 
-const paths = [
-  'M3 8Q10 1 19 5T13 11Q18 6 21 9 M2 14Q14 9 17 16T6 17 M4 11L10 10',
-  'M12 2C12 8 4 9 5 16Q6 21 11 22Q7 18 13 13Q17 17 14 22Q23 17 17 8L15 12Z',
-  'M15 1L4 14H11L8 23L21 9H13Z',
-  'M12 21L4 16L2 5L9 11L12 4L15 11L22 5L20 16Z M8 14L10 16 M16 14L14 16',
-]
 export function siegeHUD(follow) {
   const el = document.createElement('div'),
-    entry = document.createElement('button')
+    entry = skill('Z', 'Duel', glyphs.blades, '#ff9a6b')
   entry.id = 'challenge'
-  entry.innerHTML = '<span>Duel</span><kbd>Z</kbd>'
+  entry.classList.add('small')
+  entry.title = 'Challenge the Ember Warden (Z)'
   document.getElementById('leaf-drill').append(entry)
   el.id = 'siege'
   el.hidden = true
@@ -22,15 +20,14 @@ export function siegeHUD(follow) {
     bar +
     '</div><div class="health opponent">' +
     bar +
-    '</div><button class="exit">Leave <kbd>Z</kbd></button><div class="moves"></div><div class="extra"><button>Target <kbd>Tab</kbd></button><button>Jump <kbd>Space</kbd></button></div><div class="status"></div><div class="pad"></div><div class="result" hidden><h2></h2><button>Rematch <kbd>R</kbd></button></div>'
+    '</div><button class="exit">Leave <kbd>Z</kbd></button><div class="moves skills kit"></div><div class="extra"><button>Target <kbd>Tab</kbd></button><button>Jump <kbd>Space</kbd></button></div><div class="status"></div><div class="result" hidden><h2></h2><button>Rematch <kbd>R</kbd></button></div>'
   document.body.append(el)
   const get = (q) => el.querySelector(q)
   const keys = new Set()
   let state,
-    stickX = 0,
-    stickZ = 0,
     jump = false,
-    actor
+    actor,
+    arts
   function start() {
     if (
       !state &&
@@ -43,24 +40,16 @@ export function siegeHUD(follow) {
     if (!actor?.rig) return
     state = duel(actor.id ?? actor.name.toLowerCase())
     keys.clear()
-    stickX = stickZ = 0
     jump = false
     el.hidden = false
     get('.health span').textContent = actor.name
     get('.opponent span').textContent = 'Ember Warden'
     get('.result').hidden = true
+    arts = kitFor(follow.fighter())
     get('.moves').replaceChildren(
       ...state.skills.map((a, i) => {
-        const b = document.createElement('button')
-        b.style.setProperty('--tone', '#' + a.color.toString(16).padStart(6, '0'))
-        b.innerHTML =
-          '<kbd>' +
-          (i + 1) +
-          '</kbd><svg viewBox="0 0 24 24"><path d="' +
-          paths[i] +
-          '"/></svg><span>' +
-          a.name +
-          '</span><b></b>'
+        const { name, icon, color } = arts[i]
+        const b = skill(powerKeys[i], name, icon, color)
         b.title = [
           'Form technique',
           'Creates a storm cloud',
@@ -87,23 +76,11 @@ export function siegeHUD(follow) {
     jump = true
   }
   get('.result button').onclick = start
-  const pad = get('.pad')
-  pad.onpointerdown = (e) => {
-    pad.setPointerCapture(e.pointerId)
-    pad.onpointermove(e)
-  }
-  pad.onpointermove = (e) => {
-    if (!pad.hasPointerCapture(e.pointerId)) return
-    const r = pad.getBoundingClientRect()
-    stickX = (e.clientX - r.left - 48) / 42
-    stickZ = (e.clientY - r.top - 48) / 42
-  }
-  pad.onlostpointercapture = () => {
-    stickX = stickZ = 0
-  }
+  const [aim, hop] = el.querySelectorAll('.extra button')
+  dress(aim, 'target')
+  dress(hop, 'jump', 'jump')
   listenRealm('blur', () => {
     keys.clear()
-    stickX = stickZ = 0
   })
   listenRealm('keyup', (e) => keys.delete(e.code))
   listenRealm(
@@ -124,6 +101,7 @@ export function siegeHUD(follow) {
       else if (e.code === 'KeyR' && state.result) start()
       else if (e.code === 'Tab') cycle(state)
       else if (e.code === 'Space') jump = true
+      else if (powerKeys.includes(e.code.slice(3))) invoke(state, powerKeys.indexOf(e.code.slice(3)))
       else if (/^Digit[1-4]$/.test(e.code)) invoke(state, Number(e.code.at(-1)) - 1)
     },
     true,
@@ -135,8 +113,8 @@ export function siegeHUD(follow) {
     if (!state) return null
     const s = state
     const key = (a, b) => Number(keys.has(a) || keys.has(b))
-    const x = stickX + key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft')
-    const z = stickZ + key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp')
+    const x = stick.x + key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft')
+    const z = -stick.y + key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp')
     const focus = target(s)
     const theta = Math.atan2(s.player.x - focus.x, s.player.z - focus.z)
     const sn = Math.sin(theta),
@@ -167,7 +145,7 @@ export function siegeHUD(follow) {
     write(
       status,
       s.result
-        ? 'Z · Return to village'
+        ? plain('Z · Return to village')
         : s.warning
           ? (s.warning.heavy
               ? 'Quake · Jump'
@@ -178,18 +156,22 @@ export function siegeHUD(follow) {
             (Math.ceil(s.warning.life * 10) / 10).toFixed(1) +
             's'
           : s.cloud
-            ? 'Storm charged · 3 Skybolt · ' + s.cloud.toFixed(1) + 's'
+            ? 'Storm charged · ' + (isTouch() ? '' : powerKeys[2] + ' ') + arts[2].name + ' · ' + s.cloud.toFixed(1) + 's'
             : s.stun
               ? 'Warden stunned'
               : wards
-                ? 'Break the wards · 2 then 3'
-                : 'WASD to move · Strike the warden',
+                ? 'Break the wards · ' +
+                  [1, 2].map((i) => (isTouch() ? arts[i].name : powerKeys[i])).join(' then ')
+                : (isTouch() ? '' : 'WASD to move · ') + 'Strike the warden',
     )
     Array.from(get('.moves').children).forEach((b, i) => {
-      b.disabled = !!s.result || !!s.cast || s.cool[i] > 0
       b.classList.toggle('charged', i === 2 && s.cloud > 0)
-      b.style.setProperty('--ready', 1 - s.cool[i] / s.skills[i].cd)
-      write(b.querySelector('b'), s.cool[i] ? s.cool[i].toFixed(1) : '')
+      recover(
+        b,
+        1 - s.cool[i] / s.skills[i].cd,
+        s.cool[i] ? s.cool[i].toFixed(1) : '',
+        !!s.result || !!s.cast || s.cool[i] > 0,
+      )
     })
     get('.result').hidden = !s.result || s.ended < 0.7
     if (s.result) write(get('h2'), s.result)

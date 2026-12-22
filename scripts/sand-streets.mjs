@@ -35,7 +35,7 @@ try {
   for (let i = 0; i < 25; i++) {
     await key(']')
     if (process.argv[3] === 'supplies' && i !== 8 && i !== 24) continue
-    if (i === 21 || i === 22 || i === 23) await key('l')
+    if (i === 21 || i === 22 || i === 23) await key(',')
     if (i === 23) {
       await key('t')
       await key('t')

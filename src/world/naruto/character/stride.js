@@ -1,9 +1,16 @@
+import { divePose, mantlePose } from '../../../shared/mantle.js'
 import { clamp } from '../maps/route.js'
 const tau = 2 * Math.PI
 export const clips = ['Idle', 'Walk', 'Sprint', 'Leap', 'Invocation', 'Turn']
 
 // One motor drives the traveler, costume previews and temporary forms.
-export function strideDriver({ hip, body, head, limbs, orbit, update, legLength = 0.887, hipHeight = 0.957 }) {
+export function strideDriver({ hip, body, head, limbs, orbit, update, legLength = 0.887, hipHeight = 0.957, pump = false }) {
+  const frame = {
+    hips: hip,
+    chest: body,
+    head,
+    limbs: limbs.map((l) => ({ ...l, fore: l.elbow, knee: l.shin })),
+  }
   let time = 0,
     phase = 0,
     moving = 0,
@@ -40,6 +47,9 @@ export function strideDriver({ hip, body, head, limbs, orbit, update, legLength 
     swimming += ((motion.water?.swim ?? 0) - swimming) * (1 - Math.exp(-dt * 20))
     stroke += dt * (2.85 + v * 0.88)
     const stride = moving * (1 - air) * (1 - swimming)
+    // The sound of a step starts on the frame the sole touches down.
+    motion.beat = phase * 2
+    motion.paddle = stroke / tau
     const breath = Math.sin(time * 2.51)
     const stance = 0.493 - 0.258 * run
     const sway = Math.cos((phase - stance * 0.1) * tau)
@@ -106,6 +116,22 @@ export function strideDriver({ hip, body, head, limbs, orbit, update, legLength 
       )
       elbow.rotation.x =
         -0.246 - 0.37 * stride * (1 - sprint) - 0.19 * counter - 0.28 * air - 0.22 * gesture
+      // Ninja sweep both arms behind them. The traveler swings and pumps
+      // opposite arms beside the ribs instead.
+      if (pump) {
+        const lead = air * (s === 1 ? 0.62 : -0.7)
+        arm.rotation.set(
+          0.03 + counter * (0.42 + 0.42 * sprint) + lead - 1.56 * gesture,
+          0.05 * s * stride,
+          s * (0.115 + 0.012 * breath + 0.36 * air + 0.18 * gesture),
+        )
+        elbow.rotation.x =
+          -0.2 -
+          stride * (0.2 + 1.05 * sprint) +
+          0.17 * counter -
+          0.42 * air -
+          0.22 * gesture
+      }
       if (swimming > 0) {
         const pull = 0.5 + 0.5 * Math.cos(stroke)
         const kick = (0.5 + 0.5 * Math.cos(stroke - 1.07)) ** 2
@@ -129,6 +155,8 @@ export function strideDriver({ hip, body, head, limbs, orbit, update, legLength 
       }
     }
     if (hop >= 0 && hop < 0.72) hip.position.y += 4.8 * hop * (0.72 - hop)
+    if (motion.mantle !== undefined) mantlePose(frame, motion.mantle, hipHeight)
+    if (motion.plunge !== undefined) divePose(frame, motion.plunge)
     update?.({ time, phase, moving, sprint, stride, gesture, air, impact, breath, dt })
   }
 }

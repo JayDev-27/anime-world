@@ -181,6 +181,18 @@ function rose(c, t, x, y) {
   c.restore()
 }
 
+// Streets and islands in metres, for the round map. The context is already
+// scaled and centred on the traveler.
+export function drawLand(c, { x, z, width, scale }) {
+  const t = tools(c)
+  const span = width / scale
+  t.box(x, z, span + 4, span + 4, '#247988')
+  if (x - span / 2 < 285) waterSeven(c, t)
+  if (x + span / 2 > 585) enies(c, t)
+  t.line(40, 96, 760, 96, ink, 5)
+  t.line(40, 96, 760, 96, gold, 2)
+}
+
 export function drawChart(c, view, player, pins, selected) {
   const { width: w, height: h, scale: k } = view
   const t = tools(c)

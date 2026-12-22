@@ -54,3 +54,57 @@ export function settleBoom(last: number | undefined, limit: number, dt: number, 
   if (cut || last === undefined || last >= limit) return limit
   return Math.min(limit, last + Math.min(6.7 * dt, (limit - last) * (1 - Math.exp(-12 * dt))))
 }
+
+export type Arm = { boom?: number }
+const spread = [0.07, 0.15, 0.24, 0.35, 0.48, 0.62]
+const thin = 0.72
+
+/** The camera arm every realm walks with. It looks to both sides as well as
+ * back, and begins to shorten before a corner arrives behind the traveler, so
+ * the view glides past buildings instead of jumping when the corner cuts in.
+ * Lamp posts and pillars are left to pass through the picture. */
+export function glideBoom(
+  state: Arm,
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+  reach: number,
+  radius: number,
+  blocked: Blocked,
+  dt: number,
+  cut = false,
+) {
+  // Something narrow has open ground on both sides of it.
+  const solid: Blocked = (u, v, s) => {
+    if (!blocked(u, v, s)) return false
+    return blocked(u + dz * thin, v - dx * thin, s) || blocked(u - dz * thin, v + dx * thin, s)
+  }
+  let hard = traceBoom(x, z, dx, dz, reach, radius, solid)
+  // The lens itself never rests inside a post.
+  for (let i = 0; i < 12 && hard > 0.4 && blocked(x + dx * hard, z + dz * hard, hard); i++)
+    hard -= 0.12
+  let soft = hard
+  for (const side of [-1, 1]) {
+    let wall = reach
+    for (const angle of spread) {
+      const c = Math.cos(angle),
+        s = Math.sin(angle) * side
+      const u = dx * c - dz * s,
+        v = dz * c + dx * s
+      for (let at = 0.3; at < wall; at += 0.24)
+        if (solid(x + u * at, z + v * at, at)) {
+          wall = Math.max(0, at - 0.24 - radius)
+          break
+        }
+      const t = angle / 0.7
+      soft = Math.min(soft, wall + (reach - wall) * t * t * (3 - 2 * t))
+    }
+  }
+  const last = state.boom
+  if (cut || last === undefined) return (state.boom = hard)
+  if (soft > last) return (state.boom = settleBoom(last, soft, dt))
+  // Closing in: quick, but always over several frames.
+  const next = Math.max(soft, last - Math.max(9 * dt, (last - soft) * (1 - Math.exp(-14 * dt))))
+  return (state.boom = Math.max(Math.min(next, hard), last - 22 * dt))
+}

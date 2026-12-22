@@ -1,6 +1,6 @@
 /* global document,console,process,requestAnimationFrame,performance,Image */
 import { URL } from 'node:url'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 const out = 'references'

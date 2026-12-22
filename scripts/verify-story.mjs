@@ -1,5 +1,5 @@
 /* global document */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import { beats, chapter, dialogue } from '../src/story/quest.js'
 import { mkdir } from 'node:fs/promises'
@@ -127,7 +127,7 @@ try {
   await capture('kit')
   await press('i')
   await wait(500)
-  await press('j')
+  await p.click('#book-toggle')
   await capture('missions')
   assert.match(await p.locator('#dispatch').innerText(), /1 \/ 10/)
   assert.ok(await p.locator('#bond-list button').filter({ hasText: 'Sakura' }).isEnabled())
@@ -152,7 +152,7 @@ try {
   await press('e')
   await p.locator('#conversation').waitFor()
   await press('e')
-  await press('j')
+  await p.click('#book-toggle')
   await p.locator('#bond-list button').filter({ hasText: 'Naruto' }).click({ timeout: 16000 })
   await wait(700)
   await capture('bookmark')

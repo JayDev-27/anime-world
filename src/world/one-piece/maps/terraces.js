@@ -124,7 +124,8 @@ export function terraces(scene, clock, tools, house, directory) {
       for (const s of [-1, 1]) {
         box(cream, 0, y + 0.86, r + 2.76 * s, 9.7, 0.16, 0.22)
         for (let j = -6; j <= 6; j++) box(stone, j * 0.78, y + 0.44, r + 2.76 * s, 0.18, 0.88, 0.21)
-        box(edge, s * 7.9, y - 0.5, r, 6.4, 1, 10)
+        // Sit just proud of the ring paving. Equal heights flicker in blocks.
+        box(edge, s * 7.9, y - 0.494, r, 6.4, 1.012, 10)
         for (const t of [-1, 1]) {
           box(cream, s * 4.64, y + 0.54, r + t * 2.78, 0.5, 1.13, 0.48)
           ball(gold, s * 4.64, y + 1.21, r + t * 2.78, 0.35, 0.35, 0.35)

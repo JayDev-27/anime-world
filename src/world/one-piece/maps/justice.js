@@ -33,7 +33,7 @@ function abyss(parent, clock, grain) {
   parent.add(bottom)
 }
 
-export function justice(scene, clock, grain) {
+export function justice(scene, clock, grain, folk) {
   const town = new T.Group()
   town.position.x = courtX
   scene.add(town)
@@ -539,7 +539,7 @@ export function justice(scene, clock, grain) {
   escarpment(k)
   const grass = gardens(town, k, clock)
   const detail = k.finish(true)
-  const guards = watch(town)
+  const guards = watch(town, folk)
   const viewBounds = courtVisibility()
   function update(camera, p, time, show, active, chat, dt, shadows) {
     town.visible = show

@@ -1,5 +1,5 @@
 /* global console */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -47,7 +47,7 @@ try {
   for (const phase of ['morning', 'afternoon', 'evening', 'watch']) {
     await p.waitForTimeout(1800)
     await shot(phase)
-    await key('j')
+    await key('.')
   }
   assert.deepEqual(errors, [])
   console.log('Room exercises and time of day passed')

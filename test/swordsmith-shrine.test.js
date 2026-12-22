@@ -14,9 +14,9 @@ import {
 test('Swordsmith arrival faces a flat, open passage from the mountain cabin', () => {
   const { trunks } = buildForest(new Scene(), ground, clear)
   assert.ok(!shrineClearing(-11, 43))
-  assert.equal(landing.x - shrine.x, 4.5)
-  assert.equal(landing.z, shrine.z)
-  assert.equal(landing.yaw, Math.PI / 2)
+  assert.ok(Math.abs(landing.x - shrine.x - 6.8) < 1e-9)
+  assert.ok(Math.abs(landing.z - shrine.z) < 1e-9)
+  assert.ok(Math.abs(landing.yaw + Math.PI / 2) < 1e-9)
   for (let x = 0; x >= shrine.x - 3; x -= 0.125)
     for (const offset of [-1, 0, 1]) {
       const z = shrine.z + offset

@@ -1,10 +1,15 @@
 import { activatesControl, listenRealm } from '../../../shared/realm-life.js'
 import { preferences } from '../../../entry/settings.js'
+import { captureMouse } from '../../../entry/cursor.js'
+import { dress, moreMenu, plain, sprinting, stick, touchControls } from '../../../entry/touch.js'
 import { inOffice, foyer, hall, passage } from './residence.js'
 import { locomotion } from '../character/locomotion.js'
 import { flight, nextRoof } from './roofs.js'
+import { doorsteps } from '../../../shared/doorway.js'
+import { doorSpec } from './doors.js'
 import { atlas } from './atlas.js'
-import { immersion } from './waterline.js'
+import { leapTarget, mantle, nearestBank, plunge } from '../../../shared/mantle.js'
+import { floatDepth, immersion, levelAt } from './waterline.js'
 import { free, sites, buildings, nearest, groundLevel, approach } from './city.js'
 import { views, eye, travel, clamp, summit, carvingCamera } from './route.js'
 
@@ -18,7 +23,9 @@ export function controls(
   office,
   traffic,
   returnToGate,
+  street,
 ) {
+  const threshold = doorsteps(street)
   const get = (id) => document.getElementById(id)
   const keys = new Set()
   const params = new URLSearchParams(location.search)
@@ -28,9 +35,7 @@ export function controls(
     drag,
     dusk = false,
     auto = false,
-    elapsed = 0,
-    stickX = 0,
-    stickY = 0
+    elapsed = 0
   camera.rotation.order = 'YXZ'
   let interior = null,
     lastDoor = null,
@@ -51,7 +56,7 @@ export function controls(
   const residence = buildings.find((a) => a.id === 'tower')
   const inside = () =>
     !interior && !rooftop && !elevated && inOffice(camera.position.x, camera.position.z)
-  const lens = (x, z) => free(x, z) && gates.clear(x, z)
+  const lens = (x, z) => threshold.passage(x, z) || (free(x, z) && gates.clear(x, z))
   const open = (x, z) =>
     free(x, z) &&
     gates.clear(x, z) &&
@@ -63,10 +68,59 @@ export function controls(
   const { motion } = motor
   let cut = 0
   function hop() {
-    if (guidedWalk || soaring || map.modal.open || get('wardrobe').open) return
+    if (guidedWalk || soaring || threshold.busy || map.modal.open || get('wardrobe').open) return
+    if (update.combat?.held) return
     if (auto) walk(false)
     if (elevated) show(2)
+    if (!interior && !rooftop && !motion.air && !soaring && throughWater()) return
     motor.jump(!!interior)
+  }
+  // Jump from the bank to dive in. Jump beside a bank to climb back out.
+  const depthAt = (x, z) => {
+    const level = levelAt(x, z)
+    return level === null ? 0 : level - groundLevel(x, z)
+  }
+  const wet = (x, z) => free(x, z) && depthAt(x, z) > 0.95
+  const dry = (x, z) => open(x, z) && levelAt(x, z) === null && groundLevel(x, z) < 0.6
+  function throughWater() {
+    const { x, y, z } = camera.position
+    const from = { x, y: y - eye, z }
+    const [forward, right] = heading()
+    const yaw = camera.rotation.y
+    const dx = right * Math.cos(yaw) - forward * Math.sin(yaw),
+      dz = -forward * Math.cos(yaw) - right * Math.sin(yaw)
+    let path
+    if (depthAt(x, z) > 0.6) {
+      const bank = nearestBank(
+        x,
+        z,
+        dx || dz ? Math.atan2(dx, dz) : yaw + Math.PI,
+        dry,
+        5,
+        (u, v) => levelAt(u, v) !== null && free(u, v),
+      )
+      if (!bank) return false
+      path = mantle(from, bank, groundLevel(bank.to.x, bank.to.z))
+    } else {
+      const to = leapTarget(x, z, dx || dz ? dx : -Math.sin(yaw), dx || dz ? dz : -Math.cos(yaw), wet, 5)
+      if (!to) return false
+      path = plunge(from, { ...to, y: levelAt(to.x, to.z) - floatDepth })
+    }
+    motor.reset()
+    let elapsed = 0
+    soaring = (dt) => {
+      const step = path.at((elapsed += dt))
+      const ground = groundLevel(step.x, step.z)
+      const feet = step.plunge === undefined ? Math.max(step.y, ground) : step.y
+      camera.position.set(step.x, feet + eye, step.z)
+      motion.mantle = step.mantle
+      motion.plunge = step.plunge
+      motion.facing = step.yaw
+      if (!step.done) return
+      motor.reset()
+      soaring = null
+    }
+    return true
   }
   let rooftop = null,
     soaring = null
@@ -108,6 +162,7 @@ export function controls(
   get('leap').onclick = () => leap(false)
   get('drop').onclick = () => leap(true)
   function leave() {
+    threshold.cancel()
     guidedWalk = null
     cut++
     motor.reset()
@@ -147,7 +202,7 @@ export function controls(
     get('place').value = a.name
   }
   function interact() {
-    if (motion.air || soaring || guidedWalk) return
+    if (motion.air || soaring || guidedWalk || threshold.busy) return
     if (inside() && camera.position.z <= -56.85) return
     if (inside() || (target === residence && !interior && !rooftop && !elevated && !auto)) {
       motor.reset()
@@ -165,9 +220,15 @@ export function controls(
       return
     }
     if (interior) {
-      travelTo(lastDoor, true)
-      camera.rotation.y += Math.PI
-      camera.rotation.x = 0
+      const spec = doorSpec(lastDoor)
+      threshold.leave(spec, () => {
+        // Travelling cancels a crossing. Step out only after the street is back.
+        enter(null)
+        interior = null
+        travelTo(lastDoor, true)
+        camera.rotation.y = spec ? Math.atan2(spec.dx, spec.dz) : camera.rotation.y + Math.PI
+        camera.rotation.x = 0
+      })
       return
     }
     if (!target && !rooftop && !auto && !elevated && visitors.prompt) {
@@ -176,13 +237,31 @@ export function controls(
     }
     if (!target || rooftop || soaring || auto || elevated) return
     walk(false)
-    cut++
     motor.reset()
     lastDoor = target
-    interior = enter(target)
-    camera.position.set(interior.spawn[0], eye, interior.spawn[1])
-    camera.lookAt(0, 1.35, -2)
-    get('place').value = target.name
+    threshold.enter(doorSpec(lastDoor), camera.position, () => {
+      cut++
+      motor.reset()
+      interior = enter(lastDoor)
+      camera.position.set(interior.spawn[0], eye, interior.spawn[1])
+      camera.lookAt(0, 1.35, -2)
+      get('place').value = lastDoor.name
+    })
+  }
+  // Lead the traveler through and bring the view around behind them.
+  function crossThreshold(dt) {
+    const step = threshold.step(dt)
+    if (!step) return threshold.busy
+    const { x, z } = step
+    const sill = 0.16 * clamp((1.25 - Math.abs(step.near * 1.8 - 0.5)) * 1.4, 0, 1)
+    camera.position.set(x, eye + groundLevel(x, z) + sill, z)
+    motion.facing = step.yaw
+    if (step.open !== undefined) {
+      const turn = step.look - camera.rotation.y
+      camera.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 5))
+    }
+    if (step.done) motor.reset()
+    return true
   }
   action.onclick = interact
   function show(i) {
@@ -234,8 +313,17 @@ export function controls(
   if (params.has('clean')) get('hud').classList.add('hidden')
   listenRealm('keydown', (e) => {
     if (activatesControl(e)) return
-    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.ctrlKey || e.metaKey) return
     if (!map.modal.open && document.querySelector('dialog[open]')) return
+    if (e.altKey) {
+      // Plain numbers belong to the party. With Alt they pick a viewpoint.
+      const view = /^Digit([1-9])$/.exec(e.code)?.[1]
+      if (view && views[view - 1] && !map.modal.open && !e.repeat) {
+        e.preventDefault()
+        jump(view - 1)
+      }
+      return
+    }
     if (get('wardrobe').open || (map.modal.open && e.target.tagName === 'INPUT')) return
     if (e.code === 'KeyM' && !e.repeat) {
       map.open()
@@ -250,7 +338,6 @@ export function controls(
     if (e.code === 'KeyQ') leap()
     if (e.code === 'KeyX') leap(true)
     if (e.code === 'KeyE' && !soaring) interact()
-    if (views[e.key - 1]) jump(e.key - 1)
     if (e.code === 'KeyT') time()
     if (e.code === 'KeyF' && document.fullscreenEnabled) full()
     if (e.code === 'KeyH') get('hud').classList.toggle('hidden')
@@ -262,7 +349,6 @@ export function controls(
   listenRealm('blur', () => {
     keys.clear()
     drag = null
-    reset()
   })
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId)
@@ -270,53 +356,54 @@ export function controls(
   })
   canvas.addEventListener('pointermove', (e) => {
     if (!drag || drag.pointerId !== e.pointerId) return
+    if (!document.pointerLockElement) look(e.clientX - drag.clientX, e.clientY - drag.clientY)
+    drag = e
+  })
+  function look(dx, dy) {
     const rate = 0.000038 * preferences.sensitivity
-    camera.rotation.y -= (e.clientX - drag.clientX) * rate
+    camera.rotation.y -= dx * rate
     camera.rotation.x = clamp(
-      camera.rotation.x - (e.clientY - drag.clientY) * rate * (preferences.invert ? -1 : 1),
+      camera.rotation.x - dy * rate * (preferences.invert ? -1 : 1),
       -1.38,
       1.38,
     )
-    drag = e
+  }
+  captureMouse(canvas, {
+    turn: (dx, dy) => look(dx * 0.6, dy * 0.6),
+    blocked: () => !!document.getElementById('mission') || !!document.querySelector('#bond-list:not([hidden])'),
   })
   canvas.addEventListener('lostpointercapture', () => {
     drag = null
   })
-  const pad = get('pad')
-  function reset() {
-    stickX = stickY = 0
-    pad.firstElementChild.style.transform = ''
-  }
-  function steer(e) {
-    if (!pad.hasPointerCapture(e.pointerId)) return
-    const r = pad.getBoundingClientRect()
-    const dx = e.clientX - r.left - r.width / 2,
-      dy = e.clientY - r.top - r.height / 2
-    const len = Math.max(26, Math.hypot(dx, dy))
-    stickX = dx / len
-    stickY = -dy / len
-    pad.firstElementChild.style.transform =
-      'translate(' + stickX * 26 + 'px,' + -stickY * 26 + 'px)'
-  }
-  pad.onpointerdown = (e) => {
-    pad.setPointerCapture(e.pointerId)
-    steer(e)
-  }
-  pad.onpointermove = steer
-  pad.onlostpointercapture = reset
+  touchControls()
+  dress(get('jump'), 'jump', 'jump')
+  dress(get('leap'), 'roof')
+  dress(get('drop'), 'down')
+  moreMenu(document.querySelector('#hud nav'), [
+    ['KeyT', 'Day or dusk'],
+    ['KeyR', 'Village walk'],
+    ['KeyK', 'Target drill'],
+    ['KeyZ', 'Duel'],
+    ['KeyG', 'Gesture'],
+  ])
   const pressed = (a, b) => Number(keys.has(a) || keys.has(b))
+  const heading = () => [
+    stick.y + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
+    stick.x + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
+  ]
   let northUp
   const state = () => ({
     interior,
     roof: rooftop,
     jump: !!soaring || motion.air,
     guided: !!soaring,
-    roaming: !(interior || rooftop || guidedWalk || soaring || auto || elevated || motion.air),
+    roaming: !(threshold.busy || interior || rooftop || guidedWalk || soaring || auto || elevated || motion.air),
     elevated,
     cut,
     motion,
     lens,
   })
+  let swinging = false
   const update = (dt) => {
     gates.update(dt, interior || elevated ? null : camera.position)
     for (const g of gates.gates) {
@@ -329,8 +416,33 @@ export function controls(
       return state()
     }
     const pos = camera.position
-    const forward = stickY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown')
-    const right = stickX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft')
+    let [forward, right] = heading()
+    const swing = update.combat?.move(dt, {
+      on:
+        !threshold.busy &&
+        !(interior || guidedWalk || soaring || auto || elevated || visitors.speaking) &&
+        rooftop !== summit &&
+        !inside() &&
+        !(motion.water?.depth > 0.45) &&
+        motion.mantle === undefined &&
+        update.ready(),
+      id: update.fighter(),
+      x: pos.x,
+      y: pos.y - eye,
+      z: pos.z,
+      yaw: camera.rotation.y,
+      air: motion.air,
+      moving: !!(forward || right),
+    })
+    if (swing?.held) {
+      forward = right = 0
+      motion.facing = swing.yaw
+      swinging = true
+      if (swing.x || swing.z) motor.push(pos, swing.x, swing.z, rooftop)
+    } else if (swinging) {
+      motion.facing = undefined
+      swinging = false
+    }
     get('jump').hidden = !!(auto || soaring || elevated)
     get('jump').disabled = motion.air
     get('drop').hidden = !rooftop || rooftop === summit || !!soaring || motion.air
@@ -342,6 +454,7 @@ export function controls(
       pos.y = eye + groundLevel(pos.x, pos.z)
       get('place').value = residence.name
     } else if (soaring) soaring(dt)
+    else if (crossThreshold(dt)) target = null
     else if (forward || right || motion.air || motion.vx || motion.vz || motion.land > 0) {
       if (auto) walk(false)
       if (elevated) show(2)
@@ -351,7 +464,7 @@ export function controls(
         camera.rotation.y,
         forward,
         right,
-        pressed('ShiftLeft', 'ShiftRight'),
+        pressed('ShiftLeft', 'ShiftRight') || Number(sprinting()),
         rooftop,
         interior,
       )
@@ -398,7 +511,7 @@ export function controls(
         ? null
         : nearest(pos.x, pos.z)
     if (!interior && !soaring && !elevated && !rooftop && foyer(pos.x, pos.z)) target = residence
-    const label = guidedWalk
+    const prompt = guidedWalk
       ? ''
       : inside()
         ? pos.z > -56.85
@@ -415,8 +528,9 @@ export function controls(
                 : rooftop || auto || elevated || soaring
                   ? ''
                   : visitors.prompt
+    const label = plain(prompt || '')
     if (action.textContent !== label) action.textContent = label
-    action.hidden = !label || motion.air || !!soaring
+    action.hidden = !label || motion.air || !!soaring || threshold.busy
     map.move(...(interior ? lastDoor.door : [pos.x, rooftop === summit ? -110 : pos.z]))
     const water = soak(dt, pos.x, pos.y - eye, pos.z, !interior && !elevated && !rooftop)
     motion.water = water
@@ -437,6 +551,10 @@ export function controls(
   }
   update.onActivate = () => {
     if (elevated) jump(2)
+  }
+  update.ground = {
+    open: (x, z) => (rooftop ? rooftop.free(x, z) : open(x, z)),
+    floor: (x, z) => rooftop?.y ?? groundLevel(x, z),
   }
   update.startStreet = () => show(2)
   update.empower = (hero, mastered) => motor.empower(hero, mastered)

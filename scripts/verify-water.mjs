@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { argv } from 'node:process'
 import assert from 'node:assert/strict'
 import console from 'node:console'
-import { chromium } from 'playwright-core'
+import { become, chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import { cast } from '../src/world/naruto/character/shinobi.js'
 
@@ -55,6 +55,7 @@ try {
   }
   await page.goto(server.resolvedUrls.local[0] + '?view=gate&hero=naruto')
   await canvas.waitFor({ timeout: 30000 })
+  await page.locator('#launch').waitFor({ state: 'detached', timeout: 60000 })
   await state('mainGate', 'shut')
   await wait(1450)
   await key('h')
@@ -163,7 +164,7 @@ try {
   const met = []
   for (const [i, site] of meetings.entries()) {
     const hero = cast[i]
-    await key('0')
+    await become(page)
     await travel(site)
     await page.waitForSelector('#conversation[data-nearby~="' + hero.id + '"]', {
       state: 'attached',
@@ -183,8 +184,7 @@ try {
     await shot(hero.id)
     await key('e')
     await page.locator('#conversation').waitFor({ state: 'hidden' })
-    await key('v')
-    await page.locator('#party button').nth(i).click()
+    await become(page, hero.id)
     await page.waitForSelector('#conversation[data-nearby~="' + hero.id + '"]', {
       state: 'detached',
     })
@@ -194,7 +194,7 @@ try {
   await travel('ravine')
   await shot('bridge')
   assert.ok(!['swimming', 'wading'].includes(await canvas.getAttribute('data-water')))
-  await key('3')
+  await key('Alt+Digit3')
   await page.waitForFunction(
     () => document.querySelector('body > canvas').dataset.water === 'dry',
     null,
@@ -204,19 +204,19 @@ try {
   await wait(310)
   await shot('dry')
   await key('b')
-  await key('1')
+  await key('Alt+Digit1')
   await wait(470)
   await shot('skyline')
   await page.setViewportSize({ width: 2172, height: 724 })
   await page.waitForFunction(() => document.querySelector('body > canvas').width === 2172)
   await key('h')
-  await key('7')
+  await key('Alt+Digit7')
   await wait(550)
   await shot('panorama')
   await key('h')
-  await key('3')
+  await key('Alt+Digit3')
   await page.setViewportSize({ width: 2560, height: 1440 })
-  await page.locator('#party button').first().click()
+  await become(page, 'naruto')
   await wait(1700)
   const device = await canvas.evaluate((c) => {
     const surface = c

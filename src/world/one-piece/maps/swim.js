@@ -1,5 +1,6 @@
 import { shoreTarget } from './coast.js'
 import { openSea } from './access.js'
+import { mantle, nearestBank } from '../../../shared/mantle.js'
 import {
   axis,
   berth,
@@ -78,7 +79,18 @@ export function waterEntry(p, boat, dx = 0, dz = 0) {
   return null
 }
 
+// Bridge decks pass over the canals. Nobody climbs through one or dives under it.
+export const covered = (x, z) =>
+  z > -2 &&
+  z < 77 &&
+  waterways.some((c) => Math.abs(x - c) < width(c)) &&
+  crossings.some((b) => Math.abs(z - b) < 3.1)
+const quayside = (x, z) => walkable(x, z) && !covered(x, z)
+
 export function climb(p) {
+  return landing(p) ?? (p.x < 600 ? nearestBank(p.x, p.z, 0, quayside)?.to : undefined)
+}
+function landing(p) {
   if (p.x > 600) return shoreTarget(p, false, walkable, swimmable)
   if (p.z < -100 && radius(p.x, p.z) < 267) {
     const a = pier(p.x, p.z, 5.8)
@@ -97,21 +109,22 @@ export function climb(p) {
   }
 }
 
-export function dive(p, boat, entry, altitude = 0, velocity = 0) {
-  const from = { ...p, y: boat ? 1.39 : streetHeight(p.x, p.z) + 1.69 + altitude }
-  const home = boat ? (boat.sea ? boat.origin : berth(boat.bank, p.z)) : from
+export function dive(p, boat, entry, altitude = 0, velocity = 0, leapt = false) {
+  const from = { ...p, y: boat ? (boat.eye ?? 1.39) : streetHeight(p.x, p.z) + 1.69 + altitude }
+  const home = boat ? (boat.sea || boat.eye ? boat.origin : berth(boat.bank, p.z)) : from
   Object.assign(p, entry)
   return {
     from,
     home,
     heading:
       p.x === from.x && p.z === from.z ? p.yaw + Math.PI : Math.atan2(p.x - from.x, p.z - from.z),
-    arc: altitude > 0 ? Math.max(-0.86, Math.min(0.86, velocity * 0.19)) : 0.89,
+    leapt,
+    arc: altitude > 0 ? Math.max(-0.86, Math.min(0.86, velocity * 0.19)) : leapt ? 1.5 : 0.89,
     cycle: 0,
     entry: 1,
     elapsed: 0,
     motion: 0,
-    duration: boat ? 0.36 : 0.83,
+    duration: leapt ? 0.98 : boat ? 0.36 : 0.83,
   }
 }
 
@@ -142,39 +155,57 @@ export function stroke(p, state, dx, dz, dt, boats) {
 
 // Only cross a real water edge. A lamp or wall stopping an axis must not
 // launch the player out of a nearby street.
-export function stepsOff(p, dx, dz) {
-  const x = p.x + dx,
-    z = p.z + dz
-  if (walkable(x, z)) return false
-  if (p.x > 600) return !!shoreTarget(p, true, walkable, swimmable, dx, dz)
-  if (!waterEntry(p, null)) return false
-  if (p.z < -100) return radius(x, z) > 261.41
-  if (Math.abs(x) > 111 && p.z >= 84) return true
-  if (z > 92 && p.x < 7) return true
-  return waterways.some(
-    (c) =>
-      Math.abs(x - c) < width(c) &&
-      z > -2 &&
-      z < 77 &&
-      !crossings.some((b) => Math.abs(z - b) < 2.45),
-  )
+// Find the lip between the swimmer and the landing, then stand just past it.
+export function climbOut(from, land) {
+  const dx = land.x - from.x,
+    dz = land.z - from.z,
+    length = Math.hypot(dx, dz) || 1
+  const at = (d) => ({ x: from.x + (dx / length) * d, z: from.z + (dz / length) * d })
+  // Swimmers stop just short of the wall and walkers just short of the edge.
+  // The stone lip lies between those two limits.
+  let wet = 0,
+    firm = 0
+  while (wet < length && swimmable(at(wet).x, at(wet).z)) wet += 0.05
+  while (firm < length && !walkable(at(firm).x, at(firm).z)) firm += 0.05
+  const lip = Math.min(firm, wet + 0.2)
+  const step = [0.1, 0.35, 0.6].find((d) => walkable(at(firm + d).x, at(firm + d).z))
+  const to = step ? at(firm + step) : land
+  return {
+    to,
+    path: mantle(
+      { x: from.x, y: -1.27, z: from.z },
+      { edge: at(lip), to },
+      streetHeight(to.x, to.z),
+    ),
+  }
 }
 
-// Rise clear of the quay before carrying the leading knee over its edge.
-export function climbPose(from, to, elapsed) {
-  const t = Math.min(1, elapsed / 0.72)
-  const across = Math.max(0, (t - 0.42) / 0.58)
-  const slide = across * across * (3 - 2 * across)
-  const up = Math.min(1, t / 0.51)
-  const y = streetHeight(to.x, to.z)
-  return {
-    x: from.x + (to.x - from.x) * slide,
-    z: from.z + (to.z - from.z) * slide,
-    y: y - (y + 1.27) * (1 - up) ** 2 + 0.32 * Math.sin(t * Math.PI),
-    yaw: Math.atan2(to.x - from.x, to.z - from.z),
-    air: Math.sin(t * Math.PI),
-    done: t === 1,
+// A jump at the water's edge becomes a dive when open water lies within a
+// leap in the direction of travel.
+export function leapEntry(p, dx, dz) {
+  const length = Math.hypot(dx, dz)
+  if (!length || !waterEntry(p, null, dx, dz)) return null
+  const u = dx / length,
+    v = dz / length
+  // A bridge is a fine place to jump from. Clear its own deck, never a second.
+  let deck = covered(p.x, p.z)
+  const reach = deck ? 5.6 : 4.6
+  for (let d = 0.3; d <= reach; d += 0.15) {
+    if (covered(p.x + u * d, p.z + v * d)) {
+      if (deck) continue
+      return null
+    }
+    deck = false
+    if (!swimmable(p.x + u * d, p.z + v * d)) continue
+    // Clear the wall by a body length where the channel allows it.
+    for (const more of [1.9, 1.4, 0.9, 0.45, 0])
+      if (
+        swimmable(p.x + u * (d + more), p.z + v * (d + more)) &&
+        !covered(p.x + u * (d + more), p.z + v * (d + more))
+      )
+        return { x: p.x + u * (d + more), z: p.z + v * (d + more) }
   }
+  return null
 }
 
 export function swimView(camera, p, state, t, pitch, wakes, now) {
@@ -212,12 +243,16 @@ export function swimView(camera, p, state, t, pitch, wakes, now) {
   // the head. Retract immediately, then ease back out once the bank clears.
   state.boom = Math.min(boom, (state.boom ?? boom) + Math.max(0, now - (state.last ?? now)) * 5.7)
   state.last = now
-  const follow = state.boom * Math.cos(angle)
+  let follow = state.boom * Math.cos(angle)
   // At the bank the boom points almost straight down. Keep both the
   // recovering arm and the trailing feet within the vertical field of view.
   const overhead = p.x > 600 ? 3.12 - state.boom * 0.69 : 1.62 - state.boom * 0.57
   const high = Math.min(cap, Math.max(overhead, state.boom * Math.sin(angle)))
-  camera.position.set(x + sx * follow, 0.51 + y + high, z + sz * follow)
+  // Falling past a bridge, stay on the open side of its deck.
+  const level = 0.51 + y + high
+  if (level > 1.6 && level < 5.8 && !covered(x, z))
+    while (follow > 0.2 && covered(x + sx * follow, z + sz * follow)) follow -= 0.1
+  camera.position.set(x + sx * follow, level, z + sz * follow)
   camera.rotation.set(-Math.atan2(high + 0.22, follow + 0.38), p.yaw, 0, 'YXZ')
   return { x, y, z, yaw: state.heading }
 }

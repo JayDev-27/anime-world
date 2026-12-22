@@ -4,7 +4,7 @@ import console from 'node:console'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { argv, env } from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import { dialogue } from '../src/story/quest.js'
 
@@ -133,7 +133,6 @@ try {
   await audit('dialogue-large')
   await menu()
   assert.ok(await find(act('gates')).isDisabled())
-  assert.ok(await find(act('map')).isDisabled())
   await click(act('journal'))
   await audit('journal')
   await press('Escape')
@@ -188,7 +187,7 @@ try {
   await audit('hud')
   await find('#companion-toggle').press('Enter')
   await until('#companion[open]')
-  await focus(act('map'))
+  await focus(act('characters'))
   await audit('traveler-menu')
   await press('ArrowRight')
   await focus(act('gates'))
@@ -199,8 +198,7 @@ try {
   await focus(act('gates'))
   await close('companion')
   await focus('#companion-toggle')
-  await menu()
-  await click(act('map'))
+  await press('m')
   await until('#atlas[open]')
   await audit('map')
   await press('/')

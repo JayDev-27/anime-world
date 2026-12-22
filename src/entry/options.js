@@ -99,6 +99,7 @@ export const defaults = {
   compass: true,
   hints: true,
   sensitivity: 100,
+  mouseLook: true,
   captions: true,
   volume: 70,
   steady: false,
@@ -141,6 +142,7 @@ export const schema = {
   volume: [0, 100, 5],
   steady: 'flag',
   invert: 'flag',
+  mouseLook: 'flag',
   compact: 'flag',
 }
 

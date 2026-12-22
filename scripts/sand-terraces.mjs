@@ -29,7 +29,7 @@ try {
     [']', 'terrace'],
   ]) {
     if (name === 'roof') {
-      await key('j')
+      await key('.')
       for (let n = 0; n < 4; n++) await key('[')
     }
     await key(k)

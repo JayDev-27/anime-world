@@ -1,7 +1,7 @@
 /* global console,window,process */
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { stops } from '../src/world/demon-slayer/maps/route.js'
 const dir = 'references/demon-slayer/mountain-check'
 await mkdir(dir, { recursive: true })

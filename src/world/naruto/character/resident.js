@@ -1,3 +1,4 @@
+import { lay } from '../../../shared/combat/bystanders.js'
 import * as N from 'three/tsl'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { sides, studio, tau } from './sculpt.js'
@@ -262,7 +263,8 @@ m.maskNode=threshold.greaterThanEqual(.999).or(noise.greaterThanEqual(threshold.
       actor.visible = true
       actor.scale.set(size * (style === 1 ? 0.92 : 1.04), size, size)
       actor.position.set(at.x, hero.cook ? 0.145 : 0, at.z)
-      actor.rotation.y = at.yaw
+      lay(actor, at.yaw, at.laid)
+      actor.scale.multiplyScalar(at.laid?.scale ?? 1)
       animate(dt, speed / size, false)
       const beat = t + style * 0.83 + at.x * 0.018
       const glance = Math.sin(beat * 0.83)

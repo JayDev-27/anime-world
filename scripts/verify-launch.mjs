@@ -1,5 +1,5 @@
 /* global document, location, requestAnimationFrame, MutationObserver */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { argv, env } from 'node:process'
 import console from 'node:console'

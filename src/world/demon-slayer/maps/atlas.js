@@ -170,6 +170,20 @@ function draw(canvas) {
   ctx.fillText('50 m', -161, 176)
 }
 
+// The round map reuses the painted atlas sheet at its metre scale.
+let sheet
+export function drawValley(c, { x, z, width, scale }) {
+  const span = width / scale
+  c.fillStyle = '#8b9a63'
+  c.fillRect(x - span / 2, z - span / 2, span, span)
+  if (!sheet) {
+    sheet = document.createElement('canvas')
+    sheet.width = sheet.height = half * 4
+    draw(sheet)
+  }
+  c.drawImage(sheet, -half, -half, half * 2, half * 2)
+}
+
 export function atlas(panel, travel, close) {
   const label = (i) => String(i + 1).padStart(2, '0')
   const place = (x, z) => {

@@ -56,17 +56,26 @@ test('the skyline keeps every channel edge and apex on the same animated surface
   flow(1, 1.2, 15, 4.9, 190.35, 190.24, 32, 'jet')
   flow(2, 190, 200, 9, 10, 10, 0, 'run')
   flow.finish()
-  const near = port.children.find((m) => m.userData.cascade)
-  const far = portSilhouette(port).children[0]
-  assert.equal(far.material, near.material)
-  const g = far.geometry
-  for (const key of ['position', 'profile', 'uv'])
-    assert.equal(g.attributes[key], near.geometry.attributes[key])
-  assert.ok(g.index.count < near.geometry.index.count / 9)
-  const used = new Set(g.index.array)
+  // Solid spillways and blended falls are separate sheets over one surface.
+  const sheets = port.children.filter((m) => m.userData.cascade)
+  const distant = portSilhouette(port).children
+  assert.equal(sheets.length, 2)
+  const used = new Set()
+  let detail = 0,
+    coarse = 0
+  for (const near of sheets) {
+    const far = distant.find((m) => m.material === near.material)
+    const g = far.geometry
+    for (const key of ['position', 'profile', 'uv'])
+      assert.equal(g.attributes[key], near.geometry.attributes[key])
+    detail += near.geometry.index.count
+    coarse += g.index.count
+    assert.ok(g.index.array.every((i) => i < g.attributes.position.count))
+    for (const i of g.index.array) used.add(i)
+  }
+  assert.ok(coarse < detail / 9)
   for (const i of [0, 16, 36 * 17, 37 * 17 + 18 * 17 + 8, 74 * 17, 85 * 17 - 1])
     assert.ok(used.has(i))
-  assert.ok(g.index.array.every((i) => i < g.attributes.position.count))
 })
 
 test('tile culling restores the full waterline after a turn without uploading on every frame', async () => {

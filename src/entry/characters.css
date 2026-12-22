@@ -1,0 +1,493 @@
+#characters {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  color: #fff6e2;
+  background: linear-gradient(#141a36, #5a5583 58%, #b98a80);
+  font:
+    600 15px/1.5 Manrope,
+    system-ui,
+    sans-serif;
+  --gold: #f0c77e;
+  --night: #141a36;
+  --inset: clamp(16px, 2.8vw, 48px);
+  --team: clamp(86px, 12.5vh, 112px);
+}
+#characters[open] {
+  animation: characters-in 0.3s ease-out;
+}
+@keyframes characters-in {
+  from {
+    opacity: 0;
+  }
+}
+#characters::backdrop {
+  background: #0b0f24;
+  backdrop-filter: none;
+}
+#characters > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 0.4s;
+}
+#characters > canvas:active {
+  cursor: grabbing;
+}
+#characters.ready > canvas {
+  opacity: 1;
+}
+/* Shade both sides and the floor so text never sits on the figure's light. */
+#characters::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #141a36d9, #141a3600 34%),
+    linear-gradient(270deg, #141a36e6, #141a3600 40%),
+    linear-gradient(0deg, #141a36e0, #141a3600 27%);
+}
+#characters > :not(canvas) {
+  z-index: 2;
+}
+#characters .status {
+  position: absolute;
+  top: 46%;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+}
+#characters.ready .status {
+  visibility: hidden;
+}
+#characters button {
+  position: relative;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  text-shadow: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  cursor: pointer;
+  border: 0;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+#characters button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+#characters svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#characters header {
+  position: absolute;
+  top: clamp(16px, 3.6vh, 36px);
+  left: var(--inset);
+  display: block;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+#characters :is(h2, h3) {
+  margin: 0;
+  color: inherit;
+  letter-spacing: 0;
+  font:
+    600 clamp(26px, 2.9vw, 38px)/1.1 Cinzel,
+    Georgia,
+    serif;
+}
+#characters header p {
+  margin: 5px 0 0;
+  color: #d8d2e8;
+}
+
+/* Portrait cards */
+#characters .people {
+  position: absolute;
+  top: clamp(98px, 14.5vh, 134px);
+  bottom: calc(var(--team) + 42px);
+  left: var(--inset);
+  display: grid;
+  grid-template-columns: repeat(2, clamp(98px, 8.8vw, 148px));
+  grid-auto-rows: clamp(98px, 14.2vh, 156px);
+  align-content: start;
+  gap: 11px;
+  padding: 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+#characters :is(.people, .team) button {
+  overflow: hidden;
+  padding: 0;
+  border-radius: 13px;
+  color: #fff6e2;
+  background: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--accent) 16%, #252b52),
+    color-mix(in srgb, var(--accent) 52%, #252b52)
+  );
+}
+#characters .people button:hover {
+  transform: translateY(-2px);
+}
+#characters :is(.people, .team) i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+#characters :is(.people, .team) i img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: auto;
+  height: 104%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#characters :is(.people, .team) i b {
+  font:
+    700 34px Cinzel,
+    Georgia,
+    serif;
+}
+#characters .people span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 16px 6px 5px;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+  background: linear-gradient(transparent, #141a36e0 62%);
+}
+#characters .people em {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  border-radius: 4px;
+  color: #2b3146;
+  background: #fffaf0;
+  font:
+    800 12px Manrope,
+    sans-serif;
+}
+#characters .people em:empty {
+  display: none;
+}
+#characters .people [aria-pressed='true']::after,
+#characters .team [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2.5px solid var(--gold);
+  border-radius: inherit;
+  pointer-events: none;
+}
+#characters .people .locked {
+  background: linear-gradient(168deg, #252b52, #3a3f68);
+}
+#characters .locked i {
+  filter: brightness(0.16) saturate(0.4);
+  opacity: 0.75;
+}
+#characters .people .lock {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+}
+
+/* Who they are */
+#characters section {
+  box-sizing: border-box;
+  position: absolute;
+  inset: 48% var(--inset) auto auto;
+  width: clamp(270px, 24vw, 370px);
+  padding: 0;
+  transform: translateY(-58%);
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#characters section small {
+  color: var(--accent);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+#characters h3 {
+  font-size: clamp(38px, 4.6vw, 64px);
+  text-shadow: 0 2px 18px #141a36;
+}
+#characters section p {
+  margin: 12px 0 0;
+  max-width: 34ch;
+  color: #ece7f5;
+  font-size: 16px;
+  font-weight: 500;
+}
+#characters dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 20px 0 0;
+  padding: 12px 0;
+  border-block: 1px solid #ffffff2e;
+}
+#characters :is(dt, dd) {
+  margin: 0;
+}
+#characters dt {
+  color: #cfc9e2;
+}
+#characters section .how {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #2b3059;
+  font-size: 15px;
+}
+#characters .how svg {
+  flex: none;
+  margin-top: 2px;
+}
+#characters .how b {
+  display: block;
+}
+#characters .acts {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+}
+#characters .acts:empty {
+  display: none;
+}
+#characters .acts button {
+  padding: 12px 20px;
+  border-radius: 3em;
+  background: #363d70;
+}
+#characters .acts button:hover:not(:disabled) {
+  background: #475091;
+}
+#characters .acts .main {
+  color: #1b1d38;
+  background: var(--gold);
+}
+#characters .acts .main:hover:not(:disabled) {
+  background: #ffdc9b;
+}
+#characters .acts button:disabled {
+  color: #d8d2e8;
+  background: #2b3059;
+  cursor: default;
+}
+
+/* The slots answer to the same keys as the rail in the world. */
+#characters .team {
+  position: absolute;
+  bottom: clamp(16px, 3vh, 30px);
+  left: 50%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(112px, 12vw, 164px);
+  gap: 12px;
+  height: var(--team);
+  transform: translateX(-50%);
+}
+#characters .team button {
+  height: 100%;
+}
+#characters .team button:hover {
+  transform: translateY(-3px);
+}
+#characters .team i img {
+  left: 32%;
+  height: 112%;
+}
+#characters .team span {
+  position: absolute;
+  right: 12px;
+  bottom: 9px;
+  font:
+    600 16px/1.1 Cinzel,
+    Georgia,
+    serif;
+  text-shadow:
+    0 1px 3px #141a36,
+    0 0 9px #141a36;
+}
+#characters .team kbd {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 21px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #2b3146;
+  background: #fffaf0;
+  box-shadow: none;
+  font:
+    800 13px Manrope,
+    sans-serif;
+}
+#characters .team .empty {
+  color: #d8d2e8;
+  background: #252b52a6;
+}
+#characters .team .empty i {
+  inset: 0 auto 0 0;
+  width: 50%;
+}
+#characters .team .over {
+  transform: translateY(-5px) scale(1.03);
+  outline: 2.5px solid #fff;
+}
+#characters .leave {
+  position: absolute;
+  top: clamp(16px, 3.6vh, 36px);
+  right: var(--inset);
+  padding: 12px;
+  border-radius: 50%;
+  background: #363d70;
+}
+#characters .leave:hover {
+  background: #475091;
+}
+
+@media (max-height: 700px) and (min-width: 761px) {
+  #characters .people {
+    grid-auto-rows: 92px;
+  }
+  #characters section {
+    inset-block-start: 44%;
+  }
+}
+@media (max-width: 760px) {
+  #characters {
+    --team: 78px;
+  }
+  #characters::before {
+    background:
+      linear-gradient(#141a36e6, #141a3600 32%), linear-gradient(0deg, #141a36, #141a3600 58%);
+  }
+  #characters header p {
+    display: none;
+  }
+  #characters .people {
+    top: 80px;
+    right: 0;
+    bottom: auto;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 74px;
+    grid-auto-rows: 82px;
+    gap: 8px;
+    overflow-x: auto;
+  }
+  #characters .people span {
+    font-size: 12px;
+  }
+  #characters section {
+    inset: auto 16px calc(var(--team) + 34px);
+    width: auto;
+    transform: none;
+  }
+  #characters h3 {
+    font-size: 32px;
+  }
+  #characters section p {
+    margin-top: 5px;
+    font-size: 14px;
+  }
+  #characters dl {
+    margin-top: 8px;
+    padding: 7px 0;
+  }
+  #characters .acts {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 12px;
+  }
+  #characters .acts .main {
+    grid-column: 1 / -1;
+  }
+  #characters .acts button {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  #characters .team {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    transform: none;
+  }
+  #characters .team i img {
+    left: 50%;
+    height: 100%;
+  }
+  #characters .team kbd {
+    display: none;
+  }
+  #characters .team span {
+    right: 0;
+    left: 0;
+    bottom: 5px;
+    font-size: 12px;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #characters[open] {
+    animation: none;
+  }
+  #characters button {
+    transition: none;
+  }
+}

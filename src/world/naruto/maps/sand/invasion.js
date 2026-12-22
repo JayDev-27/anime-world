@@ -1,12 +1,11 @@
+import { glyphs, skill } from '../../../../entry/skills.js'
 import { explorationFov } from '../../../../entry/options.js'
 import { counter } from './counter.js'
 import { relief } from './basin.js'
-import { flare } from './flare.js'
 import * as T from 'three'
 import { patrols, powers, patrolStep, impact, aim } from './raid.js'
 import { kit } from './kit.js'
 import { uniforms } from './crowd.js'
-import { summons } from './summons.js'
 import { collapses } from './collapse.js'
 import { vulnerable } from './damage.js'
 
@@ -41,7 +40,7 @@ function invader() {
   finish()
   return body
 }
-export function invasion(scene, hero, world, damage, notify, camera, ceiling, settings = {}) {
+export function invasion(scene, hero, world, damage, notify, camera, settings = {}) {
   const root = new T.Group()
   scene.add(root)
   const units = patrols(),
@@ -64,47 +63,49 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling, se
     root.add(mesh)
   }
   const enemyFX = counter(root, units.length)
-  const collapse = collapses(scene, damage),
-    summon = summons(root, ceiling)
-  const orb = new T.Mesh(new T.IcosahedronGeometry(0.43, 2), new T.MeshBasicMaterial())
-  const shock = new T.Mesh(
-    new T.TorusGeometry(1, 0.035, 6, 64),
-    new T.MeshBasicMaterial({ transparent: true, depthWrite: false }),
-  )
-  shock.rotation.x = -Math.PI / 2
-  root.add(orb, shock)
-  const sparks = flare(root)
+  const collapse = collapses(scene, damage)
   const bar = document.createElement('aside')
   bar.className = 'sand-field'
   bar.innerHTML =
-    '<strong></strong><span><kbd>B</kbd> Guard</span>' +
-    powers
-      .map((a, i) => '<button><kbd>' + (i + 1) + '</kbd> ' + a.name + ' <span></span></button>')
-      .join('') +
-    '<small></small>'
+    '<strong role="meter" aria-label="Health"><i></i><b></b></strong><div class="skills"></div><small role="status"></small>'
   document.body.append(bar)
-  const buttons = [...bar.querySelectorAll('button')]
-  const ready = [0, 0, 0, 0]
+  const [health, moves, note] = bar.children
+  const shield = skill('B', 'Guard', glyphs.shield, '#9fe8ff')
+  shield.title = 'Hold to guard (B)'
+  // The button holds the same key, so touch and keyboard share one rule.
+  const hold = (type) => () =>
+    dispatchEvent(new KeyboardEvent(type, { code: 'KeyB', key: 'b', bubbles: true }))
+  shield.onpointerdown = hold('keydown')
+  shield.onpointerup = shield.onpointerleave = shield.onpointercancel = hold('keyup')
+  shield.classList.add('small')
+  moves.append(shield)
   let hp = 100,
-    shot = null,
     now = 0,
     player,
     regen = 0
-  function cast(index) {
-    if (!player?.open || !powers[index] || ready[index] > 0 || (shot && !shot.hit)) return
-    const { x, y, z, yaw } = player,
-      power = powers[index]
-    const target = aim(x, y, z, yaw, power.range, units, damage.broken)
-    const end = new T.Vector3(
-      target.x,
-      (target.enemy?.y ?? (target.building ? 0 : relief(target.x, target.z))) + 1.15,
-      target.z,
-    )
-    const from = new T.Vector3(x, y + 1.14, z)
-    shot = { ...target, index, power, from, end, yaw, age: 0, hit: false }
-    ready[index] = power.cool
+  // The attacks are the character's own. This realm decides what they do to
+  // raiders and to walls.
+  function target(range, yaw) {
+    if (!player?.open) return
+    const { x, y, z } = player
+    const hit = aim(x, y, z, yaw - Math.PI, range, units, damage.broken)
+    if (hit.enemy) return hit.enemy
+    if (hit.building) return { x: hit.x, y: relief(hit.x, hit.z), z: hit.z }
   }
-  buttons.forEach((b, i) => (b.onclick = () => cast(i)))
+  function land(attack, point, slot) {
+    if (!player?.open) return
+    const { x, y, z } = player
+    if (attack.heal) hp = Math.min(100, hp + attack.heal)
+    const yaw = Math.atan2(x - point.x, z - point.z)
+    const reach = Math.hypot(point.x - x, point.z - z) + attack.radius
+    // Quick blows are for raiders. The skills can also bring a wall down.
+    const { building } = slot ? aim(x, y, z, yaw, reach, units, damage.broken) : {}
+    const power = { ...powers[slot], radius: Math.max(attack.radius, slot === 3 ? 10 : 0) }
+    const r = impact({ power, x: point.x, z: point.z, building }, units, damage, collapse, player)
+    if (r.walls || r.kills)
+      notify(attack.name + ' · ' + r.kills + ' defeated · ' + r.walls + ' collapsed')
+    else if (building && !vulnerable(building)) notify('Protected structure')
+  }
   const initialFov = camera.fov
   const rest = () => (settings.fov == null ? initialFov : explorationFov(settings.fov, 'sand'))
   function lens(fov) {
@@ -117,7 +118,6 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling, se
     bar.hidden = true
     root.visible = false
     player = null
-    shot = null
   }
   function tick(dt, p) {
     const { x, y, z, guard } = p
@@ -181,69 +181,7 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling, se
       pause()
       return true
     }
-    orb.visible = shock.visible = false
-    if (shot) {
-      const { power, index, from, end } = shot
-      const t = Math.min(1, (shot.age += dt) / power.delay)
-      if (!shot.hit) {
-        if (hero.actor.visible) {
-          hero.actor.rotation.y = shot.yaw + Math.PI
-          const arm = hero.rig.limbs[1]
-          arm.arm.rotation.x -= 1.36 * Math.min(1, t * 5)
-          arm.elbow.rotation.x -= 0.31
-          if (t < 0.28) from.copy(arm.elbow.localToWorld(new T.Vector3(0, -0.31, 0)))
-        }
-        if (shot.enemy && shot.enemy.hp) {
-          shot.x = end.x = shot.enemy.x
-          shot.z = end.z = shot.enemy.z
-        }
-        orb.visible = true
-        orb.position.lerpVectors(from, end, t)
-        orb.position.y += Math.sin(t * Math.PI) * (index === 1 ? 6 : 0.51)
-        orb.material.color.setHex(power.color)
-        orb.scale.setScalar(index === 1 ? 2.83 : index === 0 ? 0.91 : 0.52)
-        if (t >= 1) {
-          shot.hit = true
-          const r = impact(shot, units, damage, collapse, p)
-          if (r.walls || r.kills)
-            notify(power.name + ' · ' + r.kills + ' defeated · ' + r.walls + ' collapsed')
-          else if (shot.building && !vulnerable(shot.building)) notify('Protected structure')
-        }
-      }
-      if (shot.hit) {
-        const u = Math.min(1, (shot.age - power.delay) / 0.86)
-        shock.visible = true
-        shock.position.set(end.x, end.y - 1.02, end.z)
-        shock.material.opacity = 1 - u
-        shock.material.color.setHex(power.color)
-        shock.scale.setScalar(0.1 + power.radius * Math.sqrt(u))
-        if (u >= 1) shot = null
-      }
-    }
-    if (!settings.steady && shot?.index >= 2 && hero.actor.visible) {
-      const pulse = Math.sin((Math.PI * shot.age) / (shot.power.delay + 0.86))
-      // Slide to the open side of a street, checking every step against the walls.
-      const offset = 2.85 * pulse * pulse
-      const dx = -Math.cos(p.yaw),
-        dz = Math.sin(p.yaw)
-      const origin = camera.position
-      let shift = 0
-      for (let d = 0.12; d <= offset; d += 0.12) {
-        const u = origin.x + dx * d,
-          v = origin.z + dz * d
-        if (world.blocked(u, v, y) || world.sample(u, v, y) > y + 0.45) break
-        shift = d
-      }
-      origin.x += dx * shift
-      origin.z += dz * shift
-      camera.rotateY(-Math.atan2(shift, 9))
-      lens(rest() + 22 * pulse * pulse)
-      camera.rotateX(pulse * pulse * (shot.index === 3 ? 0.5 : 0.34))
-      if (shot.hit) {
-        const t = shot.age - shot.power.delay
-        camera.rotateZ(0.034 * Math.sin(t * 41) * Math.exp(-t * 6))
-      }
-    } else lens(rest())
+    lens(rest())
     if (!settings.steady && hero.actor.visible) {
       let recoil = 0,
         tilt = 0
@@ -259,17 +197,17 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling, se
       camera.rotateX(tilt + recoil * 0.021)
       camera.rotateZ(recoil * 0.012)
     }
-    sparks(shot, orb)
-    summon(shot)
     bar.hidden = p.hide || !p.open
     function label(el, text) {
       if (el.textContent !== text) el.textContent = text
     }
-    label(bar.firstChild, (guard ? 'GUARD ' : 'HP ') + Math.ceil(hp))
+    label(health.lastChild, Math.ceil(hp) + ' / 100')
+    health.style.setProperty('--hp', hp + '%')
+    shield.classList.toggle('charged', !!guard)
     const target = aim(x, y, z, p.yaw, 55, units, damage.broken)
     const a = target.building
     label(
-      bar.lastChild,
+      note,
       warning
         ? warning.cast.name + ' · ' + warning.wind.toFixed(1) + 's · Dodge or B'
         : target.enemy
@@ -280,12 +218,7 @@ export function invasion(scene, hero, world, damage, notify, camera, ceiling, se
               ? 'Raider nearby · ' + Math.ceil(nearest) + ' m'
               : '',
     )
-    buttons.forEach((b, i) => {
-      ready[i] = Math.max(0, ready[i] - dt)
-      b.disabled = ready[i] > 0 || !!(shot && !shot.hit)
-      label(b.lastChild, ready[i] > 0 ? Math.ceil(ready[i]) + 's' : '')
-    })
     return false
   }
-  return { tick, cast, pause, units, collapse }
+  return { tick, target, land, pause, units, collapse }
 }

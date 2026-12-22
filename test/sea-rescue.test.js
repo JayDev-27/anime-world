@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { rescueActor } from '../src/world/one-piece/character/rescue-actor.js'
 import { travelerAvatar } from '../src/shared/traveler.js'
+import { stride } from '../src/shared/emerge.js'
 import { landfalls, approach, inlay } from '../src/world/one-piece/maps/landfalls.js'
 import { walkable, streetHeight, aboard } from '../src/world/one-piece/maps/route.js'
 import { rescue, passage, inReach, voyageCue } from '../src/world/one-piece/maps/rescue.js'
@@ -13,12 +14,12 @@ await Promise.all(['male', 'sailor'].map(loadRig))
 test('landings have level, unobstructed approaches clear of train prompts', () => {
   for (const gate of landfalls) {
     const spawn = approach(gate)
-    assert.equal(spawn.z - gate.z, 4.5)
+    assert.ok(Math.abs(Math.abs(spawn.z - gate.z) - stride) < 1e-9)
     const group = new T.Group()
     inlay(group, gate)
     assert.ok(group.children.length)
     for (let x = gate.x - 3; x <= gate.x + 3; x += 0.25)
-      for (let z = gate.z - 3; z <= spawn.z; z += 0.25) {
+      for (let z = Math.min(gate.z - 3, spawn.z); z <= Math.max(gate.z + 3, spawn.z); z += 0.25) {
         assert.ok(walkable(x, z))
         assert.equal(streetHeight(x, z), gate.y)
         assert.ok(!aboard({ x, z }, Number(gate.id === 'enies')))

@@ -1,6 +1,6 @@
 /* global window,console,document */
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { stats, doorway, flight } from './swordsmith-walk.mjs'
 import { doors } from '../src/world/demon-slayer/maps/interiors.js'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })

@@ -1,6 +1,6 @@
 /* global console, document, performance, requestAnimationFrame, process */
 import { mkdir } from 'node:fs/promises'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 const captures = process.env.CAPTURE_DIR
 if (captures) await mkdir(captures, { recursive: true })
@@ -130,7 +130,10 @@ try {
   await p.keyboard.up('w')
   await p.keyboard.press('e')
   await p.waitForFunction(() => document.querySelector('body>canvas').dataset.room === '')
-  assert.equal(await canvas.getAttribute('data-position'), onStreet)
+  // Leaving walks out through the door instead of snapping back.
+  const here = (await canvas.getAttribute('data-position')).split(',').map(Number)
+  const there = onStreet.split(',').map(Number)
+  assert.ok(Math.hypot(here[0] - there[0], here[1] - there[1]) < 5)
   await destination('Harbour Launch')
   await p.keyboard.press('e')
   await p.keyboard.down('w')
@@ -145,7 +148,7 @@ try {
   )
   await destination('East Canal')
   await p.keyboard.press('e')
-  await p.waitForFunction(() => document.querySelector('#seaway h1').textContent === 'Canal launch')
+  await p.waitForFunction(() => document.querySelector('#seaway h1').textContent === 'Canal ride')
   await shot('launch')
   await p.keyboard.down('w')
   await p.waitForFunction(

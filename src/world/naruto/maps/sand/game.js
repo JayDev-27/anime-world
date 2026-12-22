@@ -1,4 +1,8 @@
-import { reactions } from '../../../../render/reactions.ts'
+import { combat as attacks } from '../../../../shared/combat/controller.js'
+import { bystanders } from '../../../../shared/combat/bystanders.js'
+import { eyeView, firstPerson } from '../../../../shared/view.js'
+import { stageParty } from '../../../../entry/party.js'
+import { impact, reactions } from '../../../../render/reactions.ts'
 import { timeline } from '../../../../render/timeline.ts'
 import { finish as pipeline } from '../../../../render/finish.ts'
 import { resolve, explorationFov } from '../../../../entry/options.js'
@@ -10,6 +14,17 @@ import {
   ownRenderer,
 } from '../../../../shared/realm-life.js'
 import { onPreferences, preferences } from '../../../../entry/settings.js'
+import {
+  dress,
+  isTouch,
+  keyButton,
+  moreMenu,
+  promptBar,
+  sprinting,
+  stick,
+  touchControls,
+} from '../../../../entry/touch.js'
+import { captureMouse } from '../../../../entry/cursor.js'
 import { realmGate, depart, arriving, travelerSlot } from '../../../../shared/realm-gate.js'
 import { sandGate, approachGate } from '../crossroads.js'
 import { fringe } from './fringe.js'
@@ -27,11 +42,15 @@ import { momentum, outposts } from './dunes.js'
 import { plots, dome, relief } from './basin.js'
 import { expedition } from './expedition.js'
 import { suite, doorAt } from './interiors.js'
+import { closedDoors, doorsteps } from '../../../../shared/doorway.js'
+import { civicSpecs, doorSpec } from './doors.js'
 import { phases, defense } from './defense.js'
 import { activity, jobs } from './activities.js'
 import { advance } from './route.js'
 import { dayLength, periods } from './routine.js'
 import { atlas } from './atlas.js'
+import { drawSand } from './minimap.js'
+import { explorer } from '../../../../entry/explorer.js'
 import { dispatch, duel } from './mission.js'
 import { weather } from './weather.js'
 import {
@@ -114,6 +133,11 @@ export async function start() {
   const world = traversal(damage, street.layout)
   const { sample, blocked } = world
   const currentDoor = () => doorAt(x, z, y, damage.broken)
+  const shutDoor = closedDoors(scene, civicSpecs())
+  const threshold = doorsteps(scene, {
+    shown: (id, moving) => shutDoor(id, !moving && !damage.broken.has(id)),
+  })
+  let ruins = 0
   const blow = gusts(scene)
   const stats = new URLSearchParams(location.search).has('stats')
   scene.add(sun.target)
@@ -126,7 +150,7 @@ export async function start() {
       street.props.active,
       camera.position,
       yaw,
-      !drone && (keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyD') || keys.has('KeyA')),
+      !drone && (!!(stick.x || stick.y) || keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyD') || keys.has('KeyA')),
     )
     refine(camera, storm, sky.night)
     const cx = Math.round(camera.position.x / 20) * 20,
@@ -144,7 +168,9 @@ export async function start() {
       camera.far = far
       camera.updateProjectionMatrix()
     }
-    particles.step(0, drone || interior || journey ? null : hero.actor.position, 'sand', v !== 0)
+    particles.step(0, drone || interior || journey ? null : hero.actor.position, 'sand', v !== 0, {
+      beat: hero.motion.beat,
+    })
     frames.screen.submit(
       scene,
       camera,
@@ -172,7 +198,8 @@ export async function start() {
   let surf = 0
   const traveler = arrival ? travelerSlot() : new URLSearchParams(location.search).get('traveler')
   const suffix = ['male', 'female'].includes(traveler) ? ':' + traveler : ''
-  const tick = residents(scene, street.layout.objects, damage.broken),
+  const folk = bystanders({ puff: (at) => impact(scene, at, 'sand') })
+  const tick = residents(scene, street.layout.objects, damage.broken, folk),
     talk = errand(suffix)
   let near,
     roof,
@@ -252,6 +279,7 @@ export async function start() {
     }
   }
   function travel(index) {
+    threshold.cancel()
     if (interior) enter()
     if (drone) toggleFlight()
     if (journey) {
@@ -271,6 +299,7 @@ export async function start() {
     pitch = index === 47 || index === 48 ? 0.36 : z === -21 ? 0.51 : index === 0 ? 0.14 : 0
     near = roof = null
     map = false
+    chart()
     until = 0
     combatText = ''
   }
@@ -278,14 +307,20 @@ export async function start() {
     travel,
     () => {
       map = false
+      chart()
     },
     () => {
       travel(0)
       faceGate()
     },
   )
+  // The world stands still behind an open map, so the map answers by itself.
+  function chart() {
+    showMap(map, districts, x, z, yaw, data)
+  }
   document.getElementById('village-view').onclick = () => {
     districts = !districts
+    chart()
   }
   const back = document.getElementById('forest-view')
   back.hidden = false
@@ -304,19 +339,27 @@ export async function start() {
     damage,
     notify,
     camera,
-    street.props.ceiling,
     preferences,
   )
-  let first = false,
-    sparring = false,
+  const strikes = attacks(scene, {
+    open: (u, w, h) => !blocked(u, w, h),
+    floor: sample,
+    // A raider comes before a neighbour when both are in reach.
+    aim: (range, heading) => raid.target(range, heading) ?? folk.aim({ x, y, z }, heading, range),
+    land(attack, point, slot) {
+      raid.land(attack, point, slot)
+      folk.strike(point, attack.radius, slot, { x, y, z })
+      impact(scene, point, 'sand', attack.radius > 3)
+    },
+  })
+  let sparring = false,
     ring
   function spar() {
-    if (!ring) ring = arena(scene, camera, hero)
+    if (!ring) ring = arena(scene, camera, hero, strikes)
     sparring = !sparring
     ring.show(sparring)
     controls.hidden = sparring
     keys.clear()
-    document.exitPointerLock()
     if (!sparring) {
       hero.actor.rotation.set(0, yaw + Math.PI, 0)
       hero.actor.position.set(x, y, z)
@@ -325,24 +368,37 @@ export async function start() {
   const controls = document.createElement('nav')
   controls.className = 'sand-tools'
   controls.innerHTML =
-    '<button><kbd>M</kbd> Atlas</button><button><kbd>I</kbd> First person</button>'
+    '<button><kbd>M</kbd> Atlas</button>'
   document.body.append(controls)
-  const toggleLens = () => {
-    first = !first
-    controls.lastChild.lastChild.textContent = first ? ' Third person' : ' First person'
-  }
+  const sight = eyeView({
+    blocked: () => map || sparring || !!intro || !!drone || !!interior || !!journey,
+  })
   const duelButton = document.createElement('button')
   duelButton.innerHTML = '<kbd>K</kbd> Duel'
   duelButton.onclick = spar
-  controls.lastChild.before(duelButton)
+  controls.append(duelButton, sight.button)
   controls.firstChild.onclick = openMap
   function openMap() {
     intro = until = 0
     districts = false
     map = true
     keys.clear()
+    chart()
   }
-  controls.lastChild.onclick = toggleLens
+  const explore = explorer({
+    name: 'Hidden Sand',
+    openMap,
+    paint: drawSand,
+    controls: [
+      [controls.firstChild, 'map', 'Atlas (M)'],
+      [duelButton, 'duel', 'Duel (K)'],
+      [sight.button, 'eye', 'Change view (V)'],
+    ],
+    pins: [
+      ...destinations.slice(0, 13).map(([, pz, px = 0]) => ({ x: px, z: pz })),
+      { x: sandGate.x, z: sandGate.z, portal: true },
+    ],
+  })
   function faceGate() {
     const start = approachGate(sandGate)
     x = start.x
@@ -357,23 +413,54 @@ export async function start() {
     notify('Sai reports Akatsuki activity. Reach the sentry beyond the pass and ask about Gaara.')
   canvas.onclick = () => {
     intro = 0
-    if (!sparring) canvas.requestPointerLock()
   }
-  onRealmExit(() => {
-    document.onmousemove = null
-    window.onblur = window.onkeyup = window.onkeydown = null
-  })
-  document.onmousemove = (e) => {
-    if (!sparring && document.pointerLockElement) {
-      yaw -= (e.movementX * 0.002 * preferences.sensitivity) / 100
+  captureMouse(canvas, {
+    turn(dx, dy) {
+      yaw -= (dx * 0.002 * preferences.sensitivity) / 100
       pitch = T.MathUtils.clamp(
-        pitch -
-          ((e.movementY * 0.002 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
+        pitch - ((dy * 0.002 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
         -1.4,
         1.4,
       )
-    }
+    },
+    blocked: () => sparring || map || !!intro,
+  })
+  touchControls({
+    canvas,
+    turn(dx, dy) {
+      if (sparring || map || intro) return
+      yaw -= (dx * 0.0045 * preferences.sensitivity) / 100
+      pitch = T.MathUtils.clamp(
+        pitch - ((dy * 0.0045 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
+        -1.4,
+        1.4,
+      )
+    },
+    still: () => map || !!intro || threshold.busy,
+  })
+  const thumb = (icon, label, code, role) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.setAttribute('aria-label', label)
+    document.body.append(button)
+    onRealmExit(() => button.remove())
+    dress(button, icon, role).classList.add('only-touch')
+    return keyButton(button, [code])
   }
+  const jumpButton = thumb('jump', 'Jump', 'Space', 'jump')
+  const surfButton = thumb('surf', 'Hold to surf down the sand', 'KeyZ')
+  const showPrompts = promptBar()
+  moreMenu(controls, [
+    ['KeyC', 'Set checkpoint'],
+    ['KeyI', 'Next defense phase'],
+    ['KeyF', 'Fly the drone'],
+    ['KeyG', 'Eat a date'],
+    ['KeyY', 'Expedition'],
+    ['KeyT', 'Change weather'],
+  ])
+  onRealmExit(() => {
+    window.onblur = window.onkeyup = window.onkeydown = null
+  })
   onblur = () => keys.clear()
   onkeyup = (e) => keys.delete(e.code)
   onkeydown = (e) => {
@@ -388,8 +475,12 @@ export async function start() {
     if (e.altKey || e.metaKey || e.ctrlKey || document.getElementById('preferences').open) return
     if (map) {
       if (e.target.id === 'find-site' || e.repeat) return
-      if (e.code === 'KeyM') map = false
+      if (e.code === 'KeyM' || e.code === 'Escape') {
+        e.preventDefault()
+        map = false
+      }
       if (e.code === 'KeyD') districts = !districts
+      chart()
       if ((districts ? stops : sites)[e.key - 1])
         travel(Number(e.key) - 1 + (districts ? sites.length : 0))
       return
@@ -408,11 +499,6 @@ export async function start() {
       return
     }
     if (e.repeat) return
-    if (!drone && !interior && !journey && /^Digit[1-4]$/.test(e.code)) {
-      raid.cast(Number(e.key) - 1)
-      return
-    }
-    if (!map && !journey && !interior && !drone && e.code === 'KeyI') toggleLens()
     if (e.code === 'KeyH') clean = !clean
     if (journey) {
       if (e.code === 'KeyQ') {
@@ -441,7 +527,15 @@ export async function start() {
         yaw = yaw ? 0 : interior.view
         pitch = yaw ? -0.14 : 0
       }
-      if (e.code === 'KeyQ') enter()
+      if (threshold.busy) return
+      if (e.code === 'KeyQ')
+        threshold.leave(doorSpec(a), () => {
+          const spec = doorSpec(a)
+          enter()
+          x = spec.x
+          z = spec.z
+          yaw = Math.atan2(spec.dx, spec.dz)
+        })
       else if (e.code === 'KeyR' && a.kind === 1 && level) {
         enter()
         terrace = true
@@ -488,7 +582,7 @@ export async function start() {
       }
       return
     }
-    if (!map && e.code === 'KeyV') {
+    if (!map && e.code === 'KeyI') {
       data.phase = (data.phase + 1) % phases.length
       mission.save()
       notify(phases[data.phase])
@@ -499,14 +593,16 @@ export async function start() {
       return
     }
     if (!map && !drone && !terrace && e.code === 'KeyE' && currentDoor()) {
-      enter(currentDoor())
+      const door = currentDoor()
+      keys.clear()
+      threshold.enter(doorSpec(door), { x, z }, () => enter(door))
       return
     }
-    if (e.code === 'KeyU' && !drone) {
+    if (e.code === 'Semicolon' && !drone) {
       travel(47)
       return
     }
-    if (e.code === 'KeyO' && !drone) {
+    if (e.code === 'Quote' && !drone) {
       travel(48)
       return
     }
@@ -514,10 +610,10 @@ export async function start() {
       toggleFlight()
       return
     }
-    if (e.code === 'KeyL') {
+    if (e.code === 'Comma') {
       time = [180, 180, 270, 45][Math.floor(time / 90)]
     }
-    if (e.code === 'KeyJ') time = (Math.floor(time / 90) * 90 + 135) % dayLength
+    if (e.code === 'Period') time = (Math.floor(time / 90) * 90 + 135) % dayLength
     if (e.code === 'KeyT') notify(sky.change())
     if (e.code === 'KeyN')
       sky
@@ -615,9 +711,16 @@ export async function start() {
   const frames = timeline(
     renderer,
     simulate,
-    () => !!document.querySelector('#preferences[open],#companion[open],#photo-studio[open]'),
+    () => !!document.querySelector('dialog[open]'),
   )
   function simulate(t, dt) {
+    sight.unveil()
+    if (isTouch()) {
+      jumpButton.hidden = !!(sparring || map || intro || drone || journey || interior)
+      surfButton.hidden = jumpButton.hidden || !relief(x, z)
+      const line = sparring ? 'K   Return' + (ring.over() ? '     R   Rematch' : '') : hud.textContent
+      showPrompts(map || (hud.hidden && !sparring) || line.startsWith('WASD') ? '' : line)
+    }
     particles.advance(dt)
     time = (time + dt) % dayLength
     storm = sky.tick(dt, t, time)
@@ -631,19 +734,21 @@ export async function start() {
       follow(dt, x, y, z, yaw, pitch, 0, false)
       camera.position.x += 2.54 * blend
       camera.position.y += 2.76 * blend
-      camera.position.z -= 1.03 * blend
-      camera.lookAt(x, y + 1.09 + 0.42 * blend, z + 3 * blend)
+      camera.position.z += 1.03 * blend
+      camera.lookAt(x, y + 1.09 + 0.42 * blend, z - 3 * blend)
       hud.hidden = false
       hud.textContent = 'Forest fringe   ·   Land of Wind     Space   Skip'
-      controls.hidden = status.hidden = true
+      controls.hidden = status.hidden = explore.root.hidden = true
       raid.pause()
+      strikes.rest(dt)
       outside(t)
       return
     }
     if (sparring || journey || interior || drone) gate.update({ x, y, z }, dt, false)
     if (sparring) {
       raid.pause()
-      hud.hidden = status.hidden = true
+      strikes.bench()
+      hud.hidden = status.hidden = explore.root.hidden = true
       shade.visible = false
       tick(0, 362, t / 1000, 0, sky.night, time, storm, data.phase)
       ring.render(dt, keys)
@@ -665,7 +770,7 @@ export async function start() {
       periods[Math.floor(time / 90)] +
       '   ·   ' +
       phases[data.phase] +
-      (data.phase === 5 || data.stage === 6 ? '   Y   Expedition' : '') +
+      (!isTouch() && (data.phase === 5 || data.stage === 6) ? '   Y   Expedition' : '') +
       '   ·   ' +
       mission.goal() +
       '\n' +
@@ -674,16 +779,19 @@ export async function start() {
       data.dates +
       ' dates    ' +
       data.visited.length +
-      '/8 service districts    C  Checkpoint    V  Defense'
+      '/8 service districts' +
+      (isTouch() ? '' : '    C  Checkpoint    I  Defense')
     if (status.textContent !== info) status.textContent = info
-    const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b))
+    const axis = (a, b, push = 0) =>
+      T.MathUtils.clamp(Number(keys.has(a)) - Number(keys.has(b)) + push, -1, 1)
     yaw += axis('ArrowLeft', 'ArrowRight') * dt * 2
     pitch = T.MathUtils.clamp(pitch + axis('ArrowUp', 'ArrowDown') * dt, -1.4, 1.4)
-    const f = map ? 0 : axis('KeyW', 'KeyS'),
-      s = map ? 0 : axis('KeyD', 'KeyA'),
+    const running = keys.has('ShiftLeft') || sprinting()
+    let f = map ? 0 : axis('KeyW', 'KeyS', stick.y),
+      s = map ? 0 : axis('KeyD', 'KeyA', stick.x),
       step =
         (dt *
-          (keys.has('ShiftLeft')
+          (running
             ? (Math.abs(x) > 65 || z < -80 || z > 64) &&
               !room &&
               !houses.some((a) => Math.hypot(a.x - x, a.z - z) < 15)
@@ -694,9 +802,21 @@ export async function start() {
     showMap(map, districts, x, z, yaw, data)
     controls.hidden = clean || map || !!drone || !!journey || !!interior
     duelButton.hidden = !!work.active
+    explore.update({
+      x: drone ? drone.x : x,
+      z: drone ? drone.z : z,
+      yaw,
+      facing: drone || firstPerson() ? yaw : hero.actor.rotation.y - Math.PI,
+      visible: !controls.hidden || !!drone,
+      party: !drone,
+      radius: drone ? 260 : 110,
+    })
     hud.hidden = clean || map
     document.getElementById('preferences-toggle').hidden = clean
-    if (map || journey || interior || drone) raid.pause()
+    if (map || journey || interior || drone) {
+      raid.pause()
+      if (!map) strikes.rest(dt)
+    }
     if (journey) {
       const speed = Math.min(0.64, step)
       hud.textContent = journey.move(
@@ -710,8 +830,30 @@ export async function start() {
       frames.screen.submit(world, camera, () => post.draw(world, camera))
       return
     }
+    if (damage.broken.size !== ruins) {
+      ruins = damage.broken.size
+      for (const id of damage.broken) shutDoor(id, false)
+    }
+    const passing = threshold.step(dt)
+    if (passing) {
+      x = passing.x
+      z = passing.z
+      y = sample(x, z, y)
+      v = surf = 0
+      if (passing.open !== undefined) {
+        const turn = passing.look - yaw
+        yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 5))
+        pitch += (0 - pitch) * (1 - Math.exp(-dt * 4))
+      }
+      raid.pause()
+      strikes.rest(dt)
+      hud.textContent = ''
+      follow(dt, x, y, z, yaw, pitch, 0, false)
+      outside(t)
+      return
+    }
     if (interior) {
-      const speed = Math.min(step, 0.43)
+      const speed = threshold.busy ? 0 : Math.min(step, 0.43)
       interior.move(
         camera,
         speed * (s * Math.cos(yaw) - f * Math.sin(yaw)),
@@ -735,7 +877,7 @@ export async function start() {
     }
     if (drone) {
       follow(dt, x, y, z, yaw, pitch, v, true)
-      fly(drone, yaw, f, s, axis('KeyE', 'KeyQ'), dt * (keys.has('ShiftLeft') ? 62 : 14))
+      fly(drone, yaw, f, s, axis('KeyE', 'KeyQ'), dt * (running ? 62 : 14))
       if (target && keys.has('KeyZ')) {
         const dx = drone.x - target.x,
           dz = drone.z - target.z
@@ -763,9 +905,32 @@ export async function start() {
         'DRONE   ' +
         [drone.x, drone.y, drone.z].map((n) => n.toFixed(1)).join('  ') +
         (target
-          ? ' m    Z   Track     Z + X   Intercept     V   Phase     F   Return'
+          ? ' m    Z   Track     Z + X   Intercept     I   Phase     F   Return'
           : ' m     WASD   Fly     Q / E   Down / Up     Home   Overview     H   HUD     F   Return')
       return
+    }
+    const swing = strikes.move(dt, {
+      on:
+        !map &&
+        !clean &&
+        !terrace &&
+        !room &&
+        !work.active &&
+        y < relief(x, z) + 3 &&
+        !(data.stage === 4 && Math.hypot(x - 35, z - 362) < 6),
+      x,
+      y,
+      z,
+      yaw,
+      air: v !== 0,
+      moving: !!(s || f),
+    })
+    if (swing.held) {
+      s = f = 0
+      const turn = swing.yaw - hero.actor.rotation.y
+      hero.actor.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-18 * dt))
+      if (swing.x || swing.z)
+        ({ x, y, z } = advance(x, z, y, swing.x, swing.z, data.stage === 4, blocked, sample))
     }
     surf = momentum(surf, dt, x, z, yaw, f > 0 && keys.has('KeyZ') && !terrace)
     trail(x, y, z, surf)
@@ -785,7 +950,8 @@ export async function start() {
       y = sample(x, z, y)
       v = 0
     }
-    follow(dt, x, y, z, yaw, pitch, v, first || !!room)
+    follow(dt, x, y, z, yaw, pitch, v, false)
+    strikes.pose(dt, hero.actor, hero.rig, camera)
     gate.update({ x, y, z }, dt, !map && !room && !terrace && !work.active && !v && !clean)
     if (
       !map &&
@@ -808,6 +974,16 @@ export async function start() {
       notify('Fallen in battle · Checkpoint restored')
       return
     }
+    strikes.lens(camera)
+    sight.apply(
+      camera,
+      { x, y: y + eye, z, yaw, pitch },
+      hero.actor,
+      dt,
+      !!strikes.casting,
+    )
+    canvas.dataset.folk = folk.report({ x, y, z }, yaw)
+    folk.begin(dt, { x, y, z })
     near = tick(
       x,
       z,
@@ -863,7 +1039,7 @@ export async function start() {
         : surf > 0
           ? 'Sand surfing · ' + Math.round(surf + 4.5) + ' m/s'
           : terrace
-            ? 'Q   Descend    V   Defense phase'
+            ? 'Q   Descend    I   Defense phase'
             : door
               ? 'E   Enter ' + door.name
               : near === 'Supply cache'
@@ -893,10 +1069,12 @@ export async function start() {
           ? message
           : trailHint ||
             [action, activityHint, roof ? 'R   Climb roof' : ''].filter(Boolean).join('     ') ||
-            'WASD   Move     Shift   Run     ↔   Look     M   Travel     F   Drone     U   Hospital     O   Residence'
+            'WASD   Move     Shift   Run     ↔   Look     M   Travel     F   Drone'
     if (hud.textContent !== prompt) hud.textContent = prompt
     outside(t)
   }
+  const clearStage = await stageParty(scene)
   frames.prime()
+  clearStage()
   frames.start()
 }

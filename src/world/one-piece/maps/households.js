@@ -191,8 +191,9 @@ export function kindAt(frame, id) {
 }
 export function household(id, kind) {
   const trade = trades[kind]
-  const owner = personalName(id)
-  const title = id === 523 ? 'Dock One' : owner + ' · ' + trade.name
+  // Street residents hold names 524 to 916. Later homes continue after them.
+  const owner = personalName(id < 524 ? id : id + 393)
+  const title = id === 523 ? 'Dock One' : id === 524 ? 'Keelhouse' : owner + ' · ' + trade.name
   return { id, kind, trade, owner, title }
 }
 

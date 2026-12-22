@@ -1,4 +1,5 @@
 import { resident } from '../character/people.js'
+import { lanternray } from './lanternray.js'
 import * as T from 'three'
 import { kit, cream, gold, iron, green, brick, pi } from './kit.js'
 
@@ -59,6 +60,13 @@ export function harbour(scene) {
       group.add(hull)
       hulls.push({ hull, center, s })
     }
+  // Loose rays keep to the centre of each channel, between the two hull lanes.
+  const rays = [-60, 0, 60].map((center, i) => {
+    const ray = lanternray({ tint: [0xe0705a, 0x3f8f9c, 0xd99a45][i] })
+    ray.root.scale.setScalar(0.92)
+    group.add(ray.root)
+    return { ...ray, center, phase: i * 2.1 }
+  })
   const birds = new T.InstancedMesh(
     new T.ConeGeometry(0.13, 1, 5),
     new T.MeshLambertMaterial({ color: 0xfffbeb }),
@@ -87,6 +95,12 @@ export function harbour(scene) {
       )
       hull.rotation.y = Math.cos(angle) > 0 ? 0 : pi
       hull.rotation.z = 0.04 * Math.cos(t * 2.1 + center)
+    }
+    for (const { root, pose, center, phase } of rays) {
+      const a = t * 0.11 + phase
+      root.position.set(center + 0.7 * Math.sin(a * 3), 0.02, 37.5 + Math.sin(a) * 30)
+      root.rotation.y = Math.atan2(-2.1 * Math.cos(a * 3), -30 * Math.cos(a))
+      pose(t + phase, 0.4 + 0.6 * Math.abs(Math.cos(a)))
     }
     for (let i = 0; i < 32; i++) {
       const a = t * 0.119 + i * 5.73,

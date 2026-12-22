@@ -6,9 +6,8 @@ import { openSea } from '../src/world/one-piece/maps/access.js'
 import { walkable, move } from '../src/world/one-piece/maps/route.js'
 import {
   climb,
-  climbPose,
+  climbOut,
   waterEntry,
-  stepsOff,
   dive,
   swimView,
   swimmable,
@@ -34,7 +33,6 @@ test('the ocean links Water Seven, the two pier ends and the seaward side of the
     assert.ok(!swimmable(x, z), [x, z].join(','))
   assert.ok(!waterEntry({ x: 880, z: -123 }))
   assert.ok(!waterEntry({ x: 760, z: 92 }))
-  assert.ok(!stepsOff({ x: 790, z: 46 }, 0.2, 0))
 })
 test('both walks connect the station to the gardens, and a running jump preserves its altitude', () => {
   for (const s of [-1, 1]) {
@@ -43,7 +41,6 @@ test('both walks connect the station to the gardens, and a running jump preserve
     assert.ok(Math.abs(p.z - 23) < 0.01)
     move(p, 0, 33)
     move(p, s * 20, 0)
-    assert.ok(stepsOff(p, 0.2 * s, 0))
     const target = waterEntry(p, null, 0.2 * s, 0)
     const state = dive(p, null, target, 1.19, 1.57)
     assert.ok(Math.abs(state.from.y - 5.42) < 0.001)
@@ -59,10 +56,18 @@ test('both walks connect the station to the gardens, and a running jump preserve
     for (let i = 0; i < 170; i++) stroke(p, state, -s * 0.06, 0, 1 / 60, [])
     const exit = climb(p)
     assert.ok(walkable(exit.x, exit.z))
-    const top = climbPose(p, exit, 0.42)
-    assert.ok(top.y > 2.54 && top.air > 0.6)
-    const end = climbPose(p, exit, 1)
-    assert.ok(end.done && Math.abs(end.x - exit.x) < 0.001 && Math.abs(end.y - 2.54) < 0.001)
+    const { to, path } = climbOut(p, exit)
+    assert.ok(walkable(to.x, to.z))
+    let y = -1.27
+    for (let t = 0; t < path.duration; t += 1 / 60) {
+      const step = path.at(t)
+      // The body never crosses the lip before it is level with the ground.
+      if (walkable(step.x, step.z)) assert.ok(step.y > 2.54 - 0.6, String(step.y))
+      assert.ok(Math.abs(step.y - y) < 0.7)
+      y = step.y
+    }
+    const end = path.at(path.duration + 0.001)
+    assert.ok(end.done && Math.abs(end.x - to.x) < 0.001 && Math.abs(end.y - 2.54) < 0.001)
   }
 })
 test('shore stops have water access and all sampled entries lead back to walkable land', () => {

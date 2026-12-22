@@ -276,7 +276,7 @@ function roomSight(plan, a, b) {
 }
 
 // Stable identities across approaches, including when the walk changes direction.
-export function population(scene) {
+export function population(scene, folk) {
   const routes = neighbourhood()
   const slots = routes.map((r, i) => ({ profile: streetProfile(i, r.role), delay: 0 }))
   const library = new Map()
@@ -305,7 +305,10 @@ export function population(scene) {
       p.speech = p.talking && conversation.speaking
       p.shift = shift
       p.rest = onBreak(p.profile, t)
-      if (p.talking || p.rest) p.delay += dt
+      // A person on the floor keeps their place on the route.
+      const id = 'street-' + i
+      const hurt = folk?.state(id)
+      if (p.talking || p.rest || hurt === 'stagger' || hurt === 'down') p.delay += dt
       const cycle = routeTime(t - p.delay, i)
       patrol(route, cycle.time, i, p)
       p.stride = (cycle.time * (route.radius ? 1.19 : 1.05 + (i % 5) * 0.098) * Math.PI) / 0.57
@@ -347,6 +350,7 @@ export function population(scene) {
       }
       if (
         d < limit &&
+        (!folk || folk.speaks(id)) &&
         ahead > Math.sqrt(d) * 0.32 &&
         Math.abs(camera.position.y - p.y - 1.69) < 1.63
       ) {
@@ -369,7 +373,10 @@ export function population(scene) {
         !p.talking && Math.cos(gaze) > 0.12
           ? Math.sin(gaze) * 0.57 * (1 - T.MathUtils.smoothstep(d, 4, 36))
           : 0
-      if (!p.talking && blocksView(lens.position, camera.position, p.x, p.z)) return
+      p.laid = folk?.meet(id, p.x, p.y, p.z)
+      if (p.laid === null) return
+      if (p.laid?.still) p.gait = 0
+      if (!p.talking && !p.laid?.still && blocksView(lens.position, camera.position, p.x, p.z)) return
       const close = d < 18 ** 2
       const key = i * 2 + Number(close)
       if (!library.has(key)) {
@@ -383,7 +390,7 @@ export function population(scene) {
   }
 }
 
-export function watch(town) {
+export function watch(town, folk) {
   const batch = batches(town, false, true)
   const patrols = dutyRoster()
   const frustum = new T.Frustum(),
@@ -401,10 +408,12 @@ export function watch(town) {
     let upcoming,
       distance = 38
     for (const g of patrols) {
-      advanceDuty(g, dt, active ? player : null, active ? chat.active : null)
+      const down = folk && !folk.speaks('duty-' + g.index)
+      advanceDuty(g, down ? 0 : dt, active ? player : null, active ? chat.active : null)
       const x = courtX + g.x
       const d = active ? Math.hypot(player.x - x, player.z - g.z) : Infinity
-      if (g.talking || (!nearest?.talking && d < range)) {
+      const id = 'duty-' + g.index
+      if (g.talking || (!nearest?.talking && d < range && (!folk || folk.speaks(id)))) {
         nearest = g
         range = d
       }
@@ -423,7 +432,11 @@ export function watch(town) {
         (!frustum.intersectsSphere(bounds) || behindOffice(camera.position, x, g.z))
       )
         continue
-      if (active && !g.talking && blocksView(camera.position, player, x, g.z)) continue
+      g.laid = active ? folk?.meet(id, x, g.y, g.z) : undefined
+      if (g.laid === null) continue
+      if (g.laid?.still) g.gait = 0
+      if (active && !g.talking && !g.laid?.still && blocksView(camera.position, player, x, g.z))
+        continue
       g.speech = g.talking && chat.speaking
       const near = d < 18
       const slot = near ? 'actor' : 'far'

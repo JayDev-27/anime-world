@@ -55,7 +55,13 @@ test('the traveler stays framed at key stops and the camera retracts and recover
   follow(camera, state, body, 0, 0, 0.016)
   assert.ok(state.boom > 4)
   body.x = 773.3
-  follow(camera, state, body, Math.PI / 2, 0, 0.016)
+  // The arm closes over a few frames. It never jumps to the wall.
+  let last = state.boom
+  for (let i = 0; i < 24; i++) {
+    follow(camera, state, body, Math.PI / 2, 0, 0.016)
+    assert.ok(last - state.boom < 0.4)
+    last = state.boom
+  }
   assert.ok(state.boom < 1.2 && camera.position.x < 774.24)
   const distance = state.boom
   follow(camera, state, body, 0, 0, 0.016)

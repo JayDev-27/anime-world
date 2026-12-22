@@ -1,3 +1,5 @@
+import './party.css'
+import './skills.css'
 import { installSound } from '../shared/sound.ts'
 import { seal, configurePassage } from './passage.js'
 import { prepareSurfaces } from '../shared/surface.js'
@@ -16,13 +18,19 @@ import './preferences.css'
 import '../world/naruto/maps/atlas.css'
 import '../world/naruto/maps/atlas-ink.css'
 import { setupCompanion } from './companion.ts'
+import { openCreator } from './creator.js'
+import { setAlly } from '../shared/allies.js'
 import { meadow } from './meadow.ts'
 import '@fontsource/permanent-marker/latin-400.css'
 import './title.css'
 import './readability.css'
+import './explorer.css'
+import './touch.css'
+import { watchTouch } from './touch.js'
 import { portrait, slots } from './portraits.js'
 
 installSound()
+watchTouch()
 configurePassage(preferences, preflight, transfer)
 setupCompanion()
 const find = (id) => document.getElementById(id)
@@ -76,6 +84,22 @@ function choose(world, preview) {
     )
     .join('')
   const buttons = [...group.children]
+  const customize = document.createElement('button')
+  customize.id = 'customize'
+  customize.setAttribute('aria-haspopup', 'dialog')
+  customize.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3"/></svg>Customize'
+  customize.onclick = () => openCreator(slots[selected].id, customize, (id) =>
+      select(
+        slots.findIndex((s) => s.id === id),
+        false,
+      ),
+    )
+  // Keep the radiogroup pure: the row holds it and the outfit button.
+  const row = document.createElement('div')
+  row.className = 'traveler-row'
+  group.replaceWith(row)
+  row.append(group, customize)
   let selected = 0
   function select(i, focus = true) {
     selected = i
@@ -180,6 +204,8 @@ async function start() {
   const destination = params.get('realm')
   const direct = ['sand', 'demon-slayer', 'water-seven'].includes(destination)
   const title = !direct && !skip
+  // The story begins as the chosen traveler.
+  if (title) setAlly(null)
   // Start the world module, wardrobe and texture worker together. The title
   // paints as soon as its own GPU is ready, even on a slow world download.
   const progress = (width, label) => {

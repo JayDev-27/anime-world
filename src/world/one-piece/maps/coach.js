@@ -92,9 +92,12 @@ export function saloon(group, k) {
   for (let i = -2; i <= 2; i++) {
     const u = x + i * 2.02
     box(walnut, u, 5.374, 0, 0.145, 0.192, 3.54)
-    post(gold, u, 5.22, 0, 0.47, 0.17, 0.47)
-    part('glass', 0xffedba, u, 5.06, 0, 0.34, 0.24, 0.34)
-    post(gold, u, 4.92, 0, 0.25, 0.055, 0.25)
+    // Paired lamps leave the aisle and the carriage sign in clear view.
+    for (const z of [-0.98, 0.98]) {
+      post(gold, u, 5.22, z, 0.36, 0.15, 0.36)
+      part('glass', 0xffedba, u, 5.08, z, 0.26, 0.2, 0.26)
+      post(gold, u, 4.965, z, 0.19, 0.045, 0.19)
+    }
   }
   return (dir, open) => {
     for (const { panel, s, q } of doors)

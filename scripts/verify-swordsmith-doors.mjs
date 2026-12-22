@@ -1,5 +1,5 @@
 /* global window, console, document */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
 try {

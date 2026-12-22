@@ -1,4 +1,8 @@
-import { reactions } from '../../render/reactions.ts'
+import { stageParty } from '../../entry/party.js'
+import { bystanders } from '../../shared/combat/bystanders.js'
+import { eyeView } from '../../shared/view.js'
+import { combat } from '../../shared/combat/controller.js'
+import { impact, reactions } from '../../render/reactions.ts'
 import { timeline } from '../../render/timeline.ts'
 import { device } from '../../render/device.ts'
 import { listenRealm, ownRenderer } from '../../shared/realm-life.js'
@@ -10,6 +14,7 @@ import './maps/siege.css'
 import { siege } from './maps/siege.js'
 import './maps/drill.css'
 import { weather } from './maps/weather.js'
+import { blocksView } from '../../shared/passers.js'
 import { traffic } from './maps/footpaths.js'
 import { campaign } from '../../story/play.js'
 import { terraces } from './maps/terraces.js'
@@ -79,11 +84,12 @@ export async function village() {
   office.scene.position.set(0, hall.floor, hall.z)
   scene.add(office.scene)
   const gates = entrances(b, kit)
-  const visitors = encounters(scene)
+  const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
+  const visitors = encounters(scene, folk)
   const population = new T.Group()
   scene.add(population)
   const pedestrians = traffic()
-  const crowd = residents(population, closeResidents(population), pedestrians.bodies)
+  const crowd = residents(population, closeResidents(population), pedestrians.bodies, folk)
   const wind = air(scene)
   let quality = null
   let lastStage = null
@@ -118,8 +124,25 @@ export async function village() {
     office,
     pedestrians,
     returnToGate,
+    scene,
   )
-  const follow = forms(update.onActivate, renderer)
+  const follow = forms(update.onActivate)
+  const standing = () => {
+    const { x, y, z } = camera.position
+    return { x, y: y - travelerEye, z }
+  }
+  const strikes = combat(scene, {
+    ...update.ground,
+    aim: (range, yaw) => follow.training.aim(range, yaw) ?? folk.aim(standing(), yaw, range),
+    land(attack, point, slot) {
+      follow.training.hit(point, attack.radius)
+      if (!current) folk.strike(point, attack.radius, slot, standing())
+      impact(scene, point, 'earth', attack.radius > 3)
+    },
+  })
+  update.combat = follow.combat = strikes
+  update.ready = follow.ready
+  update.fighter = follow.fighter
   const portal = realmGate(scene, leafGate)
   let framingArrival = arriving('leaf')
   if (framingArrival) {
@@ -141,7 +164,9 @@ export async function village() {
       enabled && !document.querySelector('dialog[open]'),
     )
   }
-  const fight = siege(scene, b, follow)
+  const eyes = eyeView({ blocked: () => !!prologue || fight.active || !!visitors.speaking })
+  document.getElementById('forms').after(eyes.button)
+  const fight = siege(scene, b, follow, strikes)
   const render = finish(renderer, camera)
   const hud = heads()
   // Graphics preferences apply live; shadow maps and buffers are reallocated
@@ -162,7 +187,8 @@ export async function village() {
     b.ranges.view = q.view
     b.ranges.foliage = q.foliage
   })
-  let prologue
+  let prologue,
+    lastCut
   const frames = timeline(
     renderer,
     draw,
@@ -192,9 +218,11 @@ export async function village() {
     }
   }
   function draw(t, dt) {
+    eyes.unveil()
     const stage = prologue?.(dt, t * 0.001)
     population.visible = !stage
     if (stage) {
+      strikes.rest(dt)
       particles.step(dt, null)
       updatePortal(dt)
       b.mat.breeze.value = t * 0.001
@@ -226,6 +254,7 @@ export async function village() {
       return
     }
     const state = update(dt)
+    folk.begin(dt, camera.position)
     visitors.update(
       current || state.elevated || state.roof || state.guided ? null : camera.position,
       dt,
@@ -242,6 +271,7 @@ export async function village() {
         state.elevated || state.roof || state.guided ? null : camera.position,
         free,
         state.motion,
+        (i) => ['stagger', 'down'].includes(folk.state('leaf-' + i)),
       )
       forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
       b.refine(camera.position)
@@ -259,12 +289,34 @@ export async function village() {
         view.updateProjectionMatrix()
       }
     }
+    if (view !== camera && !state.talking)
+      eyes.apply(
+        view,
+        {
+          x: camera.position.x,
+          y: camera.position.y,
+          z: camera.position.z,
+          yaw: camera.rotation.y,
+          pitch: camera.rotation.x,
+        },
+        follow.subjects()[0],
+        dt,
+        !!strikes.casting || state.guided,
+        state.cut !== lastCut,
+      )
+    lastCut = state.cut
+    renderer.domElement.dataset.folk = folk.report(standing(), camera.rotation.y)
     if (!current) {
       // Keep traffic, interactions and LOD blends running for the whole village.
       // Skip posing hidden residents only if no second camera needs them.
       const singleView = !renderer.shadowMap.needsUpdate && mirrorLevel(view.position) === null
       if (singleView) sight.aim(view, portal.visible)
-      crowd(t * 0.001, camera.position, visitors.speaking, singleView ? sight.person : null)
+      const lens = view.position
+      // Nobody walks between the lens and the traveler's back.
+      const seen = (body) =>
+        !(view !== camera && blocksView(lens, camera.position, body.x, body.z)) &&
+        (!singleView || sight.person(body))
+      crowd(t * 0.001, camera.position, visitors.speaking, seen)
       water.step(dt, camera.position, state.motion, state.cut)
     }
     const feet = camera.position
@@ -279,18 +331,25 @@ export async function village() {
           : 'earth'
     particles.step(
       dt,
-      current || state.elevated || state.guided || state.talking
+      state.elevated || state.guided || state.talking
         ? null
         : { x: feet.x, y: wet ? w.level : feet.y - travelerEye, z: feet.z },
-      ground,
-      state.jump && !wet,
+      current ? 'wood' : ground,
+      (state.jump && !wet) || state.motion.mantle !== undefined,
+      {
+        beat: state.motion.beat,
+        paddle: wet && w.swim > 0.5 ? state.motion.paddle : undefined,
+        indoors: !!current,
+      },
     )
     frames.screen.submit(world, view, () => present(world, view), ...follow.subjects())
   }
 
   // Render the real first frame before the title clears, then sleep behind selection.
   let running = false
+  const clearStage = await stageParty(scene)
   frames.prime()
+  clearStage()
   function play(slot) {
     if (running) return
     if (slot)

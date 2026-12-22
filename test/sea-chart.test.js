@@ -20,7 +20,7 @@ test('the chart covers every existing destination plus three gates, and only lan
     }
     assert.ok(walkable(d.landing.x, d.landing.z), d.name)
     assert.equal(d.stop, Number(d.x > 600))
-    if (d.kind === 'Portal') assert.equal(d.landing.z, d.z + 4.5)
+    if (d.kind === 'Portal') assert.ok(Math.abs(Math.abs(d.landing.z - d.z) - 6.8) < 1e-9)
     for (const [w, h] of [
       [844, 620],
       [340, 378],

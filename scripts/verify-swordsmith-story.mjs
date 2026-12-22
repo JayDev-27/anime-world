@@ -2,7 +2,7 @@ import { doorway } from './swordsmith-walk.mjs'
 /* global window, process, console, document */
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { walkers, smithId } from '../src/world/demon-slayer/character/conversation.js'
 import { flight, walk, stats } from './swordsmith-walk.mjs'
 import { doors } from '../src/world/demon-slayer/maps/interiors.js'

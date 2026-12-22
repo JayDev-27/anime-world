@@ -1,28 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera } from 'three'
-import { stepsOff, dive, stroke, swimView, waterEntry, swimmable, climb } from '../src/world/one-piece/maps/swim.js'
+import { leapEntry, dive, stroke, swimView, waterEntry, swimmable, climb } from '../src/world/one-piece/maps/swim.js'
 import { walkable, points } from '../src/world/one-piece/maps/route.js'
 import { nearLift } from '../src/world/one-piece/maps/canal.js'
 import { barracks, judicialWalk } from '../src/world/one-piece/maps/precinct.js'
 
 test('walking off a bridge, quay or jetty starts a swim; walls and bridge crossings stay dry', () => {
-  for (const [x, z, dx, dz] of [
-    [1, 66.6, 0, -0.17],
-    [10.01, 18, -0.11, 0],
-    [53, 33, 0.1, 0],
-    [-16, 92, 0, 0.2],
-    [0, -509.4, 0, -0.2],
-    [111, 89, 0.12, 0],
+  for (const [x, z] of [
+    [1, 66.6],
+    [10.01, 18],
+    [53, 33],
+    [-16, 92],
+    [0, -509.4],
+    [111, 89],
   ]) {
     const p = { x, z, yaw: 0 }
-    assert.ok(stepsOff(p, dx, dz))
     const entry = waterEntry(p, null)
     assert.ok(swimmable(entry.x, entry.z))
   }
-  assert.ok(!stepsOff(points[0], 0.12, 0))
-  assert.ok(!stepsOff({ x: 18, z: 52 }, 0.14, 0))
-  assert.ok(!stepsOff({ x: 40, z: 83.42 }, 0, 0.14))
+  assert.ok(!leapEntry({ x: 18, z: 52 }, 0.14, 0))
 })
 test('the chase camera clears low bridges and a swimming stroke turns, advances and settles', () => {
   const p = { ...points[0] }

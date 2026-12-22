@@ -1,12 +1,16 @@
 import { contactShade } from '../../../render/contact.ts'
-import { lensRadius, settleBoom, traceBoom } from '../../../render/boom.ts'
+import { glideBoom, lensRadius, settleBoom } from '../../../render/boom.ts'
 import { listenRealm } from '../../../shared/realm-life.js'
 import { wayfarer } from './wayfarer.js'
 import { travelerSlot } from '../../../shared/realm-gate.js'
+import { activeAlly, unlocked } from '../../../shared/allies.js'
+import { ownCast, playAs } from '../../../shared/wayfarer.js'
 import { tempest } from './tempest.js'
 import { performer } from './ensemble.js'
 import { cast, shinobi } from './shinobi.js'
-import { duration, roster, transformation } from './roster.js'
+import { duration, transformation } from './roster.js'
+import { glyphs, recover, rename, skill } from '../../../entry/skills.js'
+import { partyRail } from '../../../entry/party.js'
 import { costumes, courier } from './courier.js'
 import * as T from 'three'
 import { eye, clamp } from '../maps/route.js'
@@ -93,7 +97,7 @@ export function roofFraming(distance) {
   }
 }
 
-export function forms(onActivate, renderer) {
+export function forms(onActivate) {
   const training = tempest()
   const get = (id) => document.getElementById(id)
   const modal = get('wardrobe'),
@@ -101,31 +105,60 @@ export function forms(onActivate, renderer) {
     picker = get('model-files'),
     motion = get('motion'),
     status = get('form-status')
-  const defaults = cast.map((hero) => ({ ...hero, create: () => shinobi(hero) }))
-  const showParty = roster(renderer, defaults, choose)
+  const defaults = [
+    ...cast.map((hero) => ({ ...hero, create: () => shinobi(hero) })),
+    { id: 'annie', name: 'Annie', color: 0x9fd0ff, create: () => performer('Annie') },
+  ]
+  const place = (id) => defaults.findIndex((hero) => hero.id === id)
+  const pick = (i) => playAs(defaults[i]?.id ?? travelerSlot())
+  // The party rail lives at the end of setup, once a body is on stage.
+  const showParty = (_, show) => (get('party').hidden = !show)
+  ownCast({
+    body: () => (active ?? traveler())?.actor,
+    stock(id) {
+      const i = defaults.findIndex((hero) => hero.id === id)
+      if (i < 0) return traveler(id)?.actor
+      if (defaults[i].create) defaults[i] = defaults[i].create()
+      return defaults[i].actor
+    },
+    choose(id) {
+      if (library !== defaults) restoreDefaults()
+      choose(place(id))
+      burst = 0
+    },
+  })
   const params = new URLSearchParams(location.search)
   const clock = transformation()
+  const gestureButton = skill(
+    'G',
+    'Gesture',
+    'M12 1 14.5 9 23 12 14.5 15 12 23 9.5 15 1 12 9.5 9Z',
+    '#ffdf94',
+    get('gesture'),
+  )
+  gestureButton.title = 'Signature gesture (G)'
+  const power = skill('Y', '', glyphs.flame, '#ffcc77', get('power-button'))
   const mode = get('mode'),
-    power = get('power'),
     meter = get('meter')
   let special = 0,
     close = false
   const couriers = costumes.map((name, i) => ({ name, create: () => courier(i) }))
   // Selection may change after the title-screen warmup.
   let stand = null
+  const stands = new Map()
   const bare = params.has('clean')
-  function traveler() {
+  function traveler(slot) {
     if (bare) return null
-    const slot = travelerSlot()
-    if (stand?.slot !== slot) {
+    const id = slot ?? travelerSlot()
+    if (!stands.has(id)) stands.set(id, { ...wayfarer(id, true), slot: id })
+    if (slot) return stands.get(id)
+    if (stand?.slot !== id) {
       stand?.actor.removeFromParent()
-      stand?.dispose?.()
-      stand = { ...wayfarer(slot), slot }
+      stand = stands.get(id)
     }
     return stand
   }
   let cut = -1,
-    boom = 0,
     heading = 0,
     library = [],
     active,
@@ -138,7 +171,12 @@ export function forms(onActivate, renderer) {
   function populate() {
     showParty(index, library === defaults)
     slot.replaceChildren(new Option('Traveler', '-1'))
-    library.forEach((form, i) => slot.add(new Option(form.name, i)))
+    const open = unlocked()
+    library.forEach((form, i) => {
+      const option = new Option(form.name, i)
+      option.disabled = library === defaults && !open.has(form.id)
+      slot.add(option)
+    })
     get('clear-forms').disabled = library === defaults
     get('couriers').disabled = library === couriers
   }
@@ -162,7 +200,9 @@ export function forms(onActivate, renderer) {
     special = next
     active.transform(next)
     mode.value = String(next)
-    power.textContent = special ? active.forms[next - 1] : active.forms[0]
+    rename(power, special ? active.forms[next - 1] : active.forms[0])
+    recover(power, 1)
+    power.classList.toggle('charged', !!special)
     get('hero-name').textContent = active.name + (special ? ' · Active' : ' · Activate')
     get('power-button').title =
       (next === active.forms.length ? 'Return to base' : 'Activate ' + active.forms[next]) + ' (Y)'
@@ -211,8 +251,8 @@ export function forms(onActivate, renderer) {
     active?.forms?.forEach((name, i) => mode.add(new Option(name, i + 1)))
     if (active?.forms) transform(0)
 
-    get('special-actions').style.setProperty(
-      '--glow',
+    power.style.setProperty(
+      '--tone',
       '#' + (active?.color ?? 0xffcc77).toString(16).padStart(6, '0'),
     )
     get('front').checked = front
@@ -254,11 +294,13 @@ export function forms(onActivate, renderer) {
       picker.value = ''
     }
   }
-  function cycle() {
-    choose((index + 1) % library.length)
-  }
   picker.onchange = importFiles
-  get('forms').onclick = () => modal.showModal()
+  get('forms').title = 'Characters'
+  get('forms').setAttribute('aria-label', 'Characters')
+  get('forms').onclick = async () => {
+    const { openCharacters } = await import('../../../entry/characters.js')
+    openCharacters()
+  }
   get('close-forms').onclick = () => modal.close()
   function restoreDefaults(target = defaults) {
     choose(-1)
@@ -272,16 +314,17 @@ export function forms(onActivate, renderer) {
     choose(0)
   }
   restoreDefaults()
-  const initial = cast.findIndex((hero) => hero.id === params.get('hero'))
+  const initial = place(params.get('hero'))
   if (
     initial >= 0 ||
     (!params.has('view') && !params.has('site') && !params.has('walk') && !params.has('clean'))
   ) {
-    choose(Math.max(0, initial))
+    choose(initial >= 0 ? initial : place(activeAlly()))
     burst = 0
     if (params.has('portrait')) inspect(true)
     if (params.has('form')) transform(Number.parseInt(params.get('form'), 10) || 0)
   }
+  partyRail(get('party'))
   get('closeup').onchange = () => {
     close = get('closeup').checked
     front = get('front').checked = true
@@ -292,7 +335,12 @@ export function forms(onActivate, renderer) {
     close = get('closeup').checked = false
     cut = -1
   }
-  slot.onchange = () => choose(Number(slot.value))
+  slot.onchange = () => {
+    const next = Number(slot.value)
+    // The list shows who is on stage until the switch has happened.
+    slot.value = String(index)
+    ;(library === defaults ? pick : choose)(next)
+  }
   motion.onchange = () => {
     clip = Number(motion.value)
   }
@@ -300,13 +348,13 @@ export function forms(onActivate, renderer) {
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]'))
       return
     if (e.code === 'KeyC') modal.showModal()
-    if (e.code === 'KeyV') cycle()
     if (e.code === 'KeyB') inspect(false)
     if (e.code === 'KeyN' && active?.forms) inspect(true)
     if (e.code === 'KeyG') invoke()
     if (e.code === 'KeyY') changeMode()
-    if (e.code === 'Digit0') choose(-1)
+    if (e.code === 'Digit0') pick(-1)
   })
+  const arm = {}
   function follow(scene, view, dt, state) {
     get('special-actions').hidden = !active?.forms || state.elevated
     if (special) {
@@ -314,6 +362,7 @@ export function forms(onActivate, renderer) {
       if (!progress.mode) transform(0)
       else {
         meter.value = progress.remaining / duration
+        recover(power, progress.remaining / duration, '', false)
         meter.title = Math.ceil(progress.remaining / 1000) + ' seconds remaining'
       }
     }
@@ -354,6 +403,10 @@ export function forms(onActivate, renderer) {
       const turn = Math.atan2(dx, dz) - heading
       heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 22))
     }
+    if (state.motion?.facing !== undefined) {
+      const turn = state.motion.facing - heading
+      heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 18))
+    }
     previous.copy(pos)
     const actor = body.actor
     if (actor.parent !== scene) scene.add(actor, shadow, fx)
@@ -362,6 +415,7 @@ export function forms(onActivate, renderer) {
     actor.rotation.y = front ? yaw : heading
     gesture = Math.max(0, gesture - dt)
     body.animate(dt, speed, state.jump, gesture > 0 ? 4 : clip, state.motion)
+    if (body.rig?.limbs) follow.combat?.pose(dt, actor, body.rig, camera)
     if (front || close || clip >= 0 || document.querySelector('dialog[open]')) training.clear()
     else training.step(scene, body, state, dt, yaw, state.lens || free, reset)
     shadow.position.copy(actor.position)
@@ -385,7 +439,6 @@ export function forms(onActivate, renderer) {
     phase += dt * 6
     fx.visible = burst > 0
     camera.copy(view, false)
-    training.lens(camera)
     const open = state?.interior?.free || state.lens || free
     const giant = active?.forms?.[special - 1] === 'Susanoo'
     const reach = close
@@ -399,13 +452,20 @@ export function forms(onActivate, renderer) {
           : 4.2
     const sx = Math.sin(yaw),
       sz = Math.cos(yaw)
-    const limit = state.guided
-      ? reach
-      : traceBoom(pos.x, pos.z, sx, sz, reach, lensRadius(camera), (x, z) =>
-          state.roof ? !!state.roof.obstructed?.(x, z) : !open(x, z),
+    const distance = state.guided
+      ? (arm.boom = settleBoom(arm.boom, reach, dt, reset))
+      : glideBoom(
+          arm,
+          pos.x,
+          pos.z,
+          sx,
+          sz,
+          reach,
+          lensRadius(camera),
+          (x, z) => (state.roof ? !!state.roof.obstructed?.(x, z) : !open(x, z)),
+          dt,
+          reset,
         )
-    boom = settleBoom(boom, limit, dt, reset)
-    const distance = boom
     actor.visible = distance > 0.65
     if (!actor.visible) {
       shadow.visible = fx.visible = false
@@ -432,8 +492,15 @@ export function forms(onActivate, renderer) {
       -1.28,
       0.98,
     )
-    training.finish(camera)
+    follow.combat?.lens(camera)
     return camera
+  }
+  // The attacks belong to whoever is on stage.
+  follow.training = training
+  follow.fighter = () => active?.id ?? travelerSlot()
+  follow.ready = () => {
+    const body = active ?? traveler()
+    return !!body?.rig?.limbs && !front && !close && clip < 0
   }
   follow.subjects = () => [(active ?? stand)?.actor, shadow, fx]
   follow.duelist = () => {
@@ -445,10 +512,6 @@ export function forms(onActivate, renderer) {
   }
   follow.assume = (id, mastered = false) => {
     active?.transform?.(0)
-    if (id === 'annie' && !defaults.some((o) => o.id === id)) {
-      defaults.push(performer('Annie'))
-      populate()
-    }
     choose(defaults.findIndex((hero) => hero.id === id))
     // The campaign timer in the journal owns both appearance and ability.
     if (mastered) active?.transform?.(1)

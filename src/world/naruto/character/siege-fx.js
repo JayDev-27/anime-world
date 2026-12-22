@@ -1,6 +1,5 @@
 import * as nodes from './material-nodes.js'
 import * as T from 'three/webgpu'
-import { guardian } from './guardian.js'
 import { random } from '../maps/route.js'
 import { target } from './duel.js'
 
@@ -136,21 +135,12 @@ function strands(root, mat) {
 }
 
 export function battleFX(root) {
-  const beetle = guardian(root, false),
-    kite = guardian(root, true)
   const spark = particles(root, false),
     enemy = particles(root, false),
     dust = [particles(root, true), particles(root, true)]
   const sphere = new T.SphereGeometry(1, 24, 16)
-  const orb = new T.Group()
-  root.add(orb)
-  const plasma = glow(0xffffff),
-    aura = glow(0xffffff, 0.17)
-  add(orb, sphere, glow(0xfff8dd)).scale.setScalar(0.48)
-  add(orb, sphere, aura)
+  const plasma = glow(0xffffff)
   const torus = new T.TorusGeometry(1, 0.027, 6, 48, 5.4)
-  const arcs = Array.from({ length: 9 }, () => add(orb, torus, plasma))
-  const ribbon = strands(root, plasma)
   const barrier = add(root, sphere, glow(0x5ccaff, 0.1))
   const halo = add(root, torus, glow(0x8fffff, 0.7))
   const fire = add(root, torus, glow(0xff4812))
@@ -180,8 +170,7 @@ export function battleFX(root) {
   cloudArc.rotation.x = 1.55
   cloudArc.scale.setScalar(3.5)
   cloudArc.position.y = -1
-  const hand = new T.Vector3(),
-    end = new T.Vector3(),
+  const end = new T.Vector3(),
     source = new T.Vector3()
   // An animated contact pool keeps the impact legible even over a held backdrop.
   const pool = add(
@@ -214,7 +203,7 @@ export function battleFX(root) {
   let burst = 3,
     smash = 3
   let session
-  return (s, actor, dt) => {
+  return (s, dt) => {
     if (session !== s) {
       session = s
       burst = smash = 3
@@ -297,50 +286,14 @@ export function battleFX(root) {
     cloud.position.set(s.boss.x, 6.4, s.boss.z)
     cloud.scale.setScalar(Math.min(1, s.cloud * 2))
     cloud.rotation.y = t * 0.37
-    const summon = c?.i === 3 ? c : null
-    beetle(summon?.skill.name === 'Scarab' ? summon : null)
-    kite(summon?.skill.name === 'Kite' ? summon : null)
-    orb.visible = !!c && !c.landed
     light.intensity = burst < 0.41 ? 75 * (1 - burst / 0.41) : 0
-    pool.visible = orb.visible || light.intensity > 0
-    const floorGlow = (pos, color, strength, width) => {
-      pool.position.set(pos.x, 0.045, pos.z)
-      pool.scale.setScalar(width)
-      pool.material.uniforms.tint.value.copy(color)
-      pool.material.uniforms.strength.value = strength
-    }
-    if (!orb.visible) {
-      ribbon(null)
-      if (light.intensity) {
-        light.position.copy(shock.position)
-        light.position.y = 1.8
-        floorGlow(light.position, shock.material.color, light.intensity * 0.009, 7 + burst * 10)
-      }
-      return
-    }
-    const bolt = c.i === 2 || ['chain', 'arc'].includes(c.skill.trait)
-    const u = T.MathUtils.clamp((c.age - c.skill.delay) / c.skill.flight, 0, 1)
-    const charge = Math.min(1, c.age / c.skill.delay)
-    const elbow = actor.rig.limbs.find((l) => l.s < 0).elbow
-    hand.set(0, -0.46, 0)
-    root.worldToLocal(elbow.localToWorld(hand))
-    if (!c.start || u === 0) c.start = hand.clone()
-    hand.copy(c.start)
-    end.set(c.aim.x, c.aim === s.boss ? 1.3 : 2.6, c.aim.z)
-    if (bolt && u > 0) {
-      hand.copy(end)
-      hand.y = 9
-    }
-    orb.position.lerpVectors(hand, end, u)
-    orb.position.y += Math.sin(Math.PI * u) * (summon ? 4 : bolt ? 0 : 1.4)
-    orb.scale.setScalar(charge * (summon ? 0.38 : c.i === 1 ? 0.98 : 0.62) * (1 + u * 0.45))
-    light.position.copy(orb.position)
-    light.color.set(c.skill.color)
-    light.intensity = charge * 16
-    floorGlow(light.position, light.color, (0.37 * charge) / Math.max(1, orb.position.y * 0.6), 5.8)
-    plasma.color.copy(light.color)
-    aura.color.copy(light.color)
-    arcs.forEach((m, i) => m.rotation.set(i + t * 5, i * 2.1, t * 11 + i))
-    ribbon(u > 0 ? hand : null, bolt ? end : orb.position, t, bolt, c.charged ? 1.85 : 0.74)
+    pool.visible = light.intensity > 0
+    if (!pool.visible) return
+    light.color.copy(shock.material.color)
+    light.position.copy(shock.position).setY(1.8)
+    pool.position.set(light.position.x, 0.045, light.position.z)
+    pool.scale.setScalar(7 + burst * 10)
+    pool.material.uniforms.tint.value.copy(light.color)
+    pool.material.uniforms.strength.value = light.intensity * 0.009
   }
 }

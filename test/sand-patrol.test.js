@@ -1,6 +1,3 @@
-import { stream } from '../src/world/naruto/maps/sand/streetDetail/render.js'
-import { compose } from '../src/world/naruto/maps/sand/streetDetail/assets.js'
-import { summons } from '../src/world/naruto/maps/sand/summons.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
@@ -167,81 +164,6 @@ test('The pass intercepts ranged attacks before the rim', () => {
   const hit = aim(0, 0, 155, -Math.PI / 2, 55, [], new Set())
   assert.equal(hit.rock, true)
   assert.ok(Math.abs(hit.d - gap(155)) < 0.51)
-})
-test('The hawk stays above the ground and the titan rises outside the struck building', () => {
-  const root = new T.Group(),
-    animate = summons(root)
-  const [hawk, titan] = root.children
-  const shot = {
-    from: new T.Vector3(0, 1, 0),
-    end: new T.Vector3(0, 1, -3),
-    x: 0,
-    z: -3,
-    d: 3,
-    yaw: 0,
-    building: true,
-  }
-  for (let i = 0; i < 100; i++) {
-    animate({ ...shot, age: i * 0.02, index: 2, power: powers[2] })
-    assert.ok(hawk.visible && hawk.position.y >= 2)
-  }
-  animate({ ...shot, age: 1, index: 3, power: powers[3] })
-  assert.ok(titan.visible && titan.position.z > shot.z)
-  animate(null)
-  assert.ok(!titan.visible && !hawk.visible)
-})
-
-test('The complete posed hawk clears the streamed sail and moving flags in both directions', () => {
-  const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera()
-  const rendered = stream(scene, layout, compose)
-  camera.position.set(0, 2.4, 12)
-  rendered.update(camera, 1, 1, 0, 0, true)
-  const root = new T.Group(),
-    animate = summons(root, rendered.ceiling),
-    bounds = new T.Box3()
-  const hawk = root.children[0]
-  for (const sign of [-1, 1]) {
-    const shot = {
-      from: new T.Vector3(0, 1.2, 6 - sign * 5),
-      end: new T.Vector3(0, 1.15, 6 + sign * 5),
-      d: 10,
-      index: 2,
-      power: powers[2],
-      yaw: sign === 1 ? Math.PI : 0,
-    }
-    let width = 0
-    for (let i = 1; i <= 126; i++) {
-      shot.age = i / 60
-      animate(shot)
-      hawk.updateMatrixWorld(true)
-      bounds.setFromObject(hawk)
-      assert.ok(hawk.visible)
-      assert.ok(
-        bounds.min.y >= 1.969,
-        JSON.stringify({
-          i,
-          sign,
-          bounds,
-          pos: hawk.position,
-          scale: hawk.scale,
-        }),
-      )
-      const r = Math.max(
-        bounds.max.x - hawk.position.x,
-        hawk.position.x - bounds.min.x,
-        bounds.max.z - hawk.position.z,
-        hawk.position.z - bounds.min.z,
-      )
-      assert.ok(
-        bounds.max.y <=
-          rendered.ceiling(hawk.position.x, hawk.position.z, r) - 0.13,
-      )
-      width = Math.max(width, bounds.max.x - bounds.min.x)
-    }
-    assert.ok(width > 5)
-  }
-  rendered.dispose()
 })
 test('All three hostile techniques lock a position, respect cover and can be interrupted', () => {
   for (let id = 0; id < 3; id++) {

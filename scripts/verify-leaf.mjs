@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { platform } from 'node:os'
 import { argv } from 'node:process'
-import { chromium } from 'playwright-core'
+import { become, chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import { views } from '../src/world/naruto/maps/route.js'
 
@@ -48,7 +48,7 @@ try {
   await mkdir(output, { recursive: true })
   if (argv.includes('--profile')) {
     const hero = argv.includes('--movement') ? 'Naruto' : 'first person'
-    if (hero === 'Naruto') await press('v')
+    if (hero === 'Naruto') await become(page, 'naruto')
     await press('r')
     await page.waitForTimeout(500)
     const result = await page.evaluate(async () => {
@@ -84,7 +84,7 @@ try {
       JSON.stringify(record, null, 2) + '\n',
     )
     await press('r')
-    if (hero === 'Naruto') await press('0')
+    if (hero === 'Naruto') await become(page)
   }
   const shot = async (name) => {
     await page.waitForTimeout(420)
@@ -110,7 +110,7 @@ try {
       )
     })
   for (const [i, v] of views.entries()) {
-    if (i < 8) await press(String(i + 1))
+    if (i < 8) await press('Alt+Digit' + (i + 1))
     else await page.locator('#next').click()
     assert.equal(await place(), v.name)
     const pixels = await sample()
@@ -136,7 +136,7 @@ try {
   await page.mouse.up()
   await page.waitForTimeout(160)
   assert.notEqual(await marker(), before)
-  await press('3')
+  await press('Alt+Digit3')
   await press('t')
   assert.equal(await page.locator('body').getAttribute('data-light'), 'dusk')
   if (argv.includes('--capture')) await shot('dusk')

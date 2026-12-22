@@ -1,0 +1,173 @@
+/* The doubled id outranks the HUD's own button rules in every realm.
+   Party rail: cut-out portraits over a soft shade, one row for each number key. */
+:is(.rail, #rail#rail) {
+  position: absolute;
+  top: 45%;
+  right: var(--edge);
+  display: grid;
+  justify-items: end;
+  gap: clamp(2px, 0.8vh, 8px);
+  transform: translateY(-50%);
+}
+:is(.rail, #rail#rail)[hidden] {
+  display: none;
+}
+:is(.rail, #rail#rail) button {
+  --row: clamp(48px, 7.4vh, 66px);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto calc(var(--row) * 1.1) 26px;
+  align-items: center;
+  justify-items: stretch;
+  justify-content: end;
+  gap: 9px;
+  box-sizing: border-box;
+  width: 238px;
+  height: var(--row);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  color: #fff;
+  cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow:
+    0 1px 2px #10162a,
+    0 0 9px #10162ab0;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:is(.rail, #rail#rail) button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 9% -26px 9% 0;
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 42%, #141a30b8) 62%,
+    #141a3090 88%,
+    transparent
+  );
+  transition: opacity 0.28s;
+}
+:is(.rail, #rail#rail) button:hover {
+  color: #fff;
+  background: none;
+  box-shadow: none;
+  transform: translateX(-4px);
+}
+:is(.rail, #rail#rail) button:hover::before {
+  opacity: 0.55;
+}
+:is(.rail, #rail#rail) button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+:is(.rail, #rail#rail) span {
+  overflow: visible;
+  text-align: right;
+  white-space: nowrap;
+  letter-spacing: 0;
+  font:
+    600 17px/1.15 Cinzel,
+    Georgia,
+    serif;
+}
+:is(.rail, #rail#rail) span::after {
+  content: '';
+  display: block;
+  width: 62px;
+  height: 3px;
+  margin: 5px 0 0 auto;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 1px 2px #10162a99;
+}
+:is(.rail, #rail#rail) i {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: 100%;
+}
+:is(.rail, #rail#rail) i img {
+  position: absolute;
+  bottom: 0;
+  width: 138%;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #10162acc) drop-shadow(0 3px 6px #10162a80);
+  /* Shoulders fade out instead of ending on a straight cut. */
+  mask: linear-gradient(#000 78%, transparent 99%);
+  transform-origin: 50% 90%;
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.3, 1),
+    filter 0.28s;
+}
+:is(.rail, #rail#rail) i b {
+  align-self: center;
+  font:
+    700 27px Cinzel,
+    Georgia,
+    serif;
+  color: var(--accent);
+}
+:is(.rail, #rail#rail) kbd {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 25px;
+  height: 21px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  color: #2b3146;
+  border: 0;
+  border-radius: 4px;
+  background: #fffaf0;
+  box-shadow: 0 1px 3px #10162a99;
+  text-shadow: none;
+  font:
+    800 13px Manrope,
+    system-ui,
+    sans-serif;
+}
+:is(.rail, #rail#rail) button[aria-pressed='true'] {
+  cursor: default;
+  transform: translateX(-16px);
+}
+:is(.rail, #rail#rail) button[aria-pressed='true']::before {
+  opacity: 1;
+}
+:is(.rail, #rail#rail) button[aria-pressed='true'] i img {
+  transform: scale(1.14);
+  filter: drop-shadow(0 1px 1px #10162acc)
+    drop-shadow(0 0 9px color-mix(in srgb, var(--accent) 75%, transparent));
+}
+:is(.rail, #rail#rail) button[aria-pressed='true'] kbd {
+  opacity: 0.5;
+}
+@media (max-width: 760px), (pointer: coarse), (max-height: 520px) {
+  :is(.rail, #rail#rail) {
+    top: 42%;
+  }
+  :is(.rail, #rail#rail) button {
+    --row: 46px;
+    grid-template-columns: calc(var(--row) * 1.1);
+    width: auto;
+  }
+  :is(.rail, #rail#rail) :is(span, kbd) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.rail, #rail#rail) :is(button, i img, button::before) {
+    transition: none;
+  }
+}

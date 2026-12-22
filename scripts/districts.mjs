@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { argv } from 'node:process'
 import console from 'node:console'
-import { chromium } from 'playwright-core'
+import { become, chromium } from './chrome.mjs'
 import { preview } from 'vite'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
@@ -55,13 +55,14 @@ try {
   await page.goto(server.resolvedUrls.local[0] + '?view=skyline')
   await page.waitForSelector('body > canvas')
   await page.waitForTimeout(1400)
-  await press('v')
+  await press('w')
+  await become(page, 'naruto')
   await page.getByText('Market street', { exact: true }).waitFor()
   await press('b')
   await press('h')
   const costumes = ['Naruto', 'Sasuke', 'Kakashi', 'Sakura', 'Itachi']
   for (const [i, name] of costumes.entries()) {
-    if (i) await press('v')
+    if (i) await become(page, name.toLowerCase())
     assert.equal(await page.locator('#model-slot').inputValue(), String(i))
     if (save && !expansion) {
       await page.waitForTimeout(980)
@@ -73,7 +74,7 @@ try {
   await press('Escape')
   await shot('gesture')
   await press('b')
-  await press('v')
+  await become(page)
   await page.keyboard.down('Shift')
   await page.keyboard.down('w')
   await page.waitForTimeout(960)
@@ -88,7 +89,7 @@ try {
   await shot('counter')
   await press('e')
   await enter.getByText('Leave Ichiraku Ramen').waitFor()
-  await press('v')
+  await become(page, 'naruto')
   await press('e')
   await enter.getByText('Enter Ichiraku Ramen').waitFor()
   await page.mouse.move(300, 300)
@@ -97,7 +98,7 @@ try {
   await page.mouse.up()
   await press('q')
   await page.locator('#drop:not([hidden])').waitFor({ state: 'attached', timeout: 5500 })
-  await press('v')
+  await become(page, 'sasuke')
   await page.waitForTimeout(900)
   await shot('form-on-roof')
   await page.mouse.move(600, 340)
@@ -105,7 +106,7 @@ try {
   await page.mouse.move(187, 340, { steps: 12 })
   await page.mouse.up()
   await shot('roof-camera')
-  await press('0')
+  await become(page)
   assert.equal(await page.locator('#model-slot').inputValue(), '-1')
   console.log('Tested shinobi switching on the street, in a room and on a rooftop')
   const tested = []
@@ -256,7 +257,7 @@ try {
   await shot('gate-return')
   await runTo(page.locator('#place').filter({ hasText: /^Forest road$/ }))
   console.log('Walked from the gate into the tower hall and back to the village road')
-  await press('3')
+  await press('Alt+Digit3')
   await press('c')
   await page.locator('#wardrobe summary').click()
   const picker = page.locator('#model-files')
@@ -266,7 +267,7 @@ try {
   assert.equal(await slots.inputValue(), '0')
   await page.locator('#motion').selectOption({ label: 'Run' })
   await press('Escape')
-  await press('v')
+  await press('i')
   assert.equal(await slots.inputValue(), '1')
   assert.equal(await page.locator('#motion').inputValue(), '-1')
   await press('c')

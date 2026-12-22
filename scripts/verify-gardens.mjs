@@ -1,7 +1,7 @@
 /* global process,document,performance,requestAnimationFrame,console */
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 
 const root = process.env.SEA || 'http://localhost:5218/'
 const dir = process.env.CAPTURE_DIR || 'references/sea/gardens'

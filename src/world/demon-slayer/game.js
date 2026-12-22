@@ -1,12 +1,16 @@
+import { stageParty } from '../../entry/party.js'
 import { screeObstacle } from './maps/scree.js'
-import { lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
+import { glideBoom, lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
 import { reactions } from '../../render/reactions.ts'
 import { timeline } from '../../render/timeline.ts'
 import { device } from '../../render/device.ts'
 import { activatesControl, listenRealm, ownRenderer, onRealmExit } from '../../shared/realm-life.js'
 import { explorationFov } from '../../entry/options.js'
 import { onPreferences, preferences } from '../../entry/settings.js'
-import { atlas, nearestStop } from './maps/atlas.js'
+import { atlas, drawValley, nearestStop } from './maps/atlas.js'
+import { explorer } from '../../entry/explorer.js'
+import { dress, keyButton, sprinting, stick, touchControls } from '../../entry/touch.js'
+import { captureMouse } from '../../entry/cursor.js'
 import { realmGate, arriving, travelerSlot } from '../../shared/realm-gate.js'
 import { shrine, shrineSetting, shrineObstacle } from './maps/shrine.js'
 import { grove } from './maps/orchard.js'
@@ -41,8 +45,11 @@ import {
   floor,
   plateau,
   swimming,
+  bridges,
+  river,
   clamp,
 } from './maps/route.js'
+import { leapTarget, mantle, nearestBank, plunge } from '../../shared/mantle.js'
 import './valley.css'
 
 export async function explore() {
@@ -90,11 +97,11 @@ export async function explore() {
   const ui = document.createElement('section')
   ui.id = 'valley'
   ui.innerHTML = `<header><small>REALM 03  /  DEMON SLAYER</small><strong></strong></header>
- <div id="practice" hidden><span></span><div><i></i></div></div><div id="bout" hidden></div><div id="actions"><button id="spar" hidden></button><button id="strike" hidden>J · Cut</button><button id="guard" hidden>K · Guard</button><button id="train" hidden></button><button id="talk" hidden></button><span id="threshold" hidden></span></div>
+ <div id="practice" hidden><span></span><div><i></i></div></div><div id="bout" hidden></div><div id="actions"><button id="spar" hidden></button><button id="train" hidden></button><button id="talk" hidden></button><span id="threshold" hidden></span></div><div class="skills"><button id="strike" hidden></button><button id="guard" hidden></button></div>
  <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><nav><button id="storm">Rain</button><button id="route" aria-expanded="false">Map · M</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
  <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Valley map" hidden></aside>
- <footer>WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Map</footer>
- <div id="valley-pad"><button data-key="KeyW">↑</button><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button><button data-key="Space">Jump</button></div>`
+ <footer>WASD  Move   Shift  Run   Space  Jump   Mouse  Look   M  Map</footer>
+ <button id="valley-jump" data-key="Space">Jump</button>`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
   const title = ui.querySelector('strong'),
@@ -178,6 +185,18 @@ export async function explore() {
     flush = squad.seal()
   const renderDoor = doorwayView(renderer, traveler)
   const showAtlas = atlas(panel, travel, () => menu(false))
+  const explore = explorer({
+    name: 'Swordsmith Village',
+    openMap: () => menu(true),
+    paint: drawValley,
+    controls: [
+      [rain, 'rain', 'Change weather'],
+      [route, 'map', 'Map (M)'],
+      [light, 'sun', 'Change time of day'],
+      [ui.querySelector('nav a'), 'exit', 'Exit to title'],
+    ],
+    pins: stops.map(([, , a, b]) => ({ x: a, z: b })),
+  })
   let previous
   function position() {
     const door = room?.door
@@ -197,8 +216,11 @@ export async function explore() {
     keys.clear()
   }
   route.onclick = () => menu(panel.hidden)
+  // A dive or a climb out owns the traveler until it finishes.
+  let act = null
   function travel(id, arrival = false) {
     if (busy()) return
+    act = null
     if (Number.isFinite(x)) previous = nearestStop(...position())[0]
     gate.reset()
     if (!arrival) url.searchParams.delete('gate')
@@ -282,39 +304,64 @@ export async function explore() {
     }
     if (panel.hidden) keys.add(e.code)
   })
-  listenRealm('keyup', (e) => keys.delete(e.code))
+  // A quick tap can end before the next frame reads it. The frame clears Space.
+  listenRealm('keyup', (e) => e.code !== 'Space' && keys.delete(e.code))
   listenRealm('blur', () => keys.clear())
-  for (const button of ui.querySelectorAll('[data-key]')) {
-    button.onpointerdown = (e) => {
-      if (busy() || !panel.hidden) return
-      button.setPointerCapture(e.pointerId)
-      keys.add(button.dataset.key)
-    }
-    button.onlostpointercapture = () => keys.delete(button.dataset.key)
-  }
+  touchControls({ canvas, turn: (dx, dy) => !busy() && look(dx, dy), still: () => busy() })
+  keyButton(dress(ui.querySelector('#valley-jump'), 'jump', 'jump'), ['Space'])
   canvas.onpointerdown = (e) => {
     if (busy()) return
     canvas.setPointerCapture(e.pointerId)
     if (!panel.hidden) menu(false)
   }
-  canvas.onpointermove = (e) => {
-    if (busy()) return
-    if (!canvas.hasPointerCapture(e.pointerId)) return
-    yaw -= (e.movementX * 0.004 * preferences.sensitivity) / 100
+  function look(dx, dy) {
+    yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
-      tilt +
-        ((e.movementY * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
+      tilt + ((dy * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
       -0.12,
       1.05,
     )
   }
+  canvas.onpointermove = (e) => {
+    if (busy() || document.pointerLockElement || e.pointerType === 'touch') return
+    if (canvas.hasPointerCapture(e.pointerId)) look(e.movementX, e.movementY)
+  }
+  captureMouse(canvas, {
+    turn: (dx, dy) => look(dx * 0.55, dy * 0.55),
+    blocked: () => busy() || !panel.hidden,
+  })
   canvas.onwheel = (e) => {
     if (!busy()) distance = clamp(distance + 0.004 * e.deltaY, 2.8, 8)
   }
   let t = 0
   const target = new T.Vector3()
+  const deep = (u, v) => swimming(u, v) > 0.6
+  const dry = (u, v) =>
+    swimming(u, v) < 0.02 &&
+    !bridges.some((k) => Math.abs(v - k) < 2.7 && Math.abs(u - river(k)) < 7) &&
+    !screeObstacle(u, v) &&
+    !blocked(u, v, forest.trunks)
+  function splashOrClimb(depth, dx, dz) {
+    if (depth >= 0.2) {
+      const bank = nearestBank(x, z, body.yaw, dry, 4.6, (u, v) => swimming(u, v) > 0)
+      if (bank)
+        act = { path: mantle({ x, y: body.y, z }, bank, floor(bank.to.x, bank.to.z)), time: 0 }
+      return true
+    }
+    const to =
+      dx || dz
+        ? leapTarget(x, z, dx, dz, deep, 5)
+        : leapTarget(x, z, Math.sin(body.yaw), Math.cos(body.yaw), deep, 3)
+    if (to)
+      act = {
+        path: plunge({ x, y: floor(x, z), z }, { ...to, y: plateau(to.z) - 1.72 }),
+        time: 0,
+      }
+    return !!to
+  }
   let firstPaint = true,
     lastBoom
+  const arm = {}
   function frame(_now, dt) {
     t += dt
     night += (+dark - night) * (1 - Math.exp(-dt * 1.55))
@@ -323,9 +370,9 @@ export async function explore() {
     route.disabled = busy()
     ui.querySelector('#actions').hidden = !!chat.id
     if (chat.id) keys.clear()
-    const run = !drill.carrying && (keys.has('ShiftLeft') || keys.has('ShiftRight'))
-    const forward = keys.has('KeyW') - keys.has('KeyS'),
-      right = keys.has('KeyD') - keys.has('KeyA')
+    const run = !drill.carrying && (keys.has('ShiftLeft') || keys.has('ShiftRight') || sprinting())
+    const forward = act ? 0 : clamp(keys.has('KeyW') - keys.has('KeyS') + stick.y, -1, 1),
+      right = act ? 0 : clamp(keys.has('KeyD') - keys.has('KeyA') + stick.x, -1, 1)
     const onSteps = surface?.at != null
     const wetFeet = room || crossing ? 0 : swimming(x, z)
     body.sprint += ((run && (forward || right) ? 1 : 0) - body.sprint) * (1 - Math.exp(-dt * 12))
@@ -407,16 +454,29 @@ export async function explore() {
       if (dx && !collides(x + dx * scale, z)) x += dx * scale
       if (dz && !collides(x, z + dz * scale)) z += dz * scale
     }
-    if (keys.delete('Space') && wetFeet < 0.2 && !crossing && surface?.at == null && lift === 0)
-      velocity = room ? 5 : 7.2
+    if (keys.delete('Space') && !act && !crossing && surface?.at == null && lift === 0) {
+      const watered = !room && !drill.carrying && !duel.state && splashOrClimb(wetFeet, dx, dz)
+      if (!watered && wetFeet < 0.2) velocity = room ? 5 : 7.2
+    }
+    let moment = null
+    if (act) {
+      moment = act.path.at((act.time += dt))
+      x = a = moment.x
+      z = b = moment.z
+      body.yaw = moment.yaw
+      if (moment.done) act = null
+    }
     velocity -= 18 * dt
     lift = Math.max(0, lift + velocity * dt)
     if (!lift) velocity = 0
     const swim = room || crossing ? 0 : swimming(x, z)
-    body.swim = swim
+    body.swim = moment ? 0 : swim
+    body.mantle = moment?.mantle
+    body.plunge = moment?.plunge
     const height = surface?.y ?? floor(x, z)
-    const y = T.MathUtils.lerp(height, plateau(z) - 1.72 + 0.397 * body.gait, swim) + lift + deck,
+    let y = T.MathUtils.lerp(height, plateau(z) - 1.72 + 0.397 * body.gait, swim) + lift + deck,
       len = Math.hypot(x - a, z - b)
+    if (moment) y = moment.plunge === undefined ? Math.max(moment.y, height) : moment.y
     if (len > 0.00001) body.yaw = Math.atan2(x - a, z - b)
     const climb = room || crossing || !len ? 0 : floor(x, z) - floor(a, b)
     const grade = len > 0.00001 && !lift ? clamp(climb / len, -2, 2) : 0
@@ -467,14 +527,25 @@ export async function explore() {
       gateCamera(u, v) ||
       forest.trunks.some((p) => (p.x - u) ** 2 + (p.z - v) ** 2 < (p.r + 0.23) ** 2)
     if (!room) {
-      boom = traceBoom(x, z, sx, cz, boom, lensRadius(camera), obstacle)
+      boom = glideBoom(
+        arm,
+        x,
+        z,
+        sx,
+        cz,
+        boom,
+        lensRadius(camera),
+        obstacle,
+        dt,
+        firstPaint || cut,
+      )
       for (let s = 0.32; s <= boom + 0.1; s += 0.1) {
         const d = Math.min(boom, s)
         incline = Math.max(incline, (ground(x + sx * d, z + cz * d) + 0.54 - target.y) / d)
         boom = Math.min(boom, Math.max(1.65, distance / Math.hypot(1, incline)))
       }
       lastBoom = boom = settleBoom(lastBoom, boom, dt, firstPaint || cut)
-    } else lastBoom = undefined
+    } else lastBoom = arm.boom = undefined
     camera.position.set(x + sx * boom, target.y + shoulderLift(boom, incline), z + cz * boom)
     if (room) {
       target.y = y + 1.13
@@ -572,20 +643,33 @@ export async function explore() {
               Math.hypot(x - q[2], z - q[3]) < Math.hypot(x - p[2], z - p[3]) ? q : p,
             )[1]
     if (title.textContent !== name) title.textContent = name
+    const [mapX, mapZ] = position()
+    explore.update({
+      x: mapX,
+      z: mapZ,
+      yaw,
+      facing: Number.isFinite(body.yaw) ? body.yaw - Math.PI : yaw,
+      visible: panel.hidden && !chat.id,
+    })
     const hint = ui.querySelector('footer')
     const controls = duel.state
       ? 'J  Cut    K  Guard    B  Leave    First to three'
       : swim > 0.2
-        ? 'WASD  Swim    Shift  Fast stroke    Drag  Look'
+        ? 'WASD  Swim    Shift  Fast stroke    Mouse  Look'
         : room && house.rooms.length > 1
-          ? 'WASD  Walk   Drag  Look   Follow the wooden steps between floors'
-          : 'WASD  Move   Shift  Run   Space  Jump   Drag  Look   M  Map'
+          ? 'WASD  Walk   Mouse  Look   Follow the wooden steps between floors'
+          : 'WASD  Move   Shift  Run   Space  Jump   Mouse  Look   M  Map'
     if (hint.textContent !== controls) hint.textContent = controls
     particles.step(
       dt,
-      room || crossing ? null : { x, y: swim > 0.05 ? y + swim * 0.72 : y, z },
-      swim > 0.05 ? 'water' : Math.abs(x) < 5 ? 'stone' : 'grass',
-      lift > 0,
+      crossing ? null : { x, y: swim > 0.05 ? y + swim * 0.72 : y, z },
+      room ? 'wood' : swim > 0.05 ? 'water' : Math.abs(x) < 5 ? 'stone' : 'grass',
+      lift > 0 || !!moment,
+      {
+        beat: body.stride / Math.PI - 0.5,
+        paddle: swim > 0.6 ? t * 0.64 : undefined,
+        indoors: !!room,
+      },
     )
     frames.screen.submit(
       world,
@@ -627,7 +711,9 @@ export async function explore() {
     frame,
     () => !panel.hidden || !!document.querySelector('dialog[open]'),
   )
+  const clearStage = await stageParty(scene)
   frames.prime()
+  clearStage()
   document.getElementById('launch').remove()
   frames.start()
   if (import.meta.env.DEV) {

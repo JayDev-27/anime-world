@@ -1,5 +1,5 @@
 /* global document, process, performance, requestAnimationFrame, console */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 

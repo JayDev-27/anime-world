@@ -1,3 +1,4 @@
+import { insideKeelhouse } from './keelhouse-plot.js'
 import { galleryHeight } from './steps.js'
 import { courtStops, courtX, judicialWalk } from './precinct.js'
 export const stops = [40, 760]
@@ -21,6 +22,9 @@ export const points = [
   { name: 'Engine View', x: 63, z: 85, yaw: 2.84, pitch: 0.035 },
   { name: 'Outer Jetty', x: 0, z: -505.3, yaw: 0, pitch: -0.29 },
   ...courtStops,
+  // Append new stops. Saved menus and tests address earlier entries by index.
+  { name: 'Keelhouse', x: -87, z: 84, yaw: Math.PI / 2, pitch: 0.1 },
+  { name: 'Going Merry', x: -45, z: 89.6, yaw: Math.PI, pitch: 0.16 },
 ]
 export const rings = Array.from({ length: 7 }, (_, i) => ({ radius: 210 - i * 24, y: 22 + i * 12 }))
 export const axis = -248
@@ -130,6 +134,7 @@ export function walkable(x, z) {
   if (z < -2.2 && radius(x, z) < 246.5) return true
   if (z >= 77) {
     if (z < 77.42 && x >= -53.3 && x <= -34.7) return false
+    if (insideKeelhouse(x, z)) return false
     return true
   }
   if (Math.abs(u - 10.4) < 0.49 && Math.abs((z - 1) / 11.8 - Math.round((z - 1) / 11.8)) < 0.042)

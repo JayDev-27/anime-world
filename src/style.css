@@ -445,126 +445,6 @@ aside button {
   }
 }
 
-/* The circular portraits show the same meshes as the travelling character. */
-#party {
-  position: absolute;
-  top: 47%;
-  right: var(--edge);
-  transform: translateY(-50%);
-  display: grid;
-  gap: clamp(5px, 1.25vh, 14px);
-  justify-items: end;
-}
-#party button {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  width: 145px;
-  height: clamp(38px, 6.1vh, 64px);
-  background: linear-gradient(90deg, transparent, #1724366e 72%, transparent);
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  backdrop-filter: none;
-  font: bold 16px Georgia;
-  color: white;
-  text-shadow: 0 1px 3px #0f141c;
-}
-#party span:after {
-  content: '';
-  display: block;
-  margin-top: 3px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--accent));
-}
-#party canvas {
-  height: 100%;
-  aspect-ratio: 1;
-  width: auto;
-  border-radius: 50%;
-  border: 1.5px solid #fff9;
-  cursor: pointer;
-  box-shadow: 0 1px 5px #0006;
-}
-#party button:hover canvas,
-#party button[aria-pressed='true'] canvas {
-  border: 2px solid var(--gold);
-  outline: 1px solid #fff3ca;
-  outline-offset: 3px;
-}
-#party button[aria-pressed='true'] {
-  color: #ffe4a8;
-  transform: translateX(-8px);
-}
-#party button[aria-pressed='true']:before {
-  content: '◆';
-  font-size: 10px;
-  color: var(--gold);
-}
-#special-actions {
-  position: absolute;
-  bottom: var(--edge);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-#special-actions button {
-  position: relative;
-  border-color: #ffefcd96;
-  background: #111c2aaf;
-  color: white;
-  font: 14px Georgia;
-}
-#special-actions button:hover,
-#power-button[aria-pressed='true'] {
-  border-color: var(--glow);
-  box-shadow: 0 0 10px var(--glow);
-}
-#power-button {
-  display: grid;
-  gap: 3px;
-  height: auto;
-  min-height: 52px;
-  width: max-content;
-  min-width: 178px;
-  padding: 7px 34px;
-  border-radius: 27px;
-}
-#hero-name {
-  font: 600 10px system-ui;
-  text-transform: uppercase;
-  letter-spacing: 0.21em;
-  color: var(--gold);
-}
-#special-actions kbd {
-  position: absolute;
-  bottom: -5px;
-  right: -11px;
-  margin: 0;
-  color: #26313e;
-  background: #fff4da;
-  font-weight: 700;
-  height: 18px;
-  min-width: 18px;
-}
-#meter {
-  appearance: none;
-  position: absolute;
-  bottom: 0;
-  width: 76%;
-  height: 4px;
-  border: none;
-  accent-color: var(--glow);
-}
-#meter::-webkit-progress-bar {
-  background: #1117;
-}
-#meter::-webkit-progress-value {
-  background: var(--glow);
-}
 #couriers {
   width: auto;
   padding: 0 16px;
@@ -597,8 +477,9 @@ aside button {
     background: #0b16244d;
   }
   #hud footer {
-    left: var(--edge);
+    left: 50%;
     right: auto;
+    transform: translateX(-50%);
     font-size: 12px;
     gap: 10px;
   }
@@ -634,27 +515,6 @@ aside button {
     right: 16px;
     flex-direction: column;
   }
-  #party {
-    right: 16px;
-    top: 42%;
-    gap: 9px;
-  }
-  #party button {
-    width: auto;
-    height: 40px;
-  }
-  #party span,
-  #special-actions kbd,
-  #party button[aria-pressed='true']:before {
-    display: none;
-  }
-  #special-actions {
-    bottom: 19px;
-  }
-  #special-actions #power-button {
-    padding: 7px 17px;
-    min-width: 145px;
-  }
   #hud section {
     top: 126px;
     bottom: auto;
@@ -674,13 +534,6 @@ aside button {
   }
 }
 @media (max-height: 640px) {
-  #party {
-    top: 46%;
-    gap: 5px;
-  }
-  #party button {
-    height: 33px;
-  }
   #hud aside {
     flex-direction: row;
     bottom: 14px;
@@ -693,18 +546,11 @@ aside button {
   #hud #pad {
     bottom: 19px;
   }
-  #hud #special-actions {
-    bottom: 16px;
-  }
   #hud #action {
     bottom: 74px;
   }
-  #hud #party span,
   #hud footer {
     display: none;
-  }
-  #hud #party button {
-    width: auto;
   }
 }
 

@@ -1,5 +1,5 @@
 /* global console */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { annexes } from '../src/world/naruto/maps/sand/route.js'
 const browser = await chromium.launch({
@@ -48,7 +48,7 @@ try {
     .getByText(/◆.*Briefing Hall/)
     .waitFor({ timeout: 3000 })
   await key('m')
-  await key('j')
+  await key('.')
   await p.getByText(/^Afternoon/).waitFor()
   await key('m')
   await key('d')
@@ -62,8 +62,8 @@ try {
   await shot('merchant')
   await key('e')
   await p.getByText(/Two coins/).waitFor()
-  await key('j')
-  await key('j')
+  await key('.')
+  await key('.')
   await p.getByText(/^Water Merchant +· +Night/).waitFor({ timeout: 4000 })
   assert.equal(await p.getByText(/Buy dates/).count(), 0)
   await shot('after-hours')

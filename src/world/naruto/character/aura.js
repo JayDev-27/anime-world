@@ -72,7 +72,7 @@ function fire(parent, material, seed, count, length, width) {
 
 // Rib arcs, visor, horns and a segmented cheek guard share one transparent
 // batch. The centre stays clear when the camera follows the player.
-function guardian(parent, tint, itachi) {
+export function guardian(parent, tint, itachi) {
   const root = joint(parent, 0, 0, -0.24, 'Susanoo')
   const s = studio()
   for (const sign of sides) {

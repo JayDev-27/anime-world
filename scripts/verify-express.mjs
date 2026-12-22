@@ -1,5 +1,5 @@
 /* global console,process,document */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const dir = 'references/sea/' + (process.env.DIR || 'express')

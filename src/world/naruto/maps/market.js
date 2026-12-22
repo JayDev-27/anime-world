@@ -27,6 +27,10 @@ const stores = [
   '茶屋',
   '旅館',
 ]
+const eateries = ['寿司', 'そば', 'お茶', 'ラーメン', '甘味', '食堂']
+// Food stalls serve across an open counter instead of a door.
+export const counterShop = (a) =>
+  eateries.includes(stores[Math.round(a.z / 9) + 4 + (a.x > 0 ? 9 : 0)])
 export function market(b, kit) {
   const { part, pick, rng, box, beam } = b
   const { tank, paint, lantern } = kit
@@ -39,7 +43,7 @@ export function market(b, kit) {
     const wall = pick([0xf5dab5, 0xf9e9c9, 0xeeba76, 0xfad9aa, 0xf7e7ce])
     const accent = pick([0x334a5d, 0xad3623, 0xa23527, 0x346354])
     const name = stores[i + 4 + (side > 0 ? 9 : 0)]
-    const dining = ['寿司', 'そば', 'お茶', 'ラーメン', '甘味', '食堂'].includes(name)
+    const dining = eateries.includes(name)
     const angle = (-side * Math.PI) / 2
     const front = (tint, d, y, offset, w, height, depth, m = 'plain') =>
       box(tint, X - side * d, y, z + offset, depth, height, w, m)

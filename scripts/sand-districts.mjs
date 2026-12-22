@@ -61,7 +61,7 @@ try {
   await travel(3)
   await key('t')
   await key('t')
-  await key('l')
+  await key(',')
   await p.waitForTimeout(1800)
   await shot('storm')
   await key('c')

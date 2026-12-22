@@ -82,7 +82,8 @@ export function sailing(boat, p, forward, strafe) {
 }
 export function returnToStreet(p, room) {
   Object.assign(p, room.outside)
-  p.yaw = Math.atan2(-room.door.dx, -room.door.dz)
+  // Look back at the doorway while the traveler walks out of it.
+  p.yaw = Math.atan2(room.door.dx, room.door.dz)
 }
 export function threshold(door) {
   for (let i = 0.6; i < 3.4; i += 0.2) {

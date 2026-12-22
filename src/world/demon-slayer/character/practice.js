@@ -1,3 +1,4 @@
+import { plain } from '../../../entry/touch.js'
 import { corps } from './corps.js'
 import * as T from 'three'
 import { buildings, ground } from '../maps/route.js'
@@ -209,7 +210,8 @@ export function practice(scene, ui) {
         : s.walk
           ? 'T · Stop'
           : 'T · ' + { wind: 'Parry', butterfly: 'Catch', water: 'Focus', sound: 'Strike' }[b.id]
-    if (button.textContent !== text) button.textContent = text
+    const words = plain(text)
+    if (button.textContent !== words) button.textContent = words
     card.hidden = !s
     marker.visible = !!s?.target
     cue.visible = !!s && !s.done && (!s.walk || b.id === 'stone')

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { argv } from 'node:process'
 import console from 'node:console'
-import { chromium } from 'playwright-core'
+import { become, chromium, unlockParty } from './chrome.mjs'
 import { preview } from 'vite'
 
 const dir = 'docs/captures/motion'
@@ -21,6 +21,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
+  await unlockParty(page)
   const key = (k) => page.keyboard.press(k)
   const wait = (t) => page.waitForTimeout(t)
   const pos = () =>
@@ -46,7 +47,8 @@ try {
     await wait(340)
   }
   await page.goto(server.resolvedUrls.local[0] + '?view=market')
-  await hop.waitFor({ state: 'attached', timeout: 30000 })
+  await page.locator('#launch').waitFor({ state: 'detached', timeout: 30000 })
+  await hop.waitFor({ state: 'attached' })
   const drawingBuffer = await page.locator('body > canvas').evaluate((c) => [c.width, c.height])
   assert.deepEqual(drawingBuffer, [2560, 1440])
   const start = await pos()
@@ -58,8 +60,8 @@ try {
   console.log('Free first person jump stayed on the street at 2x density')
   const tested = []
   for (const [i, name] of ['Naruto', 'Sasuke', 'Kakashi', 'Sakura', 'Itachi'].entries()) {
-    await key('3')
-    await key('v')
+    await key('Alt+Digit3')
+    await become(page, name.toLowerCase())
     await wait(1020)
     assert.equal(await page.locator('#model-slot').inputValue(), String(i))
     if (i === 0) {
@@ -93,12 +95,12 @@ try {
     tested.push({ name, x, z })
   }
   console.log('Jump, midair steering and automatic movement', tested)
-  await key('0')
+  await become(page)
   await arrive('hospital', true)
   await key('q')
   await down.waitFor({ state: 'attached', timeout: 4900 })
   assert.equal(await location(), 'Konoha Hospital · Roof')
-  await key('v')
+  await become(page, 'naruto')
   await wait(950)
   await key('Space')
   await page.waitForSelector('#jump:disabled', { state: 'attached', timeout: 1700 })
@@ -116,11 +118,11 @@ try {
   await shot('land')
   console.log('Walked off a roof onto the street', exit)
   await key('Space')
-  await key('3')
+  await key('Alt+Digit3')
   await wait(860)
   assert.deepEqual(await pos(), start)
   assert.ok(await hop.isEnabled())
-  await key('0')
+  await become(page)
   await arrive('exam-tower', true)
   await key('q')
   await down.waitFor({ state: 'attached', timeout: 4900 })
@@ -144,6 +146,7 @@ try {
     isMobile: true,
     deviceScaleFactor: 2,
   })
+  await unlockParty(touch)
   touch.on('pageerror', (e) => errors.push(e.message))
   await touch.goto(server.resolvedUrls.local[0] + '?site=ichiraku&door')
   await touch.locator('#jump').tap()

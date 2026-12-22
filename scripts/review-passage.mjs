@@ -1,5 +1,5 @@
 /* global process,document,console,Image, sessionStorage,requestAnimationFrame,performance */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -163,7 +163,7 @@ try {
     await p.keyboard.up('w')
     await go('East Canal')
     await E()
-    await shot('03-tow', /Canal launch/)
+    await shot('03-tow', /Canal ride/)
     await go('Fountain Quay')
     await E()
     await p.waitForTimeout(2730)

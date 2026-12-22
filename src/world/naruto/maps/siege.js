@@ -8,7 +8,7 @@ import { courier } from '../character/courier.js'
 import { stance } from '../character/drill.js'
 import { target, clearGround } from '../character/duel.js'
 
-function stage(scene, builder) {
+function stage(scene, builder, strikes, follow) {
   const root = new T.Group()
   root.position.set(150, 0, 13)
   scene.add(root)
@@ -40,7 +40,9 @@ function stage(scene, builder) {
   const point = new T.Vector3()
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const camera = new T.PerspectiveCamera()
-  let prior, previous, release
+  const from = new T.Vector3(),
+    goal = new T.Vector3()
+  let prior, previous, release, thrown
   return {
     hide() {
       root.visible = false
@@ -55,12 +57,21 @@ function stage(scene, builder) {
         c = s.cast,
         w = s.warning
       if (actor.actor.parent !== root) root.add(actor.actor)
+      strikes.bench()
+      strikes.settle()
       actor.actor.visible = true
       actor.actor.position.set(p.x, p.y, p.z)
       const mark = target(s)
       actor.actor.rotation.set(-s.flash * 0.64, Math.atan2(mark.x - p.x, mark.z - p.z), 0)
       actor.animate(dt, moving * 6.6, p.y > 0, -1, { vy: p.vy })
-      if (c) stance(actor.rig, c.age, c.skill.delay)
+      if (c && c !== thrown) {
+        from.set(150 + p.x, p.y, 13 + p.z)
+        goal.set(150 + c.aim.x, 0, 13 + c.aim.z)
+        const { delay: wind, flight: fly } = c.skill
+        strikes.perform(follow.fighter(), c.i, { from, to: goal, wind, fly })
+      }
+      thrown = c
+      strikes.pose(dt, actor.actor, actor.rig, camera)
       if (s.result === 'Defeat') actor.actor.rotation.x = -Math.min(s.ended * 2, 1.45)
       heroShade.position.set(p.x, 0.03, p.z)
       heroShade.material.opacity = 0.45 / (1 + p.y)
@@ -82,7 +93,7 @@ function stage(scene, builder) {
       bossShade.position.set(b.x, 0.03, b.z)
       s.wards.forEach((h, i) => houses[i](h.hp ? 0 : s.time - h.fell, h.hp))
       petals(s.time, s.hit * 4)
-      effects(s, actor, dt)
+      effects(s, dt)
       camera.copy(view, false)
       const aspect = Math.max(1, 1.36 / view.aspect)
       camera.fov = Math.min(82, 53 * aspect)
@@ -134,6 +145,7 @@ function stage(scene, builder) {
         camera.rotateZ(s.flash * 0.08)
       }
       camera.updateProjectionMatrix()
+      strikes.lens(camera)
       damage.hidden = !s.damage || s.time - s.damage.at > 0.76
       if (!damage.hidden) {
         const age = (s.time - s.damage.at) / 0.76
@@ -148,15 +160,17 @@ function stage(scene, builder) {
     },
   }
 }
-export function siege(scene, builder, follow) {
+export function siege(scene, builder, follow, strikes) {
   const hud = siegeHUD(follow)
   let set
-  return (dt, camera) => {
+  const frame = (dt, camera) => {
     if (!hud.active) {
       set?.hide()
       return
     }
-    set ??= stage(scene, builder)
+    set ??= stage(scene, builder, strikes, follow)
     return set.render(hud.frame(dt), dt, camera)
   }
+  Object.defineProperty(frame, 'active', { get: () => hud.active })
+  return frame
 }

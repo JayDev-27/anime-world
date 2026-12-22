@@ -1,4 +1,4 @@
-import { lensRadius, settleBoom, traceBoom } from '../../../../render/boom.ts'
+import { glideBoom, lensRadius, settleBoom, traceBoom } from '../../../../render/boom.ts'
 import * as nodes from './material-nodes.js'
 import * as T from 'three/webgpu'
 import { wayfarer } from '../../character/wayfarer.js'
@@ -33,14 +33,29 @@ export function chase(scene, camera, blocked, sample = ground) {
   shade.rotation.x = -Math.PI / 2
   scene.add(actor, shade)
   let reach = 4.2
+  const state = {}
   let initialized = false
+  const motion = (hero.motion = {})
   function follow(dt, x, y, z, yaw, pitch, v, first) {
     const dx = x - actor.position.x,
       dz = z - actor.position.z
     const distance = Math.hypot(dx, dz)
     actor.position.set(x, y, z)
-    const limit = first ? 0 : clearance(x, y, z, yaw, blocked, sample, lensRadius(camera))
-    reach = settleBoom(reach, limit, dt, !initialized || distance > 3)
+    const cut = !initialized || distance > 3
+    reach = first
+      ? (state.boom = settleBoom(state.boom, 0, dt, cut))
+      : glideBoom(
+          state,
+          x,
+          z,
+          Math.sin(yaw),
+          Math.cos(yaw),
+          4.2,
+          lensRadius(camera),
+          (u, v) => sample(u, v, y) > y + 0.55 || blocked(u, v, y),
+          dt,
+          cut,
+        )
     actor.visible = reach > 1.15
     shade.visible = actor.visible && !v
     shade.position.set(x, y + 0.04, z)
@@ -56,7 +71,7 @@ export function chase(scene, camera, blocked, sample = ground) {
       const turn = Math.atan2(dx, dz) - actor.rotation.y
       actor.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt))
     }
-    animate(dt, distance > 3 ? 0 : distance / Math.max(0.001, dt), v !== 0)
+    animate(dt, distance > 3 ? 0 : distance / Math.max(0.001, dt), v !== 0, -1, motion)
     const angle = Math.max(-0.16, Math.min(1.25, 0.27 - pitch))
     const arm = reach * Math.cos(angle)
     camera.position.set(

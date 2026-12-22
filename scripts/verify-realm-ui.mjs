@@ -1,5 +1,5 @@
 /* global console,process,document,URL,innerWidth,innerHeight */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { passageURL } from '../src/shared/realm-path.js'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })

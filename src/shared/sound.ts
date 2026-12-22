@@ -1,11 +1,11 @@
 import { random } from './math.js'
+import { variants } from './foley.js'
 
 // One user-activated mixer for the whole document, including gate transfers.
 // Realm loops route through their own gain so turning off wind never mutes the
 // menu, the whistle or the next realm. No audio files or autoplay required.
 type Bus = { context: AudioContext; output: GainNode }
 let bus: Bus | undefined
-let noise: AudioBuffer | undefined
 let volume = 0
 let lastContact = -1,
   lastCue = -1
@@ -31,7 +31,13 @@ function unlock() {
       const context = new AudioContext()
       const output = context.createGain()
       output.gain.value = volume
-      output.connect(context.destination)
+      // Holds a splash over several footsteps below clipping.
+      const limiter = context.createDynamicsCompressor()
+      limiter.threshold.value = -9
+      limiter.ratio.value = 8
+      limiter.attack.value = 0.002
+      limiter.release.value = 0.12
+      output.connect(limiter).connect(context.destination)
       bus = { context, output }
     }
     if (bus.context.state === 'suspended') void bus.context.resume().catch(() => {})
@@ -45,6 +51,7 @@ function silence() {
 }
 
 export function installSound() {
+  stock()
   const activate = (event: Event) => {
     if (event.isTrusted) unlock()
   }
@@ -61,7 +68,7 @@ export function installSound() {
     }
     if (bus) void bus.context.close().catch(() => {})
     bus = undefined
-    noise = undefined
+    last = {}
   })
   document.addEventListener(
     'click',
@@ -105,48 +112,114 @@ export function bell(
   }
 }
 
-const surfaces = {
-  grass: [1400, 0.17, 0.042],
-  earth: [580, 0.1, 0.062],
-  sand: [1050, 0.14, 0.046],
-  stone: [850, 0.086, 0.092],
-  metal: [2120, 0.14, 0.075],
-  water: [2400, 0.23, 0.053],
-  wood: [465, 0.11, 0.085],
-} as const
+// How loud each kind of sound sits under the music of the realm.
+const levels: Record<string, number> = {
+  step: 0.2,
+  land: 0.38,
+  jump: 0.15,
+  cloth: 0.05,
+  splash: 0.62,
+  stroke: 0.24,
+  climb: 0.36,
+  door: 0.3,
+  switch: 0.2,
+  whoosh: 0.2,
+  slash: 0.22,
+  punch: 0.34,
+  boom: 0.55,
+  zap: 0.3,
+  birds: 0.2,
+  thunder: 0.6,
+  blaze: 0.36,
+  gather: 0.2,
+  chime: 0.17,
+  crystal: 0.24,
+  rumble: 0.45,
+  poof: 0.28,
+  wings: 0.24,
+  wire: 0.24,
+}
+type Surface = 'grass' | 'earth' | 'sand' | 'stone' | 'metal' | 'water' | 'wood'
+type Mix = { gain?: number; pan?: number; rate?: number; indoors?: boolean }
+let room: { context: AudioContext; send: GainNode } | undefined
 
-/** The sound and visual effects share the very same contact events. */
-export function footfall(surface: keyof typeof surfaces, strength: number, impact = false) {
+// Every recording is made once per document, on a worker. A sound asked for in
+// the first moments stays silent instead of holding up the frame.
+const rate = 48000
+const shelf = new Map<string, Float32Array<ArrayBuffer> | AudioBuffer>()
+let studio: Worker | undefined
+function stock() {
+  if (studio) return
+  studio = new Worker(new URL('./foley-worker.js', import.meta.url), { type: 'module' })
+  studio.onmessage = ({ data }) => shelf.set(data.name + data.variant, data.samples)
+  studio.onerror = (event) => console.warn('Sound effects unavailable', event.message)
+  studio.postMessage(rate)
+}
+function take({ context }: Bus, name: string, variant: number) {
+  // Fall back to whichever version is finished.
+  let id = name + variant
+  for (let v = 0; v < variants && !shelf.has(id); v++) id = name + v
+  const made = shelf.get(id)
+  if (!(made instanceof Float32Array)) return made
+  const buffer = context.createBuffer(1, made.length, rate)
+  buffer.copyToChannel(made, 0)
+  shelf.set(id, buffer)
+  return buffer
+}
+// Interiors answer with a short room. Streets stay almost dry.
+function reverb({ context, output }: Bus) {
+  if (room?.context === context) return room.send
+  const length = Math.floor(context.sampleRate * 0.55)
+  const tail = context.createBuffer(2, length, context.sampleRate)
+  for (const side of [0, 1]) {
+    const data = tail.getChannelData(side),
+      next = random(4401 + side)
+    for (let i = 0; i < length; i++) data[i] = (next() * 2 - 1) * (1 - i / length) ** 4
+  }
+  const send = context.createGain(),
+    hall = context.createConvolver(),
+    dull = context.createBiquadFilter()
+  hall.buffer = tail
+  dull.type = 'lowpass'
+  dull.frequency.value = 3200
+  send.connect(dull).connect(hall).connect(output)
+  room = { context, send }
+  return send
+}
+
+let last: Record<string, number> = {}
+export function foley(name: string, { gain = 1, pan = 0, rate: speed = 1, indoors = false }: Mix = {}) {
   const audio = gameSound()
   if (!audio || audio.context.state !== 'running') return
   const { context, output } = audio
-  const t = context.currentTime
-  if (t - lastContact < (impact ? 0.07 : 0.165)) return
+  // Never play the same recording twice in a row.
+  const pick = ((last[name] ?? 0) + 1 + Math.floor(Math.random() * (variants - 1))) % variants
+  last[name] = pick
+  const buffer = take(audio, name, pick)
+  if (!buffer) return
+  const source = context.createBufferSource(),
+    level = context.createGain(),
+    place = context.createStereoPanner(),
+    wet = context.createGain()
+  source.buffer = buffer
+  source.playbackRate.value = speed * (0.95 + Math.random() * 0.1)
+  level.gain.value = levels[name.split('-')[0]] * gain * (0.88 + Math.random() * 0.2)
+  place.pan.value = pan
+  wet.gain.value = indoors ? 0.3 : 0.05
+  source.connect(level).connect(place).connect(output)
+  level.connect(wet).connect(reverb(audio))
+  source.onended = () => {
+    for (const node of [source, level, place, wet]) node.disconnect()
+  }
+  source.start()
+}
+
+/** The sound and visual effects share the very same contact events. */
+export function footfall(surface: Surface, strength: number, impact = false, mix: Mix = {}) {
+  const audio = gameSound()
+  if (!audio) return
+  const t = audio.context.currentTime
+  if (t - lastContact < (impact ? 0.07 : 0.11)) return
   lastContact = t
-  if (!noise) {
-    noise = context.createBuffer(1, context.sampleRate, context.sampleRate)
-    const data = noise.getChannelData(0),
-      next = random(881211)
-    for (let i = 0; i < data.length; i++) data[i] = next() * 2 - 1
-  }
-  const [pitch, tail, loudness] = surfaces[surface]
-  const length = tail * (impact ? 1.68 : 1)
-  const peak = loudness * (impact ? 1.8 : 1) * strength
-  const filter = context.createBiquadFilter(),
-    env = context.createGain()
-  filter.type = surface === 'water' ? 'bandpass' : 'lowpass'
-  filter.frequency.setValueAtTime(pitch * (0.97 + 0.17 * Math.sin(t * 9)), t)
-  filter.frequency.exponentialRampToValueAtTime(surface === 'water' ? 520 : 146, t + length)
-  filter.Q.value = surface === 'metal' ? 3.5 : 0.65
-  const source = context.createBufferSource()
-  source.buffer = noise
-  env.gain.setValueAtTime(0, t)
-  env.gain.linearRampToValueAtTime(peak, t + 0.006)
-  env.gain.exponentialRampToValueAtTime(0.00001, t + length)
-  source.connect(filter).connect(env).connect(output)
-  source.start(t, t % 0.5, length)
-  if (impact || surface === 'wood') {
-    const hz = surface === 'metal' ? 1174.66 : surface === 'wood' ? 137 : 79
-    bell(audio, [hz, hz * 1.51], impact ? 0.036 : 0.009, length * 1.2, 0.008)
-  }
+  foley((impact ? 'land-' : 'step-') + surface, { ...mix, gain: strength * (mix.gain ?? 1) })
 }

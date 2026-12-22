@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import console from 'node:console'
 import { argv, env } from 'node:process'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import { explorationFov, storageKey } from '../src/entry/options.js'
 

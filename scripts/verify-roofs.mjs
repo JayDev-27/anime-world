@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { argv } from 'node:process'
 import console from 'node:console'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import { buildings } from '../src/world/naruto/maps/city.js'
 

@@ -14,7 +14,7 @@ body
 body .map:focus-visible {
   border-radius: 50%;
 }
-#hud :is(#fps, #compass, .region, #party b, #power-name) {
+#hud :is(#fps, #compass, .region, #power-name) {
   text-shadow:
     0 1px 5px #161833,
     0 1px 3px #11152b;
@@ -22,7 +22,7 @@ body .map:focus-visible {
 #hud > nav[aria-label] {
   zoom: 1;
 }
-#hud .map span {
+:is(#hud, #explorer) .map span {
   transform: translate(-50%, -50%);
 }
 #hud #mini {

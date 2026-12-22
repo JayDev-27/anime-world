@@ -1,5 +1,5 @@
 /* global window,console */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { stats } from './swordsmith-walk.mjs'
 const b = await chromium.launch({ channel: 'chrome' })

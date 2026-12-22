@@ -9,6 +9,7 @@ export function streetWindows(k, directory, frames) {
   for (const { x, y, z, dx, dz, paint, blade } of frames) {
     const door = directory.nearest({ x: x + dx * 4.05, z: z + dz * 4.05 })
     if (!door) continue
+    door.face = { size: { style: 'glazed', w: 1.5, h: 2.72, paint: 0x764432, trim: iron } }
     const home = door.home,
       stock = home.trade.stock
     origin(x, y, z, Math.atan2(dx, dz))

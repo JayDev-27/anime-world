@@ -1,3 +1,4 @@
+import { lay } from '../../../../shared/combat/bystanders.js'
 import { archive } from './precincts.js'
 import { neighborhood, uniforms } from './crowd.js'
 import { venues } from './districts.js'
@@ -8,7 +9,7 @@ export const serviceWorkers = venues.map((v, i) => [
   v.x + v.side * 8.5,
   v.z - 7.5,
 ])
-export function residents(scene, objects, broken) {
+export function residents(scene, objects, broken, folk) {
   const roster = [
     ...venues.map((v) => [v.role, v.x + v.side * 2.65, v.z]),
     ...serviceWorkers,
@@ -141,13 +142,17 @@ export function residents(scene, objects, broken) {
     body.position.set(x, i < venues.length ? 0.24 : 0, z)
     if (i < venues.length) body.rotation.y = (-Math.sign(x) * Math.PI) / 2
     body.traverse((m) => (m.castShadow = false))
-    return { body, name, x, z }
+    return { body, name, x, z, y: body.position.y, yaw: body.rotation.y }
   })
-  const crowd = neighborhood(scene, costume, objects, broken)
+  const crowd = neighborhood(scene, costume, objects, broken, folk)
   const tick = (x, z, t, stage, night = 0, time = 0, storm = 0, phase = 0) => {
     let near = crowd(x, z, time, storm, phase)
     for (const a of actors) {
       const p = a.body.position
+      // Undo the fall of the last frame before the routine moves the body.
+      p.set(a.x, a.y, a.z)
+      a.body.rotation.set(0, a.yaw, 0)
+      a.body.scale.setScalar(1)
       let stride = 0.055 * Math.sin(2 * t + a.x)
       a.body.visible = Math.abs(p.x - x) < 45 && Math.abs(p.z - z) < 45
       if (a.name.startsWith('Worker')) {
@@ -168,7 +173,21 @@ export function residents(scene, objects, broken) {
         a.body.rotation.y = Math.cos(t * 0.35) > 0 ? 0 : Math.PI
       }
       if (!a.body.visible) continue
-      const talking = Math.hypot(p.x - x, p.z - z) < 3
+      let hit
+      if (a.name !== 'Raider' && folk) {
+        const held = folk.pin(a.name, p.x, p.z)
+        if (held) {
+          p.x = held.x
+          p.z = held.z
+        }
+        hit = folk.meet(a.name, p.x, p.y, p.z)
+        if (hit === null) {
+          a.body.visible = false
+          continue
+        }
+        if (hit.still) stride = 0
+      }
+      const talking = Math.hypot(p.x - x, p.z - z) < 3 && (!folk || folk.speaks(a.name))
       const motion = a.body.geometry.attributes.motion
       motion.setXY(
         0,
@@ -180,6 +199,8 @@ export function residents(scene, objects, broken) {
         near = a.name
         a.body.rotation.y = Math.atan2(x - p.x, z - p.z)
       }
+      if (hit?.fall) lay(a.body, a.body.rotation.y, hit)
+      a.body.scale.setScalar(hit?.scale ?? 1)
     }
     tick.count = crowd.count + actors.filter((a) => a.body.visible).length
     return near

@@ -1,5 +1,5 @@
 /* global document, process, performance, requestAnimationFrame, console */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 
@@ -19,6 +19,13 @@ try {
   await page.goto((process.env.SEA || 'http://localhost:5218/') + '?realm=water-seven')
   await page.locator('#seaway').waitFor({ timeout: 15000 })
   const press = (key) => page.keyboard.press(key)
+  // A jump toward the water becomes a dive.
+  async function leap() {
+    await page.keyboard.down('w')
+    await press(' ')
+    await page.waitForTimeout(120)
+    await page.keyboard.up('w')
+  }
   async function shot(name) {
     await page.waitForTimeout(520)
     if (captures)
@@ -62,9 +69,19 @@ try {
   }
   const player = page.locator('body>canvas')
   const wet = () => player.getAttribute('data-swimming')
+  // Climbing out is animated. Wait for the traveler to stand up again.
+  async function climbOut() {
+    await press(' ')
+    await page.waitForFunction(
+      () => document.querySelector('body>canvas').dataset.view === 'street',
+      {},
+      { timeout: 6000 },
+    )
+    assert.equal(await wet(), 'false')
+  }
   const position = async () => (await player.getAttribute('data-position')).split(',').map(Number)
   await shot('canal')
-  await press('r')
+  await leap()
   await page.waitForTimeout(1200)
   assert.equal(await wet(), 'true')
   await shot('waterline')
@@ -94,38 +111,44 @@ try {
   // Pass behind the traffic turning circle to avoid timing a swim through a boat.
   await go('w', 1, -1, 73.43)
   await go('a', 0, -1, -8.18)
-  assert.match(await travel.innerText(), /Climb out/i)
-  await press('e')
-  await page.waitForTimeout(210)
-  assert.equal(await wet(), 'false')
-  assert.ok((await position())[0] <= -10)
+  assert.match(await page.locator('.guides').innerText(), /Climb out/i)
+  await climbOut()
+  // The nearest bank is taken, just past the stone lip.
+  assert.ok((await position())[0] <= -8.8)
   await menu('Harbour Launch')
   await travel.click()
-  await page.click('#dive')
+  await leap()
   await page.waitForTimeout(640)
   assert.equal(await wet(), 'true')
   await shot('ocean')
   await menu('Outer Jetty')
   await shot('jetty')
-  await page.click('#dive')
+  // The stop is set back from the end of the pier. Walk up to the edge first.
+  await page.keyboard.down('w')
+  await page.waitForTimeout(1600)
+  await page.keyboard.up('w')
+  await leap()
   await page.waitForTimeout(1150)
   assert.equal(await wet(), 'true')
   await shot('swell')
-  await travel.click()
-  await page.waitForTimeout(340)
-  assert.equal(await wet(), 'false')
+  await climbOut()
   assert.ok((await position())[1] < -504)
   await menu('Grand Canal')
   await page.waitForTimeout(290)
   assert.equal(await wet(), 'false')
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.click('#dive')
+  await leap()
   await page.waitForTimeout(950)
   assert.equal(await wet(), 'true')
   await shot('phone-water')
-  await travel.click()
-  await page.waitForTimeout(190)
-  assert.equal(await wet(), 'false')
+  await page.keyboard.down('a')
+  await page.waitForFunction(
+    () => /Climb out/.test(document.querySelector('.guides').textContent),
+    {},
+    { timeout: 9000 },
+  )
+  await page.keyboard.up('a')
+  await climbOut()
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

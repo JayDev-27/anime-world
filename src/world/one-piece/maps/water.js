@@ -89,8 +89,8 @@ export function cascades(scene, clock) {
   const pos = [],
     uv = [],
     profile = [],
-    index = [],
-    farIndex = [],
+    index = { run: [], air: [] },
+    farIndex = { run: [], air: [] },
     spray = [],
     velocity = []
   let seed = 842
@@ -103,7 +103,12 @@ export function cascades(scene, clock) {
     }
     const flat = kind === 'run',
       cols = 16,
-      rows = flat ? 10 : 36
+      rows = flat ? 10 : 36,
+      sheet = flat ? 'run' : 'air'
+    // Free water keeps its horizontal speed, so v is also elapsed flight time.
+    // Advance the pattern by time and it accelerates and stretches under gravity.
+    const flight =
+      kind === 'jet' ? 2 * Math.sqrt((2 * lift) / 9.8) : Math.sqrt((2 * Math.max(0, top - bottom)) / 9.8)
     let dist = 0,
       prev = top
     for (let j = 0; j <= rows; j++) {
@@ -118,19 +123,24 @@ export function cascades(scene, clock) {
           ...point(
             from + (to - from) * v,
             y - 0.11 * u * u,
-            width * u * (flat ? 1 : 1 + 0.13 * Math.sin(7 * v + 5 * u)),
+            width *
+              u *
+              (flat
+                ? 1
+                : (kind === 'jet' ? 0.3 + 0.95 * v : 0.92 + 0.3 * v * v) +
+                  0.09 * Math.sin(7 * v + 5 * u)),
           ),
         )
-        uv.push(u * width, dist)
+        uv.push(u * width, flat ? dist : v * flight * 9)
         profile.push(2 * Math.abs(u), v, flat ? 0 : 1)
         // The secondary index shares positions, flow profile, UVs and time.
         // At the opposite shore preserve endpoints and the apex of each jet.
         const stride = flat ? 2 : 3
         if (i && j && i % 4 === 0 && j % stride === 0) {
           const prev = k - stride * (cols + 1)
-          farIndex.push(prev - 4, prev, k, prev - 4, k, k - 4)
+          farIndex[sheet].push(prev - 4, prev, k, prev - 4, k, k - 4)
         }
-        if (i && j) index.push(k - cols - 2, k - cols - 1, k, k - cols - 2, k, k - 1)
+        if (i && j) index[sheet].push(k - cols - 2, k - cols - 1, k, k - cols - 2, k, k - 1)
       }
     }
     if (!flat)
@@ -150,14 +160,25 @@ export function cascades(scene, clock) {
     attribute(g, 'position', pos)
     attribute(g, 'uv', uv, 2)
     attribute(g, 'profile', profile)
-    g.setIndex(index)
-    const water = nodes.cascade({ side: T.DoubleSide, uniforms })
-    const falls = new T.Mesh(g, water)
-    const distant = new T.BufferGeometry()
-    for (const [key, attr] of Object.entries(g.attributes)) distant.setAttribute(key, attr)
-    distant.setIndex(farIndex)
-    falls.userData.cascade = distant
-    scene.add(falls)
+    // The spillways are solid sheets. Falls and jets blend at their torn edges.
+    for (const sheet of ['run', 'air']) {
+      const water = nodes.cascade({
+        side: T.DoubleSide,
+        uniforms,
+        transparent: sheet === 'air',
+      })
+      const near = new T.BufferGeometry(),
+        distant = new T.BufferGeometry()
+      for (const [key, attr] of Object.entries(g.attributes)) {
+        near.setAttribute(key, attr)
+        distant.setAttribute(key, attr)
+      }
+      near.setIndex(index[sheet])
+      distant.setIndex(farIndex[sheet])
+      const falls = new T.Mesh(near, water)
+      falls.userData.cascade = distant
+      scene.add(falls)
+    }
     const particles = new T.BufferGeometry()
     attribute(particles, 'position', spray)
     attribute(particles, 'velocity', velocity)

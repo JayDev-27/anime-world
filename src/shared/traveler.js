@@ -1,5 +1,7 @@
 import { contactShade } from '../render/contact.ts'
 import { dressTraveler } from './wayfarer.js'
+import { lay } from './combat/bystanders.js'
+import { divePose, mantlePose } from './mantle.js'
 import * as T from 'three'
 import { gold, cream, iron, pi } from './palette.js'
 import { workday } from './workday.js'
@@ -251,6 +253,12 @@ export function rig(index, role, close = false, civic = false) {
   const moving = [head, chest, ...limbs.flatMap(({ arm, fore }) => [arm, fore])]
   const previous = moving.map(() => new T.Quaternion())
   let posed
+  const size = root.scale.clone()
+  // Struck by a traveler: stagger, fall, and later stand again.
+  function recline({ heading, laid }) {
+    lay(root, heading, laid)
+    root.scale.copy(size).multiplyScalar(laid?.scale ?? 1)
+  }
   function pose(t, p, seated = false) {
     const task = p.task ?? 'walk'
     const localTime = t + index * 1.31
@@ -263,6 +271,7 @@ export function rig(index, role, close = false, civic = false) {
     p.heading += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - lag)
     p.lastPose = t
     root.rotation.y = p.heading
+    if (p.laid !== undefined) recline(p)
     const speaking = p.talking || p.speech ? 1 : 0
     const work = 1 - p.gait
     const beat = Math.sin(t * 3.4 + index)
@@ -272,7 +281,9 @@ export function rig(index, role, close = false, civic = false) {
     brows.position.y = 0.171 + speaking * (0.006 + 0.009 * Math.sin(t * 4.16 + index))
     brows.rotation.z = speaking * 0.069 * Math.sin(t * 1.73)
     mouth.scale.x = 1 + (p.speech ? 0.27 * Math.sin(t * 9.6) : 0)
-    const working = work * (1 - speaking) * (1 - rest) * (watch ? 0.25 : 1)
+    // Residents keep busy hands. A standing traveler only breathes.
+    const calm = p.trek ? 0.14 : 1
+    const working = p.trek ? 0 : work * (1 - speaking) * (1 - rest) * (watch ? 0.25 : 1)
     const attending = [
       'write',
       'stamp',
@@ -298,25 +309,34 @@ export function rig(index, role, close = false, civic = false) {
     // land pose before applying any motion on this frame.
     hips.rotation.x = 0
     hips.rotation.y = -Math.cos(wave) * 0.057 * p.gait
-    chest.rotation.z = -0.042 * Math.cos(wave) * p.gait + 0.033 * Math.sin(localTime) * work
+    chest.rotation.z = -0.042 * Math.cos(wave) * p.gait + 0.033 * Math.sin(localTime) * work * calm
     hips.position.y = 0.886 - 0.027 * Math.cos(wave) ** 2 * p.gait - 0.046 * lean
     hips.position.x = 0.025 * Math.cos(wave) * p.gait
+    // A trekking traveler covers far more ground per step than a resident.
+    // Contact lasts for `duty` of the cycle and sweeps back at ground speed.
+    const pace = p.run || 0
+    const duty = 0.4 - 0.13 * pace
+    if (p.trek) {
+      const vault = Math.cos(2 * wave - 2 * pi * duty)
+      hips.position.y =
+        0.886 - p.gait * (0.032 + 0.043 * pace - vault * (0.014 - 0.045 * pace)) - 0.046 * lean
+    }
     chest.rotation.y = Math.cos(wave) * 0.117 * p.gait + working * 0.074 * beat - hips.rotation.y
     chest.rotation.x = lean + 0.014 * Math.sin(t * 2) + p.gait * 0.031
     chest.position.y = 0.04 + 0.005 * Math.sin(t * 2.2 + index)
-    hips.rotation.z = 0.025 * Math.sin(wave) * p.gait + 0.016 * work * Math.sin(localTime * 1.67)
-    hips.position.x += 0.024 * work * Math.sin(localTime * 1.67)
+    hips.rotation.z = 0.025 * Math.sin(wave) * p.gait + 0.016 * work * calm * Math.sin(localTime * 1.67)
+    hips.position.x += 0.024 * work * calm * Math.sin(localTime * 1.67)
     const glance = Math.sin(Math.floor(localTime * 1.23) * 2.31)
     pupils.position.x = 0.0043 * glance + 0.007 * (p.look ?? 0)
     pupils.position.y = attending ? -0.0034 : 0.0017 * Math.sin(localTime)
     brows.scale.x = 1 - 0.05 * surprise + 0.018 * beat
-    head.rotation.y = speaking ? 0.035 * beat : Math.sin(t * 1.1 + index) * 0.214 + (p.look ?? 0)
+    head.rotation.y = speaking ? 0.035 * beat : Math.sin(t * (p.trek ? 0.41 : 1.1) + index) * (p.trek ? 0.06 : 0.214) + (p.look ?? 0)
     head.rotation.x =
       (attending ? 0.216 : task === 'lookout' ? -0.17 : lean * 0.57) -
       sip * 0.174 +
       speaking * 0.058 * Math.sin(t * 5.1)
-    hairTie.rotation.x = 0.08 * beat + 0.1 * p.gait * Math.sin(wave - 0.53)
-    hairTie.rotation.z = 0.122 * Math.sin(0.98 * t + index) + 0.043 * Math.sin(wave)
+    hairTie.rotation.x = 0.08 * beat * calm + 0.1 * p.gait * Math.sin(wave - 0.53)
+    hairTie.rotation.z = 0.122 * calm * Math.sin(0.98 * t + index) + 0.043 * Math.sin(wave)
     eyes.scale.y =
       (1 + surprise * 0.17) *
       Math.max(0.055, Math.min(1, Math.abs(((t + index * 0.67) % 4.18) - 0.12) * 12))
@@ -336,8 +356,15 @@ export function rig(index, role, close = false, civic = false) {
       const step = phase / Math.PI
       const travel = step < 1 ? 1 - 2 * step : -Math.cos((step - 1) * Math.PI)
       const height = step < 1 ? 0 : 0.113 * Math.sin((step - 1) * Math.PI)
-      const dz = 0.285 * travel * p.gait
-      const dy = hips.position.y - 0.089 - height * p.gait
+      const recovery = T.MathUtils.clamp((step / 2 - duty) / (1 - duty), 0, 1)
+      const swing = Math.sin(pi * recovery) ** 1.3
+      const dz = p.trek
+        ? (duty / 2 - step / 2 + recovery * recovery * (3 - 2 * recovery)) *
+          strideLength(pace) *
+          p.gait
+        : 0.285 * travel * p.gait
+      const dy =
+        hips.position.y - 0.089 - (p.trek ? (0.085 + 0.2 * pace) * swing : height) * p.gait
       const bend = Math.acos(
         T.MathUtils.clamp(
           (dy * dy + dz * dz - 0.394 ** 2 - 0.404 ** 2) / (2 * 0.394 * 0.404),
@@ -349,7 +376,11 @@ export function rig(index, role, close = false, civic = false) {
       thigh.rotation.x = -Math.atan2(dz, dy) - bend * 0.502
       knee.rotation.x = bend
       foot.rotation.x =
-        -knee.rotation.x - thigh.rotation.x + 0.36 * height * p.gait * Math.sin(wave * 2)
+        -knee.rotation.x -
+        thigh.rotation.x +
+        (p.trek
+          ? (0.24 + 0.5 * pace) * swing * (1.4 - recovery) * p.gait
+          : 0.36 * height * p.gait * Math.sin(wave * 2))
       arm.rotation.x = role === 'porter' ? -0.19 : 0.379 * travel * p.gait
       fore.rotation.x = role === 'porter' ? -1.23 : -0.247 + 0.11 * travel * p.gait
       arm.rotation.z = s * 0.124
@@ -390,18 +421,20 @@ export function rig(index, role, close = false, civic = false) {
       const run = p.run || 0,
         air = p.air || 0
       chest.rotation.x += run * 0.18 + air * 0.14
-      hips.position.y += 0.054 * run * Math.abs(Math.sin(wave))
+      const legs = p.trek ? 0 : run
+      hips.position.y += 0.054 * legs * Math.abs(Math.sin(wave))
       for (const { s, thigh, knee, arm, fore, foot } of limbs) {
         const cycle = s * Math.cos(wave)
         const blend = (v, goal) => v * (1 - air) + goal * air
-        thigh.rotation.x = blend(thigh.rotation.x - 0.27 * run * cycle, s > 0 ? -1.14 : 0.13)
+        thigh.rotation.x = blend(thigh.rotation.x - 0.27 * legs * cycle, s > 0 ? -1.14 : 0.13)
         knee.rotation.x = blend(
-          knee.rotation.x + 0.38 * run * Math.max(0, cycle),
+          knee.rotation.x + 0.38 * legs * Math.max(0, cycle),
           s > 0 ? 1.32 : 0.88,
         )
         foot.rotation.x = blend(foot.rotation.x, 0.41)
         arm.rotation.x = blend(arm.rotation.x + 0.5 * run * cycle, s > 0 ? 0.88 : -0.93)
-        arm.rotation.z += s * 0.52 * air
+        // Tuck the elbows beside the ribs. Balance outward only while airborne.
+        arm.rotation.z = s * (0.124 - 0.05 * run) * (1 - air) + s * 0.4 * air
         fore.rotation.x = blend(fore.rotation.x - 0.84 * run, -0.51)
       }
     }
@@ -435,10 +468,12 @@ export function rig(index, role, close = false, civic = false) {
         knee.rotation.x = 0.18 + 0.38 * Math.max(0, Math.sin(3 * a - 0.81)) + 0.26 * (1 - motion)
         foot.rotation.x = 0.38 + 0.12 * reach
       }
+      if (entry > 0 && p.swimmer.leapt) divePose({ hips, chest, head, limbs }, 1 - entry)
     }
+    if (p.mantle !== undefined) mantlePose({ hips, chest, head, limbs }, p.mantle, 0.886)
     if (close) {
       head.rotation.y += Math.sin(delta) * 0.197
-      head.rotation.z += 0.036 * Math.sin(localTime * 1.19)
+      head.rotation.z += 0.036 * calm * Math.sin(localTime * 1.19)
       eyes.scale.y *= smile ? 0.84 : attending ? 0.88 : 1
       brows.rotation.z += 0.037 * Math.sin(localTime * 2.49)
       const blend =
@@ -484,6 +519,13 @@ export function batches(scene, inside = false, street = false) {
     mesh.frustumCulled = false
     mesh.receiveShadow = true
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    // Allocate dye before the first draw. A pipeline compiled without this
+    // buffer never samples it, which left late shapes plain white.
+    mesh.instanceColor = new T.InstancedBufferAttribute(
+      new Float32Array(mesh.instanceMatrix.count * 3).fill(1),
+      3,
+    )
+    mesh.instanceColor.setUsage(T.DynamicDrawUsage)
     mesh.count = 0
     scene.add(mesh)
     groups.push(mesh)
@@ -532,13 +574,16 @@ export function batches(scene, inside = false, street = false) {
   }
 }
 
+// Metres covered in one complete left and right cycle, walking to sprinting.
+export const strideLength = (run = 0) => 1.74 + 1.1 * run
+
 // Preview traveler shared by independently playable realms. No campaign rig is loaded here.
-export function travelerAvatar(slot) {
+export function travelerAvatar(slot, guest) {
   const group = new T.Group()
   const actor = rig(376, 'passenger', true)
   const { root } = actor.bones
   root.scale.setScalar(1)
-  dressTraveler(actor.bones, slot)
+  const outfit = dressTraveler(actor.bones, slot, undefined, guest)
   group.add(root)
   const shade = new T.Mesh(
     new T.CircleGeometry(0.49, 24).rotateX(-Math.PI / 2),
@@ -554,9 +599,11 @@ export function travelerAvatar(slot) {
       return
     }
     if (group.parent !== parent) parent.add(group)
+    body.mantle = undefined
     Object.assign(body, frame)
     if (frame.reset) body.lastPose = undefined
     body.task = swim ? 'swim' : 'travel'
+    body.trek = true
     body.sitting = frame.sitting ?? 0
     body.swimmer = swim
     if (swim) body.gait = body.air = body.run = 0
@@ -568,6 +615,14 @@ export function travelerAvatar(slot) {
     shade.material.opacity = 0.58 / (1 + height * 1.34)
     shade.position.set(body.x, body.y + 0.03 - height, body.z)
   }
+  show.bones = actor.bones
   show.subjects = [root, shade]
+  show.ready = outfit.ready
+  show.dispose = () => {
+    group.removeFromParent()
+    outfit.dispose()
+    shade.geometry.dispose()
+    shade.material.dispose()
+  }
   return show
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { caravel } from './caravel.js'
+import { swell } from './merry-plan.js'
 import { kit, gold } from './kit.js'
 import { stroke, swimView } from './swim.js'
 
@@ -16,12 +17,6 @@ export function passage(t) {
     phase: t < 6 ? 'boarding' : t < passageTime ? 'voyage' : 'ashore',
   }
 }
-function swell(x, z, t) {
-  return (
-    smoothstep(z, 100, 160) *
-    (0.21 * Math.sin(z * 0.19 + t * 1.32) + 0.084 * Math.sin(x * 0.23 - z * 0.12 - t * 1.57))
-  )
-}
 
 // Use the voyage clock for subtitles so pause and skip never leave a line behind.
 export function voyageCue(t, slot) {
@@ -35,8 +30,12 @@ export function voyageCue(t, slot) {
   return ['Lookout', 'Dock One ahead! Look for the golden ring.']
 }
 
-export function rescue(scene, clock, cast, p, slot) {
-  const { ship, animate } = caravel(clock)
+export function rescue(scene, clock, cast, p, slot, merry = caravel(clock)) {
+  const { ship, animate } = merry
+  // Under full sail, bow toward the city, wherever she was lying before.
+  ship.rotation.set(0, 0, 0)
+  merry.sails(1)
+  merry.moored(false)
   const cradle = new T.Group()
   const { box, beam, finish } = kit(cradle)
   for (let i = -4; i <= 4; i++) box(i % 2 ? 0xb57942 : 0xd79a5b, 0, 0, i * 0.256, 1.3, 0.12, 0.249)
@@ -143,9 +142,9 @@ export function rescue(scene, clock, cast, p, slot) {
       camera.lookAt(-29, 7, z)
     } else {
       const a = steady ? 0 : smoothstep(e, 14, 21.8)
-      // Keep the lens inside the starboard stays as the city comes into view.
-      camera.position.set(-27.8 - 0.55 * a, 4.79 + 0.22 * a, z + 5.36)
-      camera.lookAt(-27.8, 4.22 + 0.5 * a, z - 4)
+      // From the break of the aft deck, past both speakers to the city ahead.
+      camera.position.set(-26.2 - 0.3 * a, 6.35 + 0.2 * a, z + 3.2)
+      camera.lookAt(-27.9, 4.75 + 0.75 * a, z - 4)
     }
     return {
       phase,
@@ -158,7 +157,7 @@ export function rescue(scene, clock, cast, p, slot) {
   }
   function dispose() {
     const resources = new Set()
-    for (const root of [ship, cradle, cast.root, tackle, line]) {
+    for (const root of [cradle, cast.root, tackle, line]) {
       root.removeFromParent()
       if (root === cast.root) continue
       root.traverse((o) => {

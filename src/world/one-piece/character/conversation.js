@@ -1,3 +1,4 @@
+import { plain } from '../../../entry/touch.js'
 import { activity, period, clockText } from './routine.js'
 
 const gossip = [
@@ -164,7 +165,7 @@ export function conversation(root, reset) {
       }
       talk.hidden = !target || !!api.active
       if (!talk.hidden) {
-        const label = 'F  ·  Talk to ' + target.profile.name.split(' ')[0]
+        const label = plain('F  ·  Talk to ' + target.profile.name.split(' ')[0])
         if (talk.textContent !== label) talk.textContent = label
       }
     },

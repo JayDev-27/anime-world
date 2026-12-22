@@ -2,7 +2,7 @@ import { URL } from 'node:url'
 import process from 'node:process'
 import console from 'node:console'
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 
 const base = process.argv[2] || 'http://127.0.0.1:5218/'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })

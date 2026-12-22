@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { argv, env } from 'node:process'
 import { platform, arch, cpus, loadavg } from 'node:os'
 import { execFileSync } from 'node:child_process'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import { presets, storageKey, version } from '../src/entry/options.js'
 

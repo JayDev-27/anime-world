@@ -16,7 +16,7 @@ export const destinations = [
   })),
   ...points.map((point, i) => ({
     ...point,
-    stop: Number(i === 4 || i >= 15),
+    stop: Number(point.x > 600),
     index: i,
     kind: i === 2 || i === 4 ? 'Station' : 'Landmark',
     landing: point,

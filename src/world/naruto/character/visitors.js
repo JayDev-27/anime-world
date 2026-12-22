@@ -1,3 +1,4 @@
+import { lay } from '../../../shared/combat/bystanders.js'
 import { contactShade } from '../../../render/contact.ts'
 import * as T from 'three'
 import { groundLevel } from '../maps/city.js'
@@ -41,7 +42,7 @@ export const meetings = [
     line: 'The shrine is east of here. If the road seems familiar, look again at the shadows.',
   },
 ]
-export function encounters(scene) {
+export function encounters(scene, folk) {
   let elapsed = 0
   const caption = document.getElementById('conversation')
   const pool = meetings.map((a) => ({ ...a, heading: a.yaw }))
@@ -97,14 +98,17 @@ export function encounters(scene) {
       const { actor, animate } = a.model
       if (actor.parent !== scene) scene.add(actor)
       if (!a.shade.parent) scene.add(a.shade)
-      if (distance < 3.05) near = a
+      const at = 'visitor-' + a.id
+      a.laid = folk?.meet(at, a.x, groundLevel(a.x, a.z), a.z)
+      if (distance < 3.05 && (!folk || folk.speaks(at))) near = a
       visible.push(a.id)
       const face = distance < 5.6 ? Math.atan2(pos.x - a.x, pos.z - a.z) : a.heading
       const turn = face - a.yaw
       a.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 6))
       actor.position.set(a.x, groundLevel(a.x, a.z), a.z)
-      actor.rotation.y = a.yaw
-      actor.visible = true
+      lay(actor, a.yaw, a.laid)
+      actor.visible = a.shade.visible = a.laid !== null
+      actor.scale.setScalar(a.laid?.scale ?? 1)
       a.shade.position.copy(actor.position)
       a.shade.position.y += 0.029
       animate(dt, 0, false)

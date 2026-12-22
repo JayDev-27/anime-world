@@ -1,0 +1,268 @@
+/* The doubled ids outrank each realm's own button rules. */
+.skills {
+  position: fixed;
+  z-index: 14;
+  bottom: var(--edge, 24px);
+  left: var(--edge, 24px);
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+.skills[hidden],
+.skills .skill[hidden] {
+  display: none;
+}
+:is(.skill, #skill#skill) {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  box-sizing: border-box;
+  width: 70px;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  color: #fffaf0;
+  cursor: pointer;
+  pointer-events: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  clip-path: none;
+  transform: none;
+  text-shadow: 0 1px 3px #10162a;
+}
+:is(.skill, #skill#skill):hover {
+  color: #fffaf0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+:is(.skill, #skill#skill):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+/* The ring around the glass is the recovery meter. */
+:is(.skill, #skill#skill) i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--tone) 34%, #1d2444d9), #141a36e0 74%)
+      padding-box,
+    conic-gradient(var(--tone) calc(var(--ready, 1) * 360deg), #ffffff3d 0) border-box;
+  border: 3px solid transparent;
+  box-shadow:
+    0 3px 12px #0b102480,
+    inset 0 0 0 1px #ffffff1f;
+  transition:
+    transform 0.14s cubic-bezier(0.2, 0.8, 0.3, 1.4),
+    box-shadow 0.18s;
+}
+:is(.skill, #skill#skill):first-child:not(.small) i {
+  width: 74px;
+  height: 74px;
+}
+:is(.skill, #skill#skill):first-child:not(.small) {
+  width: 78px;
+}
+:is(.skill, #skill#skill):hover:enabled i {
+  box-shadow:
+    0 3px 12px #0b102480,
+    0 0 18px color-mix(in srgb, var(--tone) 70%, transparent);
+}
+:is(.skill, #skill#skill):active i {
+  transform: scale(0.9);
+}
+:is(.skill, #skill#skill) svg {
+  width: 52%;
+  height: 52%;
+  fill: none;
+  stroke: #fffaf0;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px var(--tone));
+  transform: none;
+  transition: opacity 0.18s;
+}
+:is(.skill, #skill#skill) b {
+  position: absolute;
+  font:
+    800 19px Manrope,
+    system-ui,
+    sans-serif;
+  color: #fff;
+}
+:is(.skill, #skill#skill):disabled {
+  opacity: 1;
+}
+:is(.skill, #skill#skill):disabled svg {
+  opacity: 0.38;
+}
+:is(.skill, #skill#skill) span {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  height: 46px;
+  margin-top: -9px;
+  color: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+  white-space: normal;
+  font:
+    700 12px/1.1 Manrope,
+    system-ui,
+    sans-serif;
+}
+:is(.skill, #skill#skill) em {
+  font-style: normal;
+}
+:is(.skill, #skill#skill) kbd {
+  position: static;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 21px;
+  height: 19px;
+  margin: 0;
+  padding: 0 5px;
+  color: #2b3146;
+  border: 0;
+  border-radius: 4px;
+  background: #fffaf0;
+  box-shadow: 0 1px 3px #10162a99;
+  text-shadow: none;
+  transform: none;
+  font:
+    800 12px Manrope,
+    system-ui,
+    sans-serif;
+}
+.skills .skill.charged i {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 26px var(--tone);
+}
+/* Key hints share the bottom centre in every realm. */
+body #seaway .guides,
+body #valley footer,
+body .sand-hint,
+body:has(#explorer) :is(#seaway .guides, #valley footer, .sand-hint) {
+  right: auto;
+  left: 50%;
+  width: max-content;
+  max-width: 44vw;
+  transform: translateX(-50%);
+  text-align: center;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  /* The movement pad owns the corner. Skills stand in a column above it. */
+  .skills {
+    bottom: 178px;
+    left: 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  :is(.skill, #skill#skill),
+  :is(.skill, #skill#skill):first-child:not(.small) {
+    width: 48px;
+  }
+  :is(.skill, #skill#skill) i,
+  :is(.skill, #skill#skill):first-child:not(.small) i {
+    width: 48px;
+    height: 48px;
+  }
+  :is(.skill, #skill#skill) span {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .skills {
+    bottom: 12px;
+    left: 150px;
+    flex-direction: row;
+  }
+}
+/* Extras of a realm, smaller than the attacks. */
+:is(.skill, #skill#skill).small {
+  width: 60px;
+}
+:is(.skill, #skill#skill).small i {
+  width: 44px;
+  height: 44px;
+}
+/* A character's own attacks: the quick one is the largest, the finisher sits
+   apart with a double ring. */
+.skills.kit {
+  gap: 14px;
+}
+.skills.kit .skill span {
+  font-size: 11px;
+}
+.skills.kit .skill i {
+  background:
+    radial-gradient(circle at 50% 28%, #ffffff40, transparent 46%) padding-box,
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tone) 46%, #1b2142f0), #101530f0 78%)
+      padding-box,
+    conic-gradient(var(--tone) calc(var(--ready, 1) * 360deg), #ffffff30 0) border-box;
+}
+.skills.kit .skill:last-child {
+  margin-left: 8px;
+}
+.skills.kit .skill:last-child i::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 1.5px solid color-mix(in srgb, var(--tone) 75%, transparent);
+  border-radius: 50%;
+}
+.skills.kit .skill:last-child:enabled i {
+  animation: kit-ready 2.6s ease-in-out infinite;
+}
+.skills.kit .skill {
+  animation: kit-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+.skills.kit .skill:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.skills.kit .skill:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.skills.kit .skill:nth-child(4) {
+  animation-delay: 0.12s;
+}
+@keyframes kit-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes kit-ready {
+  50% {
+    box-shadow:
+      0 3px 12px #0b102480,
+      0 0 20px color-mix(in srgb, var(--tone) 85%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skills.kit .skill,
+  .skills.kit .skill:last-child:enabled i {
+    animation: none;
+  }
+}

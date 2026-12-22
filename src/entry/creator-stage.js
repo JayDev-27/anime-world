@@ -1,0 +1,300 @@
+import * as T from 'three/webgpu'
+import { device } from '../render/device.ts'
+import { hairstyle, scalps } from '../shared/hair.js'
+import { prepareModel } from '../shared/morphora.js'
+import { travelerAvatar } from '../shared/traveler.js'
+
+// Camera framing for each part of the creator: height, distance and turn.
+const views = {
+  face: [1.52, 1.28, 0.22],
+  eyes: [1.545, 0.86, 0.1],
+  hair: [1.53, 1.62, 0.5],
+  body: [0.8, 5, 0.32],
+  outfit: [0.8, 4.9, 0.4],
+  full: [0.79, 6.5, 0.34],
+}
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt)
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+
+// A lit turntable with its own renderer. It exists only while the creator is
+// open and leaves no GPU resources behind.
+export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}) {
+  const renderer = await device(canvas)
+  renderer.toneMapping = T.NeutralToneMapping
+  const scene = new T.Scene()
+  const camera = new T.PerspectiveCamera(24, 1, 0.05, 40)
+  const owned = []
+  const keep = (x) => (owned.push(x), x)
+
+  const sky = keep(new T.SphereGeometry(18, 32, 20))
+  const tones = [new T.Color('#141a36'), new T.Color('#5a5583'), new T.Color('#d9a184')]
+  const shades = new Float32Array(sky.attributes.position.count * 3)
+  for (let i = 0; i < shades.length / 3; i++) {
+    const h = sky.attributes.position.getY(i) / 18
+    const c =
+      h > 0.1
+        ? tones[1].clone().lerp(tones[0], Math.min(1, (h - 0.1) * 1.7))
+        : tones[2].clone().lerp(tones[1], Math.max(0, Math.min(1, (h + 0.16) / 0.26)))
+    c.toArray(shades, i * 3)
+  }
+  sky.setAttribute('color', new T.BufferAttribute(shades, 3))
+  const sphere = new T.Mesh(
+    sky,
+    keep(new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, toneMapped: false })),
+  )
+  scene.add(sphere)
+  const white = new T.Color('#ffffff')
+  const mood = white.clone()
+  const plinth = new T.Mesh(
+    keep(new T.CylinderGeometry(0.92, 1.02, 0.1, 96)),
+    keep(new T.MeshStandardMaterial({ color: '#3a3b5e', roughness: 0.62 })),
+  )
+  plinth.position.y = -0.052
+  plinth.receiveShadow = true
+  const rim = new T.Mesh(
+    keep(new T.TorusGeometry(0.925, 0.008, 8, 128).rotateX(Math.PI / 2)),
+    keep(new T.MeshStandardMaterial({ color: '#f0c77e', emissive: '#9a6a2c', roughness: 0.3 })),
+  )
+  scene.add(plinth, rim)
+  const fill = new T.HemisphereLight('#f3f1ff', '#8d7682', 2.7)
+  scene.add(fill)
+  const key = new T.DirectionalLight('#fff0dc', 2.5)
+  key.position.set(1.7, 3.6, 3.4)
+  key.target.position.set(0, 0.9, 0)
+  key.castShadow = true
+  key.shadow.mapSize.set(2048, 2048)
+  Object.assign(key.shadow.camera, {
+    left: -1.2,
+    right: 1.2,
+    top: 1.4,
+    bottom: -1.2,
+    near: 1,
+    far: 8,
+  })
+  key.shadow.normalBias = 0.012
+  key.shadow.bias = -0.0004
+  const back = new T.DirectionalLight('#a9c2ff', 2.2)
+  back.position.set(-2.4, 2.6, -3)
+  scene.add(key, key.target, back)
+  const levels = [fill, key, back].map((light) => [light, light.intensity])
+
+  const avatars = new Map()
+  let current,
+    slot,
+    pose = 'idle',
+    turn = views[view][2],
+    zoom = 1,
+    height = views[view][0],
+    distance = views[view][1],
+    stride = 0,
+    gait = 0,
+    run = 0,
+    shift = 0,
+    closed = false,
+    last
+  async function avatarOf(id) {
+    const ally = id !== 'male' && id !== 'female'
+    const base = ally ? 'male' : id
+    await prepareModel(base)
+    if (closed) return
+    if (!avatars.has(id)) avatars.set(id, travelerAvatar(base, ally ? id : undefined))
+    const avatar = avatars.get(id)
+    await avatar.ready
+    return avatar
+  }
+  async function show(id) {
+    slot = id
+    const next = await avatarOf(id)
+    if (closed || slot !== id) return
+    if (current && current !== next) current(scene, null)
+    current = next
+    for (const root of next.subjects) root.traverse((n) => (n.castShadow = n.isMesh))
+  }
+
+  // Framing eases to the chosen part. Dragging turns, the wheel moves closer.
+  let grab
+  const signal = new AbortController()
+  const on = (name, f, options) =>
+    canvas.addEventListener(name, f, { ...options, signal: signal.signal })
+  on('pointerdown', (e) => {
+    grab = e.clientX
+    canvas.setPointerCapture(e.pointerId)
+  })
+  on('pointermove', (e) => {
+    if (grab === undefined) return
+    turn += (e.clientX - grab) * 0.0085
+    grab = e.clientX
+  })
+  for (const name of ['pointerup', 'pointercancel']) on(name, () => (grab = undefined))
+  on(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      zoom = Math.max(0.66, Math.min(1.7, zoom * Math.exp(e.deltaY * 0.0012)))
+    },
+    { passive: false },
+  )
+
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight
+    if (!w || !h) return
+    const ratio = Math.min(devicePixelRatio, 2)
+    if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
+      renderer.setPixelRatio(ratio)
+      renderer.setSize(w, h, false)
+    }
+    camera.aspect = w / h
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (last ?? now)) / 1000)
+    last = now
+    if (!current) return
+    resize()
+    const [h, d] = views[view]
+    const k = reduced.matches ? 1 : ease(6, dt)
+    const tall = slot === 'male' ? 0 : -0.075 * (h / 1.5)
+    height += (h + tall - height) * k
+    // Narrow windows need more distance to keep the shoulders in frame.
+    const fit = Math.max(1, 0.72 / (camera.aspect * (1 - gap())))
+    distance += (d * zoom * fit - distance) * k
+    const move = pose === 'idle' ? 0 : 1
+    gait += (move - gait) * ease(7, dt)
+    run += ((pose === 'run' ? 1 : 0) - run) * ease(5, dt)
+    stride += gait * dt * (1.45 + 3.6 * run)
+    camera.position.set(0, height + distance * 0.035, distance)
+    camera.lookAt(0, height, 0)
+    shift += (gap() - shift) * k
+    sphere.material.color.lerp(mood, k)
+    // Center the traveler in the space beside the panel.
+    camera.setViewOffset(
+      canvas.clientWidth,
+      canvas.clientHeight,
+      (shift * canvas.clientWidth) / 2,
+      0,
+      canvas.clientWidth,
+      canvas.clientHeight,
+    )
+    camera.updateProjectionMatrix()
+    current(
+      scene,
+      { x: 0, y: 0, z: 0, yaw: turn, stride, gait, run, air: 0, altitude: 0 },
+      now / 1000,
+    )
+    snap()
+    renderer.render(scene, camera)
+  }
+  renderer.setAnimationLoop(frame)
+
+  // Hairstyle thumbnails use the same canvas between two frames, so the option
+  // grid always matches the real geometry.
+  const booth = new T.Scene()
+  booth.background = new T.Color('#4a4d78')
+  booth.add(new T.HemisphereLight('#ffffff', '#8d7682', 2.6))
+  const lamp = new T.DirectionalLight('#fff4e4', 2.6)
+  lamp.position.set(1, 1.4, 2)
+  booth.add(lamp)
+  const skull = new T.Mesh(
+    keep(new T.SphereGeometry(1, 32, 24)),
+    keep(new T.MeshStandardMaterial({ color: '#ffd0b6', roughness: 0.9 })),
+  )
+  const { y, z, r } = scalps.male
+  skull.scale.set(...r)
+  skull.position.set(0, y, z)
+  const jaw = new T.Mesh(skull.geometry, skull.material)
+  jaw.scale.set(0.052, 0.075, 0.062)
+  jaw.position.set(0, 0.046, 0.034)
+  const bust = new T.Group()
+  bust.add(skull, jaw)
+  bust.rotation.y = 0.5
+  booth.add(bust)
+  const paint = keep(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: 2 }))
+  const lens = new T.PerspectiveCamera(20, 1, 0.1, 5)
+  lens.position.set(0, 0.13, 1.28)
+  lens.lookAt(0, 0.085, 0)
+  const queue = []
+  function snap() {
+    const job = queue.shift()
+    if (!job) return
+    const { look, sheet } = job
+    let hair, geometry
+    if (look.style === 'original') {
+      current.subjects[0].traverse((n) => {
+        if (/Body_Hair$/.test(n.name)) geometry ??= n
+      })
+      hair = new T.Mesh(geometry.geometry, geometry.material)
+      hair.position.copy(geometry.position)
+      hair.quaternion.copy(geometry.quaternion)
+      hair.scale.copy(geometry.scale)
+      geometry = null
+    } else {
+      const cut = hairstyle(slot, look)
+      geometry = cut.geometry
+      const c = new T.Color(look.hair ?? '#6d558f')
+      geometry.setAttribute(
+        'color',
+        new T.Float32BufferAttribute(
+          cut.shade.flatMap((v) => [c.r * v, c.g * v, c.b * v]),
+          3,
+        ),
+      )
+      hair = new T.Mesh(geometry, paint)
+    }
+    skull.material.color.set(look.skin ?? '#ffd0b6')
+    bust.add(hair)
+    renderer.render(booth, lens)
+    const w = canvas.width,
+      h = canvas.height,
+      side = Math.min(w, h)
+    lens.aspect = w / h
+    lens.updateProjectionMatrix()
+    renderer.render(booth, lens)
+    sheet
+      .getContext('2d')
+      .drawImage(
+        canvas,
+        (w - side) / 2,
+        (h - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        sheet.width,
+        sheet.height,
+      )
+    hair.removeFromParent()
+    geometry?.dispose()
+  }
+
+  return {
+    show,
+    focus(name) {
+      if (name === view) return
+      view = name
+      zoom = 1
+      turn = views[name][2]
+    },
+    pose: (name) => (pose = name),
+    spin: (amount) => (turn += amount),
+    // The backdrop leans toward the colour of whoever stands in front of it.
+    tint: (color) => mood.set(color).lerp(white, 0.55),
+    // Someone the story has not introduced yet stands in shadow.
+    shroud(on) {
+      for (const [light, level] of levels) light.intensity = on ? level * 0.2 : level
+    },
+    thumbnails(jobs) {
+      queue.length = 0
+      queue.push(...jobs)
+    },
+    dispose() {
+      closed = true
+      signal.abort()
+      renderer.setAnimationLoop(null)
+      for (const avatar of avatars.values()) avatar.dispose()
+      for (const x of owned) x.dispose()
+      key.shadow.dispose()
+      renderer.dispose()
+    },
+  }
+}

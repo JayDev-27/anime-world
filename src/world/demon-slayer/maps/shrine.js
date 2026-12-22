@@ -1,8 +1,9 @@
+import { emerge } from '../../../shared/emerge.js'
 import * as nodes from './material-nodes.js'
 import * as T from 'three/webgpu'
 
 export const shrine = { id: 'swordsmith', x: -38, y: 32, z: 148, yaw: Math.PI / 2 }
-export const landing = { x: shrine.x + 4.5, z: shrine.z, yaw: shrine.yaw }
+export const landing = emerge(shrine)
 // Approach from the kiln cabin. The west end widens into a level sanctuary.
 export function ridgePath(x, z) {
   const offset = Math.abs(z - shrine.z)

@@ -1,3 +1,4 @@
+import { MeshStandardNodeMaterial } from 'three/webgpu'
 import * as N from 'three/tsl'
 import { unlitSurface } from '../render/materials.js'
 
@@ -315,5 +316,42 @@ export function weave(m) {
     return N.vec4(outgoingLight, diffuseColor.a)
   })
   m.outputNode = reflectLight()
+  return m
+}
+
+// Trim shapes in the garment's bind space: x side, y height (0 hem to 1
+// collar), z arm weight, w outward seam. Edges stay sharp at any distance.
+const trims = {
+  top: {
+    sleeves: (g, edge) => edge(g.z, 0.5),
+    band: (g, edge) => edge(g.y, 0.52).mul(edge(g.y, 0.66).oneMinus()).mul(edge(g.z, 0.55).oneMinus()),
+    split: (g, edge) => edge(g.x, 0),
+    hem: (g, edge) => edge(g.y, 0.27).oneMinus().mul(edge(g.z, 0.5).oneMinus()),
+    stripes: (g, edge) =>
+      edge(g.y.mul(44).sin(), 0.1)
+        .mul(edge(g.y, 0.74).oneMinus())
+        .mul(edge(g.z, 0.5).oneMinus()),
+  },
+  bottom: {
+    side: (g, edge) => edge(g.w, 0.8),
+    cuff: (g, edge) => edge(g.y, 0.13).oneMinus(),
+    split: (g, edge) => edge(g.x, 0),
+  },
+}
+export function garmentTrim(source, role, design, cloth, accent) {
+  const m = new MeshStandardNodeMaterial()
+  m.vertexColors = true
+  m.roughness = source.roughness
+  m.metalness = source.metalness
+  m.side = source.side
+  const guide = N.varying(N.attribute('guide', 'vec4'))
+  const edge = (value, at) => {
+    const soft = value.fwidth().mul(0.75).max(0.0005)
+    return value.smoothstep(N.float(at).sub(soft), N.float(at).add(soft))
+  }
+  const amount = trims[role][design](guide, edge)
+  m.colorNode = N.materialColor.mul(
+    N.mix(N.vec3(cloth.r, cloth.g, cloth.b), N.vec3(accent.r, accent.g, accent.b), amount),
+  )
   return m
 }

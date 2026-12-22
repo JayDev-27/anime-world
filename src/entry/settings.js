@@ -162,7 +162,13 @@ const rows = [
   ],
   ['interface', 'compact', 'Compact HUD', 'Hide the location card and party while exploring.'],
   ['controls', 'sensitivity', 'Camera sensitivity', 'Speed of mouse and touch look.', percent],
-  ['controls', 'invert', 'Invert vertical look', 'Drag up to look down.'],
+  [
+    'controls',
+    'mouseLook',
+    'Mouse moves the camera',
+    'Hides the mouse while you play. Tab brings it back. Turn this off to drag instead.',
+  ],
+  ['controls', 'invert', 'Invert vertical look', 'Move the mouse up to look down.'],
   ['controls', 'steady', 'Reduce camera motion', 'Calmer story cameras and fewer shakes.'],
   [
     'audio',
@@ -198,6 +204,7 @@ const shared = new Set([
   'showFps',
   'hudScale',
   'sensitivity',
+  'mouseLook',
   'invert',
   'steady',
   'volume',

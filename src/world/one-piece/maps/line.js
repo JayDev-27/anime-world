@@ -1,3 +1,4 @@
+import * as nodes from './material-nodes.js'
 import { saloon } from './coach.js'
 import { traction } from './traction.js'
 import { exhaust } from './exhaust.js'
@@ -202,22 +203,20 @@ export function locomotive(scene) {
   group.traverse((o) => {
     o.castShadow = false
   })
+  // Camera-facing spray fades as it opens. Solid pebbles read as hail.
   const wake = new T.InstancedMesh(
-    new T.IcosahedronGeometry(1),
-    new T.MeshBasicMaterial({
-      color: 0xeaffff,
-      transparent: true,
-      opacity: 0.71,
-      depthWrite: false,
-    }),
+    new T.PlaneGeometry(2, 2),
+    nodes.railSpray({ transparent: true, depthWrite: false }),
     240,
   )
+  wake.instanceColor = new T.InstancedBufferAttribute(new Float32Array(240 * 3), 3)
   wake.frustumCulled = false
   group.add(wake)
   const plume = exhaust(group)
   const animate = railPassengers(group, coach)
-  const m = new T.Matrix4()
-  return (trip, t, visible, near) => {
+  const m = new T.Matrix4(),
+    age = new T.Color()
+  function update(trip, t, visible, near) {
     group.visible = visible
     if (!visible) return
     const { engine, dir, speed, doors } = trip
@@ -231,16 +230,20 @@ export function locomotive(scene) {
     if (wake.visible) {
       for (let j = 0; j < wake.count; j++) {
         const f = (j * 0.618 + t * 1.6) % 1
-        const width = 0.1 + Math.abs(speed) * 0.004
+        const width = (0.16 + Math.abs(speed) * 0.0055) * (0.55 + f * 1.5)
         const side = j % 2 ? 1 : -1
-        m.makeScale(width * 2, width, width).setPosition(
+        m.makeScale(width, width, width).setPosition(
           9 - (j % 43) - f * speed * 0.14,
           0.35 + 4 * f * (1 - f) * (1 + Math.sin(j * 5) * 0.8),
           side * (1.4 + f * 2.24),
         )
         wake.setMatrixAt(j, m)
+        wake.setColorAt(j, age.setScalar(f))
       }
+      wake.instanceColor.needsUpdate = true
       wake.instanceMatrix.needsUpdate = true
     }
   }
+  update.group = group
+  return update
 }

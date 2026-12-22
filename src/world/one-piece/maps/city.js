@@ -5,6 +5,7 @@ import { bridgeTrim, shadeTree, lamp } from './quay.js'
 import { kit, pi, cream, iron, gold, green, brick } from './kit.js'
 import { bridgeHeight, crossings, lotCenter } from './route.js'
 import { terraces } from './terraces.js'
+import { buildKeelhouse } from './keelhouse.js'
 
 export function city(scene, clock, directory) {
   const lower = kit(scene, 713, clock)
@@ -16,13 +17,19 @@ export function city(scene, clock, directory) {
     const { box, part, post, ball, pick, rand } = builder ?? lower
     const frame = (builder ?? lower).frame()
     const id = directory.register(frame, undefined)
+    const entry = directory.doors.at(-1)
     if (!builder) directory.register(frame, undefined, -1, id)
+    const rear = builder ? null : directory.doors.at(-1)
     const tint = pick([
       0xffefd9, 0xfff4e3, 0xffce96, 0xe6dad6, 0xe5ecf5, 0xffe9cb, 0xfff7dd, 0xe4c3b2, 0xeab388,
       0xe9b185, 0xe1ad8e, 0xd1cfb5, 0xffd791, 0x99c6c5,
     ])
     const roof = pick([brick, 0xe46437, 0xcc4924, 0xcd553b, 0xa73b30])
     const trim = pick([green, 0x324758, 0x366868, 0x753735, 0x457c8b])
+    entry.face = detail
+      ? { size: { style: 'glazed', paint: trim, trim: 0x152e3c } }
+      : { out: -0.2, size: { w: 1.4, h: 2.62, paint: trim, trim } }
+    if (rear) rear.face = { size: { paint: trim, trim: 0x3c1d20 } }
     box(tint, 0, h / 2, 0, w, h, 7)
     box(lime, 0, 0.4, 0, w + 0.16, 0.8, 7.22)
     box(cream, 0, h, 0, w + 0.5, 0.38, 7.7)
@@ -468,6 +475,8 @@ export function city(scene, clock, directory) {
   }
   origin()
   directory.register({ x: -44, z: 76.8, dx: 0, dz: 1 }, 1, 1, undefined, 0.04)
+  // Register new homes last. Earlier address numbers are part of saved visits.
+  buildKeelhouse(lower, directory)
   sign('OPEN SEA', -16, 4.55, 92, 4.6, 0.88, pi)
   for (const side of [-1, 1]) post(iron, -16 + side * 2.24, 3.7, 92, 0.15, 2.5, 0.15)
   // Dock One and the twin gantries.

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#3C416B" />
     <link rel="icon" href="/src/entry/crest.svg" />
     <title>Anime World · Hidden Leaf Village</title>
@@ -140,23 +140,11 @@
         </div>
       </section>
       <div id="party" role="group" aria-label="Shinobi"></div>
-      <div id="special-actions" hidden>
-        <button id="gesture" title="Signature gesture (G)" aria-label="Signature gesture">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 1 14.5 9 23 12 14.5 15 12 23 9.5 15 1 12 9.5 9Z" />
-            <circle cx="12" cy="12" r="2" /></svg
-          ><kbd>G</kbd>
-        </button>
-        <button id="power-button" title="Cycle special forms (Y)" aria-label="Cycle special forms">
-          <span id="hero-name"></span><strong id="power"></strong><kbd>Y</kbd>
-          <progress
-            id="meter"
-            max="1"
-            value="1"
-            hidden
-            aria-label="Special form remaining"
-          ></progress>
-        </button>
+      <div id="special-actions" class="skills" hidden>
+        <button id="gesture" class="small"></button>
+        <button id="power-button" class="small"></button>
+        <span id="hero-name" hidden></span>
+        <progress id="meter" max="1" value="1" hidden></progress>
       </div>
       <aside>
         <button id="jump" hidden title="Jump in place or while moving">Space · Jump</button>
@@ -165,7 +153,6 @@
       </aside>
       <output id="conversation" hidden aria-live="polite"></output>
       <button id="action" hidden>Enter</button>
-      <div id="pad" aria-label="Touch movement"><b></b></div>
     </main>
     <dialog id="wardrobe">
       <header>
@@ -176,12 +163,12 @@
         <button id="close-forms" aria-label="Close character forms">×</button>
       </header>
       <p>
-        V switches characters. Y cycles 30-second forms. G performs a signature gesture. Press 0 for
-        first person.
+        1 to 4 switch characters. Y cycles 30-second forms. G performs a signature gesture. V changes
+        the view. Press 0 to play as your traveler.
       </p>
       <label
         >Form<select id="model-slot">
-          <option value="-1">First person</option>
+          <option value="-1">Traveler</option>
         </select></label
       >
       <label>Special form<select disabled id="mode"></select></label>

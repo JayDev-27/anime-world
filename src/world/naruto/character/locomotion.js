@@ -61,6 +61,7 @@ export function locomotion(openStreet = free) {
   function reset() {
     motion.vx = motion.vz = motion.vy = motion.land = motion.height = pressure = 0
     motion.air = false
+    motion.mantle = motion.plunge = motion.facing = undefined
   }
   function jump(indoors = false) {
     if (motion.air) return
@@ -123,5 +124,12 @@ export function locomotion(openStreet = free) {
       motion.height = pos.y - eye - ground
     }
   }
-  return { reset, jump, step, motion, empower }
+  // An attack carries the body along the ground, through the same collisions.
+  function push(pos, dx, dz, roof) {
+    const open = roof?.free ?? openStreet
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2))
+    for (let i = 0; i < n; i++) [pos.x, pos.z] = slide(pos.x, pos.z, dx / n, dz / n, open)
+    pos.y = eye + (roof?.y ?? groundLevel(pos.x, pos.z))
+  }
+  return { reset, jump, step, push, motion, empower }
 }

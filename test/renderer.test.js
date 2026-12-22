@@ -11,7 +11,7 @@ import {
 } from 'three/webgpu'
 import { FixedClock, PausedFrame, Presentation, tickSeconds } from '../src/render/timeline.ts'
 import { reactionsFor } from '../src/render/reactions.ts'
-import { traceBoom, lensRadius, settleBoom } from '../src/render/boom.ts'
+import { glideBoom, traceBoom, lensRadius, settleBoom } from '../src/render/boom.ts'
 import { mirrorLens } from '../src/render/mirror.js'
 import { lightLevels, preExpose } from '../src/render/daylight.ts'
 import { gradeCube, cubeSize } from '../src/render/grade.ts'
@@ -184,4 +184,29 @@ test('a repeated comparison catches a single missing pixel and rejects a stale p
   assert.equal(once.repeat, 1)
   assert.equal(once.mismatch, 0)
   assert.equal(once.changed, 0.5)
+})
+
+test('the camera arm passes a building corner without a jump and ignores lamp posts', () => {
+  const dt = tickSeconds
+  // A house stands to the west of the path. The camera trails to the south
+  // and swings past the corner as the traveler turns.
+  const house = (x, z) => x < -0.8 && z > 0
+  const arm = {}
+  let last = glideBoom(arm, 0, -1, 0, 1, 4.2, 0.1, house, dt)
+  assert.equal(last, 4.2)
+  let closest = last
+  for (let i = 0; i < 60; i++) {
+    const yaw = -i * 0.03
+    const next = glideBoom(arm, 0, -1, Math.sin(yaw), Math.cos(yaw), 4.2, 0.1, house, dt)
+    assert.ok(Math.abs(next - last) < 0.4, 'jump of ' + (last - next))
+    const at = [Math.sin(yaw) * next, -1 + Math.cos(yaw) * next]
+    if (i > 30 && i < 45) assert.ok(!house(...at))
+    closest = Math.min(closest, next)
+    last = next
+  }
+  assert.ok(closest < 2)
+  const post = (x, z) => Math.hypot(x, z - 2) < 0.3
+  assert.equal(glideBoom({}, 0, 0, 0, 1, 4.2, 0.1, post, dt), 4.2)
+  // The lens itself does not stop inside one.
+  assert.ok(glideBoom({}, 0, 0, 0, 1, 2, 0.1, post, dt) < 1.75)
 })

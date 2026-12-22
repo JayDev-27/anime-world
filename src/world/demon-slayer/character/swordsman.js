@@ -2,6 +2,7 @@ import * as nodes from './material-nodes.js'
 import { dressTraveler } from '../../../shared/wayfarer.js'
 import * as T from 'three/webgpu'
 import alex from './alex-fit.json' with { type: 'json' }
+import { divePose, mantlePose } from '../../../shared/mantle.js'
 import { climbing } from './climbing.js'
 
 const ink = 0x151726,
@@ -257,7 +258,7 @@ export function company(scene) {
         list.length = start.get(geo) ?? 0
         if (!list.length) groups.delete(geo)
       }
-      dressTraveler({root, hips, chest, head, limbs}, slot, upper + lower + 0.077)
+      dressTraveler({root, hips, chest, head, limbs}, slot, upper + lower + 0.077, true)
       scene.add(root)
     }
     const sheath = joint(hips, -0.226, 0.075, 0)
@@ -343,10 +344,11 @@ export function company(scene) {
       contact.position.set(p.x, p.y - (p.altitude ?? 0) + 0.027, p.z)
       contact.rotation.set(-Math.atan(p.grade || 0), heading, 0, 'YXZ')
       contact.material.opacity = 0.56 - 0.29 * air
-      const bob = Math.cos(2 * a) * (0.019 + 0.026 * r) * g
+      // Walking vaults over the planted leg. Running sinks into it.
+      const bob = Math.cos(2 * a) * (0.038 * r - 0.013 * (1 - r)) * g
       hips.position.set(
         0.022 * Math.sin(a) * g,
-        upper + lower + 0.077 - 0.058 * g - bob + 0.003 * Math.sin(t * 3),
+        upper + lower + 0.077 - (0.034 + 0.034 * r) * g - bob + 0.003 * Math.sin(t * 3),
         0,
       )
       hips.rotation.set(0, 0, 0)
@@ -362,14 +364,14 @@ export function company(scene) {
           swing = Math.sin(phase)
         // Measure the rearward stance sweep in metres per cycle. The
         // recovery leg follows a cubic curve and lifts clear of the floor.
-        const duty = 0.49 - 0.19 * r
+        const duty = 0.42 - 0.15 * r
         const progress = (((phase / (2 * pi) - 0.25) % 1) + 1) % 1
         const recovery = T.MathUtils.clamp((progress - duty) / (1 - duty), 0, 1)
         const arc = Math.sin(pi * recovery)
         const length = (2 * pi) / (3.32 - 1.26 * r)
         const reach =
           (duty * 0.5 - progress + recovery * recovery * (3 - 2 * recovery)) * length * g
-        const drop = hips.position.y - 0.084 - arc * (0.17 + 0.165 * r) * g
+        const drop = hips.position.y - 0.084 - arc * (0.085 + 0.2 * r) * g
         const bend = Math.acos(
           T.MathUtils.clamp(
             (drop * drop + reach * reach - upper ** 2 - lower ** 2) / (2 * upper * lower),
@@ -380,11 +382,11 @@ export function company(scene) {
         thigh.rotation.set(
           -Math.atan2(reach, drop) -
             Math.atan2(lower * Math.sin(bend), upper + lower * Math.cos(bend)) -
-            0.39 * air,
+            (s > 0 ? 0.92 : 0.02) * air,
           0,
           s * 0.038,
         )
-        knee.rotation.set(bend + 0.58 * air, 0, 0)
+        knee.rotation.set(bend + (s > 0 ? 1.12 : 0.74) * air, 0, 0)
         foot.rotation.set(-thigh.rotation.x - knee.rotation.x + arc * g * 0.44, 0, 0)
         arm.rotation.set(0.052 + g * (0.54 + 0.52 * r) * swing, 0, s * (0.145 + 0.3 * air))
         fore.rotation.set(-0.21 - 0.91 * r - 0.21 * g, 0, 0)
@@ -398,7 +400,7 @@ export function company(scene) {
       if (swim) {
         hips.position.y += swim * (0.043 + 0.048 * Math.sin(t * 4))
         hips.rotation.x = swim * (1.14 * g + 0.21)
-        head.rotation.x = -0.95 * swim
+        head.rotation.x = -0.86 * hips.rotation.x
         for (const { s, arm, fore, thigh, knee, foot } of limbs) {
           const stroke = t * 5 + (s * pi) / 2
           arm.rotation.x = T.MathUtils.lerp(
@@ -406,14 +408,18 @@ export function company(scene) {
             -1.1 + 1.95 * Math.sin(stroke) * g,
             swim,
           )
-          arm.rotation.z = s * swim * (0.74 + 0.57 * Math.cos(stroke))
+          arm.rotation.z = s * swim * (0.5 + 0.24 * g + (0.24 + 0.33 * g) * Math.cos(stroke))
           fore.rotation.x = -0.61 * swim
           thigh.rotation.x = 0.31 * Math.cos(2 * stroke + s * 1.4) * swim
           knee.rotation.x = 0.21 + 0.18 * Math.cos(stroke)
           foot.rotation.x = 0.52
         }
       }
+      if (p.mantle !== undefined)
+        mantlePose({ hips, chest, head, limbs }, p.mantle, upper + lower + 0.077)
+      if (p.plunge !== undefined) divePose({ hips, chest, head, limbs }, p.plunge)
       const combat = p.combat
+      root.userData.grip = combat ? 1 : 0
       sword.scale.setScalar(combat ? 1 : 0.00001)
       if (combat) {
         const { cut = 0, flinch = 0, ready = 0 } = combat

@@ -1,3 +1,4 @@
+import { plain } from '../../../entry/touch.js'
 import { dialogue } from './conversation.js'
 
 export function conversations(ui, keys) {
@@ -62,7 +63,7 @@ export function conversations(ui, keys) {
           near === 'ledger'
             ? 'F · Read the ledger'
             : 'F · Talk to ' + dialogue(near).name.split(' ·')[0]
-        if (talk.textContent !== label) talk.textContent = label
+        talk.textContent = plain(label)
       }
     },
   }

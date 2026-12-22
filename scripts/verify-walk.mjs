@@ -1,5 +1,5 @@
 /* global document, window, performance, requestAnimationFrame, KeyboardEvent */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import { argv } from 'node:process'
 import { mkdir, writeFile } from 'node:fs/promises'

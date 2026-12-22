@@ -1,3 +1,4 @@
+import { lay } from '../../../../shared/combat/bystanders.js'
 import * as nodes from './material-nodes.js'
 import { assignments, shift } from './streetDetail/activity.js'
 import * as T from 'three/webgpu'
@@ -42,7 +43,7 @@ export function uniforms(template, count) {
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   return mesh
 }
-export function neighborhood(scene, costume, objects = [], broken) {
+export function neighborhood(scene, costume, objects = [], broken, folk) {
   const people = population().concat(wardRoutes(), assignments(objects)),
     batches = new Map(),
     pose = new T.Object3D()
@@ -100,7 +101,7 @@ export function neighborhood(scene, costume, objects = [], broken) {
     let near = null,
       best = 2.3
     for (const batch of batches.values()) batch.count = 0
-    for (const person of people) {
+    for (const [index, person] of people.entries()) {
       if (person.anchor && broken?.has(person.anchor.building)) continue
       const base =
         person.seat && time >= 30 && time < 65
@@ -110,17 +111,23 @@ export function neighborhood(scene, costume, objects = [], broken) {
             : person.home
       if (Math.abs(base.x - x) > 86 || Math.abs(base.z - z) > 88) continue
       if (person.ward !== undefined && !person.guard && storm > 0.65) continue
-      const state = person.anchor ? shift(person, time, storm, phase) : sample(person, time, storm)
+      let state = person.anchor ? shift(person, time, storm, phase) : sample(person, time, storm)
       if (state.task === 'resting') continue
+      const id = 'crowd-' + index,
+        held = folk?.pin(id, state.x, state.z)
+      if (held) state = { ...state, x: held.x, z: held.z }
       const dx = x - state.x,
         dz = z - state.z,
         distance = Math.hypot(dx, dz)
       if (distance > 64) continue
       const y = state.y ?? ground(state.x, state.z, 0, broken)
       if (!Number.isFinite(y)) continue
+      const hit = folk?.meet(id, state.x, y, state.z)
+      if (hit === null) continue
+      if (hit?.still) state = { ...state, moving: false }
       const vendor = state.task === 'trading'
       const talking =
-        state.seated || person.roof || person.visit
+        state.seated || person.roof || person.visit || (folk && !folk.speaks(id))
           ? false
           : person.anchor
             ? distance < 1.8 && distance < best
@@ -144,8 +151,8 @@ export function neighborhood(scene, costume, objects = [], broken) {
               ? 0.72 + Math.sin(stride * 0.57) * 0.32
               : 0
       pose.position.set(state.x, y - (state.seated ? 0.17 : 0) + Math.abs(walk) * 0.06, state.z)
-      pose.rotation.set(0, talking ? Math.atan2(dx, dz) : state.yaw, 0)
-      pose.scale.setScalar(person.scale)
+      lay(pose, talking ? Math.atan2(dx, dz) : state.yaw, hit)
+      pose.scale.setScalar(person.scale * (hit?.scale ?? 1))
       pose.updateMatrix()
       if (person.role === 'Carrier') {
         pose.translateZ(-0.28)

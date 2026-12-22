@@ -1,7 +1,7 @@
 import { doorway } from './swordsmith-walk.mjs'
 /* global process, console, window, requestAnimationFrame, document, performance */
 import { mkdir } from 'node:fs/promises'
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { stops } from '../src/world/demon-slayer/maps/route.js'
 await mkdir('references/demon-slayer', { recursive: true })

@@ -12,22 +12,31 @@ const names = {
 }
 const degree = 3.2 // pixels per degree on the compass strip
 
-// Heading strip and performance overlay. Both read the presented camera and
-// write the DOM only when their text or position changes.
-export function heads() {
-  const strip = document.querySelector('#compass .strip')
-  const fps = document.getElementById('fps')
+// One strip for every realm. Takes a clockwise heading in degrees from north.
+export function compassStrip(strip) {
   strip.innerHTML = Array.from({ length: 72 }, (_, k) => {
     const a = (k * 15) % 360
     const label = names[a]
     const x = (k * 15 - 360) * degree
     return `<b style="left:${x}px" class="${label ? (label.length === 1 ? 'card' : 'inter') : 'tick'}">${label ?? ''}</b>`
   }).join('')
+  let shift = ''
+  return (heading) => {
+    const next = `translateX(${(-heading * degree).toFixed(1)}px)`
+    if (next !== shift) strip.style.transform = shift = next
+  }
+}
+
+// Heading strip and performance overlay. Both read the presented camera and
+// write the DOM only when their text or position changes.
+export function heads() {
+  const strip = document.querySelector('#compass .strip')
+  const fps = document.getElementById('fps')
+  const turn = compassStrip(strip)
   const dir = new T.Vector3()
   const frames = []
   let previous = 0
   let report = 0
-  let shift = ''
   return {
     tick(t, camera) {
       if (previous) frames.push(t - previous)
@@ -35,8 +44,7 @@ export function heads() {
       if (frames.length > 240) frames.shift()
       camera.getWorldDirection(dir)
       const heading = (T.MathUtils.radToDeg(Math.atan2(dir.x, -dir.z)) + 360) % 360
-      const next = `translateX(${(-heading * degree).toFixed(1)}px)`
-      if (next !== shift) strip.style.transform = shift = next
+      turn(heading)
       if (t - report > 500 && document.body.classList.contains('show-fps') && frames.length) {
         report = t
         const sorted = [...frames].sort((a, b) => a - b)

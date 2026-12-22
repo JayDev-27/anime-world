@@ -1,11 +1,11 @@
 import { PCFShadowMap, WebGPURenderer } from 'three/webgpu'
 
 /** Use the same materials on both backends. The explicit override also works in CI. */
-export async function device(canvas?: HTMLCanvasElement) {
+export async function device(canvas?: HTMLCanvasElement, { alpha = false } = {}) {
   const options = new URLSearchParams(location.search)
   const renderer = new WebGPURenderer({
     canvas,
-    alpha: false,
+    alpha,
     antialias: !!canvas,
     forceWebGL: options.get('backend') === 'webgl2',
     powerPreference: 'high-performance',

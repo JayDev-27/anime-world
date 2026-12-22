@@ -1,5 +1,5 @@
 /* global document, window, MutationObserver, KeyboardEvent */
-import { chromium } from 'playwright-core'
+import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { addresses } from '../src/world/naruto/maps/sand/basin.js'
 const browser = await chromium.launch({
