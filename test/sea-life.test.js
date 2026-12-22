@@ -203,6 +203,40 @@ test('the open sea connects around the rear harbour and keeps vessels off the ra
   assert.ok(!openSea(122, 62))
   assert.ok(!openSea(0, axis))
 })
+test('residents face into lateral lane turns and keep stepping through them', () => {
+  const route = neighbourhood().find((r) => !r.radius && r.dx === 0 && r.dz > 0)
+  const index = neighbourhood().indexOf(route)
+  const speed = 1.05 + (index % 5) * 0.098
+  const span = route.length / speed + 2.4
+  const midTurn = (span - 0.925) - route.phase * span * 2
+  const a = patrol(route, midTurn - 0.05, index)
+  const b = patrol(route, midTurn + 0.05, index)
+  assert.ok(b.gait > 0.5, 'expected active step gait during lateral turn, got ' + b.gait)
+  const vx = b.x - a.x,
+    vz = b.z - a.z
+  const fx = Math.sin(b.yaw),
+    fz = Math.cos(b.yaw)
+  assert.ok(vx * fx + vz * fz > 0, 'NPC should face into the direction of the lateral turn')
+})
+
+test('shop customers turn smoothly instead of snapping between stops', () => {
+  const home = household(0, 0)
+  const plan = floorPlan(home)
+  const route = shopRoute(plan)
+  const keeper = { ...plan.keeper, profile: homeProfile(home), shift: 0, gait: 0 }
+  const customer = {},
+    helper = { ...route.helper }
+  let prev = null
+  for (let i = 0; i < 440; i++) {
+    shopActivity(route, customer, helper, keeper, i * 0.05)
+    if (prev !== null) {
+      const jump = Math.abs(Math.atan2(Math.sin(customer.yaw - prev), Math.cos(customer.yaw - prev)))
+      assert.ok(jump < 0.35, 'customer snapped yaw by ' + jump + ' rad')
+    }
+    prev = customer.yaw
+  }
+})
+
 test('residents stay on walkable surfaces throughout their routes', () => {
   const routes = neighbourhood()
   assert.equal(routes.length, 393)
@@ -323,6 +357,30 @@ test('nine walkable jetties have a clear dive and return path', () => {
     const dock = climb(entry)
     assert.ok(walkable(dock.x, dock.z))
   }
+})
+
+test('yagara bulls build all three anime variants and animate cleanly', async () => {
+  const { yagaraBull, yagaraVariants } = await import('../src/world/one-piece/maps/yagara.js')
+  const { canalWater } = await import('../src/world/one-piece/maps/access.js')
+  assert.deepEqual(yagaraVariants, ['teal', 'sand', 'moss'])
+  for (const variant of yagaraVariants) {
+    const bull = yagaraBull({ variant, saddle: true })
+    assert.equal(bull.root.name, 'Yagara Bull')
+    bull.pose(0, 0.2, 0.5)
+    bull.pose(1.5, 1, -0.5)
+    bull.root.updateMatrixWorld(true)
+    bull.root.traverse((o) => {
+      if (o.isInstancedMesh) {
+        assert.ok(o.instanceMatrix.array.subarray(0, o.count * 16).every(Number.isFinite))
+      }
+    })
+  }
+  // Canal Yagara Bull steering follows heading yaw in all directions and links to the harbour.
+  const p = { x: 0, z: 40, yaw: Math.PI / 2 }
+  sailing({ center: 0 }, p, 2, 0)
+  assert.ok(p.x < -1.9 && Math.abs(p.z - 40) < 1e-6, 'expected heading-based west turn inside canal')
+  assert.ok(canalWater(0, 85) && canalWater(45, 85) && canalWater(-45, 85))
+  assert.ok(canalWater(0, 99))
 })
 
 test('shipyard planks follow the bending hull and stay inside the collision footprint', async () => {

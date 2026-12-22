@@ -204,11 +204,15 @@ export function advanceDuty(g, dt, visitor = null, speaker = null) {
   const speed = Math.cos(g.phase)
   g.gait = g.span ? Math.abs(speed) * g.speed : 0
   const turn = Math.max(0, Math.min(1, 0.5 - speed * 3))
-  g.yaw = pause
+  const targetYaw = pause
     ? Math.atan2(dx, dz)
     : g.span
       ? Math.atan2(g.dx, g.dz) + Math.PI * turn * turn * (3 - 2 * turn)
       : -Math.sign(g.x) * 0.79
+  if (dt > 0 && Number.isFinite(g.yaw)) {
+    const delta = Math.atan2(Math.sin(targetYaw - g.yaw), Math.cos(targetYaw - g.yaw))
+    g.yaw += delta * (1 - Math.exp(-dt * 8))
+  } else g.yaw = targetYaw
   g.task = g.talking
     ? 'talk'
     : pause

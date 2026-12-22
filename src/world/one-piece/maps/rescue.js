@@ -92,14 +92,13 @@ export function rescue(scene, clock, cast, p, slot, merry = caravel(clock)) {
     line.scale.y = tackle.position.y - (cy + 2.64)
     line.position.set(cx, tackle.position.y - line.scale.y * 0.5, 380.24)
     cradle.position.set(cx, cy - 0.06, 380.24)
-    // Two steps off the hoist. Keep a clear sightline to both speakers
-    // between the mast and starboard rigging.
+    // Step off the hoist along the clear starboard waist, well outside the main mast.
     const walk = smoothstep(e, 6.45, 7.75)
     const talk = smoothstep(e, 12.6, 14.2) - smoothstep(e, 17.6, 19)
-    cast.root.position.set(cx - 0.98 * walk, cy, z - 0.34 * draw)
+    cast.root.position.set(cx - 0.2 * walk, cy, z - 0.34 * draw - 0.96 * walk)
     cast.root.rotation.y = adrift
       ? Math.atan2(p.x + 23, p.z - 380)
-      : -Math.PI * 0.5 * (smoothstep(e, 6, 6.5) + smoothstep(e, 7.7, 8.35)) - 2.44 * talk
+      : -Math.PI * smoothstep(e, 6, 6.6) + Math.PI * talk
     cast.update(t, adrift ? 'struggle' : e < 5 ? 'rest' : 'wave', walk)
     if (adrift) {
       const a = Math.cos(p.yaw),

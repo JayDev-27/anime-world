@@ -487,10 +487,28 @@ function buildRoom(plan) {
   } else {
     if (plan.layout === 'bunkhouse') wheel(1.594, 2.35, -d + 0.76, 0.779)
   }
-  box(wood, 0, 1.405, d - 0.18, 1.75, 2.81, 0.184)
-  box(trim, 0, 1.38, d - 0.304, 1.492, 2.72, 0.09)
-  ball(gold, 0.58, 1.126, d - 0.401, 0.124, 0.124, 0.124)
-  sign('EXIT', 0, 3.183, d - 0.245, 1.06, 0.39, pi)
+  // Double exit doors matching the two-leaf doors on the street facade.
+  const double = address.title === 'Keelhouse'
+  const exitW = double ? 2.72 : 1.72,
+    exitH = double ? 2.66 : 2.72,
+    leafW = exitW * 0.5 - 0.025,
+    exitPaint = double ? 0x2c7a7b : trim,
+    exitTrim = double ? 0x3b2740 : wood
+  box(exitTrim, 0, (exitH + 0.16) * 0.5, d - 0.18, exitW + 0.24, exitH + 0.16, 0.184)
+  for (const s of [-1, 1]) {
+    const lx = s * (leafW * 0.5 + 0.02)
+    box(exitPaint, lx, exitH * 0.5, d - 0.304, leafW, exitH, 0.09)
+    if (double) box(gold, lx, 1.88, d - 0.36, leafW * 0.7, 0.08, 0.04)
+    else {
+      for (const [py, ph] of [
+        [exitH * 0.27, exitH * 0.3],
+        [exitH * 0.7, exitH * 0.38],
+      ])
+        box(exitTrim, lx, py, d - 0.354, leafW * 0.62, ph, 0.03)
+    }
+    ball(gold, s * (double ? 0.18 : 0.13), 1.15, d - 0.385, 0.1, 0.1, 0.1)
+  }
+  sign('EXIT', 0, exitH + 0.48, d - 0.245, double ? 1.38 : 1.06, 0.39, pi)
   for (const s of [-1, 1]) {
     const x = s * 1.39
     post(iron, x, (height + 3.1) * 0.5, 0.35, 0.028, height - 3.1, 0.028)

@@ -180,6 +180,8 @@ body:has(#companion[open])
   outline-offset: 4px;
 }
 #companion .companion-rail {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -219,8 +221,8 @@ body:has(#companion[open])
 }
 #companion .companion-rail span {
   position: absolute;
-  left: 110%;
-  z-index: 1;
+  left: calc(100% + 10px);
+  z-index: 2;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -229,6 +231,7 @@ body:has(#companion[open])
   color: white;
   background: var(--night-ink);
   border-radius: 5px;
+  box-shadow: 0 4px 14px #17183652;
 }
 #companion .companion-rail button:is(:hover, :focus-visible) span {
   opacity: 1;

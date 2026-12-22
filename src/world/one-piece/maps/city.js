@@ -6,6 +6,7 @@ import { kit, pi, cream, iron, gold, green, brick } from './kit.js'
 import { bridgeHeight, crossings, lotCenter, stops } from './route.js'
 import { terraces } from './terraces.js'
 import { buildKeelhouse } from './keelhouse.js'
+import { yagaraBull, yagaraVariants } from './yagara.js'
 
 export function city(scene, clock, directory) {
   const lower = kit(scene, 713, clock)
@@ -416,25 +417,14 @@ export function city(scene, clock, directory) {
       )
     }
   }
-  // Moored launches with raised prows, slatted benches and striped canopies.
-  for (const [x, z, a] of moorings) {
-    origin(x, 0.12, z, a)
-    const hull = pick([brick, green, iron])
-    for (let k = -10; k <= 10; k++) {
-      const w = 2.13 * (1 - (k / 10.6) ** 2),
-        h = 0.35 + 0.37 * (k / 10) ** 4
-      box(wood, 0, 0.2, k * 0.32, w, 0.26, 0.34)
-      for (const s of [-1, 1]) {
-        box(hull, (s * w) / 2, h, k * 0.32, 0.19, 0.63, 0.37)
-        box(gold, (s * w) / 2, h + 0.3, k * 0.32, 0.2, 0.07, 0.39)
-      }
-      if (k % 5 === 0) box(lime, 0, h + 0.08, k * 0.32, w, 0.13, 0.29)
-    }
-    for (const s of [-1, 1])
-      for (const t of [-1, 1]) post(wood, s * 0.9, 1.21, t * 1.15, 0.076, 1.92, 0.076)
-    for (let i = -5; i <= 5; i++)
-      ball(i % 2 ? cream : hull, i * 0.198, 2.23 - 0.1 * (i / 5) ** 2, 0, 0.32, 0.29, 3.6)
-  }
+  // Moored Yagara Bulls resting along the Grand Canal banks, ready to ride.
+  moorings.forEach(([x, z, a], i) => {
+    const bull = yagaraBull({ variant: yagaraVariants[i % yagaraVariants.length], saddle: true })
+    bull.root.position.set(x, 0.04, z)
+    bull.root.rotation.y = a
+    bull.pose(i * 1.7, 0.1)
+    scene.add(bull.root)
+  })
   origin()
   // Merchant brigantines at the deep water berths. The quays stay clear.
   for (const side of [-1, 1]) {

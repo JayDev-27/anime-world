@@ -15,9 +15,11 @@
   position: fixed;
   z-index: 8;
   top: auto;
-  bottom: 17%;
+  bottom: max(15%, 108px);
   width: max-content;
-  left: 2.8%;
+  max-width: min(92vw, 480px);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   background: linear-gradient(90deg, transparent, #101620de 16%, #101620e8 84%, transparent);
@@ -282,7 +284,15 @@
   }
 }
 #waygate[data-gate='sand'] {
-  bottom: 26%;
+  bottom: max(18%, 124px);
+}
+body:has(#seaway #travel:not([hidden])) #waygate {
+  bottom: max(20%, 148px);
+}
+@media (min-width: 761px) and (max-width: 920px) {
+  #waygate {
+    left: max(50%, 425px);
+  }
 }
 @media (max-width: 760px) {
   #waygate,

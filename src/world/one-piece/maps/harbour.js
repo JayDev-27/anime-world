@@ -1,71 +1,40 @@
 import { resident } from '../character/people.js'
-import { lanternray } from './lanternray.js'
+import { yagaraBull, yagaraVariants } from './yagara.js'
 import * as T from 'three'
-import { kit, cream, gold, iron, green, brick, pi } from './kit.js'
+import { kit, pi } from './kit.js'
 
 export function harbour(scene) {
   const group = new T.Group()
   scene.add(group)
-  const hulls = []
+  // Water Seven has no small canal boats — Yagara Bulls swim every lane instead.
+  const bulls = []
+  let idx = 0
   for (const center of [-60, 0, 60])
     for (const s of [-1, 1]) {
-      const hull = new T.Group()
-      const k = kit(hull)
-      const { box, beam, post, finish } = k
-      const enamel = s < 0 ? green : brick
-      for (let i = -9; i <= 9; i++) {
-        const w = 1.59 * (1 - 0.94 * (i / 9) ** 2)
-        const h = 0.29 + 0.33 * (i / 9) ** 4
-        box(0x724433, 0, h - 0.21, i * 0.27, w, 0.39, 0.29)
-        for (const side of [-1, 1]) {
-          box(enamel, side * w * 0.5, h, i * 0.27, 0.136, 0.49, 0.32)
-          box(gold, side * w * 0.5, h + 0.25, i * 0.27, 0.156, 0.053, 0.32)
-        }
-      }
-      for (const side of [-1, 1]) {
-        for (const z of [-0.96, 0.96]) post(iron, side * 0.65, 1.06, z, 0.061, 1.73, 0.061)
-        beam(cream, [side * 0.65, 1.89, -0.96], [side * 0.65, 1.89, 0.96], 0.084)
-        // Seated commuters and cargo.
-        const x = 0.302 * side
-        box(0x864826, 0, 0.53, side * 0.6, 1.35, 0.11, 0.31)
-        resident(
-          k,
-          side > 0 ? 'sailor' : 'passenger',
-          center + 95 + s * 2 + side,
-          x,
-          0.45,
-          -0.62,
-          true,
-        )
-        box(0xac6e42, x, 0.76, 0.68, 0.51, 0.39, 0.48)
-        box(gold, x, 0.76, 0.68, 0.063, 0.401, 0.492)
-      }
-      for (let i = -4; i <= 4; i++)
-        box(
-          i % 2 ? cream : enamel,
-          i * 0.169,
-          2.11 - 0.17 * (i / 4) ** 2,
-          0,
-          0.184,
-          0.09,
-          2.45,
-          0,
-          0,
-          -0.12 * i,
-        )
-      finish()
-      hull.traverse((o) => {
+      const variant = yagaraVariants[idx % yagaraVariants.length]
+      const bull = yagaraBull({ variant, saddle: true })
+      const riderWrap = new T.Group()
+      // Face the seated commuter forward (-z) behind the Yagara Bull's reins.
+      riderWrap.rotation.y = pi
+      const rk = kit(riderWrap)
+      // Inside the rotated group, z = +0.08 lands directly on the plush front bucket seat.
+      resident(rk, s > 0 ? 'sailor' : 'passenger', center + 95 + s * 2, 0, 0.24, 0.08, true)
+      rk.finish()
+      bull.root.add(riderWrap)
+      bull.root.scale.setScalar(0.95)
+      bull.root.traverse((o) => {
         o.castShadow = false
       })
-      group.add(hull)
-      hulls.push({ hull, center, s })
+      group.add(bull.root)
+      bulls.push({ ...bull, center, s, phase: idx * 1.37 })
+      idx++
     }
-  // Loose rays keep to the centre of each channel, between the two hull lanes.
-  const rays = [-60, 0, 60].map((center, i) => {
-    const ray = lanternray({ tint: [0xe0705a, 0x3f8f9c, 0xd99a45][i] })
-    ray.root.scale.setScalar(0.92)
-    group.add(ray.root)
-    return { ...ray, center, phase: i * 2.1 }
+  // Free-swimming Yagara Bulls glide along the centre of each channel.
+  const swimmers = [-60, 0, 60].map((center, i) => {
+    const bull = yagaraBull({ variant: yagaraVariants[(i + 1) % yagaraVariants.length], saddle: true })
+    bull.root.scale.setScalar(0.9)
+    group.add(bull.root)
+    return { ...bull, center, phase: i * 2.1 }
   })
   const birds = new T.InstancedMesh(
     new T.ConeGeometry(0.13, 1, 5),
@@ -78,25 +47,28 @@ export function harbour(scene) {
   return (t, show, wakes, swimmer, dt) => {
     group.visible = show
     if (!show) return
-    for (const [i, boat] of hulls.entries()) {
-      const { hull, center, s } = boat
-      boat.angle ??= t * 0.087 + center * 0.13 + s * 1.7
+    for (const [i, bull] of bulls.entries()) {
+      const { root, pose, center, s, phase } = bull
+      bull.angle ??= t * 0.087 + center * 0.13 + s * 1.7
       const offset = (center ? 5.16 : 4.96) * s
-      const next = 37.5 + Math.sin(boat.angle + dt * 0.087) * 32
+      const next = 37.5 + Math.sin(bull.angle + dt * 0.087) * 32
       const blocked =
         swimmer && Math.abs(swimmer.x - center - offset) < 1.26 && Math.abs(swimmer.z - next) < 3.2
-      if (!blocked) boat.angle += dt * 0.087
-      const angle = boat.angle
-      wakes[i].set(center + offset, 37.5 + Math.sin(angle) * 32, blocked ? 0 : Math.cos(angle), 0)
-      hull.position.set(
+      if (!blocked) bull.angle += dt * 0.087
+      const angle = bull.angle
+      const vz = Math.cos(angle)
+      wakes[i].set(center + offset, 37.5 + Math.sin(angle) * 32, blocked ? 0 : vz, 0)
+      root.position.set(
         center + offset,
-        0.046 * Math.sin(t * 3 + angle),
+        0.04 * Math.sin(t * 2.4 + angle),
         37.5 + Math.sin(angle) * 32,
       )
-      hull.rotation.y = Math.cos(angle) > 0 ? 0 : pi
-      hull.rotation.z = 0.04 * Math.cos(t * 2.1 + center)
+      // Yagara Bull faces local -z; rotate to pi when travelling toward +z.
+      root.rotation.y = vz > 0 ? pi : 0
+      root.rotation.z = 0.03 * Math.cos(t * 1.8 + center)
+      pose(t + phase, blocked ? 0.15 : 0.45 + 0.55 * Math.abs(vz))
     }
-    for (const { root, pose, center, phase } of rays) {
+    for (const { root, pose, center, phase } of swimmers) {
       const a = t * 0.11 + phase
       root.position.set(center + 0.7 * Math.sin(a * 3), 0.02, 37.5 + Math.sin(a) * 30)
       root.rotation.y = Math.atan2(-2.1 * Math.cos(a * 3), -30 * Math.cos(a))

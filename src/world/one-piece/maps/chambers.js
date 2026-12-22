@@ -196,8 +196,17 @@ export function chambers(plan) {
     grand ? 5.31 : 3.76,
     grand ? 0.765 : 0.517,
   )
-  box(wood, 0, 1.53, d - 0.21, 2.63, 3.06, 0.21)
-  sign('EXIT', 0, 3.33, d - 0.26, 1.53, 0.43, pi)
+  box(accent, 0, 1.56, d - 0.18, 2.84, 3.12, 0.18)
+  for (const s of [-1, 1]) {
+    box(wood, s * 0.66, 1.49, d - 0.29, 1.28, 2.98, 0.09)
+    for (const [py, ph] of [
+      [0.82, 0.92],
+      [2.12, 1.1],
+    ])
+      box(accent, s * 0.66, py, d - 0.34, 0.84, ph, 0.03)
+    ball(gold, s * 0.16, 1.26, d - 0.37, 0.095, 0.095, 0.095)
+  }
+  sign('EXIT', 0, 3.38, d - 0.26, 1.53, 0.43, pi)
   for (const f of plan.blocks) {
     const { type, x, z, w: a, d: b } = f
     origin(x, 0, z)

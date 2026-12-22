@@ -45,6 +45,13 @@ export function shopRoute(plan) {
   }
 }
 
+const smooth = (t) => {
+  const k = Math.max(0, Math.min(1, t))
+  return k * k * (3 - 2 * k)
+}
+const turnAngle = (from, to, k) =>
+  from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * smooth(k)
+
 export function shopActivity(route, customer, helper, keeper, t) {
   const { browse, pay, heading, length } = route
   const cycle = t + keeper.profile.index * 4.37
@@ -57,8 +64,15 @@ export function shopActivity(route, customer, helper, keeper, t) {
   const angle = yard ? Math.atan2((pay.x - browse.x) * (1 - f), (pay.z - browse.z) * f) : heading
   customer.gait = Math.min(1, (6 * v * (1 - v) * length) / 4)
   customer.stride = ((Math.floor(cycle / 22) * 2 + (u < 12 ? f : 2 - f)) * length * Math.PI) / 0.57
+  // Blend turns across the four pauses so shoppers pivot smoothly instead of snapping.
   customer.yaw =
-    u < 3.72 || u > 19.12 ? browse.yaw : u < 8 ? angle : u < 14.73 ? pay.yaw : angle + Math.PI
+    u < 4.2
+      ? turnAngle(browse.yaw, angle, (u - 3.35) / 0.85)
+      : u < 8.55
+        ? turnAngle(angle, pay.yaw, (u - 7.7) / 0.85)
+        : u < 15.25
+          ? turnAngle(pay.yaw, angle + Math.PI, (u - 14.4) / 0.85)
+          : turnAngle(angle + Math.PI, browse.yaw, (u - 18.65) / 0.85)
   const ordering = u > 8.2 && u < 10.8
   const listening = u >= 10.8 && u < 14.65
   customer.speech = ordering
@@ -80,7 +94,9 @@ export function shopActivity(route, customer, helper, keeper, t) {
   })
   helper.yaw = route.helper.yaw + 0.19 * Math.sin(cycle * 1.32)
   if (!keeper.talking && !keeper.rest && keeper.gait < 0.05 && (listening || ordering)) {
-    keeper.yaw = Math.atan2(customer.x - keeper.x, customer.z - keeper.z)
+    const face = Math.atan2(customer.x - keeper.x, customer.z - keeper.z)
+    const blend = smooth((u - 8.2) / 0.35) * (1 - smooth((u - 14.3) / 0.35))
+    keeper.yaw = turnAngle(keeper.yaw, face, blend)
     keeper.speech = listening
     keeper.task = listening ? 'talk' : 'serve'
   }

@@ -69,16 +69,22 @@ export function openSea(x, z, swimming = false) {
 export function wharf(p) {
   return p.z > 89 && p.z <= 92 && Math.abs(p.x + 16) < 4
 }
+export function canalWater(x, z) {
+  if (openSea(x, z)) return true
+  if (z >= 94.8 && z <= 101 && Math.abs(x) < 112 && (x <= 9 || z > 98.3) && Math.abs(x - 104) > 2)
+    return true
+  if (z >= 83.0 && z <= 87.2 && x >= -63 && x <= 63) return true
+  const center = [-60, 0, 60].find((w) => Math.abs(x - w) < (w ? 5.2 : 8.2))
+  if (center === undefined || z < 2.2) return false
+  if (z > 74.5 && z < 83.0) return Math.abs(x - center) < 2.7
+  return z <= (center === 60 ? 91.5 : 95)
+}
 export function sailing(boat, p, forward, strafe) {
-  if (boat.sea) {
-    const dx = strafe * Math.cos(p.yaw) - forward * Math.sin(p.yaw)
-    const dz = -forward * Math.cos(p.yaw) - strafe * Math.sin(p.yaw)
-    if (openSea(p.x + dx, p.z)) p.x += dx
-    if (openSea(p.x, p.z + dz)) p.z += dz
-  } else {
-    p.z = Math.min(73.8, Math.max(2, p.z - forward))
-    p.x = Math.max(boat.center - 2.6, Math.min(boat.center + 2.6, p.x + strafe))
-  }
+  const dx = strafe * Math.cos(p.yaw) - forward * Math.sin(p.yaw)
+  const dz = -forward * Math.cos(p.yaw) - strafe * Math.sin(p.yaw)
+  const can = boat.sea ? openSea : canalWater
+  if (can(p.x + dx, p.z)) p.x += dx
+  if (can(p.x, p.z + dz)) p.z += dz
 }
 export function returnToStreet(p, room) {
   Object.assign(p, room.outside)

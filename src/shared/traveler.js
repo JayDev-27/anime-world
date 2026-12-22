@@ -399,6 +399,25 @@ export function rig(index, role, close = false, civic = false) {
         fore.rotation.x = T.MathUtils.lerp(fore.rotation.x, -0.89, bend)
       }
     }
+    if (p.reins) {
+      const hold = p.reins
+      const pace = p.pace ?? 0
+      const bounce = Math.sin(localTime * (2.2 + pace * 2.2)) * (0.018 + 0.028 * pace)
+      hips.position.y += bounce * 0.65 * hold
+      chest.rotation.x += (0.06 + 0.12 * pace + bounce * 0.7) * hold
+      chest.rotation.z += -(p.bank ?? 0) * 0.16 * hold
+      head.rotation.x -= (0.04 + 0.05 * pace) * hold
+      head.rotation.y += (p.bank ?? 0) * 0.22 * hold
+      for (const { s, arm, fore, thigh, knee } of limbs) {
+        // Legs rest naturally forward on the Yagara Bull's bucket seat.
+        thigh.rotation.x = T.MathUtils.lerp(thigh.rotation.x, -1.32, hold)
+        knee.rotation.x = T.MathUtils.lerp(knee.rotation.x, 1.62, hold)
+        // Hands reach forward and slightly inward holding the rope reins.
+        arm.rotation.x = T.MathUtils.lerp(arm.rotation.x, -0.72 + bounce * 1.4, hold)
+        arm.rotation.z = T.MathUtils.lerp(arm.rotation.z, -s * 0.16, hold)
+        fore.rotation.x = T.MathUtils.lerp(fore.rotation.x, -0.82 - bounce, hold)
+      }
+    }
     if (p.chair) {
       hips.position.y = 0.589
       for (const { thigh, knee, foot } of limbs) {
@@ -623,6 +642,9 @@ export function travelerAvatar(slot, guest) {
     body.task = swim ? 'swim' : 'travel'
     body.trek = true
     body.sitting = frame.sitting ?? 0
+    body.reins = frame.reins ?? 0
+    body.pace = frame.pace ?? 0
+    body.bank = frame.bank ?? 0
     body.swimmer = swim
     if (swim) body.gait = body.air = body.run = 0
     actor.pose(time, body)

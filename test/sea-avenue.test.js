@@ -73,8 +73,12 @@ test('movement, expressions and conversation track the same actor and resume wit
   const g = dutyRoster().find((g) => g.profile.job === 'dispatch runner')
   const near = { x: courtX + g.x + 1, z: g.z },
     at = [g.x, g.z, g.stride]
+  const startYaw = g.yaw
   advanceDuty(g, 0.08, near)
   assert.equal(g.gait, 0)
+  const firstStep = Math.abs(Math.atan2(Math.sin(g.yaw - startYaw), Math.cos(g.yaw - startYaw)))
+  const fullTurn = Math.abs(Math.atan2(Math.sin(Math.atan2(1, 0) - startYaw), Math.cos(Math.atan2(1, 0) - startYaw)))
+  if (fullTurn > 0.2) assert.ok(firstStep < fullTurn, 'expected gradual turn toward visitor')
   for (let i = 0; i < 100; i++) advanceDuty(g, 0.08, near, { profile: g.profile, mood: 'news' })
   assert.deepEqual([g.x, g.z, g.stride], at)
   assert.equal(g.task, 'talk')

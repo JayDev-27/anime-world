@@ -76,8 +76,13 @@ export function patrol(route, t, idx, out = {}) {
     const shift = 0.59 * direction * Math.cos(pi * turn)
     out.x = route.x + phase * route.dx + (shift * route.dz) / route.length
     out.z = route.z + phase * route.dz - (shift * route.dx) / route.length
-    out.yaw = Math.atan2(route.dx, route.dz) + (direction < 0 ? pi : 0) + pi * turn
-    out.gait = Math.min(1, v * 3, Math.max(0, (span - 2.4 - v) * 3))
+    // Subtract pi * turn so the actor faces into the lateral lane-change arc
+    // (sin/cos of -pi/2 matches the actual sideways velocity) instead of spinning backward.
+    out.yaw = Math.atan2(route.dx, route.dz) + (direction < 0 ? pi : 0) - pi * turn
+    const walkGait = Math.min(1, v * 3, Math.max(0, (span - 2.4 - v) * 3))
+    out.gait = Math.max(walkGait, Math.sin(pi * turn) * 0.85)
+    out.turn = turn
+    out.turnCount = Math.floor((t + route.phase * span * 2) / span)
   }
   out.y = streetHeight(out.x, out.z)
   return out
@@ -185,7 +190,7 @@ export function shopkeeper(scene, plan) {
     p.speech = p.talking && conversation.speaking
     p.rest = onBreak(profile, t)
     p.shift = phase
-    if (!p.talking && !p.rest) elapsed += Math.min(0.08, t - previous)
+    if (!p.talking && !p.rest) elapsed += Math.min(0.08, Math.max(0, t - previous))
     if (conversation.active?.profile === customer.profile)
       pause += Math.max(0, Math.min(t - previous, 0.12))
     previous = t
@@ -294,9 +299,10 @@ export function population(scene, folk) {
     previous = t
     if (!show) return null
     camera.getWorldDirection(front)
+    lens.updateMatrixWorld()
     screen.setFromProjectionMatrix(
-      view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
-      camera.coordinateSystem,
+      view.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse),
+      lens.coordinateSystem,
     )
     const shift = period(t)
     let nearest = null,
@@ -313,16 +319,22 @@ export function population(scene, folk) {
       if (p.talking || p.rest || hurt === 'stagger' || hurt === 'down') p.delay += dt
       const cycle = routeTime(t - p.delay, i)
       patrol(route, cycle.time, i, p)
-      p.stride = (cycle.time * (route.radius ? 1.19 : 1.05 + (i % 5) * 0.098) * Math.PI) / 0.57
-      p.gait *= p.rest ? 0 : cycle.gait
+      const speed = route.radius ? 1.19 : 1.05 + (i % 5) * 0.098
+      const turnTravel = route.radius
+        ? 0
+        : (p.turnCount ?? 0) * 1.18 + 0.59 * (1 - Math.cos(pi * (p.turn ?? 0)))
+      p.stride = ((cycle.time * speed + turnTravel) * Math.PI) / 0.57
+      p.gait *= p.rest ? 0 : Math.max(cycle.gait, route.radius ? 0 : Math.sin(pi * (p.turn ?? 0)) * 0.85)
       const x = p.x - camera.position.x,
         z = p.z - camera.position.z
       const d = x * x + z * z
       const ahead = x * front.x + z * front.z
-      if (!p.talking && (d > 94 ** 2 || Math.abs(camera.position.y - p.y) > 35 || ahead < -3))
+      // Keep actors behind the player visible to the trailing third-person lens.
+      if (!p.talking && (d > 94 ** 2 || Math.abs(camera.position.y - p.y) > 35 || ahead < -10))
         return
       if (p.talking) {
         p.gait = 0
+        p.avoid = 0
         p.yaw = Math.atan2(
           camera.position.x - conversation.active.x,
           camera.position.z - conversation.active.z,
@@ -330,23 +342,36 @@ export function population(scene, folk) {
         p.x = conversation.active.x
         p.z = conversation.active.z
         p.y = conversation.active.y
-      } else if (d < 4 && Math.abs(camera.position.y - p.y) < 3) {
-        const nx = Math.cos(p.yaw),
-          nz = -Math.sin(p.yaw)
-        const side = x * nx + z * nz
-        const shift = Math.max(0, 0.96 - Math.abs(side)) * Math.min(1, (4 - d) * 0.45)
-        for (const sign of [side < 0 ? -1 : 1, side < 0 ? 1 : -1]) {
-          const delta =
-            sign === Math.sign(side) || side === 0
-              ? sign * shift
-              : sign * (shift + Math.abs(side) * 2)
-          const u = p.x + delta * nx,
-            v = p.z + delta * nz
+      } else {
+        let targetAvoid = 0
+        if (d < 4 && Math.abs(camera.position.y - p.y) < 3) {
+          const nx = Math.cos(p.yaw),
+            nz = -Math.sin(p.yaw)
+          const side = x * nx + z * nz
+          // Latch the sidestep side until clear so crossing dead-center never snaps across.
+          if (Math.abs(p.avoid ?? 0) < 0.05) p.avoidSide = side < 0 ? -1 : 1
+          const wanted = Math.max(0, 0.96 - Math.abs(side)) * Math.min(1, (4 - d) * 0.45)
+          targetAvoid = (p.avoidSide ?? 1) * wanted
+        }
+        const blend = 1 - Math.exp(-dt * 6)
+        p.avoid = (p.avoid ?? 0) + (targetAvoid - (p.avoid ?? 0)) * blend
+        if (Math.abs(p.avoid) > 0.01) {
+          const nx = Math.cos(p.yaw),
+            nz = -Math.sin(p.yaw)
+          const u = p.x + p.avoid * nx,
+            v = p.z + p.avoid * nz
           if (walkable(u, v) && Math.abs(streetHeight(u, v) - p.y) < 0.32) {
             p.x = u
             p.z = v
             p.y = streetHeight(u, v)
-            break
+          } else if (
+            walkable(p.x - p.avoid * nx, p.z - p.avoid * nz) &&
+            Math.abs(streetHeight(p.x - p.avoid * nx, p.z - p.avoid * nz) - p.y) < 0.32
+          ) {
+            p.avoidSide = -(p.avoidSide ?? 1)
+            p.x -= p.avoid * nx
+            p.z -= p.avoid * nz
+            p.y = streetHeight(p.x, p.z)
           }
         }
       }

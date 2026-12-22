@@ -4,6 +4,7 @@ import {
   cameraPosition,
   dot,
   float,
+  floor,
   Fn,
   fract,
   max,
@@ -12,6 +13,7 @@ import {
   normalize,
   positionWorld,
   select,
+  sin,
   smoothstep,
   step,
   uniform,
@@ -116,16 +118,20 @@ export function leafGeometry({ w, h, style, paint, trim, metal }, side = -1) {
   return merged
 }
 
-// Trace the view ray through a box behind the opening. The room has real
-// parallax from any angle without cutting a hole in the merged facade.
+// Trace the view ray through a furnished room behind the opening so the
+// doorway shows real 3D parallax depth and props without cutting the facade.
 function hall({ w, h, dx, dz, x, y, z }) {
   const material = new T.MeshBasicNodeMaterial()
   const right = uniform(new T.Vector3(dz, 0, -dx)),
     inward = uniform(new T.Vector3(-dx, 0, -dz)),
     base = uniform(new T.Vector3(x, y, z))
-  const half = float(w * 0.5 + 0.9),
-    top = float(h + 0.35),
-    depth = float(4.4)
+  const halfNum = w * 0.5 + 1.25
+  const topNum = h + 0.55
+  const depthNum = 5.4
+  const cHalfNum = Math.min(halfNum - 0.68, 1.38)
+  const half = float(halfNum),
+    top = float(topNum),
+    depth = float(depthNum)
   material.colorNode = Fn(() => {
     const p = positionWorld.sub(base)
     const ray = normalize(positionWorld.sub(cameraPosition))
@@ -134,36 +140,232 @@ function hall({ w, h, dx, dz, x, y, z }) {
     const a = dot(ray, right),
       b = ray.y,
       n = max(dot(ray, inward), 0.001)
+    const ia = float(1).div(select(abs(a).lessThan(0.0001), float(0.0001), a))
+    const ib = float(1).div(select(abs(b).lessThan(0.0001), float(0.0001), b))
+    const inw = float(1).div(n)
+
+    // Intersect room shell planes first.
     const side = select(a.greaterThan(0), half, half.negate())
     const lid = select(b.greaterThan(0), top, float(0))
-    const tu = side.sub(u).div(select(abs(a).lessThan(0.0001), float(0.0001), a))
-    const tv = lid.sub(v).div(select(abs(b).lessThan(0.0001), float(0.0001), b))
-    const tn = depth.div(n)
-    const t = min(min(tu, tv), tn).toVar()
-    const U = u.add(a.mul(t)),
-      V = v.add(b.mul(t)),
-      N = n.mul(t)
-    const seam = smoothstep(
-      0.02,
-      0.05,
-      abs(fract(U.mul(2.6)).sub(0.5))
+    const tu = side.sub(u).mul(ia)
+    const tv = lid.sub(v).mul(ib)
+    const tn = depth.mul(inw)
+    const bestT = min(min(tu, tv), tn).toVar()
+    const U = u.add(a.mul(bestT)),
+      V = v.add(b.mul(bestT)),
+      N = n.mul(bestT)
+
+    // Floor planks + woven teal & gold runner rug leading to the counter.
+    const plankSeam = smoothstep(
+      0.025,
+      0.06,
+      abs(fract(U.mul(2.5)).sub(0.5))
         .mul(2)
         .oneMinus(),
     )
-    const boards = mix(vec3(0.1, 0.05, 0.028), vec3(0.36, 0.19, 0.095), seam)
-    const wall = mix(vec3(0.2, 0.1, 0.055), vec3(0.62, 0.42, 0.24), smoothstep(0, 0.12, V.sub(0.8)))
-    const post = smoothstep(0.46, 0.48, abs(fract(N.mul(0.72)).sub(0.5)))
-    const wing = mix(wall, vec3(0.17, 0.08, 0.045), post)
-    const beams = mix(vec3(0.16, 0.085, 0.05), vec3(0.3, 0.17, 0.09), step(0.4, fract(N.mul(1.3))))
-    const back = tn.lessThanEqual(min(tu, tv))
-    const flat = tv.lessThan(tu)
-    const tone = select(back, wall, select(flat, select(b.greaterThan(0), beams, boards), wing))
-    // A hanging lamp halfway down the room lights whatever the ray reached.
-    const lamp = vec3(U, V.sub(top.mul(0.72)), N.sub(2.3))
-    const glow = float(1.5).div(dot(lamp, lamp).mul(0.42).add(0.72))
-    return tone.mul(vec3(1.18, 0.93, 0.66)).mul(glow)
+    const plankVar = fract(sin(floor(U.mul(2.5)).mul(17.3).add(0.7)).mul(437.5)).mul(0.06)
+    const boards = mix(vec3(0.09, 0.048, 0.026), vec3(0.32, 0.175, 0.09), plankSeam).add(plankVar)
+    const rugEdgeU = abs(U)
+    const onRug = step(rugEdgeU, float(0.68)).mul(step(0.32, N)).mul(step(N, float(2.58)))
+    const rugBorder = max(
+      step(0.57, rugEdgeU),
+      max(step(N, float(0.46)), step(2.44, N)),
+    )
+    const rugTone = mix(vec3(0.11, 0.34, 0.35), vec3(0.76, 0.57, 0.24), rugBorder)
+    const rugPattern = step(0.46, abs(fract(N.mul(2.2)).sub(0.5))).mul(step(rugEdgeU, float(0.48)))
+    const floorCol = mix(
+      boards,
+      mix(rugTone, vec3(0.74, 0.58, 0.28), rugPattern.mul(0.5)),
+      onRug,
+    )
+    // Grounded ambient shadows beneath counter and side crates.
+    const shCounter = smoothstep(0.48, 0.0, max(float(0), float(2.6).sub(N))).mul(
+      smoothstep(cHalfNum + 0.35, cHalfNum - 0.1, abs(U)),
+    )
+    const shLeft = smoothstep(0.55, 0.0, max(float(0), abs(U.add(1.32)).sub(0.42))).mul(
+      smoothstep(0.55, 0.0, max(float(0), abs(N.sub(2.2)).sub(0.38))),
+    )
+    const shRight = smoothstep(0.55, 0.0, max(float(0), abs(U.sub(1.36)).sub(0.42))).mul(
+      smoothstep(0.55, 0.0, max(float(0), abs(N.sub(2.12)).sub(0.38))),
+    )
+    const floorAO = float(1).sub(max(shCounter, max(shLeft, shRight)).mul(0.52))
+    const floorFinal = floorCol.mul(floorAO)
+
+    // Back wall: dark wainscot, stocked multi-colored shelves, framed nautical chart.
+    const dado = smoothstep(0.9, 0.98, V)
+    const plaster = vec3(0.56, 0.41, 0.27)
+    const wainscot = mix(
+      vec3(0.16, 0.085, 0.048),
+      vec3(0.24, 0.13, 0.072),
+      smoothstep(0.1, 0.22, abs(fract(U.mul(3.2)).sub(0.5))),
+    )
+    const backBase = mix(wainscot, plaster, dado)
+    // Shelving grid on left & right of center chart.
+    const inShelfZone = step(0.76, abs(U)).mul(step(1.04, V)).mul(step(V, float(2.46)))
+    const shelfBoard = step(0.42, abs(fract(V.mul(2.1)).sub(0.5)))
+    const cellX = floor(U.mul(4.5)),
+      cellY = floor(V.mul(2.1))
+    const hVal = fract(sin(cellX.mul(12.98).add(cellY.mul(78.23))).mul(4375.5))
+    const itemFill = step(fract(V.mul(2.1)), float(0.45).add(hVal.mul(0.36))).mul(
+      step(0.08, fract(U.mul(4.5))),
+    )
+    const itemCol = mix(
+      mix(vec3(0.15, 0.38, 0.39), vec3(0.68, 0.31, 0.22), step(0.33, hVal)),
+      vec3(0.78, 0.62, 0.34),
+      step(0.66, hVal),
+    )
+    const shelfCell = mix(vec3(0.11, 0.06, 0.036), itemCol, itemFill)
+    const shelfContent = mix(shelfCell, vec3(0.28, 0.15, 0.078), shelfBoard)
+    const backShelved = mix(backBase, shelfContent, inShelfZone)
+    // Framed nautical chart centered above the counter.
+    const inFrame = step(abs(U), float(0.64)).mul(step(1.36, V)).mul(step(V, float(2.36)))
+    const inCanvas = step(abs(U), float(0.56)).mul(step(1.44, V)).mul(step(V, float(2.28)))
+    const waveLine = smoothstep(0.03, 0.0, abs(V.sub(1.86).sub(sin(U.mul(5.2)).mul(0.09))))
+    const island = step(lengthCheck(U, V), float(0.16))
+    const parchment = mix(
+      mix(vec3(0.76, 0.66, 0.46), vec3(0.24, 0.39, 0.49), waveLine.mul(0.75)),
+      vec3(0.48, 0.38, 0.24),
+      island.mul(0.55),
+    )
+    const chartCol = mix(vec3(0.19, 0.1, 0.055), parchment, inCanvas)
+    const backFinal = mix(backShelved, chartCol, inFrame)
+
+    // Side walls: dark wainscot, timber structural posts, shelving hints.
+    const post = smoothstep(0.45, 0.485, abs(fract(N.mul(0.72)).sub(0.5)))
+    const sideDado = mix(vec3(0.15, 0.08, 0.044), vec3(0.48, 0.34, 0.22), dado)
+    const sideShelf = step(1.22, V).mul(step(V, float(2.2))).mul(step(0.44, abs(fract(V.mul(2.0)).sub(0.5))))
+    const sideFinal = mix(mix(sideDado, vec3(0.22, 0.115, 0.06), sideShelf), vec3(0.13, 0.065, 0.036), post)
+
+    // Ceiling: dark plank bays and deep timber rafters.
+    const beamMask = step(0.42, fract(N.mul(1.1)))
+    const ceilFinal = mix(vec3(0.12, 0.065, 0.036), vec3(0.26, 0.145, 0.075), beamMask)
+
+    const backHit = tn.lessThanEqual(min(tu, tv))
+    const flatHit = tv.lessThan(tu)
+    const col = select(backHit, backFinal, select(flatHit, select(b.greaterThan(0), ceilFinal, floorFinal), sideFinal)).toVar()
+    const hitU = U.toVar(),
+      hitV = V.toVar(),
+      hitN = N.toVar()
+    const isEmissive = float(0).toVar()
+
+    // Helper: analytical ray-AABB test against an interior prop box.
+    const prop = (x0, x1, y0, y1, z0, z1, shadeFn, emit = 0) => {
+      const tx1 = float(x0).sub(u).mul(ia),
+        tx2 = float(x1).sub(u).mul(ia)
+      const ty1 = float(y0).sub(v).mul(ib),
+        ty2 = float(y1).sub(v).mul(ib)
+      const tz1 = float(z0).mul(inw),
+        tz2 = float(z1).mul(inw)
+      const tMinX = min(tx1, tx2),
+        tMaxX = max(tx1, tx2)
+      const tMinY = min(ty1, ty2),
+        tMaxY = max(ty1, ty2)
+      const tMinZ = min(tz1, tz2),
+        tMaxZ = max(tz1, tz2)
+      const tEnter = max(max(tMinX, tMinY), tMinZ)
+      const tExit = min(min(tMaxX, tMaxY), tMaxZ)
+      const valid = tExit.greaterThanEqual(max(tEnter, float(0.001))).and(tEnter.lessThan(bestT))
+      const hx = u.add(a.mul(tEnter)),
+        hy = v.add(b.mul(tEnter)),
+        hz = n.mul(tEnter)
+      const isTop = tMinY.greaterThanEqual(max(tMinX, tMinZ))
+      const isSide = tMinX.greaterThanEqual(max(tMinY, tMinZ))
+      const pc = shadeFn(hx, hy, hz, isTop, isSide)
+      bestT.assign(select(valid, tEnter, bestT))
+      col.assign(select(valid, pc, col))
+      hitU.assign(select(valid, hx, hitU))
+      hitV.assign(select(valid, hy, hitV))
+      hitN.assign(select(valid, hz, hitN))
+      isEmissive.assign(select(valid, float(emit), isEmissive))
+    }
+
+    // Center shop counter (walnut & teal paneled front, warm honey oak top).
+    prop(-cHalfNum, cHalfNum, 0, 0.96, 2.6, 3.4, (hx, hy, _hz, isTop) => {
+      const topCap = step(0.86, hy)
+      const panelEdge = max(
+        step(0.41, abs(fract(hx.mul(1.45)).sub(0.5))),
+        max(step(hy, float(0.14)), step(0.76, hy)),
+      )
+      const trimBand = max(
+        step(0.79, hy).mul(step(hy, float(0.84))),
+        step(0.08, hy).mul(step(hy, float(0.13))),
+      )
+      const frontTone = mix(
+        mix(vec3(0.14, 0.34, 0.34), vec3(0.24, 0.125, 0.068), panelEdge),
+        vec3(0.72, 0.54, 0.24),
+        trimBand,
+      )
+      const oakTop = mix(vec3(0.52, 0.33, 0.17), vec3(0.62, 0.4, 0.22), fract(hx.mul(3.0)))
+      return select(isTop, oakTop, mix(frontTone, oakTop, topCap))
+    })
+
+    // Folded cloth / ledger stack on the left side of the counter.
+    prop(-0.92, -0.34, 0.96, 1.24, 2.8, 3.22, (_hx, hy, _hz, isTop) =>
+      select(
+        isTop,
+        vec3(0.84, 0.75, 0.56),
+        mix(vec3(0.17, 0.42, 0.41), vec3(0.76, 0.44, 0.28), step(1.1, hy)),
+      ),
+    )
+
+    // Glowing brass counter lantern.
+    prop(0.22, 0.48, 0.96, 1.4, 2.88, 3.14, (_hx, hy) =>
+      mix(vec3(0.2, 0.13, 0.07), vec3(1.0, 0.84, 0.48), step(1.04, hy).mul(step(hy, float(1.3)))),
+      0.82,
+    )
+
+    // Supply bottle/jar pair on the right side of the counter.
+    prop(0.64, 0.82, 0.96, 1.32, 2.94, 3.12, () => vec3(0.18, 0.48, 0.38))
+
+    // Left crate & stacked parcel framing the left edge of the doorway.
+    prop(-1.72, -0.92, 0, 0.74, 1.85, 2.58, (hx, hy) => {
+      const slat = step(0.42, abs(fract(hy.mul(4.5)).sub(0.5)))
+      const edge = step(0.32, abs(hx.add(1.32)))
+      return mix(vec3(0.46, 0.29, 0.15), vec3(0.2, 0.11, 0.058), max(slat, edge))
+    })
+    prop(-1.58, -1.04, 0.74, 1.22, 1.98, 2.48, () => vec3(0.56, 0.36, 0.19))
+
+    // Right crate & cargo box framing the right edge of the doorway.
+    prop(0.96, 1.78, 0, 0.84, 1.75, 2.52, (_hx, hy) => {
+      const strap = max(step(0.14, hy).mul(step(hy, float(0.2))), step(0.64, hy).mul(step(hy, float(0.7))))
+      return mix(vec3(0.42, 0.24, 0.12), vec3(0.17, 0.16, 0.18), strap)
+    })
+    prop(1.08, 1.64, 0.84, 1.26, 1.86, 2.38, () => vec3(0.66, 0.54, 0.34))
+
+    // Hanging pendant lamp shade & iron cord in the upper center of the doorway.
+    prop(-0.025, 0.025, 2.36, topNum, 2.17, 2.23, () => vec3(0.12, 0.1, 0.11))
+    prop(-0.28, 0.28, 2.12, 2.38, 1.92, 2.48, (_hx, hy, _hz, isTop) =>
+      select(
+        isTop,
+        vec3(0.24, 0.17, 0.1),
+        mix(vec3(1.0, 0.82, 0.45), vec3(0.28, 0.19, 0.1), step(2.26, hy)),
+      ),
+      0.88,
+    )
+
+    // Warm indoor lighting: pendant overhead + counter lantern + soft threshold daylight.
+    const pendantVec = vec3(hitU, hitV.sub(2.08), hitN.sub(2.2))
+    const pendantLight = float(1.18).div(dot(pendantVec, pendantVec).mul(0.32).add(0.88))
+    const lanternVec = vec3(hitU.sub(0.35), hitV.sub(1.22), hitN.sub(3.0))
+    const lanternLight = float(0.48).div(dot(lanternVec, lanternVec).mul(0.9).add(0.35))
+    const doorwayFill = smoothstep(2.6, 0.0, hitN).mul(0.26)
+    // Corner and threshold darkening keeps the room deep and grounded.
+    const cornerAO = float(1)
+      .sub(smoothstep(halfNum - 0.85, halfNum, abs(hitU)).mul(0.28))
+      .sub(smoothstep(depthNum - 0.9, depthNum, hitN).mul(0.18))
+    const lit = col
+      .mul(vec3(1.12, 0.93, 0.72))
+      .mul(pendantLight.add(lanternLight).add(doorwayFill))
+      .mul(max(float(0.45), cornerAO))
+    return mix(lit, col.mul(vec3(1.18, 1.0, 0.72)), isEmissive)
   })()
   return material
+}
+
+function lengthCheck(u, v) {
+  const du = u.sub(0.18),
+    dv = v.sub(1.86)
+  return du.mul(du).add(dv.mul(dv)).sqrt()
 }
 
 function hanging(spec) {
@@ -224,7 +426,7 @@ function curtain() {
     zIndex: '4',
     opacity: '0',
     pointerEvents: 'none',
-    transition: 'opacity .26s ease',
+    transition: 'opacity .18s ease',
     background: 'radial-gradient(ellipse at 50% 46%, #4a2b16 0%, #1c0f0a 55%, #0a0606 100%)',
   })
   document.body.append(shade)
@@ -244,7 +446,7 @@ export function walkThrough(spec, from) {
     end = at(within)
   const gap = Math.hypot(mark.x - from.x, mark.z - from.z)
   const lead = Math.max(0.12, gap / (gap > 3.5 ? 6 : pace))
-  const pause = 0.34,
+  const pause = 0.08,
     through = (approach - within) / pace
   const total = lead + pause + through
   return {
@@ -259,7 +461,7 @@ export function walkThrough(spec, from) {
           k < 1 && gap > 0.25
             ? Math.atan2(mark.x - from.x, mark.z - from.z)
             : Math.atan2(-spec.dx, -spec.dz),
-        open: Math.max(0, Math.min(1, (time - lead + 0.12) / 0.55)),
+        open: Math.max(0, Math.min(1, (time - lead + 0.25) / 0.35)),
         // The view settles behind the traveler, square to the door.
         look: Math.atan2(spec.dx, spec.dz),
         near: 1 - go,
@@ -302,7 +504,7 @@ export function doorsteps(scene, { shown = () => {} } = {}) {
     openness = 0,
     hold = 0
   // Let the new scene draw a few frames before the veil lifts.
-  const reveal = () => (hold = 0.14)
+  const reveal = () => (hold = 0.08)
   function hang(spec) {
     drop()
     door = hanging(spec)
@@ -333,7 +535,7 @@ export function doorsteps(scene, { shown = () => {} } = {}) {
       if (job) return
       if (!spec || still()) {
         veil(true)
-        job = { wait: 0.26, swap }
+        job = { wait: 0.18, swap }
         return
       }
       hang(spec)
@@ -343,7 +545,7 @@ export function doorsteps(scene, { shown = () => {} } = {}) {
     leave(spec, swap) {
       if (job) return
       veil(true)
-      job = { wait: 0.26, swap, out: spec && !still() ? spec : null }
+      job = { wait: 0.18, swap, out: spec && !still() ? spec : null }
     },
     // The camera may look along the walk even where collision is solid.
     passage(x, z) {

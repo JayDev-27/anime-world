@@ -33,7 +33,7 @@ import { justice } from './maps/justice.js'
 import { explorer } from '../../entry/explorer.js'
 import { drawLand } from './maps/cartography.js'
 import { waterLift, nearLift } from './maps/canal.js'
-import { lanternray } from './maps/lanternray.js'
+import { yagaraBull } from './maps/yagara.js'
 import { doorsteps } from '../../shared/doorway.js'
 import { doorSpec } from './maps/doors.js'
 import {
@@ -64,7 +64,6 @@ import * as T from 'three/webgpu'
 import { atmosphere } from '../../shared/atmosphere.js'
 import { singleChannel } from './maps/reflection.js'
 import { onPreferences, preferences } from '../../entry/settings.js'
-import { kit, gold, green } from './maps/kit.js'
 import { city } from './maps/city.js'
 import { ocean } from './maps/water.js'
 import { railway, locomotive } from './maps/line.js'
@@ -161,37 +160,14 @@ export async function sail() {
   let rider = null,
     steady = false,
     volume = 0
+  // Water Seven canals and harbour are ridden on Yagara Bulls; the Going Merry
+  // is the only vessel that sails the open sea.
   const launch = new T.Group()
-  const hull = new T.Group()
-  launch.add(hull)
-  const planks = kit(hull)
-  for (let i = -15; i <= 15; i++) {
-    const v = i / 15,
-      w = 1.76 * (1 - 0.9 * v * v)
-    const y = 0.32 + 0.37 * v ** 4
-    planks.box(0x96532e, 0, y - 0.16, i * 0.19, w, 0.2, 0.183)
-    for (const side of [-1, 1]) {
-      const yaw = Math.atan((-1.584 * v * side) / 2.85)
-      const pitch = -Math.atan((1.48 * v ** 3 * Math.cos(yaw)) / 2.85)
-      const depth = 0.194 / (Math.cos(yaw) * Math.cos(pitch))
-      planks.box(green, w * 0.5 * side, y, i * 0.19, 0.11, 0.56, depth + 0.09, yaw, pitch)
-      planks.box(gold, w * 0.5 * side, y + 0.28, i * 0.19, 0.12, 0.054, depth + 0.012, yaw, pitch)
-    }
-    if (i % 9 === 0) planks.box(0xdba461, 0, y + 0.16, i * 0.19, w, 0.09, 0.32)
-  }
-  for (const end of [-1, 1]) {
-    planks.post(green, 0, 0.78, 2.83 * end, 0.19, 0.66, 0.19)
-    planks.ball(gold, 0, 1.12, 2.83 * end, 0.22, 0.22, 0.22)
-    for (let i = 0; i < 4; i++)
-      planks.post(0xe2c9a7, 0, 0.84 + i * 0.046, 2.83 * end, 0.23, 0.04, 0.23)
-  }
-  planks.finish()
-  scene.add(launch)
-  // Canals are ridden on a Lanternray. The planked launch is for open water.
-  const mount = lanternray()
-  mount.root.scale.setScalar(1.35)
-  mount.root.position.y = -0.1
+  const mount = yagaraBull({ variant: 'teal', saddle: true })
+  mount.root.scale.setScalar(1.12)
+  mount.root.position.y = -0.04
   launch.add(mount.root)
+  scene.add(launch)
   const merry = caravel(clock)
   scene.add(merry.ship)
   const voyage = voyager(scene, merry, clock)
@@ -491,7 +467,11 @@ export async function sail() {
     }
     if (boat) {
       if (boat.sea) Object.assign(p, boat.origin)
-      else Object.assign(p, berth(boat.bank, p.z))
+      else {
+        const nearBank =
+          Math.sign(p.x || boat.bank || 1) * Math.max(12, Math.min(69, Math.abs(p.x)))
+        Object.assign(p, berth(nearBank, p.z) ?? boat.origin ?? berth(boat.bank, p.z))
+      }
       boat = null
       pitch = 0.12
       refresh()
@@ -513,6 +493,8 @@ export async function sail() {
       const outside = { ...p }
       jump = vy = 0
       menu.hidden = true
+      // Prebuild the interior while the traveler walks in so the dark curtain never stalls.
+      requestAnimationFrame(() => rooms(plan))
       threshold.enter(doorSpec(door), outside, () => {
         room = { door, plan, outside, x: 0, z: plan.entrance, up: false, walk: 0.95 }
         p.yaw = 0
@@ -902,10 +884,9 @@ export async function sail() {
         refresh()
       }
     }
-    mount.root.visible = !!boat && !boat.sea && !boat.merry
-    hull.visible = !mount.root.visible
+    mount.root.visible = !!boat && !boat.merry
     if (mount.root.visible)
-      mount.pose(clock.value, Math.min(1, Math.abs(key('KeyW') - key('KeyS') + stick.y)))
+      mount.pose(clock.value, Math.min(1, Math.abs(boat.pace ?? 0)), boat.bank ?? 0)
     launch.visible = !!boat && !boat.merry && !overview
     let strokePose,
       climbing,
@@ -990,9 +971,22 @@ export async function sail() {
           p.z = voyage.traveler.z
           camera.position.set(p.x, voyage.traveler.y + 1.69, p.z)
         } else if (boat) {
-          const boost = boat.sea ? 2.8 : 1
-          sailing(boat, p, direction.y * boost, direction.x * boost)
-          launch.rotation.y = boat.sea ? p.yaw : 0
+          // Real directional Yagara Bull steering: W/S swims forward/back with
+          // momentum along the heading, A/D turns smoothly and banks the hull.
+          const forwardInput = key('KeyW') - key('KeyS') + stick.y
+          const turnInput = key('KeyD') - key('KeyA') + stick.x
+          const sprint = !!(key('ShiftLeft') || key('ShiftRight')) || sprinting()
+          const maxSpeed = (boat.sea ? 13.5 : 8.2) * (sprint ? 1.55 : 1)
+          const targetSpeed = forwardInput * maxSpeed
+          boat.speed = (boat.speed ?? 0) + (targetSpeed - (boat.speed ?? 0)) * (1 - Math.exp(-dt * 4.2))
+          if (Math.abs(boat.speed) < 0.03 && !forwardInput) boat.speed = 0
+          const turnRate = 1.95 * (Math.abs(forwardInput) > 0.05 || Math.abs(boat.speed) > 0.5 ? 1 : 0.72)
+          const turnSign = boat.speed < -0.5 ? -1 : 1
+          p.yaw -= turnInput * turnRate * turnSign * dt
+          boat.bank = (boat.bank ?? 0) + (turnInput - (boat.bank ?? 0)) * (1 - Math.exp(-dt * 7))
+          boat.pace = Math.min(1, Math.abs(boat.speed) / (boat.sea ? 13.5 : 8.2))
+          sailing(boat, p, boat.speed * dt, 0)
+          launch.rotation.y = p.yaw
           const outside = boat.sea
             ? T.MathUtils.smoothstep(Math.hypot(p.x, p.z + 248), 264, 310) *
               T.MathUtils.smoothstep(Math.max(Math.abs(p.x), p.z), 100, 160)
@@ -1001,8 +995,9 @@ export async function sail() {
             0.21 * Math.sin(p.z * 0.19 + clock.value * 1.32) +
             0.084 * Math.sin(p.x * 0.23 - p.z * 0.12 - clock.value * 1.57)
           launch.position.set(p.x, outside * swell + 0.043 * Math.sin(clock.value * 3.5), p.z)
-          launch.rotation.z = 0.032 * Math.sin(clock.value * 2.42)
-          camera.position.set(p.x, 1.39 + launch.position.y, p.z)
+          launch.rotation.z =
+            0.032 * Math.sin(clock.value * 2.42) - boat.bank * (0.08 + 0.1 * boat.pace)
+          camera.position.set(p.x, 1.88 + launch.position.y, p.z)
         } else {
           const dx = direction.x * a - direction.y * b,
             dz = -direction.x * b - direction.y * a
@@ -1065,7 +1060,7 @@ export async function sail() {
                   : overview
                     ? 'Water Seven'
                     : boat
-                      ? 'Canal ride'
+                      ? 'Yagara Bull'
                       : p.z < -10
                         ? radius(p.x, p.z) > 237
                           ? 'Waterfront'
@@ -1177,11 +1172,11 @@ export async function sail() {
                 : boat
                   ? 'Step ashore'
                   : wharf(p)
-                    ? 'Sail the open sea'
+                    ? 'Ride Yagara Bull'
                     : door
                       ? 'Enter ' + (door.name ?? venues[door.kind])
                       : landing(p.x, p.z) !== undefined
-                        ? 'Ride Lanternray'
+                        ? 'Ride Yagara Bull'
                         : aboard(p, stop)
                           ? 'Board for ' + label()
                           : ''
@@ -1249,24 +1244,31 @@ export async function sail() {
       const floor = room
         ? 0
         : boat
-          ? launch.position.y + (boat.sea ? 0.265 : 0.62)
+          ? launch.position.y + 0.34
           : lift
             ? camera.position.y - 1.76
             : camera.position.y - 1.69
       const yaw = lift ? camera.rotation.y : p.yaw
+      const seatOffset = boat ? -0.09 : 0
+      const seatX = camera.position.x + Math.sin(launch.rotation.y) * seatOffset
+      const seatZ = camera.position.z + Math.cos(launch.rotation.y) * seatOffset
       locomotion(
         body,
-        camera.position.x,
+        seatX,
         floor,
-        camera.position.z,
+        seatZ,
         yaw,
         dt,
         jump,
         vehicle,
         previousMode !== base,
       )
+      body.sitting = boat ? 1 : 0
+      body.reins = boat ? 1 : 0
+      body.pace = boat?.pace ?? 0
+      body.bank = boat?.bank ?? 0
       if (facing !== null) body.yaw = facing
-      follow(chase, boom, body, yaw, lift ? -0.21 : pitch, dt, room, vehicle, threshold.passage)
+      follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, threshold.passage)
       avatar(current, body, clock.value)
       view = chase
       previousMode = base

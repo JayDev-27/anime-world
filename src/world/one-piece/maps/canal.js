@@ -96,6 +96,8 @@ export function waterLift(scene) {
     if (!lift) return
     camera.position.copy(base.position)
     camera.position.y += 1.76
-    camera.rotation.set(-0.13 - 0.31 * v, pi + 0.44 * Math.sin(pi * v), 0, 'YXZ')
+    // Face north up the spillway so the third-person camera stays south of the
+    // waterfall in open air instead of behind the falling sheet.
+    camera.rotation.set(-0.08 + 0.14 * v, 0.28 * Math.sin(pi * v), 0, 'YXZ')
   }
 }
