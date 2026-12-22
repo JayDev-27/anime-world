@@ -32,7 +32,7 @@ jobs:
       - name: Include the optional README recording
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: cp docs/captures/launch/preview.mp4 dist/preview.mp4
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
