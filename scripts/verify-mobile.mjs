@@ -11,10 +11,10 @@ const base = process.env.SEA ?? 'http://localhost:5174/'
 const [width, height] = (process.env.SIZE ?? '844x390').split('x').map(Number)
 const only = process.env.ONLY?.split(',')
 const realms = {
-  leaf: { query: '?play&site=ichiraku', attacks: 6 },
-  sea: { query: '?realm=water-seven', attacks: 0 },
-  sand: { query: '?realm=sand', attacks: 5 },
-  valley: { query: '?realm=demon-slayer', attacks: 0 },
+  leaf: { query: '?play&site=ichiraku', attacks: 4 },
+  sea: { query: '?realm=water-seven', attacks: 4 },
+  sand: { query: '?realm=sand', attacks: 4 },
+  valley: { query: '?realm=demon-slayer', attacks: 4 },
 }
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
 let failed = 0
@@ -171,10 +171,10 @@ for (const [id, { query, attacks }] of Object.entries(realms))
     await up(1)
     assert.equal(await page.locator('#stick.held').count(), 0)
     await wait(1500)
-    const skills = await page.locator('.skills .skill:visible').count()
+    const skills = await page.locator('.skills.kit .skill:visible').count()
     assert.equal(skills, attacks, 'attack buttons')
     if (attacks) {
-      await page.locator('.skills .skill:visible').first().tap()
+      await page.locator('.skills.kit .skill:visible').first().tap()
       await wait(350)
       await shot('attack')
     }

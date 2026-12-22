@@ -86,13 +86,14 @@
 }
 /* Attacks sit in a ring around the first: the big button anchors the
    bottom-left corner and each next button rides the circle over it,
-   all centres on one faint track. Purely small clusters keep the row. */
-.skills:has(> .skill:not(.small)) {
+   all centres on one faint track. Purely small clusters keep the row.
+   Under a thumb the attacks surround Jump instead, see touch.css. */
+html:not(.touch) .skills:has(> .skill:not(.small)) {
   display: block;
   width: 224px;
   height: 224px;
 }
-.skills:has(> .skill:not(.small))::before {
+html:not(.touch) .skills:has(> .skill:not(.small))::before {
   content: '';
   position: absolute;
   left: 22px;
@@ -102,43 +103,44 @@
   border: 1.5px solid #ffffff2e;
   border-radius: 50%;
 }
-.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill) {
+html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill) {
   position: absolute;
   margin: 0;
 }
-.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill) span {
+/* The ring has no room for names, so they are in the tooltip. The key stays. */
+html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill) span em {
   display: none;
 }
-.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):first-child {
+html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):first-child {
   left: 0;
   top: 132px;
   width: 92px;
 }
-.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):first-child:not(.small) i {
+html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):first-child:not(.small) i {
   width: 92px;
   height: 92px;
 }
-.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(2) {
+html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(2) {
   left: 81px;
   top: 1px;
   width: 58px;
 }
-.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(3) {
+html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(3) {
   left: 161px;
   top: 52px;
   width: 58px;
 }
-.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(4) {
+html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(4) {
   left: 153px;
   top: 139px;
   width: 58px;
 }
-.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(5) {
+html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(5) {
   left: 96px;
   top: 176px;
   width: 58px;
 }
-.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(n + 6) {
+html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(n + 6) {
   left: 232px;
   top: 166px;
   width: 58px;
@@ -250,7 +252,7 @@ body:has(#explorer) :is(#seaway .guides, #valley footer, .sand-hint) {
   :is(.skill, #skill#skill) span {
     display: none;
   }
-  .skills:has(> .skill:not(.small)) {
+  html:not(.touch) .skills:has(> .skill:not(.small)) {
     transform: scale(0.72);
     transform-origin: bottom left;
   }
@@ -261,7 +263,7 @@ body:has(#explorer) :is(#seaway .guides, #valley footer, .sand-hint) {
     left: 150px;
     flex-direction: row;
   }
-  .skills:has(> .skill:not(.small)) {
+  html:not(.touch) .skills:has(> .skill:not(.small)) {
     left: 12px;
     transform: scale(0.8);
     transform-origin: bottom left;

@@ -64,7 +64,7 @@ try {
       await page.waitForTimeout(2300)
     }
     for (const [id, , x, z] of stops) {
-      await page.click('#route')
+      await page.click('#explorer .map')
       await page.click('[data-stop="' + id + '"]')
       await page.waitForFunction(
         ([a, b]) => window.valleyStats().x === a && window.valleyStats().z === b,
@@ -82,7 +82,7 @@ try {
   assert.equal(await page.textContent('#light'), 'Daylight')
   const restored = await sample(3)
   assert.deepEqual([restored.x, restored.z], stops.at(-1).slice(2, 4))
-  await page.click('#route')
+  await page.click('#explorer .map')
   await page.click('[data-stop="village"]')
   for (const key of ['w', 's']) {
     await page.keyboard.down('Shift')

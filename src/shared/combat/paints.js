@@ -244,7 +244,8 @@ function flame(dark) {
   const body = inv(smoothstep(0.25, 0.95, p.length().add(torn)))
   const heat = body.mul(inv(life.mul(0.8)))
   m.colorNode = dark
-    ? mix(ownColor('tone').mul(1.9), vec3(0.012, 0.004, 0.02), smoothstep(0.2, 0.75, heat))
+    ? // Black to the edge, with only a thin violet rim to read against the night.
+      mix(ownColor('tone').mul(0.9), vec3(0.006, 0.002, 0.012), smoothstep(0.03, 0.24, heat))
     : mix(ownColor('tone'), ownColor('edge'), pow(heat, 1.5)).mul(1.7)
   m.opacityNode = body
     .mul(inv(pow(life, 3)))

@@ -1,4 +1,5 @@
 /* global console, document, performance, requestAnimationFrame */
+import process from 'node:process'
 import { chromium } from 'playwright-core'
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -12,7 +13,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') console.error(m.text())
   })
-  await page.goto('http://localhost:5194/?realm=sand')
+  await page.goto((process.env.SEA || 'http://localhost:5194/') + '?realm=sand')
   await page.waitForSelector('body > canvas', { timeout: 25000 })
   const key = (k) => page.keyboard.press(k)
   for (const [i, name] of [

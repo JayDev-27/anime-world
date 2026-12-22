@@ -1,4 +1,5 @@
 /* global window,console */
+import process from 'node:process'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { corps, guests } from '../src/world/demon-slayer/character/corps.js'
@@ -12,7 +13,7 @@ try {
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 250))
   })
-  await p.goto('http://localhost:5247/?realm=demon-slayer&stop=training')
+  await p.goto((process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer&stop=training')
   await p.waitForFunction(() => window.valleyStats)
   try {
     for (const [id, [name]] of Object.entries(corps)) {

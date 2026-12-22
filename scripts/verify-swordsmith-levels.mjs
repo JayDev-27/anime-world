@@ -82,7 +82,7 @@ try {
   assert.equal(await p.isVisible('#speech'), false)
   const results = []
   for (const [id, , x, z] of stops) {
-    await p.click('#route')
+    await p.click('#explorer .map')
     const result = await p.evaluate(
       async ({ id, x, z }) => {
         const frame = () => new Promise((r) => requestAnimationFrame(r))

@@ -1,4 +1,5 @@
 /* global window, console, document */
+import process from 'node:process'
 import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
@@ -15,7 +16,7 @@ try {
       console.log(m.text().slice(0, 450))
     }
   })
-  await p.goto('http://localhost:5247/?realm=demon-slayer')
+  await p.goto((process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer')
   await p.waitForFunction(() => window.valleyStats)
   for (const i of [0, 2, 12]) {
     await p.evaluate((i) => window.valleyDoor(i), i)

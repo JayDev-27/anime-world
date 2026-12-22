@@ -52,6 +52,9 @@ export function dressTraveler(
     if (entry.player) entry.worn?.model.removeFromParent()
     else entry.worn?.dispose()
     entry.slot = id
+    // Names the traveler in play, never a portrait, a preview or a spare outfit.
+    if (entry.player && typeof document !== 'undefined')
+      document.body.dataset.travelerModel = id + '-v2'
     rig.root.name = id === 'female' ? 'Anya · V2' : 'Alex · V2'
     entry.worn = closet.get(id) ?? bindModel(id, rig, standingHeight)
     if (entry.player) closet.set(id, entry.worn)

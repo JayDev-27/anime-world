@@ -51,7 +51,7 @@ try {
   }
   for (const stop of ['crown', 'overlook', 'village', 'summit', 'pass']) {
     const [, , x, z] = stops.find((s) => s[0] === stop)
-    await p.click('#route')
+    await p.click('#explorer .map')
     await p.click('[data-stop="' + stop + '"]')
     await p.waitForFunction(
       ([a, b]) => window.valleyStats().x === a && window.valleyStats().z === b,

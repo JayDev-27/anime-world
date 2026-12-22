@@ -15,6 +15,10 @@ Read [the campaign brief](docs/campaign.md) and [roadmap](docs/roadmap.md). The 
 
 The collaborator owns both ordinary human protagonists, one male and one female. Leave their meshes, rigs and character work to them unless the owner reassigns it. Focus here on large, detailed environments for each realm. Preserve recognizable landmark relationships and close material detail when extending the maps. Inspect the existing scene before changing scale. Do not treat the first avenue as a finished village.
 
+## Rules for new characters and realms
+
+Follow [the character and realm rules](docs/realm-rules.md). A playable character needs four attacks of their own with icons, animations, effects and sounds. A realm must use the shared attacks, residents that return, V view, party rail, touch controls, mouse capture, portal exits and gliding camera. `test/combat.test.js`, `test/bystanders.test.js` and `test/realm-rules.test.js` enforce this. When a rule changes, change the document and its test together. Do not weaken a test to make a new realm pass.
+
 ## Before code
 
 1. Choose a milestone issue. Read its acceptance check and inspect the current build. Preserve unrelated edits.

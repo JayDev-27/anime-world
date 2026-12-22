@@ -23,7 +23,7 @@ Open **Settings** from the title, the sliders button or **Esc** during play. In 
 - Channel three pulses with the Sage. In the interrogation, use **A**, **W** and **D** or choose the speaker by name.
 - On Market Street, move with **WASD**, dodge with **Space**, guard with **F**, strike with **J** and spend chakra with **K**. Chain strikes to regain chakra. On Forest road, dodge the red lane and strike the marked wrist to break Annie’s resolve.
 - Naruto and Annie unlock together after the duel. The Hokage sends you to investigate the Memorial Stone or Naka River. Find a gold trace, then follow it to Forest road. Press **M** for the map and **I** near a marker to investigate, or tap its prompt. Players with a save from the original three missions can choose **Continue Episode 1** to join the new interrogation.
-- After the briefing, press **J** to open Bookmark and see assignments. Turquoise markers unlock additional forms. Conversation can deepen an earned bond. **P** activates Chakra Step. Borrow a form for 30 seconds, or 45 at maximum affinity, followed by a ten-second cooldown. **1–4** trigger traversal and sensing techniques while using Naruto or Annie.
+- After the briefing, select **Bookmark** and see assignments. Turquoise markers unlock additional forms. Conversation can deepen an earned bond. **P** activates Chakra Step. Borrow a form for 30 seconds, or 45 at maximum affinity, followed by a ten-second cooldown. **1–4** trigger traversal and sensing techniques while using Naruto or Annie.
 - Choose [Free roam](https://jaydev-27.github.io/anime-world/?play) for unrestricted character selection, with no changes to campaign progress.
 
 [![The rescue on Market Street](captures/street/jump.jpg)](street-rescue.md)
@@ -60,12 +60,15 @@ To talk to a visitor, play as a different hero and walk up to them. Naruto is by
 | E or the doorway prompt | Talk to a visitor, enter or leave a room, or take the trail at Hokage Rock. |
 | Space | Jump freely and steer in the air. Walk off a roof to drop to the street. |
 | Q, X | Leap to a roof in view or descend to its door. |
-| 1–4 or a portrait | Switch to that party member. V takes the next one. |
-| U, O, L | Cast Gale or Flare, or set up a target drill. |
+| 1–4 or a portrait | Switch to that party member. |
+| V | Change between third and first person, in every realm. On the sea train it moves the view into your seat. C shows the train from outside. |
+| J, U, O, L or a click | The four attacks of the character you are playing. J chains into a combo. Alex and Anya fight with a katana. Attacks can knock down residents, who come back a little later. |
+| K | Set up the target drill in the Leaf. In the Desert Village it starts the arena duel. |
+| I | In the Desert Village, change the defense phase. |
 | Z | Challenge the Ember Warden. In the duel, U, O, L and J use the four techniques. |
 | Y or the special form button | Cycle through each character’s 30-second forms and return to base. |
 | G | Perform the character’s signature gesture while standing still. |
-| B, N, 0 | Show the front, inspect the face or return to first person. Movement cancels inspection. |
+| B, N, 0 | Show the front, inspect the face or return to your traveler. Movement cancels inspection. |
 | C | Select a form or animation. Optionally open a self-contained local GLB pack. |
 | Alt with 1–8, or the on-screen arrows | Overlook, gate, market, tea house, square, terrace, monument panorama and summit trail |
 | R or footsteps | Follow the avenue and backtrack. Move to take control. |

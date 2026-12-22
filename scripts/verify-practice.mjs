@@ -1,4 +1,5 @@
 /* global window,console */
+import process from 'node:process'
 import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { courts } from '../src/world/demon-slayer/character/practice.js'
@@ -14,11 +15,11 @@ try {
   })
   const snap = async (n) =>
     p.screenshot({ path: 'references/demon-slayer/lesson-' + n + '.jpg', quality: 92 })
-  await p.goto('http://localhost:5247/?realm=demon-slayer&stop=sound')
+  await p.goto((process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer&stop=sound')
   await p.waitForFunction(() => window.valleyStats)
   for (const b of courts) {
     const id = b.id
-    await p.click('#route')
+    await p.click('#explorer .map')
     await p.click('[data-stop="' + id + '"]')
     await p.waitForSelector('#train:visible')
     await p.keyboard.press('f')
@@ -78,7 +79,7 @@ try {
   }
   await snap('all')
   await p.keyboard.press('t')
-  await p.click('#route')
+  await p.click('#explorer .map')
   await p.click('[data-stop="bell"]')
   await p.waitForFunction(() => window.valleyStats().x === 48 && !window.valleyStats().practice)
   await p.evaluate(() => window.valleyPose(-20, -120, -Math.PI / 2))

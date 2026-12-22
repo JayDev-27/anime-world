@@ -1,4 +1,5 @@
 /* global console */
+import process from 'node:process'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
@@ -7,7 +8,7 @@ try {
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   await p.route('**/fitting-test', (r) => r.fulfill({ contentType: 'text/html', body: '<body>' }))
-  await p.goto('http://localhost:5247/fitting-test')
+  await p.goto((process.env.VALLEY || 'http://localhost:5247/') + 'fitting-test')
 
   const report = await p.evaluate(async () => {
     const T = await import('/node_modules/three/build/three.module.js')

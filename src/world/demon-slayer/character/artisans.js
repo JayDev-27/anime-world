@@ -1,3 +1,4 @@
+import { lay } from '../../../shared/combat/bystanders.js'
 import * as nodes from './material-nodes.js'
 import { makeCorps, guests } from './corps.js'
 import { courts, point } from './practice.js'
@@ -585,7 +586,7 @@ function outfit(root, i, smith, part, uniform) {
   }
 }
 
-export function buildArtisans(scene, camera) {
+export function buildArtisans(scene, camera, folk) {
   const shapes = {
     shade: new T.CylinderGeometry(0.021, 0.5, 1, 24),
     mask: carving(),
@@ -607,6 +608,7 @@ export function buildArtisans(scene, camera) {
   function register(root, id, animate, routeIndex) {
     const fixedYaw = root.rotation.y
     const home = root.position.clone()
+    const size = root.scale.clone()
     let previous = 0,
       paused = 0,
       blend = 0,
@@ -629,13 +631,15 @@ export function buildArtisans(scene, camera) {
         blend = clamp(blend + (talking ? 1 : -1) * dt * 3.3, 0, 1)
         // Freeze each resident's personal clock, including their return
         // turn. A long exchange must never advance their patrol off-screen.
-        const held = talking || blend > 0
+        const held = talking || blend > 0 || ['stagger', 'down'].includes(folk?.state(id))
         if (held) paused += dt
         if (routeIndex !== undefined && !held) {
           route = walkingRoute(routeIndex, t - paused, player, avoid)
           avoid = route.avoid
-          root.position.set(route.x, 0, route.z)
+          home.set(route.x, 0, route.z)
         }
+        root.position.copy(home)
+        root.scale.copy(size)
         if (fight?.id === id) {
           root.visible = true
           root.position.copy(fight.position)
@@ -645,16 +649,19 @@ export function buildArtisans(scene, camera) {
           fight.trail(sword.matrixWorld, t, fight.combat.cut)
           return
         }
-        if (routeIndex === undefined) root.position.copy(home)
         const yaw = route?.yaw ?? fixedYaw
         if (talking && player) {
           const target = Math.atan2(player.x - root.position.x, player.z - root.position.z)
           turn = Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw))
         }
         const speech = ease(blend)
-        root.rotation.y = yaw + turn * speech
+        // A fall slides the body, so the routine's own spot is what counts.
+        const laid = folk?.meet(id, home.x, home.y, home.z)
+        if (laid === null) this.visible = false
         root.visible = this.visible
         if (!this.visible) return
+        lay(root, yaw + turn * speech, laid)
+        root.scale.multiplyScalar(laid?.scale ?? 1)
         animate(t - paused, route?.distance, route?.attention, speech, t, storm)
         root.updateMatrixWorld()
       },
@@ -751,9 +758,10 @@ export function buildArtisans(scene, camera) {
         actor.id === activeId ||
         actor.bounds.distanceToPoint(camera.position) < 64 ||
         frustum.intersectsSphere(actor.bounds)
-      if (visible !== actor.visible) changed = true
+      const before = actor.visible
       actor.visible = visible
       actor.update(t, player, activeId, storm)
+      if (before !== actor.visible) changed = true
     }
     for (const apply of batches) apply(changed)
     shadows.count = 0
@@ -772,6 +780,7 @@ export function buildArtisans(scene, camera) {
     let nearest = null,
       range = (z < -65 ? 3.1 : 2.65) ** 2
     for (const { position, id } of actors) {
+      if (folk && !folk.speaks(id)) continue
       const distance = (x - position.x) ** 2 + (z - position.z) ** 2
       if (distance < range) {
         nearest = id

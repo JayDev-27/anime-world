@@ -24,7 +24,7 @@ try {
     await page.goto(new URL(passageURL(id, slot), origin).href)
     await page.waitForSelector('body > canvas:visible')
     await page.waitForSelector('#crossing-veil', { state: 'detached' })
-    await page.waitForSelector(id === 'ocean' ? 'canvas[data-view=rescue]' : '#waygate:visible')
+    await page.waitForSelector(id === 'ocean' ? 'canvas[data-view=rescue]' : ':is(#hud, #explorer) .map:visible')
     assert.equal(await page.evaluate(() => document.body.dataset.travelerModel), slot + '-v2')
     if (id === 'ocean')
       assert.equal(await page.evaluate(() => document.body.dataset.castawayModel), 'sailor-v2')

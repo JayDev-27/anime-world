@@ -1,4 +1,5 @@
 /* global window,console */
+import process from 'node:process'
 import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
@@ -14,11 +15,11 @@ try {
     p.screenshot({ path: 'references/demon-slayer/action-' + n + '.jpg', quality: 93 })
   const stats = () => p.evaluate(() => window.valleyStats())
   const stop = async (id) => {
-    await p.click('#route')
+    await p.click('#explorer .map')
     await p.click('[data-stop="' + id + '"]')
     await p.waitForFunction(() => !window.valleyStats().pending)
   }
-  await p.goto('http://localhost:5247/?realm=demon-slayer&stop=love')
+  await p.goto((process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer&stop=love')
   await p.waitForSelector('#spar:visible')
   await p.keyboard.press('b')
   for (let i = 0; i < 3; i++) {

@@ -279,13 +279,8 @@ body:has(#seaway) #preferences-toggle {
   }
 }
 #seaway #sea-jump {
+  /* touch.css places it with the other thumb buttons. */
   display: none;
-  position: absolute;
-  bottom: max(6vh, 36px);
-  right: 4vw;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
   touch-action: manipulation;
 }
 @media (pointer: coarse) {

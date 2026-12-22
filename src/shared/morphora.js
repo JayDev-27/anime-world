@@ -339,8 +339,8 @@ export function bindModel(id, { root, hips, chest, head, limbs }, standingHeight
       node.material.dispose()
     })
   })
-  if (typeof document !== 'undefined')
-    document.body.dataset[id === 'sailor' ? 'castawayModel' : 'travelerModel'] = id + '-v2'
+  if (id === 'sailor' && typeof document !== 'undefined')
+    document.body.dataset.castawayModel = 'sailor-v2'
   let damp = 0
   // Resources made for this wearer. Shared GLTF buffers are never touched.
   const owned = new Map()
