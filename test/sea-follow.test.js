@@ -55,14 +55,20 @@ test('the traveler stays framed at key stops and the camera retracts and recover
   follow(camera, state, body, 0, 0, 0.016)
   assert.ok(state.boom > 4)
   body.x = 773.3
-  // The arm closes over a few frames. It never jumps to the wall.
-  let last = state.boom
+  // The arm closes over a few frames. It never jumps to the wall, and the
+  // pitch aims with a floored arm so it stays level instead of pitching
+  // at the traveler's feet.
+  let last = state.boom,
+    pitch = camera.rotation.x
   for (let i = 0; i < 24; i++) {
     follow(camera, state, body, Math.PI / 2, 0, 0.016)
     assert.ok(last - state.boom < 0.4)
+    assert.ok(Math.abs(camera.rotation.x - pitch) < 0.06, 'pitch step at the wall')
     last = state.boom
+    pitch = camera.rotation.x
   }
   assert.ok(state.boom < 1.2 && camera.position.x < 774.24)
+  assert.ok(camera.rotation.x > -0.55, 'pitch at the wall: ' + camera.rotation.x)
   const distance = state.boom
   follow(camera, state, body, 0, 0, 0.016)
   assert.ok(state.boom > distance && state.boom < distance + 0.12)

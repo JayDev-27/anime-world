@@ -406,6 +406,24 @@ export function rig(index, role, close = false, civic = false) {
         knee.rotation.x = 1.514
         foot.rotation.x = -0.044
       }
+      // An arm the task is not holding hangs through the seat at hip
+      // height; rest it on the lap. The cup arm lifts clear of the thigh
+      // it would otherwise rest inside, keeping the wrist's aim.
+      const idle =
+        task === 'lookout' || task === 'serve'
+          ? limbs[0]
+          : task === 'drink' || task === 'talk' || task === 'lantern'
+            ? limbs[1]
+            : null
+      if (idle) {
+        idle.arm.rotation.x = -0.37
+        idle.fore.rotation.x = -0.89
+      }
+      if (task === 'drink') {
+        const lift = 0.18 * (1 - sip)
+        limbs[0].arm.rotation.x -= lift
+        limbs[0].fore.rotation.x += lift
+      }
       head.rotation.y += p.glance
     }
     if (seated) {

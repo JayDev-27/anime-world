@@ -114,11 +114,13 @@ export function railPassengers(train, coach) {
   const group = new T.Group()
   train.add(group)
   const batch = batches(group, true)
+  // Sit forward enough that the shins clear the seat-base front instead
+  // of landing inside it (the bench cushion front stands at |z| 0.925).
   const seats = [-1, 1].map((s) => ({
     actor: rig(532 + s, s > 0 ? 'sailor' : 'merchant', true),
     x: -coach + s * 3.41,
     y: 2.54,
-    z: s * 1.37,
+    z: s * 1.2,
     yaw: s > 0 ? pi : 0,
     gait: 0,
     chair: true,

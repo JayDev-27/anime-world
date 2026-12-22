@@ -137,7 +137,16 @@ export function walkable(x, z) {
     if (insideKeelhouse(x, z)) return false
     return true
   }
-  if (Math.abs(u - 10.4) < 0.49 && Math.abs((z - 1) / 11.8 - Math.round((z - 1) / 11.8)) < 0.042)
+  // The west row skips its seventh lot, leaving an open yard through
+  // the row beside Shipwright Street.
+  if (x < -34 && x > -42.2 && z > 66.9 && z < 75.5) return true
+  // Canal lamps stand at the same pattern city.js builds, minus the
+  // spots a bridge-corner lamp already occupies at a crossing.
+  if (
+    Math.abs(u - 10.4) < 0.49 &&
+    Math.abs((z - 1) / 11.8 - Math.round((z - 1) / 11.8)) < 0.042 &&
+    !crossings.some((v) => Math.abs(z - v) < 4.6)
+  )
     return false
   if (Math.abs(u - 15.5) < 0.5) {
     for (let i = 0; i < 8; i += 2)
@@ -149,7 +158,9 @@ export function walkable(x, z) {
     if (j === 2) continue
     const gap = z - 7 - j * 15
     if (Math.abs(gap) < 1.23 && [45, 75, 107].some((v) => Math.abs(u - v) < 1.22)) return false
-    if (gap > -1 && gap < 3.6 && [27.25, 92.7].some((v) => Math.abs(u - v) < 0.92)) return false
+    // Market crates stand 1.08 m wide at |x| 27.25/92.7 with posts just
+    // beyond; keep the zone on the crates, not a step in front of them.
+    if (gap > -0.6 && gap < 3.3 && [27.25, 92.7].some((v) => Math.abs(u - v) < 0.56)) return false
   }
   if (z < 0 || Math.abs(z - 38) < 2.88 || z > 76.2) return !(x < -34 && x > -54 && z > 73)
   if (u < 18.08) return true

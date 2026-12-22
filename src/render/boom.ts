@@ -55,6 +55,14 @@ export function settleBoom(last: number | undefined, limit: number, dt: number, 
   return Math.min(limit, last + Math.min(6.7 * dt, (limit - last) * (1 - Math.exp(-12 * dt))))
 }
 
+/** Arm length to aim with. Pitch maths divides by the arm, so a boom pulled
+ * to near zero by a wall behind the traveler would swing the lens angle
+ * wildly; aiming with a floored arm keeps the angle steady while the lens
+ * itself stays where the wall allows. */
+export function aimBoom(distance: number, floor = 1.6) {
+  return Math.max(distance, floor)
+}
+
 export type Arm = { boom?: number }
 const spread = [0.07, 0.15, 0.24, 0.35, 0.48, 0.62]
 const thin = 0.72
@@ -104,7 +112,9 @@ export function glideBoom(
   const last = state.boom
   if (cut || last === undefined) return (state.boom = hard)
   if (soft > last) return (state.boom = settleBoom(last, soft, dt))
-  // Closing in: quick, but always over several frames.
-  const next = Math.max(soft, last - Math.max(9 * dt, (last - soft) * (1 - Math.exp(-14 * dt))))
-  return (state.boom = Math.max(Math.min(next, hard), last - 22 * dt))
+  // Closing in: quick, but always over several frames. A blocked main ray
+  // (a wall right behind) still retracts fast; a corner only clipping the
+  // side rays eases in, so grazing it cannot pump the arm in and out.
+  const next = Math.max(soft, last - Math.max(5 * dt, (last - soft) * (1 - Math.exp(-8 * dt))))
+  return (state.boom = Math.max(Math.min(next, hard), last - (hard < reach ? 15 : 10) * dt))
 }

@@ -1,5 +1,5 @@
 import { contactShade } from '../../../render/contact.ts'
-import { glideBoom, lensRadius, settleBoom } from '../../../render/boom.ts'
+import { aimBoom, glideBoom, lensRadius, settleBoom } from '../../../render/boom.ts'
 import { listenRealm } from '../../../shared/realm-life.js'
 import { wayfarer } from './wayfarer.js'
 import { travelerSlot } from '../../../shared/realm-gate.js'
@@ -438,6 +438,7 @@ export function forms(onActivate) {
     }
     phase += dt * 6
     fx.visible = burst > 0
+    const eyePitch = view.rotation.x
     camera.copy(view, false)
     const open = state?.interior?.free || state.lens || free
     const giant = active?.forms?.[special - 1] === 'Susanoo'
@@ -483,15 +484,25 @@ export function forms(onActivate) {
       (front ? -0.15 : Math.min(0.78, distance * 0.22)) - state.motion.height * 0.27
     const framing = state.roof && !state.guided ? roofFraming(distance) : null
     if (framing) camera.position.y += framing.lift
-    camera.rotation.x = clamp(
+    // Aim with a floored arm: a wall behind the traveler pulls the lens in,
+    // and dividing by that short arm would pitch the view at the ground.
+    // Blend back to the eye pitch as the arm reaches the hidden range so
+    // crossing that threshold cannot pop the angle either.
+    const aim = aimBoom(distance, 1.6)
+    const above =
+      camera.position.y -
+      actor.position.y +
+      (front ? 0 : Math.min(0.78, aim * 0.22) - Math.min(0.78, distance * 0.22))
+    const computed = clamp(
       Math.atan2(
-        (front ? (giant ? 1.32 : 0.9) : 0.97 + (state.motion.water?.depth ?? 0) * 0.34) -
-          (camera.position.y - actor.position.y),
-        distance,
-      ) + (front ? 0 : clamp(view.rotation.x * 0.7, -0.6, 0.64) * (framing?.pitch ?? 1)),
+        (front ? (giant ? 1.32 : 0.9) : 0.97 + (state.motion.water?.depth ?? 0) * 0.34) - above,
+        aim,
+      ) + (front ? 0 : clamp(eyePitch * 0.7, -0.6, 0.64) * (framing?.pitch ?? 1)),
       -1.28,
       0.98,
     )
+    const near = front ? 1 : clamp((distance - 0.65) / 1.6, 0, 1)
+    camera.rotation.x = eyePitch + (computed - eyePitch) * (near * near * (3 - 2 * near))
     follow.combat?.lens(camera)
     return camera
   }

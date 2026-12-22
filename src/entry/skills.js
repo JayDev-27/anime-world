@@ -1,6 +1,7 @@
 
-// Attack buttons look and sit the same in every realm: a round button with its
-// key below, at the bottom left. The ring refills as the technique recovers.
+// Attack buttons look and sit the same in every realm: a ring of round
+// buttons at the bottom left, the first and largest anchoring the corner.
+// The ring refills as the technique recovers.
 export const powerKeys = ['J', 'U', 'O', 'L']
 
 export const glyphs = {
@@ -19,6 +20,7 @@ export const glyphs = {
 export function skill(key, label, icon, tone, button = document.createElement('button')) {
   button.type = 'button'
   button.classList.add('skill')
+  if (label) button.setAttribute('aria-label', `${label} (${key})`)
   button.style.setProperty('--tone', tone)
   button.innerHTML = `<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg><b></b></i><span><kbd>${key}</kbd><em>${label}</em></span>`
   return button

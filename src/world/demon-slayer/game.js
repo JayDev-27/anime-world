@@ -1,6 +1,6 @@
 import { stageParty } from '../../entry/party.js'
 import { screeObstacle } from './maps/scree.js'
-import { glideBoom, lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
+import { aimBoom, glideBoom, lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
 import { reactions } from '../../render/reactions.ts'
 import { timeline } from '../../render/timeline.ts'
 import { device } from '../../render/device.ts'
@@ -546,7 +546,19 @@ export async function explore() {
       }
       lastBoom = boom = settleBoom(lastBoom, boom, dt, firstPaint || cut)
     } else lastBoom = arm.boom = undefined
-    camera.position.set(x + sx * boom, target.y + shoulderLift(boom, incline), z + cz * boom)
+    // A wall behind the traveler pulls the lens in. Aim past the traveler
+    // with a floored arm (and lift to match) so lookAt keeps the angle it
+    // had in the open instead of pitching at the traveler's feet.
+    const aim = aimBoom(boom, 1.65)
+    if (!room && aim > boom) {
+      target.x -= sx * (aim - boom)
+      target.z -= cz * (aim - boom)
+    }
+    camera.position.set(
+      x + sx * boom,
+      target.y + shoulderLift(room ? boom : aim, incline),
+      z + cz * boom,
+    )
     if (room) {
       target.y = y + 1.13
       roomCamera(

@@ -11,7 +11,7 @@ import {
 } from 'three/webgpu'
 import { FixedClock, PausedFrame, Presentation, tickSeconds } from '../src/render/timeline.ts'
 import { reactionsFor } from '../src/render/reactions.ts'
-import { glideBoom, traceBoom, lensRadius, settleBoom } from '../src/render/boom.ts'
+import { aimBoom, glideBoom, traceBoom, lensRadius, settleBoom } from '../src/render/boom.ts'
 import { mirrorLens } from '../src/render/mirror.js'
 import { lightLevels, preExpose } from '../src/render/daylight.ts'
 import { gradeCube, cubeSize } from '../src/render/grade.ts'
@@ -209,4 +209,35 @@ test('the camera arm passes a building corner without a jump and ignores lamp po
   assert.equal(glideBoom({}, 0, 0, 0, 1, 4.2, 0.1, post, dt), 4.2)
   // The lens itself does not stop inside one.
   assert.ok(glideBoom({}, 0, 0, 0, 1, 2, 0.1, post, dt) < 1.75)
+})
+
+test('a wall or corner closing on the arm cannot jerk the boom or the aim', () => {
+  const dt = tickSeconds
+  assert.equal(aimBoom(4.2), 4.2)
+  assert.equal(aimBoom(0.2), 1.6)
+  assert.equal(aimBoom(0.2, 1.65), 1.65)
+  // Backing into a wall: the main ray is blocked, so the arm retracts at
+  // the fast cap but never faster, and settles at the wall.
+  const arm = {}
+  let last = glideBoom(arm, 0, 0, 0, 1, 4.2, 0.16, (x, z) => z > 0.35, dt)
+  for (let i = 0; i < 90; i++) {
+    const next = glideBoom(arm, 0, 0, 0, 1, 4.2, 0.16, (x, z) => z > 0.35, dt)
+    assert.ok(last - next <= 15 * dt + 0.01, 'wall step of ' + (last - next))
+    last = next
+  }
+  assert.ok(last < 0.4)
+  // Grazing a corner with only the side rays: the arm eases in at the
+  // slower cap, so scraping past cannot pump it in and out.
+  const house = (x, z) => x < -0.8 && z > 0
+  const graze = {}
+  let prev = glideBoom(graze, 0, -1, 0, 1, 4.2, 0.1, house, dt)
+  for (let i = 1; i <= 14; i++) {
+    const yaw = -i * 0.03
+    const next = glideBoom(graze, 0, -1, Math.sin(yaw), Math.cos(yaw), 4.2, 0.1, house, dt)
+    // The side rays alone engage first; the main ray reaches the house
+    // from about i7 and may then retract at the fast cap.
+    const cap = i <= 6 ? 10 : 15
+    assert.ok(prev - next <= cap * dt + 0.01, 'corner step of ' + (prev - next))
+    prev = next
+  }
 })

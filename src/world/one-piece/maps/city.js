@@ -3,7 +3,7 @@ import { streetWindows } from './windows.js'
 import { moorings } from './swim.js'
 import { bridgeTrim, shadeTree, lamp } from './quay.js'
 import { kit, pi, cream, iron, gold, green, brick } from './kit.js'
-import { bridgeHeight, crossings, lotCenter } from './route.js'
+import { bridgeHeight, crossings, lotCenter, stops } from './route.js'
 import { terraces } from './terraces.js'
 import { buildKeelhouse } from './keelhouse.js'
 
@@ -213,7 +213,9 @@ export function city(scene, clock, directory) {
         0.577,
         0.17,
       )
-    if (i % 3 === 0) {
+    // Keep the coach doors clear of the quay bollards at each stop: the
+    // door gap stands at stop + 2.1 when the train is in.
+    if (i % 3 === 0 && !stops.some((stop) => Math.abs(i * 2 - (stop + 2.1)) < 2.6)) {
       post(wood, i * 2, 1.55, 93.19, 0.42, 3.5, 0.42)
       for (let u = 0; u < 4; u++)
         post(u % 2 ? cream : brick, i * 2, 2.89 + u * 0.195, 93.19, 0.43, 0.194, 0.43)
@@ -366,6 +368,9 @@ export function city(scene, clock, directory) {
     }
     for (let i = 0; i < 7; i++) {
       const z = 1 + i * 11.8
+      // The bridge-corner lamps already stand where this row would land
+      // at a crossing; placing both leaves a doubled post there.
+      if (crossings.some((c) => Math.abs(z - c) < 4.6)) continue
       lamp(lower, s * 10.4, 2.54, z)
     }
   }

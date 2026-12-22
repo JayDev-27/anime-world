@@ -128,14 +128,51 @@ export function dive(p, boat, entry, altitude = 0, velocity = 0, leapt = false) 
   }
 }
 
+// Entry points must not land inside a boat: step out of every boat box
+// along the shortest side that stays in open water. An exit further than
+// a short splash-out is no entry at all (the boat fills the water between
+// the jumper and the far side), so the caller cancels instead of diving
+// across the hull.
+export function clearOfBoats(x, z, boats) {
+  const inside = (px, pz) =>
+    boats.some((b) => Math.abs(px - b.x) < 1.16 && Math.abs(pz - b.y) < 2.94)
+  if (!inside(x, z)) return { x, z }
+  let best = null
+  for (const [dx, dz] of [
+    [0, -1],
+    [0, 1],
+    [-1, 0],
+    [1, 0],
+  ]) {
+    for (let d = 0.25; d <= 4; d += 0.25) {
+      const px = x + dx * d,
+        pz = z + dz * d
+      if (!inside(px, pz)) {
+        if (swimmable(px, pz) && (!best || d < best.d)) best = { x: px, z: pz, d }
+        break
+      }
+    }
+  }
+  return best ? { x: best.x, z: best.z } : null
+}
+
 export function stroke(p, state, dx, dz, dt, boats) {
   state.elapsed += dt
   const t = Math.min(1, state.elapsed / state.duration)
   state.entry = 1 - t
   state.cycle += dt * (2.46 + state.motion * 3.15)
   if (t < 1) return t
-  const free = (x, z) =>
-    swimmable(x, z) && !boats.some((b) => Math.abs(x - b.x) < 1.16 && Math.abs(z - b.y) < 2.94)
+  const free = (x, z) => {
+    if (!swimmable(x, z)) return false
+    for (const b of boats) {
+      if (Math.abs(x - b.x) >= 1.16 || Math.abs(z - b.y) >= 2.94) continue
+      // Already inside a boat box: only accept steps that head out of it,
+      // so a swimmer the box has swallowed can still escape.
+      const pen = (px, pz) => Math.min(1.16 - Math.abs(px - b.x), 2.94 - Math.abs(pz - b.y))
+      if (pen(x, z) >= pen(p.x, p.z)) return false
+    }
+    return true
+  }
   const n = Math.ceil(Math.hypot(dx, dz) / 0.15)
   const x = p.x,
     z = p.z

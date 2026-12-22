@@ -29,6 +29,20 @@ test('both arcades connect the avenue to the promenade and back via either fligh
   }
 })
 
+test('the skipped west lot is open through the row and market stalls block only on their crates', () => {
+  // The west row's seventh lot was never built: the yard beside
+  // Shipwright Street is open pavement, not an invisible wall.
+  assert.ok(walkable(-38, 71))
+  const p = { x: -30, z: 71 }
+  move(p, -20, 0)
+  assert.ok(p.x < -42, 'walked through the open lot to ' + p.x)
+  // Crates stand at |x| 27.25 (1.08 m wide): blocked on the crate,
+  // free a step west of it where the old zone used to stop travelers.
+  assert.ok(!walkable(-27.25, 68))
+  assert.ok(walkable(-26.6, 67))
+  assert.ok(walkable(-28.3, 67))
+})
+
 test('each duty route stays on the pavement with unique journal identity and a clear central route', () => {
   const roster = dutyRoster()
   assert.equal(new Set(roster.map((g) => g.profile.id)).size, roster.length)

@@ -228,7 +228,9 @@ export function voyager(scene, { ship: hull, animate, sails, moored }, clock) {
       if (!aboard || helming || walk || glide) return null
       const side = Math.sign(p.u) || 1
       if (outline(p.v) - Math.abs(p.u) > 1.7) return null
-      const target = toWorld(ship, side * (outline(p.v) + 2.6), p.v)
+      // Clear the swimmer's hull boxes, which reach 4.94 m from the
+      // centreline even where the bow or stern narrows to a point.
+      const target = toWorld(ship, side * Math.max(outline(p.v) + 2.6, 5.6), p.v)
       if (!swimmable(target.x, target.z)) return null
       aboard = false
       const { x, z } = berths[0].shore

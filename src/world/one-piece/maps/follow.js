@@ -1,4 +1,4 @@
-import { glideBoom, lensRadius } from '../../../render/boom.ts'
+import { aimBoom, glideBoom, lensRadius } from '../../../render/boom.ts'
 import { clearFloor } from './households.js'
 import { walkable, streetHeight } from './route.js'
 import { swimmable } from './swim.js'
@@ -48,10 +48,14 @@ export function follow(camera, state, body, yaw, pitch, dt, room, vehicle, passa
     return ![0, 0.6, 1.2, 1.8, -0.6, -1.2, -1.8].some((d) => swimmable(u + sx * d, v + sz * d))
   }
   const d = glideBoom(state, x, z, sx, sz, target, lensRadius(camera), obstacle, dt, body.reset)
-  const aim = 1.39 + Math.max(-0.35, Math.min(1.51, pitch * 1.41))
-  const height = Math.max(2.98 - 0.68 * d, Math.min(room ? 3 : 5.2, aim + d * Math.tan(angle)))
+  // Height and pitch come from a floored arm: a wall behind the traveler
+  // pulls the lens in, and aiming with that short arm would pitch the
+  // view at the traveler's feet. The lens stays at the traced distance.
+  const aim = aimBoom(d, 1.8)
+  const point = 1.39 + Math.max(-0.35, Math.min(1.51, pitch * 1.41))
+  const height = Math.max(2.98 - 0.68 * aim, Math.min(room ? 3 : 5.2, point + aim * Math.tan(angle)))
   camera.position.set(x + sx * d, y + height, z + sz * d)
-  camera.rotation.set(Math.atan2(Math.min(aim, 1.31 + d * 0.49) - height, d + 0.1), yaw, 0, 'YXZ')
+  camera.rotation.set(Math.atan2(Math.min(point, 1.31 + aim * 0.49) - height, aim + 0.1), yaw, 0, 'YXZ')
 }
 
 export { blocksView } from '../../../shared/passers.js'

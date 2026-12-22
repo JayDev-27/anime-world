@@ -84,6 +84,65 @@
 :is(.skill, #skill#skill):active i {
   transform: scale(0.9);
 }
+/* Attacks sit in a ring around the first: the big button anchors the
+   bottom-left corner and each next button rides the circle over it,
+   all centres on one faint track. Purely small clusters keep the row. */
+.skills:has(> .skill:not(.small)) {
+  display: block;
+  width: 224px;
+  height: 224px;
+}
+.skills:has(> .skill:not(.small))::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  top: 30px;
+  width: 176px;
+  height: 176px;
+  border: 1.5px solid #ffffff2e;
+  border-radius: 50%;
+}
+.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill) {
+  position: absolute;
+  margin: 0;
+}
+.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill) span {
+  display: none;
+}
+.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):first-child {
+  left: 0;
+  top: 132px;
+  width: 92px;
+}
+.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):first-child:not(.small) i {
+  width: 92px;
+  height: 92px;
+}
+.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(2) {
+  left: 81px;
+  top: 1px;
+  width: 58px;
+}
+.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(3) {
+  left: 161px;
+  top: 52px;
+  width: 58px;
+}
+.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(4) {
+  left: 153px;
+  top: 139px;
+  width: 58px;
+}
+.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(5) {
+  left: 96px;
+  top: 176px;
+  width: 58px;
+}
+.skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(n + 6) {
+  left: 232px;
+  top: 166px;
+  width: 58px;
+}
 :is(.skill, #skill#skill) svg {
   width: 52%;
   height: 52%;
@@ -191,12 +250,21 @@ body:has(#explorer) :is(#seaway .guides, #valley footer, .sand-hint) {
   :is(.skill, #skill#skill) span {
     display: none;
   }
+  .skills:has(> .skill:not(.small)) {
+    transform: scale(0.72);
+    transform-origin: bottom left;
+  }
 }
 @media (max-height: 520px) {
   .skills {
     bottom: 12px;
     left: 150px;
     flex-direction: row;
+  }
+  .skills:has(> .skill:not(.small)) {
+    left: 12px;
+    transform: scale(0.8);
+    transform-origin: bottom left;
   }
 }
 /* Extras of a realm, smaller than the attacks. */

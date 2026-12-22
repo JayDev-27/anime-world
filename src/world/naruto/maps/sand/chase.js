@@ -59,9 +59,14 @@ export function chase(scene, camera, blocked, sample = ground) {
     actor.visible = reach > 1.15
     shade.visible = actor.visible && !v
     shade.position.set(x, y + 0.04, z)
+    const angle = Math.max(-0.16, Math.min(1.25, 0.27 - pitch))
     if (!actor.visible) {
       camera.position.set(x, y + eye, z)
-      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      // Blend the eye pitch into the chase pitch as the arm opens, so a
+      // wall pulling the arm in cannot pop the angle at the hide range.
+      const blend = Math.max(0, Math.min(1, (reach - 0.55) / 0.6))
+      const steady = blend * blend * (3 - 2 * blend)
+      camera.rotation.set(pitch + (-angle - pitch) * steady, yaw, 0, 'YXZ')
       return
     }
     if (!initialized || distance > 3) {
@@ -72,7 +77,6 @@ export function chase(scene, camera, blocked, sample = ground) {
       actor.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt))
     }
     animate(dt, distance > 3 ? 0 : distance / Math.max(0.001, dt), v !== 0, -1, motion)
-    const angle = Math.max(-0.16, Math.min(1.25, 0.27 - pitch))
     const arm = reach * Math.cos(angle)
     camera.position.set(
       x + arm * Math.sin(yaw),

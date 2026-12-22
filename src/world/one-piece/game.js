@@ -36,7 +36,17 @@ import { waterLift, nearLift } from './maps/canal.js'
 import { lanternray } from './maps/lanternray.js'
 import { doorsteps } from '../../shared/doorway.js'
 import { doorSpec } from './maps/doors.js'
-import { covered, climbOut, climb, waterEntry, leapEntry, dive, stroke, swimView } from './maps/swim.js'
+import {
+  covered,
+  climbOut,
+  climb,
+  waterEntry,
+  leapEntry,
+  dive,
+  stroke,
+  swimView,
+  clearOfBoats,
+} from './maps/swim.js'
 import { conversation } from './character/conversation.js'
 import { floorPlan } from './maps/households.js'
 import { portHour } from './character/routine.js'
@@ -376,7 +386,7 @@ export async function sail() {
     shown = { view, pivot: { x: pivot.x, y: pivot.y, z: pivot.z } }
   }
   function enterWater(target, leapt = false) {
-    if (!target) return
+    if (!target) return false
     blendView()
     // Avoid landing in a moving passenger launch.
     for (const b of wakes) {
@@ -384,11 +394,18 @@ export async function sail() {
         target.x = b.x - Math.sign(b.x - 60 * Math.round(b.x / 60)) * 1.56
       }
     }
+    // Never land inside the Going Merry's hull: jump and walk-off entries
+    // aimed at the quay beside her would otherwise trap the swimmer.
+    const clear = clearOfBoats(target.x, target.z, voyage.hull)
+    if (!clear) return false
+    target.x = clear.x
+    target.z = clear.z
     swim = dive(p, boat, target, jump, vy, leapt)
     pitch = -0.12
     boat = null
     jump = vy = 0
     refresh()
+    return true
   }
   function board() {
     if (encounter) return encounter.action()
@@ -679,7 +696,7 @@ export async function sail() {
       (u || v
         ? leapEntry(p, u * a - v * b, -u * b - v * a)
         : leapEntry(p, Math.sin(body.yaw), Math.cos(body.yaw)))
-    if (target) return enterWater(target, true)
+    if (target && enterWater(target, true)) return
     vy = 6.8
   }
   jumpButton.onclick = leap
