@@ -10,7 +10,9 @@ permissions:
 
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run on main: it carries the Pages deployment, and a
+  # back-to-back merge cancelling it leaves a failed deployment behind.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
