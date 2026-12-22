@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { gateMotion } from '../src/leaf/gates.js'
-import { free, groundLevel, sites, approach } from '../src/leaf/city.js'
-import { stream } from '../src/leaf/exam-ground.js'
-import { floatDepth, immersion, levelAt, travelSpeed, naka } from '../src/leaf/waterline.js'
-import { eye } from '../src/leaf/route.js'
-import { locomotion } from '../src/leaf/locomotion.js'
-import { meetings } from '../src/leaf/visitors.js'
-import { cast, shinobi } from '../src/leaf/cast/shinobi.js'
-import { closeResidents } from '../src/leaf/cast/resident.js'
+import { gateMotion } from '../src/world/naruto/maps/gates.js'
+import { free, groundLevel, sites, approach } from '../src/world/naruto/maps/city.js'
+import { stream } from '../src/world/naruto/maps/exam-ground.js'
+import { floatDepth, immersion, levelAt, travelSpeed, naka } from '../src/world/naruto/maps/waterline.js'
+import { eye } from '../src/world/naruto/maps/route.js'
+import { locomotion } from '../src/world/naruto/character/locomotion.js'
+import { meetings } from '../src/world/naruto/character/visitors.js'
+import { cast, shinobi } from '../src/world/naruto/character/shinobi.js'
+import { closeResidents } from '../src/world/naruto/character/resident.js'
 
 test('both portals clear the sprint route in both directions and shut behind the player', () => {
   for (const [x, z] of [
@@ -119,7 +119,7 @@ test('returning to a busy lane reuses its animated close-up residents', () => {
   }
 })
 
-import { hall, foyer, inOffice, passage } from '../src/leaf/residence.js'
+import { hall, foyer, inOffice, passage } from '../src/world/naruto/maps/residence.js'
 import {
   portals,
   roadside,
@@ -127,7 +127,7 @@ import {
   extent,
   exam,
   forestGrade,
-} from '../src/leaf/exam-ground.js'
+} from '../src/world/naruto/maps/exam-ground.js'
 
 test('the six steps lead through the animated doors to the actual office and back', () => {
   assert.ok(foyer(1, -45))
@@ -188,7 +188,7 @@ test('all forty-four exam entrances open, clear their approaches and close witho
 })
 
 test('wharf decks and hulls are solid without obstructing either ford or the channel', async () => {
-  const { berths, bridges, bridgeDeck } = await import('../src/leaf/waterline.js')
+  const { berths, bridges, bridgeDeck } = await import('../src/world/naruto/maps/waterline.js')
   for (const { side, z } of berths) {
     assert.equal(free(100 + side * 2.8, z), false)
     assert.equal(free(100 + side * 5, z), false)

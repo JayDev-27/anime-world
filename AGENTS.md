@@ -1,5 +1,12 @@
 # GPT 6.3 Astra contributor guide
 
+## Realm chat workflow
+
+- In the Anime world project, route new realm tasks to the existing numbered Codex chat matching the [realm roster](src/world/README.md). Use GPT-6.3 Astra with medium reasoning effort for handoffs. The coordinating chat verifies the checkout, integrates shared work and checks the result. A receiving realm chat executes its assignment directly. Avoid duplicate dispatch or overlapping edits.
+- All ten realm chats work only in `/Users/jatin/Projects/Anime world`. Verify the working directory with `pwd -P` and check the branch before writing. Do not create or use extra worktrees, clones or sibling copies. Keep generated project files here and reuse existing output paths.
+- Keep changes local until the owner requests publication. Keep realm-specific maps and assets in `src/world/<realm>/maps/` and cast code and assets in `src/world/<realm>/character/`.
+- Aim for maximum visual fidelity in third person. Match the reference atmosphere, light, weather and silhouette at street, interior and skyline scales. Use procedural Three.js shaders for surface and lighting detail where useful. Preserve close detail when optimizing. Check motion, clipping, contact shadows, traversal and return trips in the browser. Report visible issues and measured performance honestly.
+
 ## Campaign scope
 
 Read [the campaign brief](docs/campaign.md) and [roadmap](docs/roadmap.md). The owner started the Naruto village on 16 December 2026. Use the [study](docs/hidden-leaf.md), [plan](docs/leaf-plan.md) and [avenue review](docs/leaf-review.md) along with the [district study](docs/leaf-districts.md), [expanded route checks](docs/leaf-district-review.md), [forest study](docs/forest-study.md) and [forest review](docs/forest-review.md) when continuing this region. Do not resume the Willowbend or Windcrest branch stack. Keep one traveler, at most four retained powers, temporary forms and ten unique rings. Treat reference studies as planning material.

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import console from 'node:console'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { cast } from '../src/leaf/cast/shinobi.js'
+import { cast } from '../src/world/naruto/character/shinobi.js'
 
 const save = argv.includes('--capture'),
   dir = 'docs/captures/river'
@@ -219,10 +219,9 @@ try {
   await page.locator('#party button').first().click()
   await wait(1700)
   const device = await canvas.evaluate((c) => {
-    const gl = c.getContext('webgl2')
-    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    const surface = c
     return {
-      gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown',
+      gpu: surface.dataset.adapter || surface.dataset.backend,
       size: [c.width, c.height],
     }
   })

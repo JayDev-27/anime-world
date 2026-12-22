@@ -238,61 +238,6 @@ body:has(#mission) #preferences-toggle {
   left: auto;
   bottom: auto;
 }
-#preferences {
-  width: min(480px, 94vw);
-  background: linear-gradient(145deg, #162333, #12171f);
-  border-radius: 12px;
-  padding: clamp(18px, 4vw, 34px);
-  font:
-    500 15px Manrope,
-    sans-serif;
-}
-#preferences small,
-#preferences b,
-#preferences output {
-  color: #f2cd8c;
-}
-#preferences h2 {
-  margin: 5px 0;
-  font:
-    600 30px Cinzel,
-    serif;
-}
-#preferences label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  border-top: 1px solid #edd8af26;
-}
-#preferences input {
-  margin-left: auto;
-  accent-color: #eac283;
-  cursor: pointer;
-  width: 21px;
-  height: 21px;
-}
-#preferences input[type='range'] {
-  width: 32%;
-}
-#preferences output {
-  width: 45px;
-  text-align: right;
-}
-#preferences p {
-  font-size: 13px;
-  line-height: 2;
-  color: #b7c5cd;
-}
-#preferences .done {
-  width: 100%;
-  border-radius: 7px;
-  background: #f2d398;
-  color: #202838;
-  font:
-    600 16px Cinzel,
-    serif;
-}
 .compact #hud :is(footer, .region, h1, .views, #party) {
   display: none;
 }

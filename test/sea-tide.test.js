@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera } from 'three'
-import { courtX, courtStops } from '../src/sea/precinct.js'
-import { openSea } from '../src/sea/access.js'
-import { walkable, move } from '../src/sea/route.js'
+import { courtX, courtStops } from '../src/world/one-piece/maps/precinct.js'
+import { openSea } from '../src/world/one-piece/maps/access.js'
+import { walkable, move } from '../src/world/one-piece/maps/route.js'
 import {
   climb,
   climbPose,
@@ -13,7 +13,7 @@ import {
   swimView,
   swimmable,
   stroke,
-} from '../src/sea/swim.js'
+} from '../src/world/one-piece/maps/swim.js'
 
 test('the ocean links Water Seven, the two pier ends and the seaward side of the keep', () => {
   for (let x = -16; x <= 910; x += 0.5) assert.ok(openSea(x, 123), String(x))

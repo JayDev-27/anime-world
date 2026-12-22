@@ -3,7 +3,7 @@ import { argv } from 'node:process'
 import console from 'node:console'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { buildings } from '../src/leaf/city.js'
+import { buildings } from '../src/world/naruto/maps/city.js'
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 let browser

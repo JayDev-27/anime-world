@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { crown } from '../src/leaf/trees.js'
-import { random } from '../src/leaf/route.js'
+import { crown } from '../src/world/naruto/maps/trees.js'
+import { random } from '../src/world/naruto/maps/route.js'
 
 // Seven closed icosahedron lobes of 20 unshared triangles.
 const lobes = 7 * 60

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { beats, chapter, dialogue, journal } from '../src/story/quest.js'
-import { locomotion } from '../src/leaf/locomotion.js'
+import { locomotion } from '../src/world/naruto/character/locomotion.js'
 function memory() {
   const store = new Map()
   return { getItem: (k) => store.get(k), setItem: (k, v) => store.set(k, v) }

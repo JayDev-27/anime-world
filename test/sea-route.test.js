@@ -1,6 +1,6 @@
-import { detailedPort } from '../src/sea/visibility.js'
+import { detailedPort } from '../src/world/one-piece/maps/visibility.js'
 import { Group, PerspectiveCamera } from 'three'
-import { kit } from '../src/sea/kit.js'
+import { kit } from '../src/world/one-piece/maps/kit.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -18,7 +18,7 @@ import {
   bridgeHeight,
   rideSeconds,
   trainX,
-} from '../src/sea/route.js'
+} from '../src/world/one-piece/maps/route.js'
 
 test('the promenade connects both banks and Blue Station without walking on water', () => {
   for (const p of points) assert.ok(walkable(p.x, p.z), p.name)

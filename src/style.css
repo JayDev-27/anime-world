@@ -341,91 +341,13 @@ dialog small {
   letter-spacing: 0.18em;
   color: #e0bf82;
 }
-#close-map {
-  font-size: 24px;
-}
-.atlas-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 283px;
-  gap: 18px;
-  align-items: center;
-}
-.atlas-body p {
-  line-height: 1.5;
-  margin-bottom: 0;
-}
-.atlas-body svg {
-  width: 100%;
-  display: block;
-  border: 1px solid #967e50;
-}
-#destinations {
-  max-height: min(440px, 59vh);
-  overflow: auto;
-  scrollbar-width: thin;
-}
-#destinations button {
-  width: 100%;
-  border: none;
-  border-radius: 0;
-  border-bottom: 1px solid #fff2;
-  display: flex;
-  gap: 14px;
-  justify-content: start;
-  padding: 10px;
-  box-shadow: none;
-  background: transparent;
-  backdrop-filter: none;
-  text-align: left;
-}
-#destinations button:hover,
-#destinations button.active,
-#destinations button:focus-visible {
-  background: #63492e;
-  color: #ffedcc;
-}
-#chart g {
-  cursor: pointer;
-  font: bold 6px system-ui;
-  fill: #ffedbe;
-}
-#chart g circle {
-  fill: #2b312b;
-  stroke: #ffe1a9;
-  stroke-width: 0.7;
-}
-#chart g:hover circle,
-#chart g.active circle {
-  fill: #b63e28;
-  stroke-width: 1.4;
-}
-#here {
-  pointer-events: none;
-}
 @media (max-width: 760px) {
   dialog {
     padding: 16px;
   }
-  .atlas-body {
-    display: block;
-  }
-  #destinations {
-    max-height: 34vh;
-    margin-top: 13px;
-  }
-  .atlas-body p {
-    font-size: 12px;
-  }
   #action {
     bottom: 25%;
   }
-}
-#chart [data-lot] {
-  cursor: pointer;
-}
-#chart [data-lot]:hover {
-  stroke: white;
-  fill: #cb683e;
 }
 aside {
   position: absolute;
@@ -522,52 +444,6 @@ aside button {
     display: none;
   }
 }
-#find-site {
-  box-sizing: border-box;
-  width: 100%;
-  font: inherit;
-  color: #ffedc7;
-  background: #101a1c;
-  border: 1px solid #967e50;
-  padding: 10px;
-  border-radius: 4px;
-  margin-bottom: 8px;
-}
-#find-site::placeholder {
-  color: #e9decead;
-}
-#destinations > div {
-  display: flex;
-  align-items: stretch;
-}
-#destinations button[data-door] {
-  color: var(--gold);
-  width: 58px;
-  flex: none;
-  justify-content: center;
-  font-size: 12px;
-  border-left: 1px solid #fff2;
-}
-#destinations button {
-  height: auto;
-  min-height: 42px;
-}
-.map-pages {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.map-pages button {
-  width: auto;
-  height: 35px;
-  border-radius: 18px;
-  padding: 0 16px;
-  font-size: 13px;
-}
-.map-pages button[aria-pressed='true'] {
-  background: #ffe2a8;
-  color: #272b27;
-}
 
 /* The circular portraits show the same meshes as the travelling character. */
 #party {
@@ -607,7 +483,6 @@ aside button {
   aspect-ratio: 1;
   width: auto;
   border-radius: 50%;
-  transform: scaleY(-1);
   border: 1.5px solid #fff9;
   cursor: pointer;
   box-shadow: 0 1px 5px #0006;
@@ -857,88 +732,4 @@ aside button {
   font:
     bold 1.09em Georgia,
     serif;
-}
-
-#atlas {
-  width: min(1320px, 96vw);
-  background: linear-gradient(145deg, #213736fa, #101d25fc 78%);
-  border: 1px solid #c7ab71;
-  box-shadow:
-    inset 0 0 0 5px #162525,
-    inset 0 0 0 6px #cfab655c,
-    0 24px 80px #0008;
-  font-family: Manrope, system-ui, sans-serif;
-}
-#atlas h2 {
-  font:
-    600 clamp(22px, 2.6vw, 34px) Cinzel,
-    Georgia,
-    serif;
-}
-#atlas header {
-  border-bottom: 1px solid #d8aa6059;
-  padding-bottom: 12px;
-}
-#atlas .atlas-body {
-  align-items: start;
-}
-#atlas .atlas-body svg {
-  background: #50765b;
-  touch-action: none;
-  box-shadow:
-    0 0 0 3px #1b2828,
-    0 0 0 4px #917a51;
-}
-#atlas .magnified {
-  cursor: grab;
-}
-#atlas .magnified:active {
-  cursor: grabbing;
-}
-#zoom-out {
-  margin-left: auto;
-}
-#zoom-in,
-#zoom-out,
-#map-reset {
-  padding: 0 11px;
-}
-.map-pages button:disabled {
-  opacity: 0.46;
-  cursor: default;
-}
-#chart .district-name {
-  font:
-    700 7.3px Georgia,
-    serif;
-  fill: #fff0cb;
-  stroke: #3b4535;
-  stroke-width: 2px;
-  paint-order: stroke;
-  letter-spacing: 0.85px;
-  pointer-events: none;
-}
-#atlas #destinations {
-  scrollbar-color: #ae935f transparent;
-}
-#atlas #destinations button.active,
-#atlas #destinations button:hover {
-  background: #35534c;
-}
-#atlas #destinations button[data-door] {
-  color: #ebc786;
-  font-size: 12px;
-}
-#atlas .atlas-body p {
-  color: #c7ccbf;
-  font-size: 13px;
-}
-@media (max-width: 460px) {
-  #atlas .map-pages {
-    gap: 4px;
-  }
-  #atlas .map-pages button {
-    padding: 0 8px;
-    font-size: 12px;
-  }
 }

@@ -34,11 +34,11 @@ try {
   console.log(
     browser.version(),
     await page.evaluate(() => {
-      const gl = document.querySelector('body>canvas').getContext('webgl2')
+      const surface = document.querySelector('body>canvas')
       return [
-        gl.drawingBufferWidth,
-        gl.drawingBufferHeight,
-        gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),
+        surface.width,
+        surface.height,
+        surface.dataset.adapter || surface.dataset.backend,
       ]
     }),
   )

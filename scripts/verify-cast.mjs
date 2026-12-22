@@ -5,8 +5,8 @@ import console from 'node:console'
 import { argv } from 'node:process'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { cast } from '../src/leaf/cast/shinobi.js'
-import { duration } from '../src/leaf/cast/roster.js'
+import { cast } from '../src/world/naruto/character/shinobi.js'
+import { duration } from '../src/world/naruto/character/roster.js'
 
 const save = argv.includes('--capture')
 const dir = 'docs/captures/motion'

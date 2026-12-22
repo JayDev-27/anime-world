@@ -1,11 +1,14 @@
+import { loadRig } from '../scripts/headless-models.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Group, PerspectiveCamera, Vector3 } from 'three'
-import { follow, locomotion, blocksView } from '../src/sea/follow.js'
-import { travelerAvatar } from '../src/sea/people.js'
-import { canopy } from '../src/sea/canopy.js'
-import { courtStops } from '../src/sea/precinct.js'
-import { streetHeight } from '../src/sea/route.js'
+import { Box3, Group, PerspectiveCamera, Vector3 } from 'three'
+import { follow, locomotion, blocksView } from '../src/world/one-piece/maps/follow.js'
+import { travelerAvatar } from '../src/shared/traveler.js'
+import { canopy } from '../src/world/one-piece/maps/canopy.js'
+import { courtStops } from '../src/world/one-piece/maps/precinct.js'
+import { streetHeight } from '../src/world/one-piece/maps/route.js'
+
+await Promise.all(['male', 'female'].map(loadRig))
 
 test('turning the camera and pushing a wall do not slide the traveler', () => {
   const p = {}
@@ -61,18 +64,14 @@ test('the traveler stays framed at key stops and the camera retracts and recover
   assert.ok(!blocksView({ x: 760, z: -96 }, { x: 760, z: -100 }, 760, -103))
 })
 
-test('the same rig is upright after a swim and moves into a room without a duplicate', () => {
-  const avatar = travelerAvatar(),
+for (const slot of ['male', 'female']) test(slot + ' rig is upright after a swim and moves into a room without a duplicate', () => {
+  const avatar = travelerAvatar(slot),
     scene = new Group(),
     room = new Group()
   const frame = { x: 0, y: 0, z: 0, yaw: 0, gait: 0, reset: true, stride: 0 }
   function top(parent) {
-    let high = -Infinity
-    parent.traverse((m) => {
-      if (m.isInstancedMesh)
-        for (let i = 0; i < m.count; i++) high = Math.max(high, m.instanceMatrix.array[i * 16 + 13])
-    })
-    return high
+    // Measure the actual posed mesh bounds, including hair and footwear.
+    return new Box3().setFromObject(parent, true).max.y
   }
   avatar(scene, frame, 0)
   const height = top(scene)

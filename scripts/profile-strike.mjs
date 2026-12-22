@@ -32,8 +32,7 @@ try {
     await p.keyboard.press('Space')
     out.samples.push(
       await p.evaluate(async () => {
-        const gl = document.querySelector('body > canvas').getContext('webgl2'),
-          ext = gl.getExtension('WEBGL_debug_renderer_info')
+        const surface = document.querySelector('body > canvas')
         const a = []
         let t0 = await new Promise(requestAnimationFrame)
         while (document.getElementById('mission').classList.contains('impact') && a.length < 500) {
@@ -45,14 +44,14 @@ try {
         a.sort((x, y) => x - y)
         const ms = (q) => +a[Math.ceil(a.length * q) - 1].toFixed(2)
         return {
-          gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+          gpu: surface.dataset.adapter || surface.dataset.backend,
           frames: a.length,
           median: ms(0.5),
           p95: ms(0.95),
           max: ms(1),
           heap: performance.memory.usedJSHeapSize,
-          width: gl.drawingBufferWidth,
-          height: gl.drawingBufferHeight,
+          width: surface.width,
+          height: surface.height,
         }
       }),
     )

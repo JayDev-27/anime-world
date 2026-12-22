@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3, Vector3, Group, PerspectiveCamera } from 'three'
-import { behindTerrace, envelope } from '../src/sea/visibility.js'
-import { kit } from '../src/sea/kit.js'
-import { axis } from '../src/sea/route.js'
+import { behindTerrace, envelope } from '../src/world/one-piece/maps/visibility.js'
+import { kit } from '../src/world/one-piece/maps/kit.js'
+import { axis } from '../src/world/one-piece/maps/route.js'
 
 test('terrace culling never hides a protruding roof, overflight or lateral view', () => {
   const front = new Vector3(0, 4, 70)
@@ -40,9 +40,9 @@ test('backtracking and reflection passes restore the same instanced details', ()
 })
 
 test('rear displays preserve each address and keep their stock behind the street', async () => {
-  const { streetWindows } = await import('../src/sea/windows.js')
-  const { household, trades } = await import('../src/sea/households.js')
-  const { addresses } = await import('../src/sea/access.js')
+  const { streetWindows } = await import('../src/world/one-piece/maps/windows.js')
+  const { household, trades } = await import('../src/world/one-piece/maps/households.js')
+  const { addresses } = await import('../src/world/one-piece/maps/access.js')
   const frames = [],
     names = []
   const directory = addresses()

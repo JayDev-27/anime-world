@@ -12,6 +12,7 @@ try {
     viewport: { width: 1440, height: 810 },
     reducedMotion: 'reduce',
   })
+  p.setDefaultTimeout(90000)
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   const capture = async (id) => {
@@ -21,10 +22,31 @@ try {
   await p.goto(url)
   const v = p.locator('#opening video')
   await v.waitFor()
+  assert.ok(await v.evaluate((v) => v.paused), 'Reduced motion must wait for explicit playback')
+  await p.click('#film-read')
+  await p.locator('#film-summary').waitFor()
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'film-summary')
+  await p.keyboard.press('Escape')
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'film-read')
+  await p.click('#film-play')
   await p.waitForFunction(() => document.querySelector('video').currentTime > 0.45)
   const meta = await v.evaluate((v) => [v.videoWidth, v.videoHeight, v.duration, v.muted])
   assert.deepEqual(meta.slice(0, 2), [1920, 1080])
   assert.ok(meta[2] > 44.9 && meta[2] < 45.2 && meta[3])
+  await p.waitForFunction(
+    () => document.querySelector('video').textTracks[0]?.activeCues?.length > 0,
+  )
+  const cues = await v.evaluate((v) =>
+    [...v.textTracks[0].cues].map((c) => [c.startTime, c.endTime]),
+  )
+  assert.ok(
+    cues.length === 16 &&
+      cues.every(([a, b], i) => a < b && b <= meta[2] && (i === 0 || a >= cues[i - 1][1])),
+  )
+  await p.click('#film-captions')
+  assert.equal(await v.evaluate((v) => v.textTracks[0].mode), 'disabled')
+  await p.click('#film-captions')
+  assert.equal(await v.evaluate((v) => v.textTracks[0].mode), 'showing')
   await p.click('#film-play')
   assert.equal(await v.evaluate((v) => v.paused), true)
   await p.click('#film-sound')

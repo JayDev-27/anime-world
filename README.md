@@ -51,6 +51,8 @@ Follow Market Street to the Hokage Residence, swim across the Naka or head beyon
 
 ## Roadmap
 
+See the [ten world folders](src/world/README.md) for map and character ownership.
+
 The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Naruto has a playable campaign. Water Seven is open for free roam. Expand a realm to see its map concept. Each section will hold the map and cast together when it becomes playable.
 
 **01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
@@ -72,7 +74,11 @@ Swim the Grand Canal, take the lift to the upper terraces or visit the shipwrigh
 <details>
 <summary><strong>03 · Demon Slayer</strong> — Mountain trails and lantern towns</summary>
 
-Follow forest paths down the mountain as the town lights come on at dusk.
+Explore the snowy charcoal ridge, descend through cedar forest and cross the river to the hot springs. Run the game locally and select **Swordsmith Village** on the traveler screen. This preview is separate from campaign saves.
+
+[![Swordsmith Village in daylight](docs/captures/swordsmith/village-day.jpg)](docs/swordsmith.md)
+
+[Map study and route checks](docs/swordsmith.md) · [Inn at dusk](docs/captures/swordsmith/inn-dusk.jpg) · [Wisteria Hollow](docs/captures/swordsmith/grove-day.jpg)
 
 [Track realm 03 · #59](https://github.com/JayDev-27/anime-world/issues/59)
 
@@ -156,7 +162,7 @@ Use assets/realm-map.webp and assets/realm-cast.jpg with the realm's slug. See C
 
 ## Run locally
 
-Use **Node.js 24**, npm and a WebGL 2 browser.
+Use **Node.js 24**, npm and a browser with WebGPU or WebGL 2. The renderer uses Three.js r188, TypeScript and Vite. It tries WebGPU first. Add `?backend=webgl2` to the local URL to force the fallback.
 
 ```sh
 git clone https://github.com/JayDev-27/anime-world.git
@@ -165,7 +171,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Run `npm run check` for lint, tests and the production build. Verified merges to `main` publish to [GitHub Pages](docs/hosting.md).
+Open the URL printed by Vite. Run `npm run check` for type checking, lint, tests and the production build. The [visual study](docs/realm-light.md) and [browser results](docs/realm-light-results.md) include camera positions, comparisons and local verification commands. Verified merges to `main` publish to [GitHub Pages](docs/hosting.md).
 
 ## Character design
 
@@ -185,6 +191,6 @@ Development assistance · [OpenAI Codex](https://openai.com/codex/)
 
 ## Credits and license
 
-[MIT](LICENSE) covers the original code. The owner supplied the opening film and character references. External artwork, characters, music and brands remain subject to their respective rights. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) use the SIL Open Font License.
+[MIT](LICENSE) covers the original code. The owner supplied the opening film and character references. External artwork, characters, music and brands remain subject to their respective rights. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) use the SIL Open Font License. [Permanent Marker](public/licenses/permanent-marker.txt) by Font Diner uses Apache 2.0. [Three.js](public/licenses/three.txt) uses the MIT license.
 
 [Back to top](#anime-world)

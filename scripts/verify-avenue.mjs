@@ -32,9 +32,8 @@ try {
   await p.waitForSelector('#seaway', { timeout: 40000 })
   const canvas = p.locator('body>canvas')
   report.gpu = await canvas.evaluate((c) => {
-    const gl = c.getContext('webgl2'),
-      e = gl.getExtension('WEBGL_debug_renderer_info')
-    return [c.width, c.height, e && gl.getParameter(e.UNMASKED_RENDERER_WEBGL)]
+    const surface = c
+    return [c.width, c.height, surface.dataset.adapter || surface.dataset.backend]
   })
   const go = async (name) => {
     await p.click('#route')

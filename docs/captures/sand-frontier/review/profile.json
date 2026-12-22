@@ -1,0 +1,139 @@
+{
+  "browser": "159.0.8154.110",
+  "samples": [
+    {
+      "name": "arrival",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 240,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "over25": 0,
+      "heap": 89327823,
+      "stats": {
+        "npcs": 0,
+        "active": 0,
+        "parts": 0,
+        "draws": 684,
+        "triangles": 1200196
+      }
+    },
+    {
+      "name": "market",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 240,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "over25": 0,
+      "heap": 78784319,
+      "stats": {
+        "npcs": 12,
+        "active": 152,
+        "parts": 3134,
+        "draws": 764,
+        "triangles": 2393102
+      }
+    },
+    {
+      "name": "walking",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 240,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "over25": 0,
+      "heap": 85136462,
+      "stats": {
+        "npcs": 12,
+        "active": 163,
+        "parts": 3226,
+        "draws": 768,
+        "triangles": 2430744
+      }
+    },
+    {
+      "name": "storm",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 240,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "over25": 0,
+      "heap": 88835354,
+      "stats": {
+        "npcs": 6,
+        "active": 163,
+        "parts": 3226,
+        "draws": 341,
+        "triangles": 863628
+      }
+    },
+    {
+      "name": "duel",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 240,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "over25": 0,
+      "heap": 74909067,
+      "stats": {
+        "npcs": 0,
+        "active": 0,
+        "parts": 0,
+        "draws": 864,
+        "triangles": 1255464
+      }
+    },
+    {
+      "name": "return",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 90,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "over25": 0,
+      "heap": 87721770,
+      "stats": {
+        "npcs": 10,
+        "active": 169,
+        "parts": 3364,
+        "draws": 767,
+        "triangles": 2430640
+      }
+    },
+    {
+      "name": "backtracking",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+      "width": 2560,
+      "height": 1440,
+      "frames": 240,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8,
+      "over25": 0,
+      "heap": 122565096,
+      "stats": {
+        "npcs": 10,
+        "active": 152,
+        "parts": 3134,
+        "draws": 763,
+        "triangles": 2385822
+      }
+    }
+  ],
+  "errors": []
+}

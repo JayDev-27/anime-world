@@ -1,5 +1,6 @@
+import { listenRealm } from '../shared/realm-life.js'
 import { relic } from './relic.js'
-import { sites, groundLevel } from '../leaf/city.js'
+import { sites, groundLevel } from '../world/naruto/maps/city.js'
 import { errands } from './quest.js'
 
 const techniques = {
@@ -16,7 +17,7 @@ const techniques = {
     ['Scout instinct', 'sense'],
   ],
 }
-export function assignments(log, world, camera, menu, list, update) {
+export function assignments(log, world, camera, menu, list, update, slot) {
   const { data } = log
   const banner = document.createElement('button')
   banner.id = 'objective'
@@ -90,7 +91,7 @@ export function assignments(log, world, camera, menu, list, update) {
     if (current !== 'sense') update.empower(current, false)
     message(spec[0])
   }
-  addEventListener(
+  listenRealm(
     'keydown',
     (e) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]'))
@@ -178,6 +179,13 @@ export function assignments(log, world, camera, menu, list, update) {
           : goal + '. Approach a gold marker and press I. Turquoise markers indicate side missions.'
       if (!log.saved) line.textContent += ' Session only.'
       report.append(line)
+      if (!data.legacy && log.saved && ['male', 'female'].includes(slot)) {
+        const link = document.createElement('a')
+        link.href = '?realm=sand&traveler=' + slot
+        link.style.color = '#ffd795'
+        link.textContent = 'Land of Wind · Investigate the threat to Gaara ↗'
+        report.append(link)
+      }
       if (!data.legacy)
         for (const [id, [hero, place, task]] of Object.entries(errands)) {
           const item = document.createElement('p')

@@ -6,7 +6,7 @@ import { platform } from 'node:os'
 import { argv } from 'node:process'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { views } from '../src/leaf/route.js'
+import { views } from '../src/world/naruto/maps/route.js'
 
 const output = argv.includes('--movement')
   ? 'docs/captures/motion'
@@ -34,12 +34,11 @@ try {
   await page.waitForSelector('body > canvas')
   await page.waitForTimeout(2200)
   const display = await page.evaluate(() => {
-    const gl = document.querySelector('body > canvas').getContext('webgl2')
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const surface = document.querySelector('body > canvas')
     return {
-      width: gl.drawingBufferWidth,
-      height: gl.drawingBufferHeight,
-      gpu: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'not exposed',
+      width: surface.width,
+      height: surface.height,
+      gpu: surface.dataset.adapter || surface.dataset.backend,
     }
   })
   assert.equal(display.width, 2560)

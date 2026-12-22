@@ -1,9 +1,9 @@
-import { roofFraming } from '../src/leaf/forms.js'
+import { roofFraming } from '../src/world/naruto/character/forms.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { cast, shinobi } from '../src/leaf/cast/shinobi.js'
-import { transformation, duration } from '../src/leaf/cast/roster.js'
+import { cast, shinobi } from '../src/world/naruto/character/shinobi.js'
+import { transformation, duration } from '../src/world/naruto/character/roster.js'
 
 test('an expired or cancelled form stays off, including after a background tab resumes', () => {
   const t = transformation()

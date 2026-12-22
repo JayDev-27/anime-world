@@ -3,38 +3,35 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { argv, env } from 'node:process'
 import console from 'node:console'
+import { mkdir } from 'node:fs/promises'
 import { preview } from 'vite'
 
 const server = env.LAUNCH_URL ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = env.LAUNCH_URL || server.resolvedUrls.local[0]
+const dir = env.CAPTURE_DIR || 'docs/captures/launch'
+if (argv.includes('--capture')) await mkdir(dir, { recursive: true })
 const errors = []
 // Sample the rendered world before the browser discards the drawing buffer.
 // Reading the game canvas directly prevents a working HUD hiding a blank frame.
 async function verifyFrame(page) {
   const { colors, renderer } = await page.locator('body > canvas').evaluate((canvas) => {
-    const gl = canvas.getContext('webgl2')
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
-    const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown renderer'
-    return new Promise((resolve) =>
+    const renderer = canvas.dataset.backend || 'uninitialized'
+    const sample = document.createElement('canvas')
+    sample.width = sample.height = 64
+    const context = sample.getContext('2d', { willReadFrequently: true })
+    return new Promise((resolve) => {
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
-          const pixels = new Uint8Array(64 * 64 * 4)
-          gl.readPixels(
-            (canvas.width - 64) / 2,
-            (canvas.height - 64) / 2,
-            64,
-            64,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            pixels,
-          )
+          // drawImage works with both WebGPU canvases and WebGL 2.
+          context.drawImage(canvas, 0, 0, 64, 64)
+          const pixels = context.getImageData(0, 0, 64, 64).data
           resolve({ colors: new Set(new Uint32Array(pixels.buffer)).size, renderer })
         }),
-      ),
-    )
+      )
+    })
   })
   console.log('Chrome', browser.version(), renderer, page.viewportSize(), colors, 'distinct colors')
-  assert.ok(colors > 16, 'Expected a detailed WebGL frame')
+  assert.ok(colors > 16, 'Expected a detailed 3D frame')
 }
 let browser
 try {
@@ -46,12 +43,17 @@ try {
   const shell = await browser.newPage({ javaScriptEnabled: false })
   try {
     await shell.goto(url)
-    for (const viewport of [{ width: 909, height: 711 }, { width: 390, height: 844 }]) {
+    for (const viewport of [
+      { width: 909, height: 711 },
+      { width: 390, height: 844 },
+    ]) {
       await shell.setViewportSize(viewport)
       assert.deepEqual(await shell.locator('#launch').boundingBox(), { x: 0, y: 0, ...viewport })
       assert.equal(await shell.locator('#brand img').isVisible(), false)
       assert.equal(await shell.locator('#hud').isVisible(), false)
       assert.ok(await shell.locator('#loading').isVisible())
+      if (argv.includes('--capture'))
+        await shell.screenshot({ path: dir + '/boot-' + viewport.width + '.jpg', quality: 93 })
     }
   } finally {
     await shell.close()
@@ -77,7 +79,7 @@ try {
     })
     const shot = async (name) => {
       if (argv.includes('--capture'))
-        await page.screenshot({ path: 'docs/captures/launch/' + name + '.jpg', quality: 93 })
+        await page.screenshot({ path: dir + '/' + name + '.jpg', quality: 93 })
     }
     if (!touch) {
       // Hold the world request so fast connections can still exercise the loading UI.
@@ -96,6 +98,19 @@ try {
       await shot('loading')
       release()
     } else await page.goto(url)
+    await page.locator('#film-skip').waitFor()
+    const opening = page.locator('#opening video')
+    if (touch) {
+      assert.ok(await opening.evaluate((v) => v.paused))
+      await shot('film-options')
+      await page.locator('#film-read').click()
+      await shot('film-summary')
+      await page.keyboard.press('Escape')
+    } else {
+      await page.waitForFunction(() => document.querySelector('#opening video').currentTime > 0.3)
+      assert.ok(await opening.evaluate((v) => v.muted && v.textTracks[0].mode === 'showing'))
+      await shot('film-caption')
+    }
     await page.locator('#film-skip').click()
     await page.locator('#enter').waitFor()
     assert.ok(await page.locator('#brand img').isVisible())
@@ -155,15 +170,22 @@ try {
   assert.deepEqual(errors, [])
   if (!env.LAUNCH_URL) {
     const page = await browser.newPage({ reducedMotion: 'reduce' })
-    await page.route('**/assets/main-*.js', (route) => route.abort(), { times: 1 })
+    // Chromium can retry a failed module preload during the actual import.
+    // Simulate an outage through the error state, then restore connectivity.
+    const worldChunk = '**/assets/main-*.js'
+    await page.route(worldChunk, (route) => route.abort())
     await page.goto(url)
+    await page.locator('#retry').waitFor({ state: 'visible', timeout: 90000 })
+    await page.unroute(worldChunk)
     await page.locator('#retry').click()
+    await page.locator('#film-skip').waitFor()
+    assert.ok(await page.locator('#opening video').evaluate((video) => video.paused))
     await page.locator('#film-skip').click()
     await page.locator('#enter').waitFor()
     console.log('Interrupted load recovered')
     await page.goto('about:blank')
     await page.setContent('<canvas width="160" height="120"></canvas>')
-    await assert.rejects(verifyFrame(page), /Expected a detailed WebGL frame/)
+    await assert.rejects(verifyFrame(page), /Expected a detailed 3D frame/)
   }
 } finally {
   await browser?.close()

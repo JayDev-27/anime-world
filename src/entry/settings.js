@@ -1,4 +1,15 @@
-import { change, choicesOf, defaults, persist, presets, restore, schema } from './options.js'
+import { setVolume } from '../shared/sound.ts'
+import { onRealmExit } from '../shared/realm-life.js'
+import {
+  change,
+  choicesOf,
+  defaults,
+  explorationFov,
+  persist,
+  presets,
+  restore,
+  schema,
+} from './options.js'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const storage = (() => {
@@ -14,10 +25,13 @@ export const preferences = restore(storage, reduced)
 const listeners = new Set()
 export function onPreferences(fn) {
   listeners.add(fn)
+  onRealmExit(() => listeners.delete(fn))
   fn(preferences)
   return () => listeners.delete(fn)
 }
 
+let realm
+let local
 const tabs = [
   ['graphics', 'Graphics'],
   ['display', 'Display'],
@@ -45,8 +59,8 @@ const rows = [
     'graphics',
     'antialias',
     'Anti-aliasing',
-    'Multisample edge smoothing.',
-    (v) => (v ? 'MSAA ×' + v : 'Off'),
+    'Spatial anti-aliasing keeps moving edges clean without frame history.',
+    (v) => ({ 0: 'Off', 2: 'FXAA', 4: '4× MSAA', 8: '4× MSAA + FXAA' })[v],
   ],
   ['graphics', 'shadows', 'Shadow quality', 'Sun shadow resolution and softness.'],
   [
@@ -88,6 +102,25 @@ const rows = [
     'Restores fine texture lost to upscaling and anti-aliasing.',
     percent,
   ],
+  [
+    'graphics',
+    'depthOfField',
+    'Depth of field',
+    'Soften distant detail with a cinematic lens. Near gameplay stays clear.',
+  ],
+  [
+    'graphics',
+    'motionBlur',
+    'Motion blur',
+    'A short shutter at the edge of a turning view. Reduced motion overrides this effect.',
+  ],
+  [
+    'display',
+    'focus',
+    'Focus distance',
+    'Distance to the sharpest part of the shot when depth of field is on.',
+    (v) => v + ' m',
+  ],
   ['display', 'exposure', 'Brightness', 'Overall exposure before tone mapping.', percent],
   ['display', 'grading', 'Color grading', 'Film look applied to the final image.'],
   [
@@ -95,7 +128,7 @@ const rows = [
     'fov',
     'Field of view',
     'Vertical field of view of the exploration camera.',
-    (v) => v + '°',
+    (v) => explorationFov(v, realm, innerWidth / innerHeight) + '°',
   ],
   ['display', 'vignette', 'Vignette', 'Gently darkens the screen corners.'],
   ['display', 'grain', 'Film grain', 'Fine grain that hides color banding in the sky.'],
@@ -104,16 +137,79 @@ const rows = [
   ['interface', 'compass', 'Compass', 'Heading strip at the top of the screen.'],
   [
     'interface',
-    'compact',
-    'Compact HUD',
-    'Hide the location card and party while exploring.',
+    'northUp',
+    'Lock north up',
+    'Keep the map aligned with north while the player marker turns.',
   ],
+  ['interface', 'subtitles', 'Dialogue size', 'Scale dialogue, choices and captions.', percent],
+  [
+    'interface',
+    'contrast',
+    'High contrast',
+    'Use solid surfaces and bright focus outlines for important controls.',
+  ],
+  [
+    'interface',
+    'captions',
+    'Opening captions',
+    'Describe music, voices and sound effects in the opening film.',
+  ],
+  [
+    'interface',
+    'flashes',
+    'Light flashes',
+    'Allow brief bright highlights during combat and transitions.',
+  ],
+  ['interface', 'compact', 'Compact HUD', 'Hide the location card and party while exploring.'],
   ['controls', 'sensitivity', 'Camera sensitivity', 'Speed of mouse and touch look.', percent],
   ['controls', 'invert', 'Invert vertical look', 'Drag up to look down.'],
   ['controls', 'steady', 'Reduce camera motion', 'Calmer story cameras and fewer shakes.'],
-  ['audio', 'volume', 'Story effects', 'Volume of story sounds and impacts.', percent],
+  [
+    'audio',
+    'volume',
+    'Sound effects',
+    'Volume for portal chimes, story effects and train whistles.',
+    percent,
+  ],
 ]
 
+// Only offer controls wired to the current renderer.
+const shared = new Set([
+  'quality',
+  'shadows',
+  'fov',
+  'antialias',
+  'occlusion',
+  'bloom',
+  'haze',
+  'sharpen',
+  'vignette',
+  'grain',
+  'motionBlur',
+  'depthOfField',
+  'focus',
+  'contrast',
+  'subtitles',
+  'flashes',
+  'captions',
+  'renderScale',
+  'exposure',
+  'grading',
+  'showFps',
+  'hudScale',
+  'sensitivity',
+  'invert',
+  'steady',
+  'volume',
+])
+let available
+const categoryIcons = {
+  graphics: 'M3 5h18v14H3z M3 16l5-6 4 5 3-3 6 6 M16 8h1v1h-1z',
+  display: 'M3 4h18v12H3z M12 16v4 M8 20h8',
+  interface: 'M3 4h18v16H3z M3 9h18 M9 9v11',
+  controls: 'M8 6h8q4 0 5 8t-6 2H9q-7 6-6-2t5-8 M6 11h4 M8 9v4 M15 12h.4 M18 10h.4',
+  audio: 'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 6q6 6 0 12',
+}
 const dialog = document.getElementById('preferences')
 const toggle = document.getElementById('preferences-toggle')
 const form = dialog.querySelector('form')
@@ -123,26 +219,50 @@ const about = form.querySelector('.about')
 let tab = 'graphics'
 
 nav.innerHTML = tabs
-  .map(([id, name]) => `<button type="button" role="tab" data-tab="${id}">${name}</button>`)
+  .map(
+    ([id, name]) =>
+      `<button type="button" role="tab" id="tab-${id}" aria-controls="settings-panel" data-tab="${id}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${categoryIcons[id]}"/></svg>${name}</button>`,
+  )
   .join('')
-panel.innerHTML = rows
-  .map(([group, id, label]) => {
-    const rule = schema[id]
-    let control
-    let title = `<label for="pref-${id}">${label}</label>`
-    if (rule === 'flag')
-      control = `<input id="pref-${id}" name="${id}" type="checkbox" role="switch">`
-    else if (choicesOf(id)) {
-      title = `<span>${label}</span>`
-      control = `<span class="stepper"><button type="button" data-step="-1" aria-label="Previous ${label} option">‹</button><output name="${id}-value"></output><button type="button" data-step="1" aria-label="Next ${label} option">›</button></span>`
-    } else
-      control = `<input id="pref-${id}" name="${id}" type="range" min="${rule[0]}" max="${rule[1]}" step="${rule[2]}"><output name="${id}-value"></output>`
-    return `<div class="row${id === 'quality' ? ' lead' : ''}" data-group="${group}" data-id="${id}">${title}${control}</div>`
-  })
-  .join('')
+export function configureSettings() {
+  realm = new URLSearchParams(location.search).get('realm')
+  local = ['demon-slayer', 'water-seven', 'sand'].includes(realm)
+  document.body.classList.toggle('realm-hud', local)
+  toggle.hidden = false
+  available = rows.filter(([, id]) => !local || shared.has(id))
+  panel.innerHTML = available
+    .map(([group, id, label, , format = words]) => {
+      const rule = schema[id]
+      let control
+      let title = `<label for="pref-${id}">${label}</label>`
+      if (rule === 'flag')
+        control = `<input id="pref-${id}" name="${id}" type="checkbox" role="switch">`
+      else if (choicesOf(id)) {
+        title = `<label for="pref-${id}">${label}</label>`
+        const options = choicesOf(id)
+          .map(
+            (value) =>
+              `<option value="${value}"${value === 'custom' ? ' disabled' : ''}>${format(value)}</option>`,
+          )
+          .join('')
+        control = `<span class="stepper"><button type="button" data-step="-1" aria-label="Previous ${label} option">‹</button><select id="pref-${id}" name="${id}">${options}</select><button type="button" data-step="1" aria-label="Next ${label} option">›</button></span>`
+      } else
+        control = `<input id="pref-${id}" name="${id}" type="range" min="${rule[0]}" max="${rule[1]}" step="${rule[2]}"><output name="${id}-value"></output>`
+      return `<div class="row${id === 'quality' ? ' lead' : ''}" data-group="${group}" data-id="${id}">${title}${control}</div>`
+    })
+    .join('')
+  show('graphics')
+  apply()
+}
 
 function show(id) {
   tab = id
+  panel.setAttribute('aria-labelledby', 'tab-' + id)
+  panel.scrollTop = 0
+  form.querySelector('.category h3').textContent = tabs.find(([key]) => key === id)[1]
+  const canvas = document.querySelector('body > canvas')
+  form.querySelector('.category span').textContent =
+    id === 'graphics' && canvas ? canvas.width + ' × ' + canvas.height : ''
   for (const b of nav.children) {
     const selected = b.dataset.tab === id
     b.setAttribute('aria-selected', selected)
@@ -163,15 +283,42 @@ function apply() {
     const input = form.querySelector(`[name="${id}"]`)
     const out = form.querySelector(`[name="${id}-value"]`)
     if (input?.type === 'checkbox') input.checked = value
-    else if (input) input.value = value
-    if (out) out.textContent = format(value)
+    else if (input?.tagName === 'SELECT') input.value = String(value)
+    else if (input) {
+      input.value = value
+      input.style.setProperty('--fill', (100 * (value - input.min)) / (input.max - input.min) + '%')
+    }
+    if (out) {
+      out.textContent = format(value)
+      if (input?.type === 'range') input.setAttribute('aria-valuetext', out.textContent)
+    }
   }
   const root = document.documentElement.style
   root.setProperty('--hud-scale', preferences.hudScale / 100)
+  root.setProperty('--dialogue-scale', preferences.subtitles / 100)
+  document.body.classList.toggle('high-contrast', preferences.contrast)
+  document.body.classList.toggle('steady', preferences.steady)
+  document.body.classList.toggle('quiet-lights', !preferences.flashes)
   document.body.classList.toggle('compact', preferences.compact)
   document.body.classList.toggle('no-compass', !preferences.compass)
   document.body.classList.toggle('show-fps', preferences.showFps)
+  if (local) {
+    root.removeProperty('--realm-filter')
+    document.body.classList.add('realm-hud')
+  }
+  setVolume(preferences.volume)
+  updatePerformance()
   for (const fn of listeners) fn(preferences)
+  window.dispatchEvent(new Event('realm-display-change'))
+  if (dialog.open && tab === 'graphics') {
+    const canvas = document.querySelector('body > canvas')
+    if (canvas)
+      form.querySelector('.category span').textContent = canvas.width + ' × ' + canvas.height
+  }
+}
+
+export function setOpeningCaptions(enabled) {
+  set('captions', enabled)
 }
 
 function set(id, raw) {
@@ -180,11 +327,37 @@ function set(id, raw) {
   apply()
 }
 
-nav.onclick = (e) => e.target.dataset.tab && show(e.target.dataset.tab)
+const horizontal = matchMedia('(max-width:860px),(max-height:560px)')
+const orientation = () =>
+  nav.setAttribute('aria-orientation', horizontal.matches ? 'horizontal' : 'vertical')
+horizontal.addEventListener('change', orientation)
+orientation()
+nav.onclick = (e) => {
+  const button = e.target.closest('button')
+  if (button) show(button.dataset.tab)
+}
+nav.onkeydown = (e) => {
+  if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault()
+    show(tabs[e.key === 'Home' ? 0 : tabs.length - 1][0])
+    return
+  }
+  const delta = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 }[e.key]
+  if (!delta) return
+  e.preventDefault()
+  const i = tabs.findIndex(([id]) => id === tab)
+  show(tabs[(i + delta + tabs.length) % tabs.length][0])
+}
 form.oninput = (e) => {
   const el = e.target
   if (!el.name) return
-  set(el.name, el.type === 'checkbox' ? el.checked : Number(el.value))
+  const value =
+    el.type === 'checkbox'
+      ? el.checked
+      : el.tagName === 'SELECT' && el.name !== 'antialias'
+        ? el.value
+        : Number(el.value)
+  set(el.name, value)
 }
 panel.onclick = (e) => {
   const step = Number(e.target.dataset?.step)
@@ -199,31 +372,93 @@ panel.onpointerover = (e) => describe(e.target.closest('.row'))
 panel.onfocusin = (e) => describe(e.target.closest('.row'))
 panel.onkeydown = (e) => {
   const row = e.target.closest('.row')
-  if (!row?.querySelector('.stepper') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return
+  if (
+    e.target.tagName === 'SELECT' ||
+    !row?.querySelector('.stepper') ||
+    !['ArrowLeft', 'ArrowRight'].includes(e.key)
+  )
+    return
   e.preventDefault()
   row.querySelector(`[data-step="${e.key === 'ArrowLeft' ? -1 : 1}"]`).click()
 }
 form.querySelector('.reset').onclick = () => {
-  for (const [group, id] of rows) if (group === tab) preferences[id] = defaults[id]
+  for (const [group, id] of available) if (group === tab) preferences[id] = defaults[id]
   if (tab === 'graphics') Object.assign(preferences, presets[defaults.quality])
   if (tab === 'controls') preferences.steady = reduced
+  if (tab === 'interface') preferences.flashes = !reduced
   persist(storage, preferences)
   apply()
 }
-show('graphics')
-apply()
+let performanceFrame, monitor
+function updatePerformance() {
+  if (!local || !preferences.showFps) {
+    cancelAnimationFrame(performanceFrame)
+    performanceFrame = 0
+    monitor?.remove()
+    return
+  }
+  if (performanceFrame) return
+  monitor = document.createElement('output')
+  monitor.id = 'realm-fps'
+  monitor.setAttribute('aria-live', 'off')
+  document.body.append(monitor)
+  let previous = performance.now(),
+    report = previous
+  const times = []
+  const frame = (t) => {
+    if (t > previous) times.push(t - previous)
+    previous = t
+    if (t - report > 600 && times.length) {
+      times.sort((a, b) => a - b)
+      const mid = times[Math.floor(times.length / 2)],
+        p95 = times[Math.ceil(0.95 * times.length) - 1]
+      monitor.textContent =
+        Math.round((1000 * times.length) / times.reduce((sum, n) => sum + n, 0)) +
+        ' FPS  ·  ' +
+        mid.toFixed(1) +
+        ' ms  ·  p95 ' +
+        p95.toFixed(1)
+      report = t
+      times.length = 0
+    }
+    performanceFrame = requestAnimationFrame(frame)
+  }
+  performanceFrame = requestAnimationFrame(frame)
+}
+configureSettings()
 
-function open() {
-  if (document.getElementById('launch') || document.querySelector('dialog[open]')) return
+export function openSettings(category) {
+  if (typeof category === 'string' && tabs.some(([key]) => key === category)) tab = category
+  if (document.querySelector('#launch:not(.ready), dialog[open]')) return
   window.dispatchEvent(new Event('blur'))
+  document.exitPointerLock?.()
+  const canvas = document.querySelector('body > canvas')
+  const enies = canvas?.dataset.stop === '1'
+  const ocean = ['rescue', 'boarding', 'voyage'].includes(canvas?.dataset.view)
+  form.querySelector('.realm').textContent =
+    realm === 'water-seven'
+      ? enies
+        ? 'Enies Lobby'
+        : ocean
+          ? 'Open sea'
+          : 'Water Seven'
+      : realm === 'demon-slayer'
+        ? 'Swordsmith Village'
+        : realm === 'sand'
+          ? 'Hidden Sand'
+          : 'Hidden Leaf'
   dialog.showModal()
+  show(tab)
+  form.querySelector('.done').textContent = document.getElementById('launch') ? 'Done' : 'Resume'
   nav.querySelector('[aria-selected="true"]').focus()
 }
-toggle.onclick = open
+toggle.onclick = openSettings
 addEventListener(
   'keydown',
   (e) => {
     if (dialog.open) {
+      if (nav.contains(e.target)) nav.onkeydown(e)
+      if (panel.contains(e.target)) panel.onkeydown(e)
       if (e.code === 'KeyQ' || e.code === 'KeyE') {
         const i = tabs.findIndex(([id]) => id === tab)
         show(tabs[(i + (e.code === 'KeyE' ? 1 : -1) + tabs.length) % tabs.length][0])
@@ -234,12 +469,14 @@ addEventListener(
     if (
       e.code === 'Escape' &&
       !e.repeat &&
-      !document.querySelector('dialog[open], #seaway.in-conversation') &&
+      !document.querySelector(
+        'dialog[open], #seaway.in-conversation, #valley #speech:not([hidden]), #valley aside:not([hidden])',
+      ) &&
       !document.getElementById('launch')
     ) {
       e.preventDefault()
       e.stopImmediatePropagation()
-      open()
+      openSettings()
     }
   },
   true,

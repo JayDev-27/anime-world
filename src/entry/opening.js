@@ -1,10 +1,14 @@
 import './opening.css'
+import { preferences, setOpeningCaptions } from './settings.js'
 
 const dialog = document.querySelector('#opening')
 const video = dialog.querySelector('video')
 const play = dialog.querySelector('#film-play')
 const sound = dialog.querySelector('#film-sound')
 const skip = dialog.querySelector('#film-skip')
+const captions = dialog.querySelector('#film-captions')
+const read = dialog.querySelector('#film-read')
+const summary = dialog.querySelector('#film-summary')
 const status = dialog.querySelector('#film-status')
 const progress = dialog.querySelector('progress')
 const replay = document.querySelector('#replay')
@@ -19,6 +23,10 @@ function syncControls() {
   label(sound, video.muted ? 'Unmute' : 'Mute')
   dialog.classList.toggle('paused', video.paused)
   dialog.classList.toggle('muted', video.muted)
+  captions.setAttribute('aria-pressed', String(preferences.captions))
+  if (video.textTracks[0]) video.textTracks[0].mode = preferences.captions ? 'showing' : 'disabled'
+  read.setAttribute('aria-expanded', String(!summary.hidden))
+  label(read, summary.hidden ? 'Read opening' : 'Back to film')
 }
 
 // The dialog owns input only while it is visible. Each showing gets its own
@@ -57,14 +65,32 @@ export function showOpening() {
         play.focus()
       }
     }
+    function synopsis(show) {
+      if (show) video.pause()
+      summary.hidden = !show
+      video.style.visibility = show ? 'hidden' : ''
+      status.hidden = show
+      syncControls()
+      if (show) {
+        summary.scrollTop = 0
+        summary.focus()
+      } else read.focus()
+    }
     function toggle() {
+      if (!summary.hidden) synopsis(false)
       if (video.paused) resume()
       else video.pause()
     }
     const on = (target, name, callback) => target.addEventListener(name, callback, { signal })
+    on(captions, 'click', () => {
+      setOpeningCaptions(!preferences.captions)
+      syncControls()
+    })
+    on(read, 'click', () => synopsis(summary.hidden))
     on(skip, 'click', () => finish())
     on(dialog, 'cancel', (e) => {
       e.preventDefault()
+      if (!summary.hidden) return synopsis(false)
       finish()
     })
     on(dialog, 'keydown', (e) => {
@@ -101,9 +127,18 @@ export function showOpening() {
       syncControls()
     })
     progress.value = 0
+    summary.hidden = true
+    status.hidden = false
+    video.style.visibility = ''
+    video.muted = true
     syncControls()
     dialog.showModal()
+    const manual = preferences.steady || !preferences.flashes
+    video.preload = manual ? 'metadata' : 'auto'
     video.src = new URL('media/arrival.mp4', document.baseURI).href
-    resume()
+    if (manual) {
+      status.textContent = 'Contains flashes and fast motion. Play, read or skip the opening.'
+      play.focus()
+    } else resume()
   })
 }

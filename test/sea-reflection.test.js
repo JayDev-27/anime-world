@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Group, Vector3, Vector4, PerspectiveCamera } from 'three'
-import { mirrorBand } from '../src/sea/reflection.js'
-import { cascades } from '../src/sea/water.js'
-import { portSilhouette } from '../src/sea/skyline.js'
+import { mirrorBand } from '../src/world/one-piece/maps/reflection.js'
+import { cascades } from '../src/world/one-piece/maps/water.js'
+import { portSilhouette } from '../src/world/one-piece/maps/skyline.js'
 
 test('the visible sea and distorted reflections fit the scissor throughout the gallery route', () => {
   const target = { width: 896, height: 504, scissor: new Vector4() }
@@ -70,8 +70,8 @@ test('the skyline keeps every channel edge and apex on the same animated surface
 })
 
 test('tile culling restores the full waterline after a turn without uploading on every frame', async () => {
-  const { oceanSurface } = await import('../src/sea/oceanFloor.js')
-  const { oceanTiles } = await import('../src/sea/oceanTiles.js')
+  const { oceanSurface } = await import('../src/world/one-piece/maps/oceanFloor.js')
+  const { oceanTiles } = await import('../src/world/one-piece/maps/oceanTiles.js')
   const { Mesh, Frustum, Matrix4 } = await import('three')
   const grid = oceanSurface(),
     sea = new Mesh(grid)
@@ -107,8 +107,8 @@ test('tile culling restores the full waterline after a turn without uploading on
 })
 
 test('the sea, spray and sky retain every noise sample and all filter settings', async () => {
-  const { surface } = await import('../src/leaf/surfaces.js')
-  const { singleChannel } = await import('../src/sea/reflection.js')
+  const { surface } = await import('../src/world/naruto/maps/surfaces.js')
+  const { singleChannel } = await import('../src/world/one-piece/maps/reflection.js')
   const sky = surface('sky')
   const { data } = sky.image
   const grain = singleChannel(sky)

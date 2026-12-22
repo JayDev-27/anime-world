@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { cliffStrips, landscape } from '../src/leaf/landscape.js'
-import { summit } from '../src/leaf/route.js'
-import { workshop } from '../src/leaf/build.js'
-import { crossings, stream, trees, trail, exam, grade } from '../src/leaf/exam-ground.js'
-import { free, slide, groundLevel, nearest } from '../src/leaf/city.js'
-import { grove } from '../src/leaf/trees.js'
-import { walkers, along } from '../src/leaf/footpaths.js'
-import { stepAt, residents } from '../src/leaf/residents.js'
+import { cliffStrips, landscape } from '../src/world/naruto/maps/landscape.js'
+import { summit } from '../src/world/naruto/maps/route.js'
+import { workshop } from '../src/world/naruto/maps/build.js'
+import { crossings, stream, trees, trail, exam, grade } from '../src/world/naruto/maps/exam-ground.js'
+import { free, slide, groundLevel, nearest } from '../src/world/naruto/maps/city.js'
+import { grove } from '../src/world/naruto/maps/trees.js'
+import { walkers, along } from '../src/world/naruto/maps/footpaths.js'
+import { stepAt, residents } from '../src/world/naruto/character/residents.js'
 
 test('one continuous gate approach, blocked trunks and an accessible perimeter', () => {
   assert.equal(exam.gates, 44)

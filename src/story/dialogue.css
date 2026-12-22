@@ -1,0 +1,493 @@
+.line-counter {
+  position: absolute;
+  bottom: 26px;
+  left: var(--speech-inset);
+  font:
+    700 14px Manrope,
+    sans-serif;
+  color: var(--mist);
+}
+@media (max-width: 850px), (max-height: 540px) {
+  .line-counter {
+    bottom: 18px;
+  }
+}
+/* Setting the plate outside the frame keeps the first line clear of its name. */
+:root {
+  --speech-size: calc(clamp(16px, 1.48vw, 23px) * var(--dialogue-scale, 1));
+  --type-line: 500 var(--speech-size)/1.53 Manrope, system-ui, sans-serif;
+  --speech-shade: linear-gradient(112deg, #181e3af5, #2f3456e6 68%, #3c416bef);
+  --speech-inset: clamp(24px, 5vw, 92px);
+}
+body
+  :is(
+    #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks']) .quest-dialogue,
+    #valley #speech,
+    #seaway .exchange,
+    #hud #conversation
+  ) {
+  border: 2px solid #d1b477;
+  border-image: none;
+  border-radius: 19px 8px;
+  box-shadow:
+    inset 0 0 0 3px #202642,
+    inset 0 0 0 4px #a2a7da73,
+    0 10px 30px #19172757,
+    0 0 0 2px #232440a6;
+  width: min(84vw, 1300px);
+  max-width: none;
+  max-height: none;
+  text-align: left;
+  letter-spacing: 0;
+  color: #fffcf3;
+  font: var(--type-line);
+  padding: clamp(27px, 4vh, 55px) var(--speech-inset) clamp(18px, 3.5vh, 38px);
+  overflow: visible;
+  background:
+    radial-gradient(ellipse at 37% 110%, #777db93b, transparent 60%),
+    linear-gradient(45deg, transparent 85%, #a2a7da1c 85.2%, transparent 85.4%),
+    linear-gradient(-45deg, transparent 85%, #a2a7da1c 85.2%, transparent 85.4%),
+    var(--speech-shade);
+  text-shadow: 0 1px 4px #17172e8c;
+  pointer-events: auto;
+}
+body #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks']) .quest-dialogue {
+  bottom: 5%;
+  padding-bottom: 14px;
+}
+body :is(#mission .quest-dialogue, #valley #speech, #seaway .exchange) > p {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  max-height: 35dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--periwinkle) transparent;
+  text-wrap: pretty;
+}
+body
+  #mission:not([data-step='leap'], [data-step='title'], [data-step='unlocks'])
+  .quest-dialogue
+  p {
+  font: var(--type-line);
+  margin: 0;
+  min-height: 1.55em;
+}
+body :is(#mission .quest-dialogue:not([hidden]), #valley #speech, #seaway .exchange)::before,
+#hud #conversation::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, #efe1b8 35%, #856343 44%, #edd09c 54%, transparent 65%) 0 50% /
+      12px 18px no-repeat,
+    radial-gradient(closest-side, #efe1b8 35%, #856343 44%, #edd09c 54%, transparent 65%) 100% 50% /
+      12px 18px no-repeat;
+}
+body
+  #mission:is([data-step='title'], [data-step='leap'], [data-step='unlocks'])
+  .quest-dialogue::before {
+  display: none;
+}
+body
+  :is(
+    #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks'])
+      .quest-dialogue
+      > strong,
+    #valley #speech > b,
+    #seaway .exchange strong,
+    #hud #conversation
+  )::selection {
+  color: var(--indigo);
+  background: var(--ivory);
+}
+body
+  :is(
+    #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks'])
+      .quest-dialogue
+      > strong,
+    #valley #speech > b,
+    #seaway .exchange strong
+  ),
+body #hud #conversation::before {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 2.5%;
+  transform: translateY(-64%);
+  margin: 0;
+  min-width: clamp(154px, 18vw, 304px);
+  max-width: 75%;
+  font:
+    700 calc(clamp(15px, 1.4vw, 20px) * var(--dialogue-scale, 1))/1.15 Manrope,
+    system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  text-align: center;
+  padding: 8px 28px;
+  color: #fffced;
+  text-shadow:
+    0 1px 3px #291a16,
+    0 0 2px #291a16;
+  clip-path: polygon(0 50%, 6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%);
+  border-block: 1px solid #f5e2b6;
+  box-shadow:
+    inset 0 3px 0 #392b238f,
+    inset 0 -3px 0 #46302f85;
+  background: linear-gradient(103deg, #775432, #a67b43 25%, #866538 50%, #ac8544 84%, #73512f);
+}
+body :is(#mission .quest-dialogue > strong, #valley #speech > b, #seaway .exchange strong)::before,
+body :is(#mission .quest-dialogue > strong, #valley #speech > b, #seaway .exchange strong)::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: 1px solid #f8de9d;
+  box-shadow:
+    0 0 0 2px #67502c75,
+    inset 0 0 0 2px #866538;
+  background: #feeab7;
+}
+body :is(#mission .quest-dialogue > strong, #valley #speech > b, #seaway .exchange strong)::after {
+  right: 10%;
+  left: auto;
+}
+body #mission[data-step='unlocks'] strong::before,
+body #mission[data-step='unlocks'] strong::after {
+  display: none;
+}
+#mission .line-tools {
+  position: absolute;
+  bottom: 100%;
+  right: 2%;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  padding: 2px 5px;
+  background: #1b203bc9;
+  border: 1px solid #e4c893ab;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+}
+#mission .line-tools button {
+  width: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 7px;
+  backdrop-filter: none;
+  background: none;
+  color: #f7f4ed;
+  box-shadow: none;
+  text-transform: uppercase;
+  font:
+    700 13px Manrope,
+    sans-serif;
+  letter-spacing: 0.06em;
+  padding: 4px 9px;
+}
+#mission .line-tools svg {
+  width: 17px;
+  height: 17px;
+}
+#mission .line-tools :is([aria-pressed='true'], button:hover, button:focus-visible) {
+  color: var(--gold-light);
+  background: var(--slate);
+}
+body
+  #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks'])
+  .quest-dialogue
+  #proceed {
+  font:
+    700 calc(clamp(13px, 1.1vw, 17px) * var(--dialogue-scale, 1))/1.4 Manrope,
+    sans-serif;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--gold-light);
+  border: 1px solid transparent;
+  text-shadow: 0 1px 2px #191725;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px calc(20px - var(--speech-inset)) 0 auto;
+  padding: 6px 16px;
+  min-height: 42px;
+  float: none;
+  backdrop-filter: none;
+}
+body
+  #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks'])
+  .quest-dialogue
+  #proceed:is(:hover, :focus-visible) {
+  background: var(--slate);
+  color: white;
+  border-color: var(--gold-light);
+}
+#mission .quest-dialogue #proceed::after {
+  content: '';
+  display: inline-block;
+  width: 21px;
+  height: 21px;
+  vertical-align: middle;
+  background: linear-gradient(120deg, #f6ce7a, #fff6de 53%, #d9ad62);
+  clip-path: polygon(
+    0 0,
+    27% 0,
+    72% 50%,
+    27% 100%,
+    0 100%,
+    45% 50%,
+    0 0,
+    36% 0,
+    56% 0,
+    100% 50%,
+    56% 100%,
+    36% 100%,
+    81% 50%,
+    36% 0
+  );
+  animation: advance-glyph 1.65s ease-in-out infinite;
+}
+#mission:is([data-step='title'], [data-step='leap'], [data-step='unlocks']) #proceed::after {
+  display: none;
+}
+@keyframes advance-glyph {
+  50% {
+    transform: translateX(4px);
+  }
+}
+#mission #focus-row {
+  margin-top: 12px;
+}
+body :is(#mission #focus-row, #valley #speech, #seaway .exchange) button {
+  color: var(--ivory);
+  border: 1px solid #c7c9ff80;
+  border-radius: 8px;
+  width: auto;
+  min-height: 41px;
+  height: auto;
+  background: var(--indigo);
+  font:
+    700 calc(14px * var(--dialogue-scale, 1))/1.35 Manrope,
+    sans-serif;
+}
+body
+  :is(#mission #focus-row, #valley #speech, #seaway .exchange)
+  button:is(:hover, :focus-visible) {
+  color: var(--night-ink);
+  background: var(--gold-light);
+}
+body :is(#valley #speech div, #seaway .exchange .replies) {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+body #seaway .exchange div:first-child {
+  margin-top: -8px;
+  margin-bottom: 8px;
+}
+body #seaway .exchange small {
+  font-size: 12px;
+  color: var(--mist);
+}
+body #seaway #voyage-line {
+  font-size: calc(15px * var(--dialogue-scale, 1));
+}
+body #hud #conversation {
+  width: min(70vw, 930px);
+  padding-bottom: 26px;
+}
+body #hud #conversation::before {
+  content: attr(data-speaker);
+}
+body #hud:has(#conversation:not([hidden])) :is(#special-actions, footer, #party) {
+  opacity: 0.15;
+}
+#mission #story-log {
+  border: 1px solid var(--gilting);
+  border-radius: 16px 6px;
+  background: var(--ivory);
+  color: var(--night-ink);
+  width: min(730px, 92vw);
+  padding: clamp(16px, 3vw, 36px);
+  pointer-events: auto;
+}
+#story-log header {
+  border-bottom: 1px solid var(--gilting);
+  padding-bottom: 12px;
+}
+#story-log h2,
+#story-log h3 {
+  font:
+    600 clamp(18px, 2vw, 28px) Cinzel,
+    serif;
+}
+#story-log h3 {
+  font-size: 18px;
+}
+#story-log button {
+  color: var(--ivory);
+  background: var(--indigo);
+  font-size: 23px;
+}
+#story-log > div {
+  max-height: min(62vh, 800px);
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+body #mission #story-log p {
+  font:
+    500 calc(clamp(15px, 1.2vw, 19px) * var(--dialogue-scale, 1))/1.6 Manrope,
+    sans-serif;
+  margin: 0 6px 18px 0;
+}
+#story-log b {
+  display: block;
+  color: var(--slate);
+}
+#mission .quest-heading {
+  max-width: calc(90% - 105px);
+}
+#mission .quest-heading h2 {
+  text-wrap: balance;
+}
+@media (max-width: 850px), (max-height: 540px) {
+  :root {
+    --speech-inset: 23px;
+  }
+  body
+    :is(
+      #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks']) .quest-dialogue,
+      #valley #speech,
+      #seaway .exchange,
+      #hud #conversation
+    ) {
+    width: 94%;
+    padding: 22px var(--speech-inset) 15px;
+  }
+  body
+    #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks'])
+    .quest-dialogue {
+    bottom: 3%;
+    padding-bottom: 6px;
+  }
+  body
+    #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks'])
+    .quest-dialogue
+    #proceed {
+    margin: 5px -10px 0 auto;
+  }
+  #mission .line-tools {
+    right: 1%;
+    gap: 0;
+  }
+  #mission .line-tools button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  body :is(#valley #speech, #seaway .exchange) {
+    max-height: 62dvh;
+    overflow: auto;
+    padding-top: 14px;
+  }
+  body :is(#valley #speech > b, #seaway .exchange strong) {
+    position: static;
+    transform: none;
+    display: inline-flex;
+    margin-bottom: 6px;
+    max-width: 100%;
+  }
+  body :is(#valley #speech > b, #seaway .exchange strong)::before,
+  body :is(#valley #speech > b, #seaway .exchange strong)::after {
+    display: none;
+  }
+}
+@media (max-width: 610px) {
+  #mission .line-tools button svg {
+    display: none;
+  }
+  #mission .line-tools {
+    right: 0;
+  }
+  body
+    #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks'])
+    .quest-dialogue
+    > strong {
+    left: 0;
+    max-width: calc(100% - 156px);
+    min-width: 96px;
+    padding: 7px 14px;
+    letter-spacing: 0.02em;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    transform: translateY(-86%);
+  }
+  #mission .quest-dialogue strong::before,
+  #mission .quest-dialogue strong::after {
+    display: none;
+  }
+  #mission[data-step='leap'] .quest-dialogue {
+    white-space: normal;
+    width: max-content;
+    max-width: 96vw;
+    gap: 10px;
+  }
+  #mission[data-step='leap'] #proceed {
+    white-space: nowrap;
+  }
+  #mission #focus-row:not([hidden]) {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  #mission #focus-row button {
+    padding: 8px;
+  }
+  #mission .quest-heading small {
+    font-size: 11px;
+  }
+  #mission .quest-heading h2 {
+    font-size: clamp(15px, 4.7vw, 22px);
+  }
+}
+@media (max-height: 520px) {
+  body
+    #mission:not([data-step='title'], [data-step='leap'], [data-step='unlocks'])
+    .quest-dialogue {
+    padding-top: 16px;
+  }
+  body :is(#mission .quest-dialogue, #valley #speech, #seaway .exchange) > p {
+    max-height: 26dvh;
+  }
+  #mission .quest-heading h2 {
+    font-size: 18px;
+    margin-top: 0;
+  }
+  #mission .quest-heading small {
+    font-size: 10px;
+  }
+  #mission #story-log {
+    padding: 12px 18px;
+  }
+  #story-log header {
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+  }
+  #story-log > div {
+    max-height: 54dvh;
+  }
+}

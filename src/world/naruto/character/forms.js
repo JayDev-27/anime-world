@@ -1,0 +1,462 @@
+import { contactShade } from '../../../render/contact.ts'
+import { lensRadius, settleBoom, traceBoom } from '../../../render/boom.ts'
+import { listenRealm } from '../../../shared/realm-life.js'
+import { wayfarer } from './wayfarer.js'
+import { travelerSlot } from '../../../shared/realm-gate.js'
+import { tempest } from './tempest.js'
+import { performer } from './ensemble.js'
+import { cast, shinobi } from './shinobi.js'
+import { duration, roster, transformation } from './roster.js'
+import { costumes, courier } from './courier.js'
+import * as T from 'three'
+import { eye, clamp } from '../maps/route.js'
+import { free } from '../maps/city.js'
+
+// User-supplied binary glTF files only. Deny referenced network resources
+// and release model resources when replaced. No asset is sent to a server.
+export async function loadForm(file) {
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js')
+  const manager = new T.LoadingManager()
+  manager.setURLModifier((url) => {
+    if (!url.startsWith('blob:') && !url.startsWith('data:'))
+      throw new Error('Embed all resources in the GLB.')
+    return url
+  })
+  const data = await file.arrayBuffer()
+  if (data.byteLength < 20 || new DataView(data).getUint32(0, true) !== 0x46546c67)
+    throw new Error('Use a binary GLB file.')
+  const gltf = await new GLTFLoader(manager).parseAsync(data, '')
+  const root = new T.Group()
+  root.add(gltf.scene)
+  const bounds = new T.Box3().setFromObject(gltf.scene)
+  const centre = bounds.getCenter(new T.Vector3())
+  const h = bounds.max.y - bounds.min.y
+  if (!Number.isFinite(h) || h < 1e-5) throw new Error('No visible geometry.')
+  const actor = new T.Group()
+  root.scale.setScalar(1.78 / h)
+  root.position.set(-centre.x, -bounds.min.y, -centre.z).multiplyScalar(1.78 / h)
+  actor.add(root)
+  const mixer = new T.AnimationMixer(gltf.scene)
+  const actions = gltf.animations.map((clip) => mixer.clipAction(clip))
+  let current
+  const choose = (pattern) => actions.find((a) => pattern.test(a.getClip().name))
+  const idle = choose(/idle|stand|rest/i) || actions[0]
+  const walk = choose(/walk|stride/i) || choose(/run/i) || idle
+  const run = choose(/run|sprint/i) || walk
+  const jump = choose(/jump|leap|fly/i) || run
+  function animate(dt, speed, leaping, clip = -1) {
+    const action = actions[clip] || (leaping ? jump : speed > 5 ? run : speed > 0.22 ? walk : idle)
+    if (action && current !== action) {
+      current?.fadeOut(0.16)
+      action.reset().fadeIn(0.16).play()
+      current = action
+    }
+    if (action && clip < 0 && speed > 0.22 && !leaping)
+      action.timeScale = clamp(speed / (speed > 5 ? 7 : 3.7), 0.64, 1.42)
+    else if (action) action.timeScale = 1
+    mixer.update(dt)
+  }
+  function dispose() {
+    mixer.stopAllAction()
+    mixer.uncacheRoot(gltf.scene)
+    actor.removeFromParent()
+    const resources = new Set()
+    actor.traverse((obj) => {
+      if (obj.geometry) resources.add(obj.geometry)
+      if (obj.skeleton) resources.add(obj.skeleton)
+      for (const m of [].concat(obj.material || [])) {
+        resources.add(m)
+        for (const v of Object.values(m)) if (v?.isTexture) resources.add(v)
+      }
+    })
+    for (const item of resources) {
+      item.source?.data?.close?.()
+      item.dispose()
+    }
+  }
+  return {
+    actor,
+    animate,
+    dispose,
+    clips: gltf.animations.map((c) => c.name),
+    name: file.name.replace(/\.glb$/i, ''),
+  }
+}
+
+// If a tank or chimney forces the boom inward, move the lens up over
+// the landing. Preserve the same yaw so forward input still aims correctly.
+export function roofFraming(distance) {
+  const clearance = clamp((3.6 - distance) / 2.9, 0, 1)
+  return {
+    lift: 1.65 * clearance * clearance * (3 - 2 * clearance),
+    pitch: clamp((distance - 2.5) / 1.7, 0, 1),
+  }
+}
+
+export function forms(onActivate, renderer) {
+  const training = tempest()
+  const get = (id) => document.getElementById(id)
+  const modal = get('wardrobe'),
+    slot = get('model-slot'),
+    picker = get('model-files'),
+    motion = get('motion'),
+    status = get('form-status')
+  const defaults = cast.map((hero) => ({ ...hero, create: () => shinobi(hero) }))
+  const showParty = roster(renderer, defaults, choose)
+  const params = new URLSearchParams(location.search)
+  const clock = transformation()
+  const mode = get('mode'),
+    power = get('power'),
+    meter = get('meter')
+  let special = 0,
+    close = false
+  const couriers = costumes.map((name, i) => ({ name, create: () => courier(i) }))
+  // Selection may change after the title-screen warmup.
+  let stand = null
+  const bare = params.has('clean')
+  function traveler() {
+    if (bare) return null
+    const slot = travelerSlot()
+    if (stand?.slot !== slot) {
+      stand?.actor.removeFromParent()
+      stand?.dispose?.()
+      stand = { ...wayfarer(slot), slot }
+    }
+    return stand
+  }
+  let cut = -1,
+    boom = 0,
+    heading = 0,
+    library = [],
+    active,
+    index = -1,
+    gesture = 0,
+    clip = -1,
+    burst = 0,
+    phase = 0,
+    front = false
+  function populate() {
+    showParty(index, library === defaults)
+    slot.replaceChildren(new Option('Traveler', '-1'))
+    library.forEach((form, i) => slot.add(new Option(form.name, i)))
+    get('clear-forms').disabled = library === defaults
+    get('couriers').disabled = library === couriers
+  }
+  const previous = new T.Vector3(),
+    camera = new T.PerspectiveCamera()
+  const fx = new T.Group()
+  const energy = new T.MeshBasicMaterial({
+    color: 0xffcf6a,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  })
+  const ring = new T.TorusGeometry(1, 0.017, 5, 64, 5.42)
+  for (let i = 0; i < 7; i++) fx.add(new T.Mesh(ring, energy))
+  const shadow = new T.Mesh(new T.CircleGeometry(0.54, 24), contactShade(0x201725, 0.64))
+  shadow.rotation.x = -Math.PI / 2
+  shadow.scale.y = 0.65
+  function transform(next) {
+    if (!active?.forms || !Number.isInteger(next) || next < 0 || next > active.forms.length) return
+    clock.set(next, performance.now())
+    special = next
+    active.transform(next)
+    mode.value = String(next)
+    power.textContent = special ? active.forms[next - 1] : active.forms[0]
+    get('hero-name').textContent = active.name + (special ? ' · Active' : ' · Activate')
+    get('power-button').title =
+      (next === active.forms.length ? 'Return to base' : 'Activate ' + active.forms[next]) + ' (Y)'
+    get('power-button').setAttribute('aria-pressed', String(!!special))
+    meter.hidden = !special
+    burst = 0.72
+  }
+  function changeMode() {
+    if (active?.forms) transform((special + 1) % (active.forms.length + 1))
+  }
+  function invoke() {
+    if (!active || !(library === defaults || library === couriers)) return
+    gesture = 1.8
+    if (library === couriers) burst = 0.67
+  }
+  function inspect(portrait) {
+    if (!active) return
+    front = !(front && close === portrait)
+    close = front && portrait
+    get('front').checked = front
+    get('closeup').checked = close
+    cut = -1
+  }
+  get('power-button').onclick = changeMode
+  get('gesture').onclick = invoke
+  mode.onchange = () => transform(Number(mode.value))
+  function choose(next) {
+    if (special) transform(0)
+
+    cut = -1
+    index = next
+    active?.actor.removeFromParent()
+    stand?.actor.removeFromParent()
+    if (library[index]?.create) library[index] = library[index].create()
+    active = library[index]
+    follow.hero = active?.id
+    if (active) onActivate()
+    else close = front = false
+    showParty(index, library === defaults)
+    get('special-actions').hidden = !active?.forms
+    get('closeup').disabled = !active?.forms
+    if (!active?.forms) close = false
+    get('closeup').checked = close
+    mode.replaceChildren(new Option('Base', '0'))
+    mode.disabled = !active?.forms
+    active?.forms?.forEach((name, i) => mode.add(new Option(name, i + 1)))
+    if (active?.forms) transform(0)
+
+    get('special-actions').style.setProperty(
+      '--glow',
+      '#' + (active?.color ?? 0xffcc77).toString(16).padStart(6, '0'),
+    )
+    get('front').checked = front
+    get('front').disabled = !active
+    energy.color.setHex(active?.color ?? 0xffcf6a)
+    gesture = 0
+    clip = -1
+    motion.replaceChildren(new Option('Automatic movement', '-1'))
+    active?.clips.forEach((name, i) => motion.add(new Option(name || 'Clip ' + (i + 1), i)))
+    motion.disabled = !active?.clips.length
+    slot.value = String(index)
+    burst = active ? 0.86 : 0
+    status.textContent = active
+      ? active.name + ' · ' + active.clips.length + ' animation clips'
+      : 'Traveler · third person'
+    if (!active) {
+      fx.removeFromParent()
+      shadow.removeFromParent()
+    }
+  }
+  async function importFiles() {
+    const files = Array.from(picker.files)
+    if (!files.length) return
+    picker.disabled = true
+    status.textContent = 'Reading local forms…'
+    const batch = []
+    try {
+      for (const file of files) batch.push(await loadForm(file))
+      choose(-1)
+      if (library !== defaults && library !== couriers) library.forEach((form) => form.dispose())
+      library = batch
+      populate()
+      choose(0)
+    } catch (error) {
+      batch.forEach((form) => form.dispose())
+      status.textContent = 'Could not load this pack. ' + error.message
+    } finally {
+      picker.disabled = false
+      picker.value = ''
+    }
+  }
+  function cycle() {
+    choose((index + 1) % library.length)
+  }
+  picker.onchange = importFiles
+  get('forms').onclick = () => modal.showModal()
+  get('close-forms').onclick = () => modal.close()
+  function restoreDefaults(target = defaults) {
+    choose(-1)
+    if (library !== defaults && library !== couriers) library.forEach((item) => item.dispose())
+    library = target
+    populate()
+  }
+  get('clear-forms').onclick = () => restoreDefaults()
+  get('couriers').onclick = () => {
+    restoreDefaults(couriers)
+    choose(0)
+  }
+  restoreDefaults()
+  const initial = cast.findIndex((hero) => hero.id === params.get('hero'))
+  if (
+    initial >= 0 ||
+    (!params.has('view') && !params.has('site') && !params.has('walk') && !params.has('clean'))
+  ) {
+    choose(Math.max(0, initial))
+    burst = 0
+    if (params.has('portrait')) inspect(true)
+    if (params.has('form')) transform(Number.parseInt(params.get('form'), 10) || 0)
+  }
+  get('closeup').onchange = () => {
+    close = get('closeup').checked
+    front = get('front').checked = true
+    cut = -1
+  }
+  get('front').onchange = () => {
+    front = get('front').checked
+    close = get('closeup').checked = false
+    cut = -1
+  }
+  slot.onchange = () => choose(Number(slot.value))
+  motion.onchange = () => {
+    clip = Number(motion.value)
+  }
+  listenRealm('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]'))
+      return
+    if (e.code === 'KeyC') modal.showModal()
+    if (e.code === 'KeyV') cycle()
+    if (e.code === 'KeyB') inspect(false)
+    if (e.code === 'KeyN' && active?.forms) inspect(true)
+    if (e.code === 'KeyG') invoke()
+    if (e.code === 'KeyY') changeMode()
+    if (e.code === 'Digit0') choose(-1)
+  })
+  function follow(scene, view, dt, state) {
+    get('special-actions').hidden = !active?.forms || state.elevated
+    if (special) {
+      const progress = clock.tick(performance.now())
+      if (!progress.mode) transform(0)
+      else {
+        meter.value = progress.remaining / duration
+        meter.title = Math.ceil(progress.remaining / 1000) + ' seconds remaining'
+      }
+    }
+    const body = active ?? traveler()
+    if (!body || state?.elevated || state.talking) {
+      training.clear()
+      body?.actor.removeFromParent()
+      shadow.removeFromParent()
+      fx.removeFromParent()
+      return view
+    }
+    const pos = view.position,
+      yaw = view.rotation.y
+    const reset = state.cut !== cut || body.actor.parent !== scene
+    cut = state.cut
+    const dx = pos.x - previous.x,
+      dz = pos.z - previous.z
+    const speed =
+      reset && state.motion
+        ? Math.hypot(state.motion.vx, state.motion.vz)
+        : reset || state.guided
+          ? 0
+          : Math.hypot(dx, dz) / Math.max(0.001, dt)
+    // Inspection should never force a moving player to run backwards.
+    if (speed > 0.12 || state.jump) {
+      if (front) {
+        get('front').checked = front = false
+        get('closeup').checked = close = false
+      }
+      if (clip >= 0) {
+        clip = -1
+        motion.value = '-1'
+      }
+      gesture = 0
+    }
+    if (reset) heading = yaw + Math.PI
+    if (!reset && Math.hypot(dx, dz) > 0.001) {
+      const turn = Math.atan2(dx, dz) - heading
+      heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 22))
+    }
+    previous.copy(pos)
+    const actor = body.actor
+    if (actor.parent !== scene) scene.add(actor, shadow, fx)
+    actor.position.copy(pos)
+    actor.position.y -= eye
+    actor.rotation.y = front ? yaw : heading
+    gesture = Math.max(0, gesture - dt)
+    body.animate(dt, speed, state.jump, gesture > 0 ? 4 : clip, state.motion)
+    if (front || close || clip >= 0 || document.querySelector('dialog[open]')) training.clear()
+    else training.step(scene, body, state, dt, yaw, state.lens || free, reset)
+    shadow.position.copy(actor.position)
+    shadow.position.y += (state.interior ? 0.064 : 0.022) - state.motion.height
+    shadow.visible = !state.guided && !state.motion.water?.depth
+    shadow.material.opacity = 0.64 / (1 + state.motion.height * 1.3)
+    shadow.scale.setScalar(1 + state.motion.height * 0.19)
+    shadow.scale.y *= 0.65
+    if (close) burst = 0
+    if (burst > 0) {
+      burst = Math.max(0, burst - dt)
+      const progress = 1 - burst / 0.86
+      energy.opacity = Math.sin(Math.PI * progress)
+      fx.position.copy(actor.position)
+      fx.children.forEach((r, i) => {
+        r.rotation.set(Math.PI / 2 + 0.32 * Math.sin(i), 0.33 * Math.cos(i), phase + i * 1.7)
+        r.position.y = progress * 2.33 + 0.096 * i
+        r.scale.setScalar(0.34 + (1 - progress) * 0.71 + 0.21 * Math.sin(i + phase))
+      })
+    }
+    phase += dt * 6
+    fx.visible = burst > 0
+    camera.copy(view, false)
+    training.lens(camera)
+    const open = state?.interior?.free || state.lens || free
+    const giant = active?.forms?.[special - 1] === 'Susanoo'
+    const reach = close
+      ? Math.max(0.84, 0.62 / camera.aspect)
+      : front
+        ? giant
+          ? 4.63
+          : 3.27
+        : giant
+          ? 4.76
+          : 4.2
+    const sx = Math.sin(yaw),
+      sz = Math.cos(yaw)
+    const limit = state.guided
+      ? reach
+      : traceBoom(pos.x, pos.z, sx, sz, reach, lensRadius(camera), (x, z) =>
+          state.roof ? !!state.roof.obstructed?.(x, z) : !open(x, z),
+        )
+    boom = settleBoom(boom, limit, dt, reset)
+    const distance = boom
+    actor.visible = distance > 0.65
+    if (!actor.visible) {
+      shadow.visible = fx.visible = false
+      return view
+    }
+    camera.position.x += sx * distance
+    camera.position.z += sz * distance
+    if (close) {
+      camera.position.y = actor.position.y + 1.627 * (body.size ?? 1)
+      camera.rotation.x = 0
+      return camera
+    }
+    camera.position.y += (state.motion.water?.depth ?? 0) * 0.46
+    camera.position.y +=
+      (front ? -0.15 : Math.min(0.78, distance * 0.22)) - state.motion.height * 0.27
+    const framing = state.roof && !state.guided ? roofFraming(distance) : null
+    if (framing) camera.position.y += framing.lift
+    camera.rotation.x = clamp(
+      Math.atan2(
+        (front ? (giant ? 1.32 : 0.9) : 0.97 + (state.motion.water?.depth ?? 0) * 0.34) -
+          (camera.position.y - actor.position.y),
+        distance,
+      ) + (front ? 0 : clamp(view.rotation.x * 0.7, -0.6, 0.64) * (framing?.pitch ?? 1)),
+      -1.28,
+      0.98,
+    )
+    training.finish(camera)
+    return camera
+  }
+  follow.subjects = () => [(active ?? stand)?.actor, shadow, fx]
+  follow.duelist = () => {
+    const body = active ?? traveler()
+    if (!body?.rig) return null
+    training.clear()
+    shadow.visible = fx.visible = false
+    return body
+  }
+  follow.assume = (id, mastered = false) => {
+    active?.transform?.(0)
+    if (id === 'annie' && !defaults.some((o) => o.id === id)) {
+      defaults.push(performer('Annie'))
+      populate()
+    }
+    choose(defaults.findIndex((hero) => hero.id === id))
+    // The campaign timer in the journal owns both appearance and ability.
+    if (mastered) active?.transform?.(1)
+  }
+  follow.companion = (id) => {
+    const i = defaults.findIndex((a) => a.id === id)
+    if (defaults[i].create) defaults[i] = defaults[i].create()
+    return defaults[i]
+  }
+  return follow
+}

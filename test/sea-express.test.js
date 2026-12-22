@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { oceanSurface } from '../src/sea/oceanFloor.js'
+import { oceanSurface } from '../src/world/one-piece/maps/oceanFloor.js'
 import {
   passenger,
   passengerStep,
@@ -9,9 +9,9 @@ import {
   service,
   railZ,
   coach,
-} from '../src/sea/express.js'
-import { rideSeconds, stops } from '../src/sea/route.js'
-import { courtX } from '../src/sea/coast.js'
+} from '../src/world/one-piece/maps/express.js'
+import { rideSeconds, stops } from '../src/world/one-piece/maps/route.js'
+import { courtX } from '../src/world/one-piece/maps/coast.js'
 
 test('the ocean wraps around the falls without submerged fill or folded triangles', () => {
   const geometry = oceanSurface()
@@ -68,7 +68,7 @@ for (const stop of [0, 1])
   })
 
 test('window seat returns to the aisle automatically on approach in either direction', async () => {
-  const { seatAction, toggleSeat } = await import('../src/sea/express.js')
+  const { seatAction, toggleSeat } = await import('../src/world/one-piece/maps/express.js')
   for (const stop of [0, 1]) {
     const r = passenger(),
       mid = service(stop, 12)

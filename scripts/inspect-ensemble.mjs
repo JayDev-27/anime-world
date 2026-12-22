@@ -19,7 +19,7 @@ try {
   await page.goto(server.resolvedUrls.local[0] + 'study.html')
   const results = await page.evaluate(async () => {
     const T = await import('/node_modules/three/build/three.module.js')
-    const { performer } = await import('/src/story/ensemble.js')
+    const { performer } = await import('/src/world/naruto/character/ensemble.js')
     const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
     renderer.setSize(1920, 960)
     document.body.append(renderer.domElement)

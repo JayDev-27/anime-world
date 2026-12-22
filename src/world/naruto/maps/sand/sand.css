@@ -1,0 +1,267 @@
+.sand-status,
+.sand-hint,
+.sand-tools button {
+  position: fixed;
+  z-index: 10;
+  background: linear-gradient(115deg, #191d24f5, #34232adc);
+  color: #fff5db;
+  border: 1px solid #ffd39065;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px #31130533;
+  font:
+    500 13px/1.65 Manrope,
+    sans-serif;
+  padding: 10px 18px;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+.sand-status {
+  left: 2vw;
+  top: 3vh;
+  border-left: 3px solid #edb364;
+  max-width: min(48vw, 520px);
+}
+.sand-status::before {
+  content: '◆   HIDDEN SAND    /    LAND OF WIND';
+  color: #ffd290;
+  display: block;
+  letter-spacing: 0.19em;
+  font:
+    600 13px Cinzel,
+    serif;
+  margin-bottom: 6px;
+}
+.sand-hint {
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+  border-bottom: 2px solid #edb364;
+}
+.sand-tools {
+  position: fixed;
+  right: max(120px, 10vw);
+  top: 3vh;
+  z-index: 12;
+}
+.sand-tools button {
+  position: static;
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  margin-left: 6px;
+  padding: 8px 12px;
+}
+.sand-tools kbd {
+  background: #ffe1ac;
+  color: #39211b;
+  border-radius: 4px;
+  padding: 2px 6px;
+  margin-right: 4px;
+  font-weight: bold;
+}
+.sand-tools button:hover {
+  background: #6c3924;
+}
+body:has(.sand-status) #atlas #destinations button {
+  display: block;
+  text-align: left;
+  padding: 9px 12px;
+}
+body:has(.sand-status) #atlas #destinations button[hidden] {
+  display: none;
+}
+@media (max-width: 800px) {
+  .sand-tools {
+    right: 2vw;
+    top: auto;
+    bottom: 20vh;
+  }
+  .sand-status,
+  .sand-hint {
+    font-size: 11px;
+    max-width: 76vw;
+    padding: 7px 10px;
+  }
+}
+body:has(.sand-status) #atlas button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.wind-duel {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 100px #32121966;
+  z-index: 16;
+  color: #ffe6ad;
+  font: 700 14px Manrope;
+}
+.wind-duel header,
+.wind-duel footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  flex-wrap: wrap;
+}
+.wind-duel header {
+  top: 6%;
+  letter-spacing: 0.09em;
+}
+.wind-duel footer {
+  bottom: 6%;
+}
+.wind-duel header > *,
+.wind-duel button {
+  padding: 12px 18px;
+  border: 1px solid #ffc77385;
+  background: #161729ed;
+  border-radius: 7px;
+}
+.wind-duel button {
+  color: #ffdc96;
+  pointer-events: auto;
+  width: auto;
+  height: auto;
+  font: inherit;
+  cursor: pointer;
+}
+.wind-duel button:disabled {
+  color: #d5c3bc;
+  opacity: 0.76;
+}
+.wind-duel kbd {
+  background: #ffd280;
+  color: #201921;
+  padding: 3px 7px;
+  border-radius: 3px;
+}
+.wind-duel strong:first-child {
+  color: #96f2d8;
+  border-bottom: 3px solid currentColor;
+}
+.wind-duel strong:last-child {
+  color: #ff9e6d;
+  border-bottom: 3px solid currentColor;
+}
+.wind-duel strong {
+  min-width: clamp(100px, 18vw, 340px);
+  text-align: center;
+  position: relative;
+}
+.wind-duel strong::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  height: 4px;
+  background: currentColor;
+  width: var(--hp);
+  box-shadow: 0 0 12px currentColor;
+  transition: width 0.2s ease;
+}
+.wind-duel header strong:first-child,
+.wind-duel header strong:last-child {
+  border-bottom-color: #562e2c;
+}
+.wind-duel header strong:last-child::after {
+  right: 0;
+  left: auto;
+}
+.wind-duel .alert {
+  background: #70241ded;
+  border-color: #ff9757;
+  color: #fff1bf;
+}
+.wind-duel footer button {
+  border-bottom: 3px solid var(--aura);
+  font-size: clamp(13px, 0.82vw, 19px);
+}
+.wind-duel footer button:nth-child(1) {
+  --aura: #61f0d9;
+}
+.wind-duel footer button:nth-child(2) {
+  --aura: #ff8852;
+}
+.wind-duel footer button:nth-child(3) {
+  --aura: #c599ff;
+}
+.wind-duel footer button:nth-child(4) {
+  --aura: #ffcf64;
+}
+.sand-field {
+  position: fixed;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95vw;
+  text-align: center;
+  color: #feebbd;
+  z-index: 14;
+  font: 700 13px Manrope;
+}
+.sand-field button,
+.sand-field strong,
+.sand-field > span,
+.sand-field small:not(:empty) {
+  position: static;
+  width: auto;
+  height: auto;
+  display: inline-block;
+  padding: 10px 13px;
+  margin: 2px;
+  background: #172029ed;
+  border: 1px solid #e8af7166;
+  border-radius: 7px;
+  color: #fff1d3;
+  font: inherit;
+  white-space: nowrap;
+}
+.sand-field button {
+  cursor: pointer;
+  border-bottom: 2px solid #ec9354;
+}
+.sand-field button:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+.sand-field strong {
+  color: #81efd9;
+}
+.sand-field kbd {
+  background: #ffda90;
+  color: #432a21;
+  border-radius: 4px;
+  padding: 2px 6px;
+  margin-right: 4px;
+}
+.sand-field small:not(:empty) {
+  display: block;
+  width: fit-content;
+  margin: 4px auto;
+  color: #ffce91;
+  font-size: 12px;
+}
+@media (max-width: 820px) {
+  .sand-field {
+    bottom: 24%;
+    font-size: 11px;
+  }
+  .sand-field button,
+  .sand-field strong {
+    padding: 6px;
+  }
+}

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { traffic, walkers } from '../src/leaf/footpaths.js'
-import { locomotion } from '../src/leaf/locomotion.js'
-import { slide, free } from '../src/leaf/city.js'
-import { actionAt, strike, crash, end } from '../src/story/rescue.js'
-import { stage } from '../src/story/stages.js'
+import { traffic, walkers } from '../src/world/naruto/maps/footpaths.js'
+import { locomotion } from '../src/world/naruto/character/locomotion.js'
+import { slide, free } from '../src/world/naruto/maps/city.js'
+import { actionAt, strike, crash, end } from '../src/world/naruto/maps/rescue.js'
+import { stage } from '../src/world/naruto/maps/stages.js'
 
 test('a sprint cannot cross a walker, and backing away remains possible', () => {
   const flow = traffic([walkers[0]])

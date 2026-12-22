@@ -1,10 +1,10 @@
-import { rimSpray } from '../src/sea/spray.js'
+import { rimSpray } from '../src/world/one-piece/maps/spray.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { move, walkable, streetHeight } from '../src/sea/route.js'
-import { courtX, judicialWalk, barracks } from '../src/sea/precinct.js'
-import { dutyRoster, advanceDuty, clearDuty, behindOffice } from '../src/sea/duty.js'
-import { gallery } from '../src/sea/steps.js'
+import { move, walkable, streetHeight } from '../src/world/one-piece/maps/route.js'
+import { courtX, judicialWalk, barracks } from '../src/world/one-piece/maps/precinct.js'
+import { dutyRoster, advanceDuty, clearDuty, behindOffice } from '../src/world/one-piece/character/duty.js'
+import { gallery } from '../src/world/one-piece/maps/steps.js'
 
 test('both arcades connect the avenue to the promenade and back via either flight', () => {
   for (const s of [-1, 1]) {
