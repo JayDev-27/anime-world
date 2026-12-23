@@ -52,6 +52,6 @@ Find the realm’s reserved section in [README.md](README.md). Keep the roadmap 
 
 ## Submit the pull request
 
-Open a draft against `main`. Link the issue, summarize the player-facing change and list the checks you ran. Include relevant captures, benchmark evidence, save compatibility and remaining risks. Mark it ready for review when you have checked the result. Verified changes to `main` publish through [GitHub Pages](docs/hosting.md).
+Open a draft against `main`. Link the issue, summarize the player-facing change and list the checks you ran. Include relevant captures, benchmark evidence, save compatibility and remaining risks. Mark it ready for review when you have checked the result. Verified changes to `main` publish through [Cloudflare](docs/hosting.md).
 
 The README contributor image uses the repository’s GitHub contributor list. Use a commit email linked to your GitHub account for attribution.

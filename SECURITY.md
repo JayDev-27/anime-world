@@ -13,6 +13,6 @@ Keep technical details out of public issues, pull requests and discussions until
 
 ## Scope
 
-Report issues in the current `main` branch or the [published game](https://jaydev-27.github.io/anime-world/). Include problems with local model handling, save data, dependencies and the build or publishing workflow. Older previews have no separate maintenance branch.
+Report issues in the current `main` branch or the [published game](https://anime-world.brawlverse-rooms.workers.dev/). Include problems with local model handling, save data, dependencies and the build or publishing workflow. Older previews have no separate maintenance branch.
 
 Use only your own files, devices and accounts when testing. Stop if you encounter someone else’s data. Coordinate disclosure with the maintainer so the fix can be tested and published before reproduction details become public.

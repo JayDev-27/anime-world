@@ -10,14 +10,14 @@ permissions:
 
 concurrency:
   group: check-${{ github.ref }}
-  # Never cancel a run on main: it carries the Pages deployment, and a
+  # Never cancel a run on main: it carries the deployment, and a
   # back-to-back merge cancelling it leaves a failed deployment behind.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -31,26 +31,50 @@ jobs:
       - run: npm audit --audit-level=high
       - name: Test both traveler slots and the village in Chrome
         run: node scripts/verify-launch.mjs
-      - name: Include the optional README recording
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: cp docs/captures/launch/preview.mp4 dist/preview.mp4
-      - uses: actions/upload-pages-artifact@v5.0.1
+      - uses: actions/upload-artifact@v7.0.2
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
+          name: site
           path: dist
+          # Carries .assetsignore, which Wrangler reads.
+          include-hidden-files: true
+          retention-days: 7
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
     environment:
-      name: github-pages
-      url: ${{ steps.release.outputs.page_url }}
+      name: cloudflare
+      url: https://anime-world.brawlverse-rooms.workers.dev/
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
+      - name: Look for the Cloudflare secrets
+        id: access
+        run: |
+          if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Not deployed. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, or run npm run deploy. See docs/hosting.md."
+          fi
+      - uses: actions/checkout@v7.0.1
+        if: steps.access.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        if: steps.access.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.access.outputs.ready == 'true'
+      - uses: actions/download-artifact@v8.0.2
+        if: steps.access.outputs.ready == 'true'
+        with:
+          name: site
+          path: dist
       - name: Publish verified build
-        id: release
-        uses: actions/deploy-pages@v5.0.1
+        if: steps.access.outputs.ready == 'true'
+        run: npx wrangler deploy

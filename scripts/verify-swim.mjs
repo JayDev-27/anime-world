@@ -117,6 +117,8 @@ try {
   assert.ok((await position())[0] <= -8.8)
   await menu('Harbour Launch')
   await travel.click()
+  // Boarding is a leap onto the saddle. Sit down before jumping off.
+  await page.waitForFunction(() => document.querySelector('body>canvas').dataset.view === 'boat')
   await leap()
   await page.waitForTimeout(640)
   assert.equal(await wet(), 'true')

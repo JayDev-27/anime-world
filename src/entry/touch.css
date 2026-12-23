@@ -189,6 +189,8 @@ html.touch {
   pointer-events: auto;
 }
 .touch body #seaway #hail {
+  /* This one stands as high as the portraits, so it stops short of them. */
+  right: calc(var(--r) + 96px);
   bottom: calc(var(--b) + var(--rows) * (var(--skill) + 8px) + 56px);
 }
 .touch body #valley #actions {

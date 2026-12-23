@@ -1,3 +1,4 @@
+import { pace } from './pace.js'
 import * as T from 'three/webgpu'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import {
@@ -566,9 +567,15 @@ export async function meadow(
   const timer = new T.Timer()
   timer.connect(document)
   let frame = 0
+  const due = pace()
   function draw(t: number) {
     timer.update(t)
-    if (!document.hidden && !steady() && !document.querySelector('#opening[open]')) {
+    if (
+      !document.hidden &&
+      !steady() &&
+      !document.querySelector('#opening[open]') &&
+      due(t, !document.querySelector('#launch.ready'))
+    ) {
       time.value = timer.getElapsed()
       fly(timer.getElapsed())
       traveler.animate(timer.getElapsed())

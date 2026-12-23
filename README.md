@@ -4,18 +4,18 @@
   <p><strong>Ten realms. Ten lost rings. A story you remember differently.</strong></p>
   <p>
     <a href="https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml"><img src="https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and browser checks"></a>
-    <a href="https://jaydev-27.github.io/anime-world/"><img src="https://img.shields.io/badge/Play-Episode_1-d9b573?style=flat" alt="Play Episode 1"></a>
+    <a href="https://anime-world.brawlverse-rooms.workers.dev/"><img src="https://img.shields.io/badge/Play-Episode_1-d9b573?style=flat" alt="Play Episode 1"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/Code-MIT-586780?style=flat" alt="MIT code license"></a>
   </p>
   <p>
-    <a href="https://jaydev-27.github.io/anime-world/"><strong>Play in browser</strong></a> ·
-    <a href="https://jaydev-27.github.io/anime-world/?play">Free roam</a> ·
+    <a href="https://anime-world.brawlverse-rooms.workers.dev/"><strong>Play in browser</strong></a> ·
+    <a href="https://anime-world.brawlverse-rooms.workers.dev/?play">Free roam</a> ·
     <a href="#maps-and-cast">Maps and cast</a> ·
     <a href="#roadmap">Roadmap</a> ·
     <a href="docs/playing.md">Controls</a>
   </p>
-  <a href="https://jaydev-27.github.io/anime-world/media/arrival.mp4"><img src="assets/arrival.gif" width="640" alt="Opening film excerpt showing the rings, the collapsing village and the traveler arriving among the ruins"></a>
-  <p><a href="https://jaydev-27.github.io/anime-world/media/arrival.mp4">Watch the full opening with sound · 45 seconds</a></p>
+  <a href="https://anime-world.brawlverse-rooms.workers.dev/media/arrival.mp4"><img src="assets/arrival.gif" width="640" alt="Opening film excerpt showing the rings, the collapsing village and the traveler arriving among the ruins"></a>
+  <p><a href="https://anime-world.brawlverse-rooms.workers.dev/media/arrival.mp4">Watch the full opening with sound · 45 seconds</a></p>
 </div>
 
 ## Episode 1 · The Collision of Worlds
@@ -24,7 +24,7 @@ You wake up in the ruins of the Hidden Leaf Village. You think you know who atta
 
 Choose **Alex** or **Anya** in this single-player Three.js RPG. Rescue Hinata, face the village’s questions and earn the Sage’s **Bookmark** ability. Build trust with allies to borrow their forms and techniques. Tsunade’s investigation leads to the first of ten Dimensional Rings.
 
-[Replay the episode without changing your save](https://jaydev-27.github.io/anime-world/?rehearse) · [Read the campaign brief](docs/campaign.md)
+[Replay the episode without changing your save](https://anime-world.brawlverse-rooms.workers.dev/?rehearse) · [Read the campaign brief](docs/campaign.md)
 
 ## Maps and cast
 
@@ -34,69 +34,105 @@ Follow Market Street to the Hokage Residence, swim across the Naka or head beyon
 
 <table>
   <tr>
-    <td width="50%"><a href="assets/leaf-skyline.webp"><img src="assets/leaf-skyline.webp" width="480" alt="Hokage Rock above the village rooftops"></a><br><a href="https://jaydev-27.github.io/anime-world/?view=skyline">Village overlook</a></td>
-    <td width="50%"><a href="assets/leaf-market.webp"><img src="assets/leaf-market.webp" width="480" alt="Lanterns and shopfronts along Market Street"></a><br><a href="https://jaydev-27.github.io/anime-world/?view=market">Market Street</a></td>
+    <td width="50%"><a href="assets/leaf-skyline.webp"><img src="assets/leaf-skyline.webp" width="480" alt="Hokage Rock above the village rooftops"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?view=skyline">Village overlook</a></td>
+    <td width="50%"><a href="assets/leaf-market.webp"><img src="assets/leaf-market.webp" width="480" alt="Lanterns and shopfronts along Market Street"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?view=market">Market Street</a></td>
   </tr>
   <tr>
-    <td><a href="assets/leaf-canal.webp"><img src="assets/leaf-canal.webp" width="480" alt="A boat moored beneath the red bridge at Naka wharf"></a><br><a href="https://jaydev-27.github.io/anime-world/?view=canal">Naka wharf</a></td>
-    <td><a href="assets/leaf-exam-tower.webp"><img src="assets/leaf-exam-tower.webp" width="480" alt="The red exam tower between the trees of Training Ground 44"></a><br><a href="https://jaydev-27.github.io/anime-world/?site=exam-tower">Forest of Death</a></td>
+    <td><a href="assets/leaf-canal.webp"><img src="assets/leaf-canal.webp" width="480" alt="A boat moored beneath the red bridge at Naka wharf"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?view=canal">Naka wharf</a></td>
+    <td><a href="assets/leaf-exam-tower.webp"><img src="assets/leaf-exam-tower.webp" width="480" alt="The red exam tower between the trees of Training Ground 44"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?site=exam-tower">Forest of Death</a></td>
   </tr>
 </table>
 
-**Episode cast** · The five shinobi on the left are selectable in free roam. Hinata and Tsunade appear in the story. Annie joins the Bookmark roster after the duel.
+**Episode cast** · The five shinobi on the left are playable in free roam. Hinata and Tsunade appear in the story. Annie joins the Bookmark roster after the duel.
 
 <a href="assets/leaf-cast.jpg"><img src="assets/leaf-cast.jpg" width="960" alt="Naruto, Sasuke, Kakashi, Sakura, Itachi, Hinata, Tsunade and human Annie in their in-game outfits"></a>
 
 [Village map](docs/captures/detail/atlas.jpg) · [Forest map](docs/captures/forest/forest-map.jpg) · [Character studies](docs/episode-cast.md) · [Movement reel](docs/captures/motion/shinobi.mp4)
 
+### One Piece · Water Seven and Enies Lobby
+
+Ride a Yagara Bull down the canals and out to sea, swim under the quays, climb the terraces and take the sea train to Enies Lobby. Walk up to a bull or swim beside one and press **F** to get on.
+
+<table>
+  <tr>
+    <td width="50%"><a href="assets/water-seven-canal.webp"><img src="assets/water-seven-canal.webp" width="480" alt="Alex on the canal street below the stepped waterfall of Water Seven"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=water-seven">Water Seven</a></td>
+    <td width="50%"><a href="assets/water-seven-bull.webp"><img src="assets/water-seven-bull.webp" width="480" alt="Riding a Yagara Bull along the Grand Canal toward an arched bridge and the sea"></a><br>Yagara Bull on the Grand Canal</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="assets/enies-lobby.webp"><img src="assets/enies-lobby.webp" width="480" alt="The green and white courthouse of Enies Lobby at the end of its avenue"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=water-seven&amp;stop=enies-lobby">Enies Lobby</a></td>
+    <td width="50%"><a href="assets/enies-portal.webp"><img src="assets/enies-portal.webp" width="480" alt="The realm portal on the sea edge of the Enies Lobby plaza, past the station"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=water-seven&amp;gate=enies">Realm portal</a></td>
+  </tr>
+</table>
+
+[Map study and route](docs/water-seven.md) · [Sea and canal checks](docs/enies-tide.md) · [Sea railway](docs/enies-express.md)
+
+### Demon Slayer · Swordsmith Village
+
+Walk the lantern street, train at the Hashira estates and climb to the snowy ridge. Thirteen fighters are playable in every realm, each with a mouse attack and four powers on **Q**, **E**, **Z** and **X**.
+
+<table>
+  <tr>
+    <td width="50%"><a href="assets/swordsmith-village.webp"><img src="assets/swordsmith-village.webp" width="480" alt="Inosuke on the lantern street of the Swordsmith Village"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=demon-slayer">Swordsmith Village</a></td>
+    <td width="50%"><a href="assets/swordsmith-gyomei.webp"><img src="assets/swordsmith-gyomei.webp" width="480" alt="Gyomei on the Characters page with his axe, prayer beads and five attacks"></a><br>Gyomei, the Stone Hashira</td>
+  </tr>
+</table>
+
+<a href="assets/swordsmith-cast.jpg"><img src="assets/swordsmith-cast.jpg" width="960" alt="Tanjiro, Nezuko, Zenitsu, Inosuke, Giyu, Shinobu, Rengoku, Tengen, Muichiro, Mitsuri, Obanai, Sanemi and Gyomei in their in-game outfits"></a>
+
+[Map study and route checks](docs/swordsmith.md) · [Cast plan](docs/cast-plan.md)
+
+### Black Clover · Clover Kingdom
+
+Take the road from Hage to the walled capital, or press **B** and fly a broom over it. Thirteen marked places include the Grimoire Tower, Clover Castle, the Black Bulls base and the beach at Raque.
+
+<table>
+  <tr>
+    <td width="50%"><a href="assets/clover-broom.webp"><img src="assets/clover-broom.webp" width="480" alt="Anya flying a broom over the forest toward the capital"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=black-clover">Clover Kingdom</a></td>
+    <td width="50%"><a href="assets/clover-kikka.webp"><img src="assets/clover-kikka.webp" width="480" alt="The timbered houses of Kikka below the walls of the capital"></a><br>Kikka and the capital</td>
+  </tr>
+</table>
+
+[Reference study](docs/black-clover-study.md) · [Build plan](docs/black-clover-plan.md) · [Review](docs/black-clover-review.md)
+
+### Your party
+
+Outside the story all 21 characters are unlocked. Pick any four, switch with **1–4** and take them to every realm. Alex and Anya can be customized. On a phone, turn it sideways to play.
+
+<a href="assets/characters.webp"><img src="assets/characters.webp" width="960" alt="The Characters page showing Inosuke, his attacks and the four party slots"></a>
+
 ## Roadmap
 
 See the [ten world folders](src/world/README.md) for map and character ownership.
 
-The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Naruto has a playable campaign. Water Seven is open for free roam. Expand a realm to see its map concept. Each section will hold the map and cast together when it becomes playable.
+The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Naruto has a playable campaign, and the next three realms are open for free roam. Expand a realm for its status.
 
 **01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
 
 <details>
 <summary><strong>02 · One Piece</strong> — Water Seven and the sea train</summary>
 
-[Explore Water Seven](https://jaydev-27.github.io/anime-world/?realm=water-seven) · [Map study and route](docs/water-seven.md)
-
-Swim the Grand Canal, take the lift to the upper terraces or visit the shipwrights at Dock One. Choose **Destinations → Blue Station** and press **F** to ride to Enies Lobby. Enter signed buildings with **F** and talk to staff with **T**. [See the streets, shops and courts](docs/captures/water-seven/civic/port-and-courts.jpg) · [Enies Lobby panorama](docs/captures/enies/panorama.jpg) · [Gatehouse and lookout](docs/enies-approach.md).
-
-![Water Seven from the Grand Canal](docs/captures/water-seven/start.jpg)
+Open for free roam. [See Water Seven and Enies Lobby](#one-piece--water-seven-and-enies-lobby)
 
 [Track realm 02 · #58](https://github.com/JayDev-27/anime-world/issues/58)
 
-<!-- One Piece map gallery, then cast lineup -->
 </details>
 
 <details>
 <summary><strong>03 · Demon Slayer</strong> — Mountain trails and lantern towns</summary>
 
-Explore the snowy charcoal ridge, descend through cedar forest and cross the river to the hot springs. Run the game locally and select **Swordsmith Village** on the traveler screen. This preview is separate from campaign saves.
-
-[![Swordsmith Village in daylight](docs/captures/swordsmith/village-day.jpg)](docs/swordsmith.md)
-
-[Map study and route checks](docs/swordsmith.md) · [Inn at dusk](docs/captures/swordsmith/inn-dusk.jpg) · [Wisteria Hollow](docs/captures/swordsmith/grove-day.jpg)
+Open for free roam. [See the Swordsmith Village and its cast](#demon-slayer--swordsmith-village)
 
 [Track realm 03 · #59](https://github.com/JayDev-27/anime-world/issues/59)
 
-<!-- Demon Slayer map gallery, then cast lineup -->
 </details>
 
 <details>
 <summary><strong>04 · Black Clover</strong> — Border villages and castles</summary>
 
-Come through the portal in the Forsaken Realm and take the road from Hage to the walled capital, or press **B** and fly a broom. Thirteen marked places include the Grimoire Tower, the demon skull, Kikka and the Colosseum, Clover Castle, the bases of the Black Bulls and the Golden Dawn, Kiten and the beach at Raque. This preview is separate from campaign saves.
-
-[![The capital and its barrier above Kikka](docs/captures/clover/broom.jpg)](docs/black-clover-review.md)
-
-[Reference study](docs/black-clover-study.md) · [Build plan](docs/black-clover-plan.md) · [Review](docs/black-clover-review.md)
+Open for free roam. [See the Clover Kingdom](#black-clover--clover-kingdom)
 
 [Track realm 04 · #64](https://github.com/JayDev-27/anime-world/issues/64)
 
-<!-- Black Clover map gallery, then cast lineup -->
 </details>
 
 <details>
@@ -173,7 +209,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite. Run `npm run check` for type checking, lint, tests and the production build. The [visual study](docs/realm-light.md) and [browser results](docs/realm-light-results.md) include camera positions, comparisons and local verification commands. Verified merges to `main` publish to [GitHub Pages](docs/hosting.md).
+Open the URL printed by Vite. Run `npm run check` for type checking, lint, tests and the production build. The [visual study](docs/realm-light.md) and [browser results](docs/realm-light-results.md) include camera positions, comparisons and local verification commands. Verified merges to `main` publish to [Cloudflare](docs/hosting.md).
 
 ## Character design
 

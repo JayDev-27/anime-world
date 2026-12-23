@@ -144,10 +144,17 @@ try {
   )
   await p.keyboard.up('w')
   await shot('sea')
+  // Out at sea F slips into the water beside the bull, and F again climbs back on.
+  const view = (name) =>
+    p.waitForFunction((v) => document.querySelector('body>canvas').dataset.view === v, name)
+  const out = (await canvas.getAttribute('data-position')).split(',').map(Number)
   await p.keyboard.press('f')
-  await p.waitForFunction(
-    () => document.querySelector('body>canvas').dataset.position === '-16.00,90.00',
-  )
+  await view('swimming')
+  const afloat = (await canvas.getAttribute('data-position')).split(',').map(Number)
+  assert.ok(Math.hypot(out[0] - afloat[0], out[1] - afloat[1]) < 6)
+  await p.waitForTimeout(500)
+  await p.keyboard.press('f')
+  await view('boat')
   await destination('East Canal')
   await p.keyboard.press('f')
   await p.waitForFunction(() => document.querySelector('#seaway h1').textContent === 'Yagara Bull')
@@ -161,8 +168,12 @@ try {
   await p.waitForFunction(
     () => document.querySelector('#seaway h1').textContent === 'Canal Quarter',
   )
-  // The bull lands its rider on the nearer bank.
-  assert.ok(['51.00', '69.00'].includes((await canvas.getAttribute('data-position')).split(',')[0]))
+  // The rider leaps to the bank beside the bull and stands on the paving.
+  await view('street')
+  const bank = (await canvas.getAttribute('data-position')).split(',').map(Number)
+  console.log('bank', bank)
+  assert.ok(Math.abs(bank[0] - 60) > 7 && Math.abs(bank[0] - 60) < 13)
+  assert.ok(Math.abs(bank[1] - 29) < 8)
   await destination('Shipwright Street')
   await shot('shipwright')
   await destination('Engine View')

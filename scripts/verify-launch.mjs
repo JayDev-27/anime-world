@@ -11,6 +11,9 @@ const url = env.LAUNCH_URL || server.resolvedUrls.local[0]
 const dir = env.CAPTURE_DIR || 'docs/captures/launch'
 if (argv.includes('--capture')) await mkdir(dir, { recursive: true })
 const errors = []
+// The film opens once the village is built. CI has no graphics card and compiles
+// every shader in software, one after another, which can take over 90 seconds.
+const filmWait = env.CI ? 180000 : 90000
 // Sample the rendered world before the browser discards the drawing buffer.
 // Reading the game canvas directly prevents a working HUD hiding a blank frame.
 async function verifyFrame(page) {
@@ -98,7 +101,7 @@ try {
       await shot('loading')
       release()
     } else await page.goto(url)
-    await page.locator('#film-skip').waitFor()
+    await page.locator('#film-skip').waitFor({ timeout: filmWait })
     const opening = page.locator('#opening video')
     if (touch) {
       assert.ok(await opening.evaluate((v) => v.paused))
@@ -180,7 +183,7 @@ try {
     await page.locator('#retry').waitFor({ state: 'visible', timeout: 90000 })
     await page.unroute(worldChunk)
     await page.locator('#retry').click()
-    await page.locator('#film-skip').waitFor()
+    await page.locator('#film-skip').waitFor({ timeout: filmWait })
     assert.ok(await page.locator('#opening video').evaluate((video) => video.paused))
     await page.locator('#film-skip').click()
     await page.locator('#enter').waitFor()
