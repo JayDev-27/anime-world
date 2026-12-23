@@ -2,7 +2,7 @@
 
 [Campaign brief](campaign.md) · [Planning issue #43](https://github.com/JayDev-27/anime-world/issues/43) · [Live status](https://github.com/JayDev-27/anime-world/issues)
 
-**17 December 2026 · [Public preview](https://jaydev-27.github.io/anime-world/)** — 8 of 41 issues are closed. Foundation is complete. The other nine [engineering milestones](https://github.com/JayDev-27/anime-world/milestones) remain open. Check individual issues for current status.
+**17 December 2026 · [Public preview](https://anime-world.brawlverse-rooms.workers.dev/)** — 8 of 41 issues are closed. Foundation is complete. The other nine [engineering milestones](https://github.com/JayDev-27/anime-world/milestones) remain open. Check individual issues for current status.
 
 **Playable now** — [Episode 1](episode-one.md) covers the rescue, Sage, interrogation, combat, Bookmark and the first ring. The [expanded village route](river-detail.md) includes 45 destinations and 151 room round trips. The collaborator owns both traveler rigs.
 

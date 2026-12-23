@@ -302,7 +302,9 @@ function rotation() {
       panel.showModal()
     }
   }
-  // A second Escape closes any dialog, whatever its cancel handler says.
+  // A second Escape closes any dialog, whatever its cancel handler says. Stop
+  // the key itself, and come back at once if a system gesture closes it.
+  panel.addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault())
   panel.addEventListener('close', check)
   upright.addEventListener('change', check)
   new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ['class'] })

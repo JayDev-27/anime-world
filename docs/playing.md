@@ -1,6 +1,6 @@
 # Player guide
 
-Choose **Alex** or **Anya** and press **Play Story** to start [Episode 1 · The Collision of Worlds](episode-one.md). Your browser saves a checkpoint for each traveler. The film plays once per tab. Use **Replay intro** on the selection screen to watch again. The [mission replay](https://jaydev-27.github.io/anime-world/?rehearse) leaves your regular saves untouched.
+Choose **Alex** or **Anya** and press **Play Story** to start [Episode 1 · The Collision of Worlds](episode-one.md). Your browser saves a checkpoint for each traveler. The film plays once per tab. Use **Replay intro** on the selection screen to watch again. The [mission replay](https://anime-world.brawlverse-rooms.workers.dev/?rehearse) leaves your regular saves untouched.
 
 The film starts muted. Use **CC** for English captions, the book button for a text version, or **Skip** to go straight to traveler selection. With reduced motion or light flashes disabled, playback waits for you to press Play. Replaying the film doesn't change your checkpoint.
 
@@ -24,7 +24,7 @@ Open **Settings** from the title, the sliders button or **Esc** during play. In 
 - On Market Street, move with **WASD**, dodge with **Space**, guard with **F**, strike with a click and spend chakra with **Q**. Chain strikes to regain chakra. On Forest road, dodge the red lane and strike the marked wrist to break Annie’s resolve.
 - Naruto and Annie unlock together after the duel. The Hokage sends you to investigate the Memorial Stone or Naka River. Find a gold trace, then follow it to Forest road. Press **M** for the map and **I** near a marker to investigate, or tap its prompt. Players with a save from the original three missions can choose **Continue Episode 1** to join the new interrogation.
 - After the briefing, select **Bookmark** and see assignments. Turquoise markers unlock additional forms. Conversation can deepen an earned bond. **P** activates Chakra Step. Borrow a form for 30 seconds, or 45 at maximum affinity, followed by a ten-second cooldown. **1–4** trigger traversal and sensing techniques while using Naruto or Annie.
-- Choose [Free roam](https://jaydev-27.github.io/anime-world/?play) for unrestricted character selection, with no changes to campaign progress.
+- Choose [Free roam](https://anime-world.brawlverse-rooms.workers.dev/?play) for unrestricted character selection, with no changes to campaign progress.
 
 [![The rescue on Market Street](captures/street/jump.jpg)](street-rescue.md)
 
@@ -32,15 +32,15 @@ Open **Settings** from the title, the sliders button or **Esc** during play. In 
 
 | Start here | Try this |
 | --- | --- |
-| [Hokage Residence](https://jaydev-27.github.io/anime-world/?site=tower&hero=naruto) | Walk up the steps and through the sliding doors into the office. |
-| [Forest road](https://jaydev-27.github.io/anime-world/?site=forest-road&hero=naruto) | Follow the path beyond the wall toward Training Ground 44. |
-| [Naka River](https://jaydev-27.github.io/anime-world/?site=river&hero=sasuke) | Wade into the current, swim under the bridge and watch your clothes dry on the bank. |
+| [Hokage Residence](https://anime-world.brawlverse-rooms.workers.dev/?site=tower&hero=naruto) | Walk up the steps and through the sliding doors into the office. |
+| [Forest road](https://anime-world.brawlverse-rooms.workers.dev/?site=forest-road&hero=naruto) | Follow the path beyond the wall toward Training Ground 44. |
+| [Naka River](https://anime-world.brawlverse-rooms.workers.dev/?site=river&hero=sasuke) | Wade into the current, swim under the bridge and watch your clothes dry on the bank. |
 
 ## Village and cast
 
-[![The village, Hokage Rock and hillside galleries](captures/detail/skyline.jpg)](https://jaydev-27.github.io/anime-world/?view=skyline)
+[![The village, Hokage Rock and hillside galleries](captures/detail/skyline.jpg)](https://anime-world.brawlverse-rooms.workers.dev/?view=skyline)
 
-[West reading hall](https://jaydev-27.github.io/anime-world/?site=west-lane-8) · [East courtyard inn](https://jaydev-27.github.io/anime-world/?site=east-lane-28) · [Boat landing](https://jaydev-27.github.io/anime-world/?view=canal) · [Ramen counter](https://jaydev-27.github.io/anime-world/?view=counter)
+[West reading hall](https://anime-world.brawlverse-rooms.workers.dev/?site=west-lane-8) · [East courtyard inn](https://anime-world.brawlverse-rooms.workers.dev/?site=east-lane-28) · [Boat landing](https://anime-world.brawlverse-rooms.workers.dev/?view=canal) · [Ramen counter](https://anime-world.brawlverse-rooms.workers.dev/?view=counter)
 
 ![Naruto, Sasuke, Kakashi, Sakura and Itachi in the same camera and light](captures/motion/lineup.jpg)
 
