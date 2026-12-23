@@ -252,6 +252,8 @@ The supplied character-references.zip contains 120 stills with source URLs in So
 
 ### Training cast review · 21 December 2026
 
+> On 23 December 2026 Morphora bodies replaced these 13 sculpted ones, and `export-swordsmith-corps.mjs` was removed. See the [cast plan](cast-plan.md#swordsmith-village-fighters). The notes and pictures below record the earlier version.
+
 [Lineup at normalized heights](captures/swordsmith/cast-review.jpg) · [Tanjiro at the gate](captures/swordsmith/corps-tanjiro.jpg) · [Mitsuri in the orchard court](captures/swordsmith/corps-love.jpg) · [Gyomei in the mountain court](captures/swordsmith/corps-stone.jpg)
 
 All 13 have unique dialogue entry points. The main four stand along the avenue between the first two courts. Rengoku appears by the meeting estate as an optional training encounter outside the story timeline. Eight teachers retain their replayable drills. The in-game models use Alex lower-limb measurements and original segmented Three.js geometry. The static poses have moving shoulders, head turns, blinking and breathing. They are stylized interpretations based on the attached stills. The shared traveler and student opponents retain their own rigs.

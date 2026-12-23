@@ -3,7 +3,9 @@ import * as N from 'three/tsl'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { clothLight } from '../world/naruto/character/material-nodes.js'
+import { corps } from '../world/demon-slayer/character/corps-cast.js'
 import { handBones, handPose } from './morphora.js'
+import { weave } from './weave.js'
 
 // Morphora bodies for the cast. scripts/slim-model.mjs makes each file from the
 // authored one: a merged cloth mesh with painted corners and a skin with a face.
@@ -26,6 +28,7 @@ export const figures = {
       (id) => [id, valley(id)],
     ),
   ),
+  ...Object.fromEntries(Object.keys(corps).map((id) => [id, valley('corps-' + id)])),
 }
 export const hasFigure = (id) => Object.hasOwn(figures, id)
 
@@ -54,7 +57,7 @@ export function prepareFigure(id, read = fetchModel) {
 }
 
 /** Cloth and skin share the light of the rest of the cast. */
-function surface(source, moisture, chakra) {
+function surface(source, moisture, chakra, pattern) {
   const m = new T.MeshLambertNodeMaterial({ side: source.side })
   m.name = source.name
   const paint = N.attribute('color', 'vec4').rgb
@@ -63,7 +66,7 @@ function surface(source, moisture, chakra) {
     clothLight(m, { moisture, chakra: { value: 0 } })
   } else {
     // Stored as square roots, so dark cloth keeps its shading in eight bits.
-    m.colorNode = paint.mul(paint)
+    m.colorNode = pattern ? weave(pattern, paint.mul(paint)) : paint.mul(paint)
     clothLight(m, { moisture, chakra })
   }
   return m
@@ -88,13 +91,49 @@ function inkMaterial() {
   return m
 }
 
+/** Drop the stature the author gave the whole body. Returns what is left. */
+function unify(model, pelvis) {
+  const top = model.children.length ? [model, ...model.children] : [model]
+  for (const node of top)
+    if (node.name.startsWith('Character_')) {
+      node.scale.setScalar(1)
+      node.position.set(0, 0, 0)
+    }
+  let own = 1
+  for (let node = pelvis.parent; node && node !== model; node = node.parent) own *= node.scale.x
+  return own
+}
+/** Put the joints above the hips where the bones of this body are. */
+function settle(joints, pelvis, { hip, body, head, limbs }, scale) {
+  const bone = new Map(joints.map(([b, joint]) => [joint, b]))
+  const kept = joints.map(([b]) => b.quaternion.clone())
+  for (const [b] of joints) b.quaternion.identity()
+  let root = pelvis
+  while (root.parent) root = root.parent
+  root.updateMatrixWorld(true)
+  const from = new T.Vector3()
+  const place = (joint, parent) => {
+    bone.get(joint).getWorldPosition(joint.position)
+    joint.position.sub(bone.get(parent).getWorldPosition(from)).multiplyScalar(scale)
+  }
+  place(body, hip)
+  place(head, body)
+  for (const { arm, elbow } of limbs) {
+    place(arm, body)
+    place(elbow, arm)
+  }
+  joints.forEach(([b], i) => b.quaternion.copy(kept[i]))
+}
+
 const swing = /^(Hair|Tie\d)$/
 /**
  * Hang a body on the joints that every ally animates. The rig is usable at
  * once. If the file is still on its way, the body joins it on arrival, and
- * `worn` hears about it.
+ * `worn` hears about it. With `fit` the file's own stature is ignored, every
+ * body stands with its hips at one height, and the joints above the hips move to
+ * where this body has them, so that masks and belts sit where they belong.
  */
-export function dress(id, rig, worn) {
+export function dress(id, rig, worn, fit = false) {
   const { actor, hip, body, head, limbs } = rig
   const moisture = { value: new T.Vector3() }
   const chakra = { value: 0 }
@@ -132,7 +171,9 @@ export function dress(id, rig, worn) {
       const coarse = node.name.endsWith('-far')
       ;(coarse ? far : near).push(node)
       node.visible = !coarse
-      node.material = surface(node.material, moisture, chakra)
+      // Only a file made with --coat knows where its cloth lies.
+      const pattern = node.geometry.hasAttribute('_coat') && id
+      node.material = surface(node.material, moisture, chakra, pattern)
       node.frustumCulled = false
       node.castShadow = node.receiveShadow = true
       owned.push(node.material, node.skeleton)
@@ -154,8 +195,17 @@ export function dress(id, rig, worn) {
     const pelvis = model.getObjectByName('Hips')
     const rest = pelvis.position.clone()
     const standing = hip.userData.rest ?? 0.957
-    const scale = standing / rest.y
+    let scale = standing / rest.y
+    let own = 1
+    if (fit) {
+      own = unify(model, pelvis)
+      scale /= own
+      settle(joints, pelvis, { hip, body, head, limbs }, scale)
+    }
     model.scale.setScalar(scale)
+    // Slim soles would hover just above the ground.
+    if (fit) model.position.y = -0.017
+    const span = scale * own
     const hands = handBones(model)
     const turn = new T.Quaternion()
     const angle = new T.Euler()
@@ -163,9 +213,9 @@ export function dress(id, rig, worn) {
     model.updateMatrixWorld = function (force) {
       for (const [bone, joint] of joints) bone.quaternion.copy(joint.quaternion)
       pelvis.position.set(
-        rest.x + hip.position.x / scale,
-        rest.y + (hip.position.y - standing) / scale,
-        rest.z + hip.position.z / scale,
+        rest.x + hip.position.x / span,
+        rest.y + (hip.position.y - standing) / span,
+        rest.z + hip.position.z / span,
       )
       for (const s of [1, -1]) {
         const { elbow } = limbs.find((l) => l.s === s)

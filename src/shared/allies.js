@@ -12,14 +12,14 @@ const errand = (id) => {
   const [, place, task] = Object.values(errands).find(([who]) => who === id)
   return `${task} at ${place}`
 }
-const ally = (id, name, home, color, note, hint) => ({
+const ally = (id, name, home, color, note, hint, skill = skills[id]) => ({
   id,
   name,
   home,
   color,
   note,
   hint,
-  skill: skills[id],
+  skill,
 })
 export const allies = [
   ally(
@@ -69,6 +69,90 @@ export const allies = [
     '#ff6b6b',
     'Speaks little and misses nothing.',
     errand('itachi'),
+  ),
+  // The valley's fighters. The campaign has no chapter for them yet.
+  ...[
+    [
+      'tanjiro',
+      'Tanjiro',
+      '#3fc8a0',
+      'Kind to everyone, and very hard to stop.',
+      'Water and Sun Breathing',
+    ],
+    ['nezuko', 'Nezuko', '#ff9ac4', 'Says nothing. Her feet speak for her.', 'Exploding Blood'],
+    [
+      'zenitsu',
+      'Zenitsu',
+      '#ffd84a',
+      'Afraid of everything until he falls asleep.',
+      'Thunder Breathing',
+    ],
+    [
+      'inosuke',
+      'Inosuke',
+      '#7fb8d8',
+      'Raised by boars. Will headbutt anything.',
+      'Beast Breathing',
+    ],
+    [
+      'flame',
+      'Rengoku',
+      '#ff7a35',
+      'The Flame Hashira. Sets every heart ablaze.',
+      'Flame Breathing',
+    ],
+    [
+      'mist',
+      'Muichiro',
+      '#8fe5dc',
+      'The Mist Hashira. Forgets names, never angles.',
+      'Mist Breathing',
+    ],
+    [
+      'sound',
+      'Tengen',
+      '#ffb35c',
+      'The Sound Hashira, and he will tell you so.',
+      'Sound Breathing',
+    ],
+    [
+      'butterfly',
+      'Shinobu',
+      '#b98aff',
+      'The Insect Hashira. Smiles while she aims.',
+      'Insect Breathing',
+    ],
+    [
+      'love',
+      'Mitsuri',
+      '#ff8fbf',
+      'The Love Hashira. Eight times as strong as she looks.',
+      'Love Breathing',
+    ],
+    [
+      'serpent',
+      'Obanai',
+      '#cda6ff',
+      'The Serpent Hashira, and his friend Kaburamaru.',
+      'Serpent Breathing',
+    ],
+    [
+      'stone',
+      'Gyomei',
+      '#c6b48c',
+      'The Stone Hashira. The strongest, and he weeps.',
+      'Stone Breathing',
+    ],
+    [
+      'water',
+      'Giyu',
+      '#4f9cf0',
+      'The Water Hashira. Would rather stand over there.',
+      'Water Breathing',
+    ],
+    ['wind', 'Sanemi', '#8fe89a', 'The Wind Hashira. All edge, no warning.', 'Wind Breathing'],
+  ].map(([id, name, color, note, skill]) =>
+    ally(id, name, 'Swordsmith Village', color, note, 'Plays in free roam', skill),
   ),
 ]
 

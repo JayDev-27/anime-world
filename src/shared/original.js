@@ -1,5 +1,8 @@
+import { allies } from './allies.js'
 import { dress } from './figure.js'
 import { skeleton } from '../world/naruto/character/shinobi.js'
+import { corps } from '../world/demon-slayer/character/corps-cast.js'
+import { gear } from '../world/demon-slayer/character/gear.js'
 import { clips, strideDriver } from '../world/naruto/character/stride.js'
 
 // The original residents. Each wears a Morphora body on the joints that every
@@ -15,10 +18,31 @@ export const originals = [
   { id: 'linnea', name: 'Linnea', color: 0x8fd46a, size: 0.96 },
 ]
 
+const card = (id) => allies.find((one) => one.id === id)
+// The valley's fighters wear Morphora bodies the same way. gear.js adds their
+// weapons, masks and ornaments.
+export const slayers = Object.entries(corps).map(([id, [, height]]) => ({
+  id,
+  name: card(id).name,
+  size: height / 1.72,
+  color: Number('0x' + card(id).color.slice(1)),
+  gear: true,
+}))
+
 export function original(hero) {
   const rig = skeleton(hero)
   const { actor } = rig
-  const figure = dress(hero.id, rig)
+  let weapons = null
+  const figure = hero.gear
+    ? dress(
+        hero.id,
+        rig,
+        () => {
+          weapons = gear(hero.id, rig)
+        },
+        true,
+      )
+    : dress(hero.id, rig)
   let clock = 0
   const walk = strideDriver({
     ...rig,
@@ -43,6 +67,7 @@ export function original(hero) {
     distance: figure.distance,
     dispose() {
       actor.removeFromParent()
+      weapons?.userData.dispose()
       figure.dispose()
     },
   }

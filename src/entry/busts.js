@@ -5,7 +5,7 @@ import { onRealmExit } from '../shared/realm-life.js'
 // Party portraits are photographs of the live models with nothing behind them.
 // Each one remembers the look it was taken in, so any change to a traveler's
 // hair, face or clothes takes a new one.
-const key = (id) => 'anime-world:bust:3:' + id
+const key = (id) => 'anime-world:bust:4:' + id
 const kept = new Map()
 const listeners = new Set()
 const lookOf = (id) => (isTraveler(id) ? JSON.stringify(readLook(id)) : '')

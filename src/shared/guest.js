@@ -1,10 +1,13 @@
 import { performer } from '../world/naruto/character/ensemble.js'
 import { cast, shinobi } from '../world/naruto/character/shinobi.js'
+import { original, slayers } from './original.js'
 import { onRealmExit } from './realm-life.js'
 
 export function createAlly(id) {
   const hero = cast.find((a) => a.id === id)
-  return hero ? shinobi(hero) : performer(id[0].toUpperCase() + id.slice(1))
+  if (hero) return shinobi(hero)
+  const slayer = slayers.find((a) => a.id === id)
+  return slayer ? original(slayer) : performer(id[0].toUpperCase() + id.slice(1))
 }
 
 // Party members stay built for the whole realm, so switching never waits for

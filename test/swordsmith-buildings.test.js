@@ -5,6 +5,8 @@ import { Scene, PerspectiveCamera } from 'three'
 import { buildings } from '../src/world/demon-slayer/maps/route.js'
 import { buildArchitecture } from '../src/world/demon-slayer/maps/architecture.js'
 import { buildArtisans } from '../src/world/demon-slayer/character/artisans.js'
+import { readFigure } from './figures.js'
+import { prepareFigure } from '../src/shared/figure.js'
 
 test('Swordsmith buildings glow at dusk without rebuilding the village', () => {
   const scene = new Scene()
@@ -145,17 +147,54 @@ test('all thirteen training portraits move with their speakers and have viable a
     assert.ok(dialogue(id).name.startsWith(name))
     const root = scene.getObjectByName(name)
     assert.ok(root.position.distanceTo(tick.speaker(id)) < 1e-6)
-    const arm = scene.getObjectByName(id + ' sleeve 1')
-    assert.ok(arm.isSkinnedMesh)
-    assert.equal(arm.skeleton.bones.length,62)
-    const wrist = root.getObjectByName('LeftHand')
-    const initial = wrist.matrixWorld.clone()
+    const face = root.getObjectByName('head')
+    assert.ok(root.getObjectByName('foot-l'))
+    const initial = face.matrixWorld.clone()
     tick(1, 0, { x, z }, id)
-    assert.ok(!wrist.matrixWorld.equals(initial))
+    assert.ok(!face.matrixWorld.equals(initial))
     root.traverse((o) => {
       assert.ok(o.matrixWorld.elements.every(Number.isFinite))
       if (o.isMesh) assert.ok(o.geometry.attributes.position.array.every(Number.isFinite))
     })
     tick(0)
+  }
+})
+
+test('the valley fighters wear their real bodies and hold their weapons', async () => {
+  const { Group, Vector3 } = await import('three')
+  const { corps, makeCorps } = await import('../src/world/demon-slayer/character/corps.js')
+  for (const id of Object.keys(corps)) {
+    await prepareFigure(id, readFigure)
+    const root = new Group()
+    const fighter = makeCorps(root, id)
+    const { pose, body } = fighter
+    assert.equal(fighter.dressed, false)
+    fighter.dress()
+    assert.equal(fighter.dressed, true)
+    const skins = []
+    root.traverse((node) => node.isSkinnedMesh && skins.push(node))
+    assert.equal(skins[0].skeleton.bones.length, 62, id)
+    assert.ok(skins.some((node) => node.name.endsWith('-far')), id)
+    const at = (name) => root.getObjectByName(name).getWorldPosition(new Vector3())
+    pose(0)
+    const still = at('LeftHand')
+    const weapon = root.getObjectByName('Weapon')
+    assert.equal(weapon.visible, false)
+    // Through a whole exchange both fists stay on the handle.
+    for (const action of [{ guard: 1 }, { ready: 1 }, { cut: 1 }, { cut: 1, side: -1 }, { flinch: 1 }]) {
+      pose(1, 0, 0, 0, 1, 0, action)
+      assert.ok(weapon.visible)
+      if (action.ready) assert.ok(at('LeftHand').distanceTo(still) > 0.1, id)
+      assert.ok(at('RightHand').distanceTo(at('Weapon')) < 0.2, id + ' ' + Object.keys(action))
+      for (const foot of ['LeftFoot', 'RightFoot']) {
+        const { y } = at(foot)
+        assert.ok(y > 0.02 && y < 0.17, `${id} ${foot} ${y}`)
+      }
+    }
+    // Hands stay beside the body when nothing happens.
+    pose(0)
+    assert.ok(at('LeftHand').distanceTo(still) < 1e-6)
+    body.distance(true)
+    assert.ok(skins.every((node) => node.visible === node.name.endsWith('-far')))
   }
 })

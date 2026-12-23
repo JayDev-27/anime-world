@@ -1,4 +1,5 @@
 import { Euler, MathUtils, Quaternion } from 'three'
+import { slayerMoves } from './slayer-poses.js'
 
 // Attack animations for the skeleton that every character shares. A pose is
 // written the way an animator would say it, and any joint left out keeps the
@@ -556,6 +557,7 @@ const hirameki = [
 ]
 
 export const moves = {
+  ...slayerMoves,
   kesa,
   gyaku,
   tsuki,

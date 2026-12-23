@@ -12,7 +12,11 @@ export function clickAttack(canvas, fn, { always = false } = {}) {
     if (document.pointerLockElement) {
       state.held = true
       fn()
-    } else if (e.target === canvas && (always || canvas.dataset.look === 'drag'))
+      return
+    }
+    // A realm may arm its fighters before its canvas is on the page.
+    canvas ??= document.querySelector('body > canvas')
+    if (e.target === canvas && (always || canvas.dataset.look === 'drag'))
       from = { x: e.clientX, y: e.clientY, t: e.timeStamp }
   }
   const up = (e) => {

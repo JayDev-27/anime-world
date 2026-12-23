@@ -1,3 +1,4 @@
+import { slayers } from '../shared/original.js'
 import * as T from 'three/webgpu'
 import { device } from '../render/device.ts'
 import { hairstyle, scalps } from '../shared/hair.js'
@@ -5,6 +6,7 @@ import { prepareModel } from '../shared/morphora.js'
 import { travelerAvatar } from '../shared/traveler.js'
 
 // Camera framing for each part of the creator: height, distance and turn.
+const statures = Object.fromEntries(slayers.map((one) => [one.id, one.size]))
 const views = {
   face: [1.52, 1.28, 0.22],
   eyes: [1.545, 0.86, 0.1],
@@ -155,10 +157,12 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     const [h, d] = views[view]
     const k = reduced.matches ? 1 : ease(6, dt)
     const tall = slot === 'male' ? 0 : -0.075 * (h / 1.5)
-    height += (h + tall - height) * k
+    // Somebody of more than ordinary height needs a step back.
+    const size = view === 'full' ? Math.max(1, statures[slot] ?? 1) : 1
+    height += (h * size + tall - height) * k
     // Narrow windows need more distance to keep the shoulders in frame.
     const fit = Math.max(1, 0.72 / (camera.aspect * (1 - gap())))
-    distance += (d * zoom * fit - distance) * k
+    distance += (d * size * zoom * fit - distance) * k
     const move = pose === 'idle' ? 0 : 1
     gait += (move - gait) * ease(7, dt)
     run += ((pose === 'run' ? 1 : 0) - run) * ease(5, dt)

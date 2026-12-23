@@ -63,7 +63,7 @@ test('the campaign locks people and hands them back when it ends', () => {
   setAlly(null)
 })
 test('every ally says who they are and how they join', () => {
-  assert.equal(new Set([...travelers, ...allies].map((a) => a.id)).size, 8)
+  assert.equal(new Set([...travelers, ...allies].map((a) => a.id)).size, 21)
   for (const a of allies)
     for (const k of ['name', 'home', 'note', 'hint', 'skill']) assert.ok(a[k], a.id + ' ' + k)
 })

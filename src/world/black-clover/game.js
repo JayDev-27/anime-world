@@ -233,7 +233,9 @@ export async function explore() {
     if (open) {
       gate.update({ x, y: body.y, z }, 0, false)
       showAtlas(x, z, yaw, previous)
-    } else if (wasOpen) route.focus({ preventScroll: true })
+    }
+    // Let go of the keys at once, or the next one would press what the map hid.
+    else if (wasOpen) document.activeElement?.blur()
     route.setAttribute('aria-expanded', String(open))
   }
   route.onclick = () => menu(panel.hidden)

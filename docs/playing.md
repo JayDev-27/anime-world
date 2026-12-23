@@ -46,7 +46,7 @@ Open **Settings** from the title, the sliders button or **Esc** during play. In 
 
 On a phone the game plays in landscape only. Held upright, it pauses and asks you to turn the phone.
 
-In free roam you start as Alex or Anya. The portraits at the right show your party of up to four. Press **1–4** or choose a portrait to switch, in every realm. Open **Characters** from the traveler menu to fill the four slots with anyone. Everyone is available outside the story, and in the ring search after it. During the opening episode only the people you have met can join. Neither traveler has to be in the party. Choose a card and press a number to place it, or drag it onto a slot. **Customize look** changes Alex or Anya, and the portraits follow. Each shinobi has a base outfit and one or two temporary special forms. See the [animation reel](captures/motion/shinobi.mp4), [reference study](shinobi-study.md) and [playtest results](shinobi-review.md).
+In free roam you start as Alex or Anya. The portraits at the right show your party of up to four. Press **1–4** or choose a portrait to switch, in every realm. Open **Characters** from the traveler menu to fill the four slots with anyone. The page groups people by world. Everyone is available outside the story, and in the ring search after it. During the opening episode only the people you have met can join. Neither traveler has to be in the party. Choose a card and press a number to place it, or drag it onto a slot. **Customize look** changes Alex or Anya, and the portraits follow. Each shinobi has a base outfit and one or two temporary special forms. See the [animation reel](captures/motion/shinobi.mp4), [reference study](shinobi-study.md) and [playtest results](shinobi-review.md).
 
 [Explore the village on video](captures/forest/route.mp4) · [Village map](captures/detail/atlas.jpg) · [Hokage Rock](captures/river/panorama.jpg) · [Ichiraku](captures/detail/counter.jpg) · [Forest of Death](captures/forest/forest-map.jpg)
 
@@ -67,7 +67,7 @@ To talk to a visitor, play as a different hero and walk up to them. Naruto is by
 | 1–4 or a portrait | Switch to that party member. |
 | V | Change between third and first person, in every realm. On the sea train it moves the view into your seat. C shows the train from outside. |
 | Left click | The quick attack. Click again or hold to chain a combo. |
-| Q, E, Z, X | The four powers of the character you are playing. Alex and Anya fight with a katana. Attacks can knock down residents, who come back a little later. |
+| Q, E, Z, X | The four powers of the character you are playing. Alex, Anya and nine of the Swordsmith Village fighters use a sword. Attacks can knock down residents, who come back a little later. |
 | K | Set up the target drill in the Leaf. In the Desert Village it starts the arena duel. |
 | I | In the Desert Village, change the defense phase. |
 | L | Challenge the Ember Warden. In the duel, click, Q, E and Z use the techniques. In the Desert Village, hold L to surf down a dune. |
