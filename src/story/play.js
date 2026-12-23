@@ -1,5 +1,8 @@
 import { clickAttack } from '../entry/click.js'
-import { stick } from '../entry/touch.js'
+import { isTouch, stick } from '../entry/touch.js'
+import { bust, drawBusts, onBust } from '../entry/busts.js'
+import { glyphs, recover, skill } from '../entry/skills.js'
+import { announceParty, setAlly } from '../shared/allies.js'
 import { gameSound } from '../shared/sound.ts'
 import { activatesControl, onRealmExit, listenRealm } from '../shared/realm-life.js'
 import { encounter, keysFor } from './battle.js'
@@ -63,6 +66,8 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
   const traveler = slots.find((s) => s.id === slot)?.name ?? 'Traveler'
   const log = journal(storage, slot)
   trackCampaign(slot, log)
+  // The campaign has its own party and starts with its traveler in play.
+  setAlly(null)
   const { data } = log
   const panel = document.createElement('div')
   panel.id = 'mission'
@@ -70,9 +75,13 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
  <div class="quest-dialogue" aria-live="polite"><strong></strong><p></p><div id="focus-row"></div><button id="proceed"></button></div>
  <div id="chapter-title"><small>END OF EPISODE 1</small>The Collision of Worlds</div>
  <section id="battle" hidden>
- <div class="meters"><b></b><progress max="100"></progress><span></span><progress max="100"></progress><progress max="100"></progress></div><output></output>
- <div class="pad"></div><div class="moves"></div></section>
- <div id="award" hidden><small>Bookmark skill activated</small><h2>Affinity threshold reached</h2><div>Naruto Uzumaki · Unlocked</div><div>Annie Leonhart · Unlocked</div></div><div id="blackout"></div><output id="save-warning">Session only · saving unavailable</output>`
+ <div class="fighter"><i>${bust(slot)}</i><div><header><b>${traveler}</b><span></span></header>
+ <div class="bar life" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+ <div class="bar chakra" role="meter" aria-label="Chakra" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
+ <div class="rival"><header><b></b><span></span></header>
+ <div class="bar" role="meter" aria-label="Opponent" aria-valuemin="0"><i></i></div><small></small></div>
+ <output aria-live="polite"></output><div class="moves skills kit"></div></section>
+ <div id="award" hidden><small>Bookmark skill activated</small><h2>Affinity threshold reached</h2><div data-bust="naruto"><i>${bust('naruto')}</i>Naruto Uzumaki<span>Unlocked</span></div><div data-bust="annie"><i>${bust('annie')}</i>Annie Leonhart<span>Unlocked</span></div></div><div id="blackout"></div><output id="save-warning">Session only · saving unavailable</output>`
   document.body.append(panel)
   const find = (q) => panel.querySelector(q),
     hud = document.getElementById('hud')
@@ -105,21 +114,35 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     focus = 0
   let stageId = -1,
     battle,
-    walking = false
+    walking = false,
+    hurt = 0
   const fight = find('#battle')
-  const [enemy, life, energy] = fight.querySelectorAll('progress')
-  for (const [key, label] of Object.entries({
-    KeyW: '↑',
-    KeyA: '←',
-    KeyS: '↓',
-    KeyD: '→',
-    Click: 'Strike · Click',
-    KeyQ: 'Ninjutsu · Q',
-    KeyF: 'Guard · F',
-    Space: 'Dodge · Space',
-  })) {
-    const el = document.createElement('button')
-    el.textContent = label
+  const [life, energy, enemy] = fight.querySelectorAll('.bar')
+  const gauge = (bar, value, max = 100) => {
+    const text = String(Math.ceil(value))
+    if (bar.ariaValueNow === text) return
+    bar.ariaValueNow = text
+    bar.firstElementChild.style.width = (value / max) * 100 + '%'
+  }
+  const write = (node, text) => {
+    if (node.textContent !== text) node.textContent = text
+  }
+  onRealmExit(
+    onBust((id) => {
+      if (id === slot) find('.fighter > i').innerHTML = bust(id)
+      const met = find('#award [data-bust="' + id + '"] i')
+      if (met) met.innerHTML = bust(id)
+    }),
+  )
+  const moves = {}
+  for (const [key, cap, label, icon, tone] of [
+    ['Click', 'Click', 'Strike', glyphs.sword, '#7fe3e2'],
+    ['KeyQ', 'Q', 'Ninjutsu', glyphs.wind, '#7ddaff'],
+    ['KeyF', 'F', 'Guard', glyphs.shield, '#ffd991'],
+    ['Space', 'Space', 'Dodge', 'M4 6L10 12L4 18M12 6L18 12L12 18', '#c9b6ff'],
+  ]) {
+    const el = (moves[key] = skill(cap, label, icon, tone))
+    el.title = label + ' (' + cap + ')'
     el.dataset.key = key
     el.onpointerdown = (e) => {
       e.preventDefault()
@@ -136,8 +159,10 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       // Keyboard and assistive-technology clicks have no pointerdown.
       if (e.detail === 0 && keysFor[key]) battle?.act(keysFor[key])
     }
-    find(keysFor[key] ? '.moves' : '.pad').append(el)
+    find('.moves').append(el)
   }
+  // Prompts name their key, except under a thumb.
+  const prompt = (text, key = 'F') => (isTouch() ? text : text + '   ·   ' + key)
   const active = () => data.step !== 'explore'
   const signal = new AbortController()
   onRealmExit(() => signal.abort())
@@ -157,6 +182,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       set?.dispose()
       hud.hidden = false
       document.body.classList.add('bound')
+      announceParty()
       lighting(false)
       renderer.shadowMap.needsUpdate = true
       update.startStreet()
@@ -189,13 +215,15 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     }
     battle = beat.fight ? encounter(beat.fight) : null
     fight.hidden = !battle
+    panel.classList.toggle('fighting', !!battle)
     find('#award').hidden = beat.id !== 'unlocks'
+    // A phone's party of two may not have photographed them yet.
+    if (beat.id === 'unlocks') drawBusts(['naruto', 'annie'])
     find('.quest-dialogue').hidden = !!battle
     if (battle) {
-      find('.meters b').textContent = battle.state.boss
-        ? 'Annie · Resolve'
-        : 'Demons · Market Street'
-      enemy.max = battle.state.max
+      find('.rival b').textContent = battle.state.boss ? 'Annie' : 'Market demons'
+      enemy.ariaValueMax = battle.state.max
+      hurt = 0
     }
     panel.classList.remove('impact')
     panel.dataset.region = region
@@ -217,25 +245,25 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     row.hidden = !beat.face
     button.hidden = !!beat.face
     button.textContent = beat.to
-      ? 'Walk   ·   W'
+      ? prompt('Walk', 'W')
       : beat.id === 'leap'
-        ? 'Jump   ·   Space'
+        ? prompt('Jump', 'Space')
         : beat.id === 'focus'
-          ? 'Channel   ·   E'
+          ? prompt('Channel')
           : beat.id === 'title'
-            ? 'Begin your journey   ·   E'
-            : 'Continue   ·   E'
+            ? prompt('Begin your journey')
+            : prompt('Continue')
     lines.set()
     button.disabled = false
     black.style.opacity = '0'
     if (beat.id === 'blast') rumble(true)
-    if (beat.id === 'title') button.textContent = 'Meet the Hokage   ·   E'
+    if (beat.id === 'title') button.textContent = prompt('Meet the Hokage')
     if (beat.id === 'hunt') find('h2').textContent = 'The Lost Titan'
     if (beat.id === 'unlocks') find('p').textContent = 'Two new forms · Four techniques each'
     if (beat.face || name === 'MC') focus = 0
     if (region === 2 && name && directions.includes(name)) focus = directions.indexOf(name) - 1
     if (beat.id === 'investigate') rumble()
-    if (beat.id === 'focus') button.textContent = 'Channel   ·   0 / 3   ·   E'
+    if (beat.id === 'focus') button.textContent = prompt('Channel   ·   0 / 3')
   }
   function next() {
     log.advance(beat.id)
@@ -321,26 +349,48 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       const dir = Math.max(-1, Math.min(1, keys.has('KeyD') - keys.has('KeyA') + stick.x))
       x = clamp(x + dir * dt * 2.5, -1.15, 1.15)
       button.textContent =
-        (move ? 'Walking' : 'Walk   ·   W') + '   ·   ' + Math.ceil(z - beat.to) + ' m'
+        (move ? 'Walking' : prompt('Walk', 'W')) + '   ·   ' + Math.ceil(z - beat.to) + ' m'
       if (z === beat.to) next()
     }
     if (beat.id === 'blast' && age > 1.18) next()
     if (battle) {
-      battle.step(dt, keys)
+      const health = battle.state.health
+      battle.step(dt, keys, stick)
       const b = battle.state
-      enemy.value = b.hp
-      life.value = b.health
-      energy.value = b.chakra
-      find('.meters span').textContent =
-        traveler + '  ' + b.health + ' HP   /   ' + Math.floor(b.chakra) + ' chakra'
-      find('#battle output').textContent = battle.tip()
+      hurt = b.health < health ? 1 : Math.max(0, hurt - dt * 2.4)
+      fight.style.setProperty('--hurt', (preferences.flashes ? hurt : hurt * 0.4).toFixed(2))
+      gauge(life, b.health)
+      gauge(energy, b.chakra)
+      gauge(enemy, b.hp, b.max)
+      write(find('.fighter span'), b.health + ' / 100')
+      write(find('.rival span'), Math.ceil(b.hp) + ' / ' + b.max)
+      write(
+        find('.rival small'),
+        b.boss ? (battle.weak() ? 'Wrist exposed' : 'Guarded') : b.wave + ' of 2 remaining',
+      )
+      const chakra = Math.min(1, b.chakra / 25)
+      recover(moves.Click, 1 - b.cooldown / 0.59, '', b.cooldown > 0)
+      recover(moves.KeyQ, chakra, '', chakra < 1 || b.cooldown > 0)
+      recover(moves.Space, 1 - b.dodge / 0.71)
+      const [caps, words] = battle.tip()
+      const tip = (isTouch() ? '' : caps) + '|' + words
+      if (fight.dataset.tip !== tip) {
+        fight.dataset.tip = tip
+        find('#battle output').replaceChildren(
+          ...(isTouch() || !caps ? [] : caps.split(' ')).map((cap) =>
+            Object.assign(document.createElement('kbd'), { textContent: cap }),
+          ),
+          words,
+        )
+        find('#battle output').classList.toggle('danger', b.boss && !battle.weak())
+      }
       if (b.done) {
         next()
       } else if (b.failed) {
         fight.hidden = true
         find('.quest-dialogue').hidden = false
         find('p').textContent = 'Knocked down · Regroup with Naruto'
-        button.textContent = 'Retry   ·   E'
+        button.textContent = prompt('Retry')
       }
     }
     const speaker = dialogue[region][beat.line]?.[0]
@@ -440,7 +490,7 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
   const menu = document.createElement('div')
   menu.id = 'bookmarks'
   menu.innerHTML =
-    '<button id="book-toggle"></button><div id="bond-list" hidden><b>Bookmark</b><p>Complete missions to unlock forms for 30s. Speak with an unlocked ally to reach 45s.</p></div>'
+    '<button id="book-toggle"></button><div id="bond-list" hidden><b>Bookmark</b><p>Missions teach timed forms that last 30s. Speak with a friend to reach 45s.</p></div>'
   document.body.append(menu)
   const list = menu.lastElementChild,
     toggle = menu.firstElementChild
@@ -472,6 +522,7 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
     return { hero, btn }
   })
   function assume() {
+    setAlly(null)
     follow.assume(data.active, data.bonds[data.active] === 3)
     update.empower(data.active, data.bonds[data.active] === 3)
   }
@@ -482,6 +533,8 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
   function refresh() {
     const now = Date.now()
     if (log.expire(now)) assume()
+    // Form techniques borrow the number keys, so the party steps aside.
+    document.body.classList.toggle('formed', !!data.active)
     tasks()
     if (until && now >= until - 8000 && !data.active && basic.dataset.active) {
       update.empower(null, false)
@@ -505,7 +558,7 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
       btn.textContent =
         hero.name +
         '   ·   ' +
-        (score < 2 ? 'Locked' : score === 3 ? hero.forms[0] : skills[hero.id])
+        (score < 2 ? 'Finish their mission' : score === 3 ? hero.forms[0] : skills[hero.id])
     }
   }
   listenRealm(
@@ -521,5 +574,8 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
   assume()
   refresh()
   const interval = setInterval(refresh, 200)
-  onRealmExit(() => clearInterval(interval))
+  onRealmExit(() => {
+    clearInterval(interval)
+    document.body.classList.remove('bound', 'formed')
+  })
 }

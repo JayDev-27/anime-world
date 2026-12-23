@@ -34,4 +34,8 @@ Only Alex and Anya carry a katana. Other characters fight in their own way.
 
 Phones play in landscape only. `rotation()` in `src/entry/touch.js` opens a dialog while a phone is upright, which pauses any realm. Do not add a way around it. `verify-mobile.mjs` checks this.
 
+Everyone in the roster is free to play outside the story. `unlocked` in `allies.js` holds people back only while an episode plays, and `allies.test.js` checks both cases. A realm must not add locks of its own.
+
+Every person or thing that rides on something moving goes in the list passed to `frames.screen.submit`. Anything left out of the list shakes against what carries it. `voyage.test.js` checks this for Luffy on the Merry.
+
 Phones hold a party of two and computers a party of four. `partySize` in `allies.js` decides this once for every realm.

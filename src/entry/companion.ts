@@ -102,14 +102,14 @@ function details(action: string) {
       const bonds = data.bonds as Record<string, number>
       return (
         title('Techniques') +
-        `<p>Complete story missions to unlock temporary forms. Speak with an unlocked ally to extend a form from 30 to 45 seconds.</p><ul>${Object.entries(
+        `<p>Story missions teach temporary forms. Speak with a friend to extend one from 30 to 45 seconds. Everyone is free to play from Characters.</p><ul>${Object.entries(
           skills,
         )
           .map(([id, name]) => {
             const rank = bonds[id] ?? 0
             return item(
               name,
-              rank >= 2 ? (rank === 3 ? '45 seconds' : '30 seconds') : rank ? 'Ally met' : 'Locked',
+              rank >= 2 ? (rank === 3 ? '45 seconds' : '30 seconds') : rank ? 'Ally met' : 'From the story',
               rank >= 2,
             )
           })

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { perform, performer } from '../character/ensemble.js'
 import { femaleTitan } from '../../attack-on-titan/character/annie.js'
-import { resident } from '../character/resident.js'
+import { wayfarer } from '../character/wayfarer.js'
+import { travelerSlot } from '../../../shared/realm-gate.js'
 import { ease } from '../../attack-on-titan/character/titan-motion.js'
 
 export function arena(root, region, follow, borrowed) {
@@ -17,7 +18,9 @@ export function arena(root, region, follow, borrowed) {
   const cast = boss
     ? [friend, performer('Annie')]
     : [friend, companion('sakura'), companion('kakashi')]
-  const player = resident(3, { coat: 0x191a22, belt: 0x333443, hair: 0x231933, skin: 0xeabc9b })
+  // The traveler as the player dressed them.
+  const player = wayfarer(travelerSlot(), true)
+  borrowed.push(player.actor)
   const enemies = boss ? [] : [performer('Demon'), performer('Demon')]
   const giant = new T.Group()
   root.add(giant)
@@ -51,8 +54,23 @@ export function arena(root, region, follow, borrowed) {
     root.add(o)
     return o
   }
-  const lane = effect(new T.PlaneGeometry(2.38, 5.1), 0xff3926, 0.34)
-  lane.rotation.x = -Math.PI / 2
+  // The marked lane fills from the attacker outward. The blow lands when it is full.
+  const lane = new T.Group()
+  root.add(lane)
+  const strip = (color, opacity, x, z, w, d, y = 0) => {
+    const part = effect(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), color, opacity)
+    part.position.set(x, y, z)
+    lane.add(part)
+    return part
+  }
+  const reach = 5.1
+  strip(0xff5a36, 0.13, 0, 0, 2.38, reach)
+  const fill = strip(0xff3a1c, 0.3, 0, 0, 2.38, reach, 0.004)
+  const edge = strip(0xffe2a8, 0.85, 0, 0, 2.38, 0.045, 0.008)
+  for (const s of [-1, 1]) {
+    strip(0xff8a5c, 0.8, s * 1.17, 0, 0.035, reach, 0.006)
+    strip(0xff8a5c, 0.8, 0, (s * reach) / 2, 2.38, 0.035, 0.006)
+  }
   const target = effect(new T.TorusGeometry(0.61, 0.026, 8, 48), 0xffde65)
   const orb = effect(new T.IcosahedronGeometry(0.32, 2), 0x7beaff)
   const halo = effect(new T.TorusGeometry(0.48, 0.025, 8, 42), 0xaffcff)
@@ -63,7 +81,7 @@ export function arena(root, region, follow, borrowed) {
   const light = new T.PointLight(0xffd995, 9, 10)
   root.add(light)
   let track = 0
-  return (t, state) => {
+  const update = (t, state) => {
     const { beat, age, dt, speaker, camera, z, battle } = state
     const s = battle?.state
     const intro = boss && (beat.id === 'pursuit' || (beat.id.startsWith('titan-') && beat.line < 3))
@@ -105,12 +123,10 @@ export function arena(root, region, follow, borrowed) {
     })
     if (s) {
       const p = player
-      p.pose(
-        { x: s.x, z: s.z, yaw: Math.PI + Math.atan2(s.x - (boss ? s.mark : 0), s.z - 1.65) },
-        t,
-        s.speed,
-        1,
-      )
+      p.actor.visible = true
+      p.actor.position.set(s.x, 0, s.z)
+      p.actor.rotation.y = Math.PI + Math.atan2(s.x - (boss ? s.mark : 0), s.z - 1.65)
+      p.animate(dt, s.speed, false)
       const roll = Math.sin((Math.PI * s.dodge) / 0.71),
         attack = Math.sin((Math.PI * s.hit) / (s.art ? 0.59 : 0.29))
       const guard = +!!s.block
@@ -151,7 +167,11 @@ export function arena(root, region, follow, borrowed) {
       })
       lane.visible = phase < 1.55
       lane.position.set(s.mark, 0.122, 4.08)
-      lane.material.opacity = 0.32 + 0.1 * Math.sin(t * 15) + phase * 0.13
+      const full = Math.min(1, phase / 1.55)
+      fill.scale.z = Math.max(0.001, full)
+      fill.position.z = (reach * (full - 1)) / 2
+      fill.material.opacity = 0.24 + 0.22 * full
+      edge.position.z = reach * (full - 0.5)
       target.visible = boss && battle.weak()
       if (target.visible) {
         wrist.getWorldPosition(target.position)
@@ -212,4 +232,6 @@ export function arena(root, region, follow, borrowed) {
       o.position.set(actor.position.x, 0.022, actor.position.z)
     })
   }
+  update.dispose = player.dispose
+  return update
 }

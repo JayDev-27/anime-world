@@ -831,6 +831,7 @@ export async function sail() {
           },
           ...avatar.subjects,
           merry.ship,
+          ...encounter.subjects,
         )
         return
       }

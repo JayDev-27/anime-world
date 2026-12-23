@@ -8,10 +8,11 @@ import { listenRealm, onRealmExit } from '../shared/realm-life.js'
 export function captureMouse(canvas, { turn, blocked = () => false }) {
   // A mouse click on the HUD must not take the keyboard, or the next jump or
   // Enter would press that button again, even after the menu it opened has
-  // closed. Keyboard users keep their focus.
+  // closed. Keyboard users keep their focus, and so do the title and the story,
+  // where nothing jumps and a closed menu hands focus back to its button.
   const press = (e) => {
     const button = e.target.closest?.('button')
-    if (button && !button.closest('dialog, [role=dialog]')) e.preventDefault()
+    if (button && !button.closest('dialog, [role=dialog], #launch, #mission')) e.preventDefault()
   }
   document.addEventListener('mousedown', press)
   onRealmExit(() => document.removeEventListener('mousedown', press))

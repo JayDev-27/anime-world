@@ -38,6 +38,17 @@ export function rescueActor() {
     },
     fit.hip,
   )
+  // Ease between struggling, resting and waving instead of snapping.
+  const moving = [body, head, ...arms.flatMap((a) => [a.arm, a.elbow, a.leg, a.knee])]
+  const before = moving.map(() => new T.Quaternion())
+  let last
+  function ease(dt) {
+    const k = 1 - Math.exp(-dt * 11)
+    moving.forEach((bone, i) => {
+      if (last !== undefined) bone.quaternion.copy(before[i].slerp(bone.quaternion, k))
+      before[i].copy(bone.quaternion)
+    })
+  }
   return {
     root,
     update(t, action, walk = 0) {
@@ -66,6 +77,8 @@ export function rescueActor() {
           ? 0.67 + 0.54 * stroke
           : 0.03 + stride * 0.65 * Math.max(0, s * Math.cos(step))
       }
+      if (last !== t) ease(Math.max(0, t - (last ?? t)))
+      last = t
     },
     dispose() {
       avatar?.dispose()

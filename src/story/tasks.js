@@ -114,7 +114,7 @@ export function assignments(log, world, camera, menu, list, update, slot) {
       powers.replaceChildren()
       techniques[active]?.forEach(([name], i) => {
         const button = document.createElement('button')
-        button.textContent = i + 1 + ' · ' + name
+        button.innerHTML = `<kbd>${i + 1}</kbd>${name}`
         button.onclick = () => technique(i)
         powers.append(button)
       })
@@ -160,10 +160,18 @@ export function assignments(log, world, camera, menu, list, update, slot) {
       : now < until
         ? toast
         : main
-    banner.textContent =
+    const line =
       current === 'sense' && closest && !near
         ? (errands[closest]?.[1] ?? closest) + ' · ' + Math.round(distance) + ' m'
         : text
+    // The goal on one line, then its progress or the key that does it.
+    if (banner.dataset.line !== line) {
+      banner.dataset.line = line
+      const [, first, last] = /^(.*?)(?:\s+·\s+(I|\d+ \/ 10 rings))?$/.exec(line)
+      banner.replaceChildren(first)
+      if (last === 'I') banner.append(' ', Object.assign(document.createElement('kbd'), { textContent: last }))
+      else if (last) banner.append(Object.assign(document.createElement('small'), { textContent: last }))
+    }
     const signature = [main, ...data.errands, log.saved].join('|')
     if (signature !== previous) {
       previous = signature
@@ -171,14 +179,14 @@ export function assignments(log, world, camera, menu, list, update, slot) {
       const heading = document.createElement('b')
       heading.textContent = 'Dimensional Rings · ' + progress
       report.append(heading)
-      const line = document.createElement('p')
-      line.textContent = data.legacy
+      const note = document.createElement('p')
+      note.textContent = data.legacy
         ? 'Continue from the interrogation with your existing bonds.'
         : data.rings.includes('leaf')
           ? 'Konoha stabilized. Follow the turquoise markers for remaining assignments.'
           : goal + '. Approach a gold marker and press I. Turquoise markers indicate side missions.'
-      if (!log.saved) line.textContent += ' Session only.'
-      report.append(line)
+      if (!log.saved) note.textContent += ' Session only.'
+      report.append(note)
       if (!data.legacy && log.saved && ['male', 'female'].includes(slot)) {
         const link = document.createElement('a')
         link.href = '?realm=sand&traveler=' + slot

@@ -19,9 +19,9 @@ Open **Settings** from the title, the sliders button or **Esc** during play. In 
 
 ## Story controls
 
-- Press **E** to speak, **W** to follow the objective and **Space** to jump into the rescue. On touchscreens use the action below the dialogue.
+- Press **F** to speak, **W** to follow the objective and **Space** to jump into the rescue. On touchscreens use the action below the dialogue.
 - Channel three pulses with the Sage. In the interrogation, use **A**, **W** and **D** or choose the speaker by name.
-- On Market Street, move with **WASD**, dodge with **Space**, guard with **F**, strike with **J** and spend chakra with **K**. Chain strikes to regain chakra. On Forest road, dodge the red lane and strike the marked wrist to break Annie’s resolve.
+- On Market Street, move with **WASD**, dodge with **Space**, guard with **F**, strike with a click and spend chakra with **Q**. Chain strikes to regain chakra. On Forest road, dodge the red lane and strike the marked wrist to break Annie’s resolve.
 - Naruto and Annie unlock together after the duel. The Hokage sends you to investigate the Memorial Stone or Naka River. Find a gold trace, then follow it to Forest road. Press **M** for the map and **I** near a marker to investigate, or tap its prompt. Players with a save from the original three missions can choose **Continue Episode 1** to join the new interrogation.
 - After the briefing, select **Bookmark** and see assignments. Turquoise markers unlock additional forms. Conversation can deepen an earned bond. **P** activates Chakra Step. Borrow a form for 30 seconds, or 45 at maximum affinity, followed by a ten-second cooldown. **1–4** trigger traversal and sensing techniques while using Naruto or Annie.
 - Choose [Free roam](https://jaydev-27.github.io/anime-world/?play) for unrestricted character selection, with no changes to campaign progress.
@@ -46,7 +46,7 @@ Open **Settings** from the title, the sliders button or **Esc** during play. In 
 
 On a phone the game plays in landscape only. Held upright, it pauses and asks you to turn the phone.
 
-In free roam you start as Alex or Anya. The portraits at the right show your party of up to four. Press **1–4** or choose a portrait to switch, in every realm. Open **Characters** from the traveler menu to fill the four slots with anyone the story has unlocked. Neither traveler has to be in the party. Choose a card and press a number to place it, or drag it onto a slot. **Customize look** changes Alex or Anya, and the portraits follow. Each shinobi has a base outfit and one or two temporary special forms. See the [animation reel](captures/motion/shinobi.mp4), [reference study](shinobi-study.md) and [playtest results](shinobi-review.md).
+In free roam you start as Alex or Anya. The portraits at the right show your party of up to four. Press **1–4** or choose a portrait to switch, in every realm. Open **Characters** from the traveler menu to fill the four slots with anyone. Everyone is available outside the story, and in the ring search after it. During the opening episode only the people you have met can join. Neither traveler has to be in the party. Choose a card and press a number to place it, or drag it onto a slot. **Customize look** changes Alex or Anya, and the portraits follow. Each shinobi has a base outfit and one or two temporary special forms. See the [animation reel](captures/motion/shinobi.mp4), [reference study](shinobi-study.md) and [playtest results](shinobi-review.md).
 
 [Explore the village on video](captures/forest/route.mp4) · [Village map](captures/detail/atlas.jpg) · [Hokage Rock](captures/river/panorama.jpg) · [Ichiraku](captures/detail/counter.jpg) · [Forest of Death](captures/forest/forest-map.jpg)
 
