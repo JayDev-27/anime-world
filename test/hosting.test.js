@@ -91,3 +91,15 @@ test('the film answers byte ranges, which Safari needs', async () => {
   assert.equal(range('bytes=5-2', 10), null)
   assert.equal(range('bytes=0-1,4-5', 10), null)
 })
+
+test('a shared link names the game and shows its picture', async () => {
+  const page = await readFile(new URL('index.html', root), 'utf8')
+  assert.match(page, /<title>Anime World<\/title>/)
+  const tag = (name) => page.match(new RegExp(`property="og:${name}" content="([^"]+)"`))?.[1]
+  assert.equal(tag('title'), 'Anime World')
+  assert.ok(tag('description'))
+  const image = new URL(tag('image'))
+  assert.equal(image.origin, new URL(tag('url')).origin)
+  // Chat apps skip large pictures.
+  assert.ok((await stat(new URL('public' + image.pathname, root))).size < 300 * 1024)
+})

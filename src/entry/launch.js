@@ -61,6 +61,7 @@ async function open(world, slot) {
     }
   }
   stage.onkeydown = null
+  document.title = 'Anime World · Hidden Leaf Village'
   world.play(slot?.id)
   if (slot) {
     // The warm-up canvas is free roam. Keep it covered until the selected
