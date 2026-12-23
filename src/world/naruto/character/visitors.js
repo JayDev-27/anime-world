@@ -139,7 +139,7 @@ export function encounters(scene, folk) {
       return speaking
     },
     get prompt() {
-      return near ? 'E  ·  ' + (speaking ? 'Finish talking' : 'Talk to ' + near.model.name) : ''
+      return near ? 'F  ·  ' + (speaking ? 'Finish talking' : 'Talk to ' + near.model.name) : ''
     },
   }
   return api

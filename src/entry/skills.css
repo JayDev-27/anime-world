@@ -137,7 +137,7 @@ html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth
 }
 html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(5) {
   left: 96px;
-  top: 176px;
+  top: 168px;
   width: 58px;
 }
 html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(n + 6) {
@@ -316,6 +316,9 @@ body:has(#explorer) :is(#seaway .guides, #valley footer, .sand-hint) {
 }
 .skills.kit .skill:nth-child(4) {
   animation-delay: 0.12s;
+}
+.skills.kit .skill:nth-child(5) {
+  animation-delay: 0.16s;
 }
 @keyframes kit-in {
   from {

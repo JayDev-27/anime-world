@@ -1,8 +1,9 @@
-
 // Attack buttons look and sit the same in every realm: a ring of round
 // buttons at the bottom left, the first and largest anchoring the corner.
 // The ring refills as the technique recovers.
-export const powerKeys = ['J', 'U', 'O', 'L']
+// One list for every realm, duel and page. The first is the mouse.
+export const powerKeys = ['Click', 'Q', 'E', 'Z', 'X']
+export const powerOf = (code) => (code.startsWith('Key') ? powerKeys.indexOf(code.slice(3)) : -1)
 
 export const glyphs = {
   wind: 'M2 9Q12 1 20 6T12 11Q16 7 19 10M2 14Q14 10 16 17T7 18',

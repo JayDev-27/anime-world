@@ -1,3 +1,4 @@
+import { onRealmExit } from '../realm-life.js'
 import * as T from 'three/webgpu'
 import { joint, studio } from '../../world/naruto/character/sculpt.js'
 
@@ -150,6 +151,8 @@ export function sheath(id) {
   s.bake()
   sword.visible = !out
   hilts.add(sword)
+  // A forgotten sword would keep the whole realm it hung in.
+  onRealmExit(() => hilts.delete(sword))
   root.userData.dispose = () => {
     hilts.delete(sword)
     root.removeFromParent()

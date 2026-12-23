@@ -425,9 +425,14 @@ function rock() {
   const m = new T.MeshLambertNodeMaterial({ flatShading: true })
   const cell = mx_worley_noise_vec2(positionGeometry.mul(2.4))
   const seam = inv(smoothstep(0.02, 0.16, cell.y.sub(cell.x)))
-  m.colorNode = vec3(0.13, 0.085, 0.07)
+  // Without heat it is plain stone in its own tone.
+  m.colorNode = mix(
+    ownColor('tone').mul(inv(seam.mul(0.55))),
+    vec3(0.13, 0.085, 0.07),
+    own('hot').min(1),
+  )
   m.emissiveNode = mix(ownColor('tone'), vec3(1, 0.85, 0.4), seam.mul(0.5)).mul(
-    seam.mul(2.4).add(0.12),
+    seam.mul(2.4).add(0.12).mul(own('hot')),
   )
   return m
 }

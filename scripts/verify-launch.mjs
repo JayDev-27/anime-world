@@ -60,7 +60,7 @@ try {
   }
   for (const touch of [false, true]) {
     const viewport = touch
-      ? { width: 390, height: 844 }
+      ? { width: 844, height: 390 }
       : env.CI
         ? { width: 800, height: 450 }
         : { width: 1600, height: 900 }
@@ -107,6 +107,8 @@ try {
       await shot('film-summary')
       await page.keyboard.press('Escape')
     } else {
+      if ((await page.getAttribute('#film-captions', 'aria-pressed')) === 'false')
+        await page.click('#film-captions')
       await page.waitForFunction(() => document.querySelector('#opening video').currentTime > 0.3)
       assert.ok(await opening.evaluate((v) => v.muted && v.textTracks[0].mode === 'showing'))
       await shot('film-caption')

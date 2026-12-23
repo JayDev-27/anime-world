@@ -97,7 +97,7 @@ try {
   console.log('Jump, midair steering and automatic movement', tested)
   await become(page)
   await arrive('hospital', true)
-  await key('q')
+  await key('u')
   await down.waitFor({ state: 'attached', timeout: 4900 })
   assert.equal(await location(), 'Konoha Hospital · Roof')
   await become(page, 'naruto')
@@ -124,10 +124,10 @@ try {
   assert.ok(await hop.isEnabled())
   await become(page)
   await arrive('exam-tower', true)
-  await key('q')
+  await key('u')
   await down.waitFor({ state: 'attached', timeout: 4900 })
   await shot('highlands')
-  await key('x')
+  await key('o')
   await page.locator('#action').getByText('Enter Central Exam Tower').waitFor({ timeout: 4500 })
   await arrive('lot--1-2-5')
   await page.keyboard.down('s')
@@ -141,7 +141,7 @@ try {
   await shot('balcony')
   await page.close()
   const touch = await browser.newPage({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 844, height: 390 },
     hasTouch: true,
     isMobile: true,
     deviceScaleFactor: 2,

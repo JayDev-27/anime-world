@@ -11,10 +11,10 @@ const base = process.env.SEA ?? 'http://localhost:5174/'
 const [width, height] = (process.env.SIZE ?? '844x390').split('x').map(Number)
 const only = process.env.ONLY?.split(',')
 const realms = {
-  leaf: { query: '?play&site=ichiraku', attacks: 4 },
-  sea: { query: '?realm=water-seven', attacks: 4 },
-  sand: { query: '?realm=sand', attacks: 4 },
-  valley: { query: '?realm=demon-slayer', attacks: 4 },
+  leaf: { query: '?play&site=ichiraku', attacks: 5 },
+  sea: { query: '?realm=water-seven', attacks: 5 },
+  sand: { query: '?realm=sand', attacks: 5 },
+  valley: { query: '?realm=demon-slayer', attacks: 5 },
 }
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
 let failed = 0
@@ -131,6 +131,32 @@ async function phone(id, query, play) {
   await context.close()
 }
 
+// Held upright, nothing plays: the screen asks for landscape and the realm waits.
+await phone('upright', '?play&site=ichiraku', async ({ page, wait, shot }) => {
+  await page.setViewportSize({ width: height, height: width })
+  await page.locator('#rotate[open]').waitFor()
+  assert.equal(await page.locator('#rotate').getByText('portrait').count(), 0)
+  const box = await page.locator('#rotate').boundingBox()
+  assert.deepEqual([box.x, box.y, box.width, box.height], [0, 0, height, width])
+  await wait(400)
+  const still = () => page.evaluate(() => document.querySelector('#mini').getAttribute('transform'))
+  const before = await still()
+  await page.keyboard.down('w')
+  await wait(900)
+  await page.keyboard.up('w')
+  assert.equal(await still(), before, 'the realm moves behind the rotate screen')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  assert.ok(await page.locator('#rotate').isVisible(), 'Escape skips the rotate screen')
+  await shot('rotate')
+  await page.setViewportSize({ width, height })
+  await page.locator('#rotate').waitFor({ state: 'hidden' })
+  await wait(600)
+  await page.keyboard.down('w')
+  await wait(900)
+  await page.keyboard.up('w')
+  assert.notEqual(await still(), before, 'the realm stays paused in landscape')
+})
 for (const [id, { query, attacks }] of Object.entries(realms))
   await phone(id, query, async ({ page, wait, audit, shot, down, move, up, spot }) => {
     await audit('standing')

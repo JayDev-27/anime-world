@@ -62,7 +62,7 @@ The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7
 
 [Explore Water Seven](https://jaydev-27.github.io/anime-world/?realm=water-seven) · [Map study and route](docs/water-seven.md)
 
-Swim the Grand Canal, take the lift to the upper terraces or visit the shipwrights at Dock One. Choose **Destinations → Blue Station** and press **E** to ride to Enies Lobby. Enter signed buildings with **E** and talk to staff with **F**. [See the streets, shops and courts](docs/captures/water-seven/civic/port-and-courts.jpg) · [Enies Lobby panorama](docs/captures/enies/panorama.jpg) · [Gatehouse and lookout](docs/enies-approach.md).
+Swim the Grand Canal, take the lift to the upper terraces or visit the shipwrights at Dock One. Choose **Destinations → Blue Station** and press **F** to ride to Enies Lobby. Enter signed buildings with **F** and talk to staff with **T**. [See the streets, shops and courts](docs/captures/water-seven/civic/port-and-courts.jpg) · [Enies Lobby panorama](docs/captures/enies/panorama.jpg) · [Gatehouse and lookout](docs/enies-approach.md).
 
 ![Water Seven from the Grand Canal](docs/captures/water-seven/start.jpg)
 
@@ -86,63 +86,65 @@ Explore the snowy charcoal ridge, descend through cedar forest and cross the riv
 </details>
 
 <details>
-<summary><strong>04 · Hunter × Hunter</strong> — Ruins and an auction city</summary>
+<summary><strong>04 · Black Clover</strong> — Border villages and castles</summary>
 
-Search remote ruins for clues that lead back to the city.
+Come through the portal in the Forsaken Realm and take the road from Hage to the walled capital, or press **B** and fly a broom. Thirteen marked places include the Grimoire Tower, the demon skull, Kikka and the Colosseum, Clover Castle, the bases of the Black Bulls and the Golden Dawn, Kiten and the beach at Raque. This preview is separate from campaign saves.
 
-[Track realm 04 · #60](https://github.com/JayDev-27/anime-world/issues/60)
+[![The capital and its barrier above Kikka](docs/captures/clover/broom.jpg)](docs/black-clover-review.md)
 
-<!-- Hunter × Hunter map gallery, then cast lineup -->
-</details>
+[Reference study](docs/black-clover-study.md) · [Build plan](docs/black-clover-plan.md) · [Review](docs/black-clover-review.md)
 
-<details>
-<summary><strong>05 · Jujutsu Kaisen</strong> — Rural village</summary>
-
-Question residents and uncover hidden paths. The village and the scene it draws from are still open.
-
-[Track realm 05 · #61](https://github.com/JayDev-27/anime-world/issues/61)
-
-<!-- Jujutsu Kaisen map gallery, then cast lineup -->
-</details>
-
-<details>
-<summary><strong>06 · Dragon Ball</strong> — Valleys and floating sanctuaries</summary>
-
-Travel from the valley floor to sanctuaries high above it.
-
-[Track realm 06 · #62](https://github.com/JayDev-27/anime-world/issues/62)
-
-<!-- Dragon Ball map gallery, then cast lineup -->
-</details>
-
-<details>
-<summary><strong>07 · Bleach</strong> — Traditional districts and spirit realms</summary>
-
-Explore the streets on either side of the boundary between worlds.
-
-[Track realm 07 · #63](https://github.com/JayDev-27/anime-world/issues/63)
-
-<!-- Bleach map gallery, then cast lineup -->
-</details>
-
-<details>
-<summary><strong>08 · Black Clover</strong> — Border villages and castles</summary>
-
-Enter the magical kingdoms through their border settlements and travel on to their castles.
-
-[Track realm 08 · #64](https://github.com/JayDev-27/anime-world/issues/64)
+[Track realm 04 · #64](https://github.com/JayDev-27/anime-world/issues/64)
 
 <!-- Black Clover map gallery, then cast lineup -->
 </details>
 
 <details>
-<summary><strong>09 · Solo Leveling</strong> — City gates and dungeons</summary>
+<summary><strong>05 · Bleach</strong> — Traditional districts and spirit realms</summary>
+
+Explore the streets on either side of the boundary between worlds.
+
+[Track realm 05 · #63](https://github.com/JayDev-27/anime-world/issues/63)
+
+<!-- Bleach map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>06 · Jujutsu Kaisen</strong> — Rural village</summary>
+
+Question residents and uncover hidden paths. The village and the scene it draws from are still open.
+
+[Track realm 06 · #61](https://github.com/JayDev-27/anime-world/issues/61)
+
+<!-- Jujutsu Kaisen map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>07 · Solo Leveling</strong> — City gates and dungeons</summary>
 
 Find gates in a modern city and enter dungeons whose layouts change.
 
-[Track realm 09 · #65](https://github.com/JayDev-27/anime-world/issues/65)
+[Track realm 07 · #65](https://github.com/JayDev-27/anime-world/issues/65)
 
 <!-- Solo Leveling map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>08 · Chainsaw Man</strong> — Devil-haunted city districts</summary>
+
+Patrol a modern city where fear takes shape. The district and story moment are still open.
+
+<!-- Chainsaw Man map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>09 · Dragon Ball</strong> — Valleys and floating sanctuaries</summary>
+
+Travel from the valley floor to sanctuaries high above it.
+
+[Track realm 09 · #62](https://github.com/JayDev-27/anime-world/issues/62)
+
+<!-- Dragon Ball map gallery, then cast lineup -->
 </details>
 
 <details>

@@ -17,7 +17,7 @@ try {
     if (m.type() === 'error') errors.push(m.text().slice(0, 300))
   })
   p.on('framenavigated', (f) => console.log(f.url()))
-  await p.route(/gate=enies/, (r) => r.fulfill({ body: 'destination', contentType: 'text/html' }))
+  await p.route(/gate=clover/, (r) => r.fulfill({ body: 'destination', contentType: 'text/html' }))
   for (const time of ['day', 'night']) {
     await p.goto(
       (process.env.VALLEY || 'http://localhost:5247/') +
@@ -26,7 +26,7 @@ try {
     )
     // The traveler walks out of the portal, so go back to it first.
     await p.waitForFunction(() => !!window.valleyStats)
-    const bar = p.locator('#waygate[data-gate=swordsmith][data-target=enies]')
+    const bar = p.locator('#waygate[data-gate=swordsmith][data-target=clover]')
     const { x, z, yaw } = await p.evaluate(() => window.valleyStats())
     console.log(time, x, z, yaw)
     const out = emerge(shrine)
@@ -36,7 +36,7 @@ try {
     await bar.waitFor()
     await p.keyboard.up('s')
     await p.keyboard.press('BracketRight')
-    await p.locator('#waygate[data-target=leaf]').waitFor()
+    await p.locator('#waygate[data-target=enies]').waitFor()
     await p.keyboard.press('BracketLeft')
     await p.keyboard.press('m')
     await bar.waitFor({ state: 'hidden' })
@@ -52,7 +52,7 @@ try {
       await p.waitForSelector('#crossing-veil', { state: 'attached' })
       await p.keyboard.up('s')
     } else await p.keyboard.press('Enter')
-    await p.waitForURL(/gate=enies/)
+    await p.waitForURL(/gate=clover/)
     assert.equal(new URL(p.url()).searchParams.get('traveler'), 'female')
     console.log(p.url())
   }

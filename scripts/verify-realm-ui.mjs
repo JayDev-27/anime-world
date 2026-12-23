@@ -19,7 +19,7 @@ try {
       console.log(m.text().slice(0, 150))
     }
   })
-  for (const [i, id] of ['leaf', 'water', 'swordsmith', 'sand', 'enies', 'ocean'].entries()) {
+  for (const [i, id] of ['leaf', 'water', 'swordsmith', 'sand', 'clover', 'enies', 'ocean'].entries()) {
     const slot = i % 2 ? 'female' : 'male'
     await page.goto(new URL(passageURL(id, slot), origin).href)
     await page.waitForSelector('body > canvas:visible')

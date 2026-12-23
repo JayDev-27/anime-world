@@ -46,7 +46,7 @@ try {
       { timeout: 5000 },
     )
   for (const side of ['east', 'west']) {
-    await p.keyboard.press('e')
+    await p.keyboard.press('f')
     await phase('Boarding')
     await p.waitForTimeout(570)
     await shot(side + '-boarding', 'train')
@@ -55,7 +55,7 @@ try {
     // The traveler takes a seat without being asked. E stands up.
     await phase('At sea')
     await seated(true)
-    await p.keyboard.press('e')
+    await p.keyboard.press('f')
     await seated(false)
     await p.keyboard.down('w')
     await p.waitForTimeout(960)
@@ -80,7 +80,7 @@ try {
     await p.keyboard.down('d')
     await p.waitForFunction(() => document.querySelector('#travel').textContent.includes('window seat'))
     await p.keyboard.up('d')
-    await p.keyboard.press('e')
+    await p.keyboard.press('f')
     await seated(true)
     await shot(side + '-window', 'train')
     if (side === 'east') await p.click('#travel')
@@ -89,7 +89,7 @@ try {
     await phase('Arriving')
     await phase('')
     await p.waitForTimeout(350)
-    assert.equal(await canvas.getAttribute('data-stop'), side === 'east' ? '1' : '0')
+    await p.waitForSelector(`body>canvas[data-stop="${side === 'east' ? 1 : 0}"]`)
     await shot(side + '-arrival')
   }
   await p.reload()

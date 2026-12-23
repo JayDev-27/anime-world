@@ -50,34 +50,11 @@ function mesh(parent, geo, material) {
   parent.add(m)
   return m
 }
-// Tapered, twisting streamers. One shared strip per orbit, no per-frame tessellation.
-function filament() {
-  const points = [],
-    index = []
-  for (let i = 0; i <= 48; i++) {
-    const t = i / 48,
-      a = t * 4.97,
-      w = 0.115 * Math.sin(t * Math.PI)
-    for (const side of [-1, 1])
-      points.push(
-        Math.cos(a) * (1 + w * side),
-        Math.sin(a) * (1 + w * side),
-        0.33 * Math.sin(a * 2) + side * w,
-      )
-    const k = 2 * i
-    if (i) index.push(k - 2, k - 1, k, k, k - 1, k + 1)
-  }
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
-  g.setIndex(index)
-  return g
-}
 
 export function tempest() {
   const input = commands(),
     root = new T.Group()
   const sphere = new T.SphereGeometry(1, 24, 16),
-    strip = filament(),
     ring = new T.RingGeometry(0.96, 1, 64)
   const seals = Array.from({ length: 3 }, () => {
     const g = new T.Group()
@@ -89,20 +66,10 @@ export function tempest() {
     mesh(g, new T.OctahedronGeometry(0.225), luminous(0xffcf69))
     return g
   })
-  const wind = luminous(0x75eaff)
-  const soles = [mesh(root, strip, wind), mesh(root, strip, wind)]
-  const feathers = new T.InstancedMesh(new T.OctahedronGeometry(), wind, 32)
-  feathers.frustumCulled = false
-  root.add(feathers)
-  const tracks = soles.map(() => Array.from({ length: 16 }, () => new T.Vector3()))
-  const ripple = mesh(root, ring, luminous(0xffe6ae))
-  const obj = new T.Object3D(),
-    aim = new T.Vector3(),
+  const aim = new T.Vector3(),
     here = new T.Vector3()
   let marks = [],
     label = 'Drill',
-    air = false,
-    landing = 1,
     elapsed = 0
   function clear() {
     root.visible = false
@@ -110,8 +77,6 @@ export function tempest() {
     input.read()
     marks = []
     label = 'Drill'
-    air = false
-    landing = 1
   }
   function step(scene, body, state, dt, yaw, open, reset) {
     const { actor, rig } = body
@@ -136,40 +101,6 @@ export function tempest() {
         label = marks.length ? '0 / 3' : 'Find space'
       }
     }
-    const takeoff = !air && state.jump
-    if (air !== state.jump) {
-      landing = 0
-      ripple.position.copy(pos)
-      ripple.position.y += 0.055
-      air = state.jump
-    }
-    landing += dt
-    ripple.visible = landing < 0.42
-    ripple.rotation.x = -Math.PI / 2
-    ripple.scale.setScalar(0.24 + landing * (air ? 2.8 : 4.3))
-    ripple.material.opacity = 0.74 * Math.max(0, 1 - landing / 0.42)
-    feathers.visible = air
-    soles.forEach((m, i) => {
-      m.visible = air
-      if (!air) return
-      rig.limbs[i].foot.getWorldPosition(m.position)
-      const path = tracks[i]
-      if (takeoff) for (const v of path) v.copy(m.position)
-      for (let j = path.length - 1; j >= 0; j--) {
-        const v = path[j],
-          prev = path[j - 1] ?? m.position
-        v.lerp(prev, 1 - Math.exp(-dt * 47))
-        const w = 0.052 * (1 - j / path.length)
-        obj.position.copy(v)
-        obj.lookAt(prev)
-        obj.scale.set(w, w, v.distanceTo(prev) + 0.055)
-        obj.updateMatrix()
-        feathers.setMatrixAt(i * path.length + j, obj.matrix)
-      }
-      feathers.instanceMatrix.needsUpdate = true
-      m.rotation.set(-1.2, 0.3 * i, elapsed * 15 + i * 3)
-      m.scale.set(0.19, 0.29, 0.16)
-    })
     seals.forEach((m, i) => {
       m.visible = !!marks[i]
       if (!m.visible) return

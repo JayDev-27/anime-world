@@ -40,6 +40,15 @@ export const powers = [
     cool: 12,
     color: 0xffca50,
   },
+  {
+    name: 'Fourth art',
+    damage: 210,
+    range: 50,
+    radius: 12,
+    delay: 1.3,
+    cool: 10,
+    color: 0xff9ad2,
+  },
 ]
 export function patrols() {
   const routes = [

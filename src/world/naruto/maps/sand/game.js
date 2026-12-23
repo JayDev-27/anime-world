@@ -348,10 +348,13 @@ export async function start() {
     aim: (range, heading) => raid.target(range, heading) ?? folk.aim({ x, y, z }, heading, range),
     land(attack, point, slot) {
       raid.land(attack, point, slot)
+      struck = true
       folk.strike(point, attack.radius, slot, { x, y, z })
       impact(scene, point, 'sand', attack.radius > 3)
     },
   })
+  // Any attack counts against the raider at the well.
+  let struck = false
   let sparring = false,
     ring
   function spar() {
@@ -448,12 +451,12 @@ export async function start() {
     return keyButton(button, [code])
   }
   const jumpButton = thumb('jump', 'Jump', 'Space', 'jump')
-  const surfButton = thumb('surf', 'Hold to surf down the sand', 'KeyZ')
+  const surfButton = thumb('surf', 'Hold to surf down the sand', 'KeyL')
   const showPrompts = promptBar()
   moreMenu(controls, [
     ['KeyC', 'Set checkpoint'],
     ['KeyI', 'Next defense phase'],
-    ['KeyF', 'Fly the drone'],
+    ['KeyU', 'Fly the drone'],
     ['KeyG', 'Eat a date'],
     ['KeyY', 'Expedition'],
     ['KeyT', 'Change weather'],
@@ -501,12 +504,12 @@ export async function start() {
     if (e.repeat) return
     if (e.code === 'KeyH') clean = !clean
     if (journey) {
-      if (e.code === 'KeyQ') {
+      if (e.code === 'KeyO') {
         journey.dispose()
         journey = null
         yaw = pitch = 0
         keys.clear()
-      } else if (e.code === 'KeyE') journey.activate()
+      } else if (e.code === 'KeyF') journey.activate()
       else if (e.code === 'KeyK') {
         yaw = yaw ? 0 : 0.53
         pitch = yaw ? 0.46 : 0
@@ -528,7 +531,7 @@ export async function start() {
         pitch = yaw ? -0.14 : 0
       }
       if (threshold.busy) return
-      if (e.code === 'KeyQ')
+      if (e.code === 'KeyO')
         threshold.leave(doorSpec(a), () => {
           const spec = doorSpec(a)
           enter()
@@ -545,7 +548,7 @@ export async function start() {
         v = 0
         yaw = Math.PI
         pitch = -0.35
-      } else if (e.code === 'KeyE') {
+      } else if (e.code === 'KeyF') {
         if (stairs) enter(a, 1 - level)
         else if (a.kind === 0) {
           combat.heal()
@@ -588,11 +591,11 @@ export async function start() {
       notify(phases[data.phase])
       return
     }
-    if (!map && !drone && terrace && e.code === 'KeyQ') {
+    if (!map && !drone && terrace && e.code === 'KeyO') {
       travel(48)
       return
     }
-    if (!map && !drone && !terrace && e.code === 'KeyE' && currentDoor()) {
+    if (!map && !drone && !terrace && e.code === 'KeyF' && currentDoor()) {
       const door = currentDoor()
       keys.clear()
       threshold.enter(doorSpec(door), { x, z }, () => enter(door))
@@ -606,7 +609,7 @@ export async function start() {
       travel(48)
       return
     }
-    if (e.code === 'KeyF') {
+    if (e.code === 'KeyU') {
       toggleFlight()
       return
     }
@@ -660,14 +663,14 @@ export async function start() {
       if (!work.active && result) notify(result)
       return
     }
-    if (e.code === 'KeyE' && !near && !map) {
+    if (e.code === 'KeyF' && !near && !map) {
       const prop = street.closest(x, y, z)
       if (prop) {
         notify(interact(prop, mission, combat, talk))
         return
       }
     }
-    if (e.code === 'KeyE' && near && !map) {
+    if (e.code === 'KeyF' && near && !map) {
       if (near === 'Trader' && time >= 210) {
         notify('Market closed until morning.')
         return
@@ -869,10 +872,10 @@ export async function start() {
             ' · ' +
             interior.label +
             (interior.middle ? ' · Middle doors' : '') +
-            '    E   ' +
+            '    F   ' +
             (interior.stairs ? 'Change floor' : 'Interact') +
             (interior.level && interior.a.kind === 1 ? '    R   Terrace' : '') +
-            '    Q   Exit'
+            '    O   Exit'
       return
     }
     if (drone) {
@@ -905,8 +908,8 @@ export async function start() {
         'DRONE   ' +
         [drone.x, drone.y, drone.z].map((n) => n.toFixed(1)).join('  ') +
         (target
-          ? ' m    Z   Track     Z + X   Intercept     I   Phase     F   Return'
-          : ' m     WASD   Fly     Q / E   Down / Up     Home   Overview     H   HUD     F   Return')
+          ? ' m    Z   Track     Z + X   Intercept     I   Phase     U   Return'
+          : ' m     WASD   Fly     Q / E   Down / Up     Home   Overview     H   HUD     U   Return')
       return
     }
     const swing = strikes.move(dt, {
@@ -932,7 +935,7 @@ export async function start() {
       if (swing.x || swing.z)
         ({ x, y, z } = advance(x, z, y, swing.x, swing.z, data.stage === 4, blocked, sample))
     }
-    surf = momentum(surf, dt, x, z, yaw, f > 0 && keys.has('KeyZ') && !terrace)
+    surf = momentum(surf, dt, x, z, yaw, f > 0 && keys.has('KeyL') && !terrace)
     trail(x, y, z, surf)
     if (step && (s || f)) {
       const dx = (step + surf * dt) * (s * Math.cos(yaw) - f * Math.sin(yaw))
@@ -965,8 +968,7 @@ export async function start() {
           !terrace &&
           !room &&
           !work.active &&
-          y < relief(x, z) + 3 &&
-          !(data.stage === 4 && Math.hypot(x - 35, z - 362) < 6),
+          y < relief(x, z) + 3,
         hide: clean,
       })
     ) {
@@ -1011,8 +1013,9 @@ export async function start() {
       combatText = combat.update(
         dt,
         keys.has('KeyB'),
-        facing && keys.has('KeyX') && !keys.has('KeyB'),
+        facing && struck && !keys.has('KeyB'),
       )
+      struck = false
       if (!facing && combatText !== 'lost') combatText = 'Face the raider   ·   B   Guard'
       if (combatText === 'won') {
         notify(mission.speak('Raider', talk))
@@ -1035,21 +1038,21 @@ export async function start() {
     const prop = street.closest(x, y, z)
     const action =
       !near && !door && prop
-        ? 'E   ' + prop.interaction
+        ? 'F   ' + prop.interaction
         : surf > 0
           ? 'Sand surfing · ' + Math.round(surf + 4.5) + ' m/s'
           : terrace
-            ? 'Q   Descend    I   Defense phase'
+            ? 'O   Descend    I   Defense phase'
             : door
-              ? 'E   Enter ' + door.name
+              ? 'F   Enter ' + door.name
               : near === 'Supply cache'
-                ? 'E   Inspect cache'
+                ? 'F   Inspect cache'
                 : near === 'Trader' && time >= 210
                   ? 'Market closed · opens in the morning'
                   : near === 'Trader' || (near?.startsWith('Vendor ·') && near.endsWith('trading'))
-                    ? 'E   Buy dates · 2 coins'
+                    ? 'F   Buy dates · 2 coins'
                     : near
-                      ? 'E   Speak with ' + near
+                      ? 'F   Speak with ' + near
                       : ''
     const activityText = work.update(room, map ? 0 : dt)
     if (activityText && !work.active) notify(activityText)
@@ -1069,7 +1072,7 @@ export async function start() {
           ? message
           : trailHint ||
             [action, activityHint, roof ? 'R   Climb roof' : ''].filter(Boolean).join('     ') ||
-            'WASD   Move     Shift   Run     ↔   Look     M   Travel     F   Drone'
+            'WASD   Move     Shift   Run     ↔   Look     M   Travel     U   Drone'
     if (hud.textContent !== prompt) hud.textContent = prompt
     outside(t)
   }

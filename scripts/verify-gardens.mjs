@@ -16,6 +16,7 @@ try {
   })
   await p.goto(root + '?realm=water-seven&stop=enies-lobby')
   await p.waitForSelector('#seaway', { timeout: 39000 })
+  await p.waitForSelector('body>canvas[data-position]')
   const canvas = p.locator('body>canvas')
   const point = async () => (await canvas.getAttribute('data-position')).split(',').map(Number)
   assert.deepEqual(await point(), [760, 68])

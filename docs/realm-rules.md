@@ -6,7 +6,7 @@ These rules keep a new character or a new map from breaking what players already
 
 | Rule | Where | Check |
 | --- | --- | --- |
-| Four attacks of their own: a quick one that chains, two skills and a finisher | `src/shared/combat/kits.js` | `combat.test.js` |
+| Five attacks of their own: a quick one that chains on the mouse, and four powers on Q, E, Z and X | `src/shared/combat/kits.js` | `combat.test.js` |
 | Each attack has a unique ID, its own icon and color, a name and a one-line note | `kits.js` | `combat.test.js` |
 | Each attack has a body animation that lasts at least until the hit | `poses.js` | `combat.test.js` |
 | Each attack has an effect and two existing sounds, one for the release and one for the hit | `effects.js`, `foley.js` | `combat.test.js` |
@@ -20,7 +20,7 @@ Only Alex and Anya carry a katana. Other characters fight in their own way.
 
 | Rule | Shared code | Check |
 | --- | --- | --- |
-| The four attacks work, on the same keys and buttons | `combat()` | `realm-rules.test.js` |
+| The attacks work on the same keys and buttons: click, Q, E, Z and X. No other feature may use those keys while the attacks are shown. F interacts | `combat()` | `realm-rules.test.js` |
 | Residents can be hit, fall, leave and come back. Call `folk.begin` right before drawing the crowd | `bystanders()` | `realm-rules.test.js`, `bystanders.test.js` |
 | V changes between third and first person. No other feature may use V | `eyeView()` | `realm-rules.test.js` |
 | The round map, heading strip and party rail are in the same place | `explorer()` | `realm-rules.test.js` |
@@ -31,5 +31,7 @@ Only Alex and Anya carry a katana. Other characters fight in their own way.
 | Anything that carries the camera, such as a ship or a train, is passed to `frames.screen.submit` as a subject. Otherwise it shakes | `timeline()` | Browser |
 | An open dialog pauses the simulation. Closing it must not depend on the simulation running | `timeline()` | Browser |
 | Jumping into water and climbing out both play an animation and only happen on Jump | `mantle.js` | Browser |
+
+Phones play in landscape only. `rotation()` in `src/entry/touch.js` opens a dialog while a phone is upright, which pauses any realm. Do not add a way around it. `verify-mobile.mjs` checks this.
 
 Phones hold a party of two and computers a party of four. `partySize` in `allies.js` decides this once for every realm.

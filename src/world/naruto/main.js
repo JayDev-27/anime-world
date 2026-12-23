@@ -38,6 +38,7 @@ import { controls } from './maps/controls.js'
 import { workshop } from './maps/build.js'
 import { landscape, atmosphere } from './maps/landscape.js'
 import { grove } from './maps/trees.js'
+import { cherryGrove } from './maps/sakura.js'
 import { architecture, gate } from './maps/architecture.js'
 import { market } from './maps/market.js'
 import { onPreferences } from '../../entry/settings.js'
@@ -69,12 +70,14 @@ export async function village() {
   const kit = architecture(b)
   gate(b, kit)
   market(b, kit)
-  districts(b, kit, grove(b))
+  const plant = grove(b)
+  districts(b, kit, plant)
   terraces(b)
   banks(b)
   wharfFront(b, kit)
   const forestVisibility = woodland(b, kit)
   b.finish()
+  const cherries = cherryGrove(scene, plant.cherries)
   const water = waterways(b, renderer)
   const office = room(
     b,
@@ -234,6 +237,7 @@ export async function village() {
       ) {
         lastStageView.copy(camera.position)
         b.refine(camera.position)
+        cherries(t * 0.001, camera.position)
         forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
       }
       lastStage = stage
@@ -249,6 +253,7 @@ export async function village() {
       b.mat.breeze.value = t * 0.001
       forecast(dt)
       b.refine(duelView.position)
+      cherries(t * 0.001, duelView.position)
       forestVisibility(duelView.position, renderer.shadowMap.needsUpdate)
       frames.screen.submit(scene, duelView, () => present(scene, duelView))
       return
@@ -275,6 +280,7 @@ export async function village() {
       )
       forestVisibility(camera.position, renderer.shadowMap.needsUpdate)
       b.refine(camera.position)
+      cherries(t * 0.001, camera.position)
     }
     const world = current?.scene ?? scene
     const view = visitors.frame(follow(world, camera, dt, state))

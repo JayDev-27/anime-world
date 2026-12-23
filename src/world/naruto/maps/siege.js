@@ -12,7 +12,7 @@ function stage(scene, builder, strikes, follow) {
   const root = new T.Group()
   root.position.set(150, 0, 13)
   scene.add(root)
-  const petals = arenaOrchard(root, builder)
+  const petals = arenaOrchard(root)
   const houses = [-5, 5].map((x) => wardHouse(root, x, builder.mat))
   const enemy = courier(1)
   enemy.actor.scale.setScalar(1.52)

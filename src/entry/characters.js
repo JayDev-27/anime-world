@@ -11,6 +11,7 @@ import {
   setParty,
   unlocked,
 } from '../shared/allies.js'
+import { attackKeys, kitFor } from '../shared/combat/kits.js'
 import { greet, playAs } from '../shared/wayfarer.js'
 
 const about = {
@@ -92,7 +93,12 @@ export function openCharacters(playable = true) {
       acts.push('<button type="button" data-act="drop">Remove from party</button>')
     $('section').innerHTML =
       `<small>${person.home}</small><h3>${person.name}</h3><p>${person.note}</p>
-      ${person.skill ? `<dl><dt>Technique</dt><dd>${person.skill}</dd></dl>` : ''}
+      <ul class="kit" aria-label="Attacks">${kitFor(person.id)
+        .map(
+          (a, i) =>
+            `<li style="--tone:${a.color}" title="${a.note}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${a.icon}"/></svg></i><span>${a.name}</span><kbd>${attackKeys[i]}</kbd></li>`,
+        )
+        .join('')}</ul>
       ${person.open ? '' : `<p class="how">${lock}<span><b>Not unlocked yet</b>${person.hint}</span></p>`}
       <div class="acts">${acts.join('')}</div>`
     $('.team').innerHTML = Array.from({ length: partySize }, (_, i) => {

@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import { femaleTitan } from '../../world/attack-on-titan/character/annie.js'
 import { guardian } from '../../world/naruto/character/aura.js'
+import { greatToad } from '../../world/naruto/character/toad.js'
 import { joint, studio } from '../../world/naruto/character/sculpt.js'
 import { katana, swordsmen } from './katana.js'
 import { piece, weld } from './paints.js'
@@ -87,95 +88,6 @@ function blade(length, width, grip, wrap) {
         new T.CylinderGeometry(0.045, 0.045, 0.014, 16).rotateX(Math.PI / 2).translate(0, 0, 0.02),
       )
     })
-}
-function toad() {
-  const root = new T.Group(),
-    s = studio()
-  const red = 0xb8432b,
-    belly = 0xe9c795,
-    blue = 0x27406f,
-    { ball, lock, seam } = s
-  const body = joint(root, 0, 1.15, 0, 'body')
-  ball(body, red, 0, 0.15, -0.2, 1.65, 1.25, 1.75)
-  ball(body, belly, 0, -0.12, 0.32, 1.42, 1.05, 1.4)
-  ball(body, blue, 0, 0.12, -0.42, 1.74, 1.12, 1.45)
-  ball(body, red, 0, 0.95, 0.85, 1.32, 0.72, 1.05)
-  ball(body, belly, 0, 0.62, 1.05, 1.22, 0.52, 0.95)
-  seam(
-    body,
-    0x5b1c18,
-    [
-      [-1.22, 0.86, 1.02],
-      [-0.7, 0.68, 1.75],
-      [0, 0.63, 1.97],
-      [0.7, 0.68, 1.75],
-      [1.22, 0.86, 1.02],
-    ],
-    0.035,
-  )
-  for (const side of [-1, 1]) {
-    ball(body, red, side * 0.72, 1.55, 0.72, 0.44, 0.44, 0.44)
-    ball(body, 0xffe06b, side * 0.75, 1.58, 0.9, 0.32, 0.32, 0.3)
-    ball(body, 0x14100f, side * 0.76, 1.58, 1.17, 0.22, 0.09, 0.06)
-    seam(
-      body,
-      0x7c2418,
-      [
-        [side * 1.2, 1.28, 0.95],
-        [side * 0.72, 1.34, 1.36],
-        [side * 0.3, 1.2, 1.5],
-      ],
-      0.04,
-    )
-    for (let i = 0; i < 5; i++)
-      ball(
-        body,
-        0x8f2f20,
-        side * (0.4 + 0.22 * i),
-        1.18 - 0.1 * i,
-        -0.4 - 0.26 * i,
-        0.13,
-        0.09,
-        0.13,
-      )
-    // Folded hind legs and short front legs with wide toes.
-    ball(root, red, side * 1.55, 0.85, -0.75, 0.58, 0.72, 1.1, 0, -0.5)
-    ball(root, red, side * 1.85, 0.4, -0.2, 0.42, 0.36, 0.95, 0, 0.3)
-    ball(root, red, side * 1.2, 0.75, 1.0, 0.34, 0.8, 0.36, side * 0.25)
-    for (let i = -1; i <= 1; i++) {
-      lock(
-        root,
-        0xc9583a,
-        [side * 1.32, 0.14, 1.1],
-        [side * (1.32 + 0.24 * i), 0.13, 1.45],
-        [side * (1.32 + 0.4 * i), 0.08, 1.8],
-        0.15,
-        0.1,
-      )
-      lock(
-        root,
-        0xc9583a,
-        [side * 1.9, 0.14, 0.2],
-        [side * (1.95 + 0.26 * i), 0.13, 0.62],
-        [side * (1.95 + 0.44 * i), 0.08, 1.02],
-        0.18,
-        0.11,
-      )
-    }
-    // Vest edges.
-    seam(
-      body,
-      0xe8b14c,
-      [
-        [side * 1.2, 0.72, 0.68],
-        [side * 1.5, 0.1, 0.62],
-        [side * 1.15, -0.62, 0.72],
-      ],
-      0.05,
-    )
-  }
-  s.bake()
-  return root
 }
 function golem() {
   const root = new T.Group(),
@@ -283,7 +195,7 @@ const builders = {
   katana: blade(0.86, 0.036, 0.24, 0xd8dbe6),
   cutter: blade(0.74, 0.05, 0.15, 0x8f98a5),
   ...Object.fromEntries(swordsmen.map((id) => ['katana-' + id, () => katana(id)])),
-  toad,
+  toad: greatToad,
   golem,
   susanoo,
   windmill,

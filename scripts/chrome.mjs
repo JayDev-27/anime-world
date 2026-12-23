@@ -1,4 +1,4 @@
-/* global localStorage,sessionStorage,document,Event,performance */
+/* global localStorage,document,Event,performance */
 // Chrome for the browser checks. The game hides the mouse while you play, so
 // a check that mixes keys with toolbar clicks would lose its pointer. Pages
 // opened here start with drag look. verify-cursor.mjs covers the hidden mouse.
@@ -9,8 +9,6 @@ function dragLook() {
   try {
     if (!localStorage.getItem(key))
       localStorage.setItem(key, JSON.stringify({ version: 2, values: { mouseLook: false } }))
-    // The checks that hold a phone upright have already chosen to stay so.
-    sessionStorage.setItem('anime-world:portrait', '1')
   } catch {
     /* about:blank has no storage */
   }

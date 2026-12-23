@@ -128,7 +128,8 @@ try {
   await page.waitForTimeout(600)
   await page.keyboard.up('w')
   assert.equal(await place(), views[2].name)
-  const marker = () => page.locator('#marker').getAttribute('transform')
+  // The round map turns under a fixed marker unless north is held up.
+  const marker = () => page.locator('#mini').evaluate((e) => e.style.rotate)
   const before = await marker()
   await page.mouse.move(600, 360)
   await page.mouse.down()

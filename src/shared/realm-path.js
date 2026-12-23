@@ -6,10 +6,11 @@ export const realms = {
   water: ['Water Seven', 'Tide clock', '#59eeef', '#0064a2', 'realm=water-seven'],
   sand: ['Hidden Sand', 'Sun of the dunes', '#ffc055', '#af4125', 'realm=sand'],
   swordsmith: ['Swordsmith Village', 'Wisteria veil', '#d59eff', '#593aa4', 'realm=demon-slayer'],
+  clover: ['Clover Kingdom', 'Four-leaf seal', '#9dff8a', '#1f6b3a', 'realm=black-clover'],
   enies: ['Enies Lobby', 'Ivory tribunal', '#a0fff0', '#056254', 'realm=water-seven'],
 }
 export function destinations(source) {
-  const order = ['leaf', 'ocean', 'water', 'sand', 'swordsmith', 'enies']
+  const order = ['leaf', 'ocean', 'water', 'sand', 'swordsmith', 'clover', 'enies']
   const i = order.indexOf(source)
   if (i < 0) throw new RangeError('Unknown gate')
   return [...order.slice(i + 1), ...order.slice(0, i)]

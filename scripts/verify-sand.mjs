@@ -26,7 +26,7 @@ try {
     await key('m')
     await key(String(i + 1))
     await page.waitForTimeout(250)
-    if (i === 2) await key('e')
+    if (i === 2) await key('f')
     await page.screenshot({ path: 'docs/captures/sand/' + name + '.jpg' })
   }
   const profile = () =>
@@ -52,10 +52,10 @@ try {
   console.log(browser.version(), 'door', await profile())
   await page.keyboard.down('w')
   await page
-    .getByText('E   Speak with Archivist', { exact: true })
+    .getByText('F   Speak with Archivist', { exact: true })
     .waitFor({ timeout: 12000 })
   await page.keyboard.up('w')
-  await key('e')
+  await key('f')
   await page.getByText(/Delivery complete/).waitFor({ timeout: 3000 })
   await page.screenshot({ path: 'docs/captures/sand/office.jpg' })
   for (let i = 0; i < 3; i++) {
@@ -87,7 +87,7 @@ try {
   await key('m')
   await key('3')
   await page.getByText(/Speak with Courier/).waitFor()
-  await key('e')
+  await key('f')
   await page.getByText(/caravan is cleared/).waitFor()
 } finally {
   await browser.close()

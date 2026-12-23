@@ -27,7 +27,7 @@ try {
       await p.keyboard.up(key)
     }
   }
-  const E = () => p.keyboard.press('e')
+  const E = () => p.keyboard.press('f')
   const frames = []
   async function shot(name, title) {
     await p.waitForTimeout(420)

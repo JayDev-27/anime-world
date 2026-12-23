@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { powers } from '../src/world/naruto/maps/sand/raid.js'
+import { harm } from '../src/shared/combat/bystanders.js'
 import { everyone, isTraveler } from '../src/shared/allies.js'
 import { effects } from '../src/shared/combat/effects.js'
 import { swordsmen } from '../src/shared/combat/katana.js'
@@ -10,11 +12,11 @@ import { sounds } from '../src/shared/foley.js'
 
 const roster = everyone.map(({ id }) => id)
 
-test('every playable character has at least four attacks of their own', () => {
+test('every playable character has a mouse attack and four powers of their own', () => {
   assert.deepEqual(Object.keys(kits).sort(), [...roster].sort())
   const ids = new Set()
   for (const id of roster) {
-    assert.ok(kits[id].length >= attackKeys.length, id + ' needs four attacks')
+    assert.ok(kits[id].length >= attackKeys.length, id + ' needs five attacks')
     for (const attack of kits[id]) {
       assert.ok(!ids.has(attack.id), attack.id + ' belongs to two characters')
       ids.add(attack.id)
@@ -51,4 +53,12 @@ test('props carried by an attack exist', () => {
 
 test('only the two travelers carry a katana, and both do', () => {
   assert.deepEqual([...swordsmen].sort(), roster.filter(isTraveler).sort())
+})
+
+test('every attack slot does harm in every realm', () => {
+  for (const kit of Object.values(kits)) assert.equal(harm.length, kit.length)
+  for (const n of harm) assert.ok(n > 0)
+  // The Hidden Sand siege keeps its own table for raiders and walls.
+  assert.equal(powers.length, harm.length)
+  for (const { damage } of powers) assert.ok(damage > 0)
 })

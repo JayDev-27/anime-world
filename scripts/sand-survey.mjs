@@ -46,7 +46,7 @@ try {
   await page.waitForTimeout(1000)
   await page.keyboard.up('x')
   await page.keyboard.up('z')
-  await key('f')
+  await key('u')
   await key('h')
   await page
     .getByText(/Sand shield/)

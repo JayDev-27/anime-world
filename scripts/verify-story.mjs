@@ -1,4 +1,4 @@
-/* global document */
+/* global document,performance,requestAnimationFrame */
 import { chromium } from './chrome.mjs'
 import { preview } from 'vite'
 import { beats, chapter, dialogue } from '../src/story/quest.js'
@@ -74,6 +74,21 @@ try {
     if (b.id === 'blast') continue
     if (b.fight) {
       await capture(b.id)
+      // The first frames of a new stage compile its shaders. Play once it runs.
+      await p.evaluate(
+        () =>
+          new Promise((done) => {
+            let last = performance.now(),
+              steady = 0
+            const tick = (now) => {
+              steady = now - last < 70 ? steady + 1 : 0
+              last = now
+              if (steady > 12) done()
+              else requestAnimationFrame(tick)
+            }
+            requestAnimationFrame(tick)
+          }),
+      )
       await p.keyboard.down('w')
       await wait(735)
       await press('Space')
@@ -82,7 +97,7 @@ try {
       await p.keyboard.down('f')
       for (let strike = 0; strike < 85; strike++) {
         if ((await p.locator('#mission').getAttribute('data-step')) !== b.id) break
-        await press(strike % 4 === 0 ? 'k' : 'j')
+        await (strike % 4 === 0 ? press('q') : p.mouse.click(30, 300))
         await wait(310)
         if (strike === 6) await capture(b.id + '-strike')
       }
@@ -92,7 +107,7 @@ try {
     }
     if (b.id === 'focus')
       for (let n = 0; n < 2; n++) {
-        await press('e')
+        await press('f')
         await wait(140)
       }
     if (b.face) await p.locator('#focus-row button').filter({ hasText: b.face }).click()
@@ -100,7 +115,7 @@ try {
     else if (b.id === 'leap') {
       await press('Space')
       await p.locator('#mission.impact').waitFor({ timeout: 2200 })
-    } else await press('e')
+    } else await press('f')
   }
   await p.waitForSelector('#book-toggle')
   console.log('The Hokage has issued the ring assignment')
@@ -149,9 +164,9 @@ try {
   await p.locator('#action').filter({ hasText: 'Talk' }).waitFor({ timeout: 4500 })
   await p.keyboard.up('w')
   await wait(250)
-  await press('e')
+  await press('f')
   await p.locator('#conversation').waitFor()
-  await press('e')
+  await press('f')
   await p.click('#book-toggle')
   await p.locator('#bond-list button').filter({ hasText: 'Naruto' }).click({ timeout: 16000 })
   await wait(700)

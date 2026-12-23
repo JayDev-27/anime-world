@@ -8,7 +8,7 @@ import {
   invoke,
   target,
 } from '../src/world/naruto/character/duel.js'
-import { blossomSpray } from '../src/world/naruto/maps/blossoms.js'
+import { sakura } from '../src/world/naruto/maps/sakura.js'
 import { wardHouse } from '../src/world/naruto/maps/ward.js'
 import * as T from 'three'
 
@@ -93,9 +93,9 @@ test('collapse settles to stable instance matrices and restores on replay', () =
   step(0, 58)
   assert.deepEqual(batch.instanceMatrix.array, original)
 })
-test('flower sprays are deterministic and have finite unit normals', () => {
-  const a = blossomSpray(),
-    b = blossomSpray()
+test('cherry trees are deterministic and have finite unit normals', () => {
+  const a = sakura(911, 1),
+    b = sakura(911, 1)
   assert.deepEqual(a.attributes.position.array, b.attributes.position.array)
   const normal = new T.Vector3()
   for (let i = 0; i < a.attributes.normal.count; i++)

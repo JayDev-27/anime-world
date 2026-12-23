@@ -93,12 +93,14 @@ export function strideDriver({ hip, body, head, limbs, orbit, update, legLength 
       const extension = length * (stance * 0.5 - t + recovery)
       const reach =
         clamp(extension, -0.53, 0.476) * stride +
-        air * (s === 1 ? 0.18 + 0.198 * rise : -0.209 - 0.11 * rise)
-      const roll = (0.26 + 0.62 * sprint) * lift * stride * (1.5 - u) + 0.39 * air
+        // Both legs gather under the hips on the way up, side by side, and reach
+        // for the ground on the way down.
+        air * (s === 1 ? 0.1 - 0.05 * rise : -0.02 - 0.11 * rise)
+      const roll = (0.26 + 0.62 * sprint) * lift * stride * (1.5 - u) + (0.12 + 0.42 * rise) * air
       const ankle =
         0.103 +
         (0.112 + 0.245 * sprint) * lift * stride +
-        air * (s === 1 ? 0.134 + 0.248 * rise : 0.155 + 0.056 * rise)
+        air * (s === 1 ? 0.03 + 0.25 * rise : 0.04 + 0.21 * rise)
       const down = hip.position.y - ankle
       const bend = Math.acos(clamp(Math.hypot(down, reach) / legLength, 0.04, 1))
       thigh.rotation.x = -Math.atan2(reach, down) - bend

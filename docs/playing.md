@@ -44,6 +44,8 @@ Open **Settings** from the title, the sliders button or **Esc** during play. In 
 
 ![Naruto, Sasuke, Kakashi, Sakura and Itachi in the same camera and light](captures/motion/lineup.jpg)
 
+On a phone the game plays in landscape only. Held upright, it pauses and asks you to turn the phone.
+
 In free roam you start as Alex or Anya. The portraits at the right show your party of up to four. Press **1–4** or choose a portrait to switch, in every realm. Open **Characters** from the traveler menu to fill the four slots with anyone the story has unlocked. Neither traveler has to be in the party. Choose a card and press a number to place it, or drag it onto a slot. **Customize look** changes Alex or Anya, and the portraits follow. Each shinobi has a base outfit and one or two temporary special forms. See the [animation reel](captures/motion/shinobi.mp4), [reference study](shinobi-study.md) and [playtest results](shinobi-review.md).
 
 [Explore the village on video](captures/forest/route.mp4) · [Village map](captures/detail/atlas.jpg) · [Hokage Rock](captures/river/panorama.jpg) · [Ichiraku](captures/detail/counter.jpg) · [Forest of Death](captures/forest/forest-map.jpg)
@@ -57,15 +59,19 @@ To talk to a visitor, play as a different hero and walk up to them. Naruto is by
 | WASD or arrows, Shift | Walk or run. Moving from a fixed elevated view starts at the market. |
 | Mouse | Look around. The cursor hides while you play. Tab, Esc or holding Alt shows it. Turn this off under Controls to look by dragging. Use the movement pad on touchscreens. |
 | M or map | Switch between Village and Ground 44 or search both. Zoom with the wheel or +/− and drag to pan. Choose the name for the approach or **Door** for the entrance. |
-| E or the doorway prompt | Talk to a visitor, enter or leave a room, or take the trail at Hokage Rock. |
+| F or the doorway prompt | Talk to a visitor, enter or leave a room, or take the trail at Hokage Rock. |
 | Space | Jump freely and steer in the air. Walk off a roof to drop to the street. |
-| Q, X | Leap to a roof in view or descend to its door. |
+| T | In Water Seven, talk to a person who stands beside a door. F uses the door. |
+| B | In the Clover Kingdom, call the broom or land it. Fly toward where you look. Space climbs, C sinks and Shift flies faster. |
+| U, O | Leap to a roof in view or descend to its door. |
 | 1–4 or a portrait | Switch to that party member. |
 | V | Change between third and first person, in every realm. On the sea train it moves the view into your seat. C shows the train from outside. |
-| J, U, O, L or a click | The four attacks of the character you are playing. J chains into a combo. Alex and Anya fight with a katana. Attacks can knock down residents, who come back a little later. |
+| Left click | The quick attack. Click again or hold to chain a combo. |
+| Q, E, Z, X | The four powers of the character you are playing. Alex and Anya fight with a katana. Attacks can knock down residents, who come back a little later. |
 | K | Set up the target drill in the Leaf. In the Desert Village it starts the arena duel. |
 | I | In the Desert Village, change the defense phase. |
-| Z | Challenge the Ember Warden. In the duel, U, O, L and J use the four techniques. |
+| L | Challenge the Ember Warden. In the duel, click, Q, E and Z use the techniques. In the Desert Village, hold L to surf down a dune. |
+| U | In the Desert Village, fly the drone. |
 | Y or the special form button | Cycle through each character’s 30-second forms and return to base. |
 | G | Perform the character’s signature gesture while standing still. |
 | B, N, 0 | Show the front, inspect the face or return to your traveler. Movement cancels inspection. |

@@ -60,7 +60,7 @@ try {
   await p.getByText(/Buy dates/).waitFor({ timeout: 5000 })
   await p.keyboard.up('w')
   await shot('merchant')
-  await key('e')
+  await key('f')
   await p.getByText(/Two coins/).waitFor()
   await key('.')
   await key('.')

@@ -1,0 +1,59 @@
+import { plain } from '../../../entry/touch.js'
+import { words } from './words.js'
+
+/** Conversations with residents. F opens one, the digits answer. */
+export function talks(ui, keys) {
+  const hail = ui.querySelector('#talk'),
+    sheet = ui.querySelector('#speech')
+  let active = null,
+    near = null
+  function close() {
+    active = null
+    sheet.hidden = true
+    keys.clear()
+  }
+  function say(id, line = words[id].line) {
+    active = id
+    keys.clear()
+    sheet.hidden = false
+    hail.hidden = true
+    sheet.querySelector('b').textContent = words[id].name
+    sheet.querySelector('p').textContent = line
+    const answers = [
+      ...words[id].topics.map(([ask, reply]) => [ask, () => say(id, reply)]),
+      ['Goodbye', close],
+    ]
+    sheet.querySelector('div').replaceChildren(
+      ...answers.map(([label, act], i) => {
+        const b = document.createElement('button')
+        b.textContent = i + 1 + '   ' + label
+        b.onclick = act
+        return b
+      }),
+    )
+  }
+  hail.onclick = () => near && say(near)
+  return {
+    get id() {
+      return active
+    },
+    close,
+    key(e) {
+      if (active) {
+        if (e.code === 'Escape') close()
+        else if (!e.repeat && /^Digit[123]$/.test(e.code))
+          sheet.querySelectorAll('button')[Number(e.key) - 1]?.click()
+        return true
+      }
+      if (e.repeat || e.code !== 'KeyF' || !near) return false
+      say(near)
+      return true
+    },
+    update(id) {
+      if (near === id && (active || hail.hidden === !id)) return
+      near = id
+      hail.hidden = !near || !!active
+      if (near) hail.textContent = plain('F · Talk to ' + words[near].name.split(' ·')[0])
+    },
+  }
+}

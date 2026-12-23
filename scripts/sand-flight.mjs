@@ -43,7 +43,7 @@ try {
   assert.doesNotMatch(await hud.innerText(), /330\.0/)
   await key('Home')
   await page.getByText(/330\.0/).waitFor()
-  await key('f')
+  await key('u')
   await page
     .getByText(/M +Travel/)
     .waitFor({ timeout: 2000 })
@@ -56,9 +56,9 @@ try {
   await key('m')
   await key('3')
   await page.getByText(/Speak with Courier/).waitFor()
-  await key('f')
+  await key('u')
   await hud.waitFor()
-  await key('f')
+  await key('u')
   await page.getByText(/Speak with Courier/).waitFor()
 } finally {
   await browser.close()

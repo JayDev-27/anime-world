@@ -41,7 +41,7 @@ try {
       await shot(label)
     }
   }
-  await key('f')
+  await key('u')
   await key('h')
   await key('Shift+Digit6')
   for (const phase of ['morning', 'afternoon', 'evening', 'watch']) {

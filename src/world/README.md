@@ -19,12 +19,12 @@ All ten local project chats use this same checkout. The realm folder is the boun
 | 01 Naruto | [maps](naruto/maps/) | [character](naruto/character/) |
 | 02 One Piece | [maps](one-piece/maps/) | [character](one-piece/character/) |
 | 03 Demon Slayer | [maps](demon-slayer/maps/) | [character](demon-slayer/character/) |
-| 04 Hunter × Hunter | [maps](hunter-x-hunter/maps/) | [character](hunter-x-hunter/character/) |
-| 05 Jujutsu Kaisen | [maps](jujutsu-kaisen/maps/) | [character](jujutsu-kaisen/character/) |
-| 06 Dragon Ball | [maps](dragon-ball/maps/) | [character](dragon-ball/character/) |
-| 07 Bleach | [maps](bleach/maps/) | [character](bleach/character/) |
-| 08 Black Clover | [maps](black-clover/maps/) | [character](black-clover/character/) |
-| 09 Solo Leveling | [maps](solo-leveling/maps/) | [character](solo-leveling/character/) |
+| 04 Black Clover | [maps](black-clover/maps/) | [character](black-clover/character/) |
+| 05 Bleach | [maps](bleach/maps/) | [character](bleach/character/) |
+| 06 Jujutsu Kaisen | [maps](jujutsu-kaisen/maps/) | [character](jujutsu-kaisen/character/) |
+| 07 Solo Leveling | [maps](solo-leveling/maps/) | [character](solo-leveling/character/) |
+| 08 Chainsaw Man | [maps](chainsaw-man/maps/) | [character](chainsaw-man/character/) |
+| 09 Dragon Ball | [maps](dragon-ball/maps/) | [character](dragon-ball/character/) |
 | 10 Attack on Titan | [maps](attack-on-titan/maps/) | [character](attack-on-titan/character/) |
 
 The Naruto rescue imports the Titan animator from Attack on Titan. Cross-realm actors reuse the existing ensemble rig. The shared intro film and license texts remain in public. A folder can exist before its realm is playable.

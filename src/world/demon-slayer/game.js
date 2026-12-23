@@ -182,6 +182,17 @@ export async function explore() {
       return
     return { ...d, house: house ?? openHouse(door), open: 1 }
   }
+  // Pressing against the frame beside an open door slides toward the opening.
+  function towardDoor(dx, dz) {
+    const door = !room && !lift && (dx || dz) && nearDoor(x, z)
+    if (!door) return 0
+    const d = { ...door, ...anchors(door, { depth: door.building.d / 2 - 0.18 }) }
+    const { along, across } = portalPoint(d, false, x, z)
+    const inward = -(dx * d.dx + dz * d.dz)
+    const off = Math.abs(across) - (d.width * 0.5 - 0.38)
+    if (off <= 0 || off > 0.8 || along > 2.6 || inward < Math.hypot(dx, dz) * 0.6) return 0
+    return -Math.sign(across) * Math.min(off, inward)
+  }
   const paint = ink(renderer, camera)
   const traveler = new T.Group()
   const squad = company(traveler),
@@ -327,7 +338,8 @@ export async function explore() {
   keyButton(dress(ui.querySelector('#valley-jump'), 'jump', 'jump'), ['Space'])
   canvas.onpointerdown = (e) => {
     if (busy()) return
-    canvas.setPointerCapture(e.pointerId)
+    // A hidden mouse already belongs to the canvas, and capturing it throws.
+    if (!document.pointerLockElement) canvas.setPointerCapture(e.pointerId)
     if (!panel.hidden) menu(false)
   }
   function look(dx, dy) {
@@ -428,8 +440,16 @@ export async function explore() {
     const step = (pace * dt) / Math.max(1, Math.hypot(forward, right))
     const sx = Math.sin(yaw),
       cz = Math.cos(yaw)
-    const dx = (right * cz - forward * sx) * step + swing.x,
+    let dx = (right * cz - forward * sx) * step + swing.x,
       dz = (-forward * cz - right * sx) * step + swing.z
+    if (!crossing && !swing.held) {
+      const slide = towardDoor(dx, dz)
+      const door = slide && nearDoor(x, z)
+      if (door) {
+        dx += door.dz * slide
+        dz -= door.dx * slide
+      }
+    }
     let a = x,
       b = z,
       deck = 0
@@ -716,7 +736,7 @@ export async function explore() {
     })
     const hint = ui.querySelector('footer')
     const controls = duel.state
-      ? 'J  Cut    K  Guard    B  Leave    First to three'
+      ? 'Click  Cut    K  Guard    B  Leave    First to three'
       : swim > 0.2
         ? 'WASD  Swim    Shift  Fast stroke    Mouse  Look'
         : room && house.rooms.length > 1

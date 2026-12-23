@@ -12,6 +12,7 @@ const realms = {
   sand: '?realm=sand',
   sea: '?realm=water-seven',
   valley: '?realm=demon-slayer',
+  clover: '?realm=black-clover',
 }
 const only = env.ONLY?.split(',') ?? Object.keys(realms)
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
@@ -53,7 +54,8 @@ try {
         .filter((b) => b.checkVisibility({ visibilityProperty: true }))
         .map((b) => b.getBoundingClientRect().toJSON()),
     )
-    for (const box of boxes) assert.ok(box.left >= 0 && box.right < 560 && box.bottom <= 810)
+    for (const box of boxes)
+      assert.ok(box.left >= 0 && box.right < 560 && box.bottom <= 810, JSON.stringify(box))
 
     const button = (query) => page.locator('#characters ' + query)
     const characters = async () => {

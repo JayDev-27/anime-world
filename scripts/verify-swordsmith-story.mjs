@@ -39,7 +39,8 @@ async function approach(id) {
   }, id)
 }
 async function speak(id, touch = false) {
-  if (touch) await p.tap('#talk')
+  // A walker keeps going, so press the button in the page itself.
+  if (touch) await p.evaluate(() => document.querySelector('#talk').click())
   else await key('f')
   await p.waitForFunction((id) => window.valleyStats().conversation === id, id)
   await p.waitForTimeout(570)
@@ -118,12 +119,19 @@ try {
   await p.mouse.wheel(0, -850)
   await p.waitForTimeout(400)
   await shot('cat')
-  await p.setViewportSize({ width: 390, height: 844 })
+  await p.setViewportSize({ width: 844, height: 390 })
   const cdp = await p.context().newCDPSession(p)
-  async function hold(button, until) {
-    const rect = await p.locator('[data-key="' + button + '"]').boundingBox()
-    const point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+  // The left thumb puts the stick anywhere on the left and pushes it.
+  const ways = { KeyW: [0, -70], KeyA: [-70, 0], KeyD: [70, 0] }
+  async function hold(way, until) {
+    const [x, y] = ways[way]
+    const push = (type, k) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: [{ x: 150 + x * k, y: 280 + y * k }],
+      })
+    await push('touchStart', 0)
+    for (const k of [0.4, 0.8, 1]) await push('touchMove', k)
     try {
       await p.waitForFunction(until)
     } finally {

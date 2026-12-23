@@ -1,3 +1,4 @@
+import { clickAttack } from '../entry/click.js'
 import { stick } from '../entry/touch.js'
 import { gameSound } from '../shared/sound.ts'
 import { activatesControl, onRealmExit, listenRealm } from '../shared/realm-life.js'
@@ -112,8 +113,8 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
     KeyA: '←',
     KeyS: '↓',
     KeyD: '→',
-    KeyJ: 'Strike · J',
-    KeyK: 'Ninjutsu · K',
+    Click: 'Strike · Click',
+    KeyQ: 'Ninjutsu · Q',
     KeyF: 'Guard · F',
     Space: 'Dodge · Space',
   })) {
@@ -280,10 +281,18 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       if (dir !== -1) turn(dir)
       return
     }
-    if (!e.repeat && ['Space', 'KeyE', 'Enter'].includes(e.code)) act()
+    if (!e.repeat && ['Space', 'KeyF', 'Enter'].includes(e.code)) act()
   })
   listen('keyup', (e) => keys.delete(e.code))
-  listen('blur', () => {
+  const mouse = clickAttack(
+    renderer.domElement,
+    () => battle && !battle.state.failed && battle.act('attack'),
+    { always: true },
+  )
+  signal.signal.addEventListener('abort', mouse.dispose, { once: true })
+  // Captured, so a button losing focus arrives here too. Only the window counts.
+  listen('blur', (e) => {
+    if (e.target !== window) return
     keys.clear()
     hold = false
   })

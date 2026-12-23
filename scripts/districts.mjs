@@ -87,16 +87,16 @@ try {
   await map.locator('[data-door="ichiraku"]').click()
   await enter.getByText('Enter Ichiraku Ramen').waitFor()
   await shot('counter')
-  await press('e')
+  await press('f')
   await enter.getByText('Leave Ichiraku Ramen').waitFor()
   await become(page, 'naruto')
-  await press('e')
+  await press('f')
   await enter.getByText('Enter Ichiraku Ramen').waitFor()
   await page.mouse.move(300, 300)
   await page.mouse.down()
   await page.mouse.move(1126, 300)
   await page.mouse.up()
-  await press('q')
+  await press('u')
   await page.locator('#drop:not([hidden])').waitFor({ state: 'attached', timeout: 5500 })
   await become(page, 'sasuke')
   await page.waitForTimeout(900)
@@ -115,7 +115,7 @@ try {
     await map.waitFor()
     await map.locator('[data-door="' + a.id + '"]').click()
     await enter.getByText('Enter ' + a.name).waitFor({ timeout: 3500 })
-    await press('e')
+    await press('f')
     await enter.getByText('Leave ' + a.name).waitFor({ timeout: 3500 })
     if (
       [
@@ -136,7 +136,7 @@ try {
       await page.waitForTimeout(200)
       await page.keyboard.up('w')
     }
-    await press('e')
+    await press('f')
     await enter.getByText('Enter ' + a.name).waitFor({ timeout: 3500 })
     tested.push(a.id)
   }
@@ -147,11 +147,11 @@ try {
     await press('m')
     await map.locator('[data-door="' + id + '"]').click()
     await page.locator('#leap:not([hidden])').waitFor({ state: 'attached', timeout: 3500 })
-    await press('q')
+    await press('u')
     await page.locator('#drop:not([hidden])').waitFor({ state: 'attached', timeout: 5500 })
     assert.equal(await page.locator('#place').textContent(), a.name + ' · Roof')
     await shot('roof-' + id)
-    await press('x')
+    await press('o')
     await enter.getByText('Enter ' + a.name).waitFor({ timeout: 5500 })
     roofs.push(id)
   }
@@ -187,13 +187,13 @@ try {
       await shot(site.id)
     if (site.id === 'rock') {
       await enter.getByText('Take summit trail').waitFor({ timeout: 3000 })
-      await press('e')
+      await press('f')
       await enter.getByText('Return to Hokage Rock').waitFor({ timeout: 3000 })
       await page.keyboard.down('a')
       await page.waitForTimeout(410)
       await page.keyboard.up('a')
       assert.equal(await page.locator('#place').textContent(), 'Summit trail')
-      await press('e')
+      await press('f')
       await enter.getByText('Take summit trail').waitFor({ timeout: 3000 })
     }
     travel.push(site.id)
@@ -240,9 +240,9 @@ try {
     }
   }
   await runTo(enter.getByText('Enter Central Exam Tower'))
-  await press('e')
+  await press('f')
   await enter.getByText('Leave Central Exam Tower').waitFor({ timeout: 3000 })
-  await press('e')
+  await press('f')
   // The return view is 18 m inside the north gate. Read the player's
   // world-space position from the existing map, independent of frame rate.
   await page.keyboard.down('Shift')
@@ -297,7 +297,7 @@ try {
   assert.equal(await page.locator('#place').textContent(), 'Naka River')
   await page.close()
   const touch = await browser.newPage({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 844, height: 390 },
     hasTouch: true,
     isMobile: true,
   })
@@ -318,7 +318,7 @@ try {
     taps.push(id)
   }
   await touch.close()
-  console.log('Touchscreen emulation at 390 by 844', taps)
+  console.log('Touchscreen emulation at 844 by 390', taps)
   assert.deepEqual(errors, [])
   console.log('Visited all destinations and checked portrait navigation', travel.length)
   if (save)

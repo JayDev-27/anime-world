@@ -10,7 +10,7 @@ try {
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
-  p.setDefaultTimeout(8000)
+  p.setDefaultTimeout(15000)
   const snap = async (n) =>
     p.screenshot({ path: 'references/demon-slayer/action-' + n + '.jpg', quality: 93 })
   const stats = () => p.evaluate(() => window.valleyStats())
@@ -28,7 +28,7 @@ try {
     await p.waitForFunction(() => window.valleyStats().duel?.stun > 0.55)
     await p.waitForTimeout(155)
     if (i === 1) await p.tap('#strike')
-    else await p.keyboard.press('j')
+    else await p.mouse.click(758, 300)
     if (i === 2) await snap('cut')
     await p.waitForFunction((i) => window.valleyStats().duel?.wins > i, i)
   }

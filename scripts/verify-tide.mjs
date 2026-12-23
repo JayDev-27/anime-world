@@ -92,10 +92,10 @@ try {
         /^E · Enter/.test(await p.locator('#travel').innerText()) &&
         (await p.locator('#travel').isVisible())
       ) {
-        await p.keyboard.press('e')
+        await p.keyboard.press('f')
         await check(name + ' inside', 'room', false)
         await hold('w', 185)
-        await p.keyboard.press('e')
+        await p.keyboard.press('f')
         await wait('street')
         assert.deepEqual(await position(), start)
       } else {

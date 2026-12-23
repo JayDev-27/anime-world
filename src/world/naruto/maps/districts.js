@@ -482,7 +482,7 @@ export function districts(b, kit, tree) {
   }
   kit.paint('第四十四演習場', 133, 6.43, 78.362, 4.65, 1.55, Math.PI)
   for (let i = 0; i < 25; i++) tree(-178 + i * 2.13, 46, 12 + rng() * 9)
-  for (let i = 0; i < 10; i++) tree(-181, -23 + i * 6, 13 + rng() * 7, true)
+  for (let i = 0; i < 10; i++) tree(-181, -23 + i * 6, 13 + rng() * 7, true, 0, true)
   for (let i = 0; i < 17; i++) tree(-180 + i * 3.4, -2, 10 + rng() * 5)
   box(0x81924a, -150, -0.049, 12, 59, 0.08, 69, 'earth')
   drum(0xd4b17d, -150, -0.04, 17, 9, 0.094, 'earth')
@@ -514,7 +514,7 @@ export function districts(b, kit, tree) {
   beam(wood, [-64.5, 3.5, -48], [-59.5, 3.5, -48], 0.25)
   for (const x of [-62.68, -61.32]) beam(cream, [x, 0.66, -48], [x, 3.61, -48], 0.044)
   box(wood, -62, 0.62, -48, 1.64, 0.142, 0.54, 'wood')
-  tree(-65, -49, 15, true)
+  tree(-65, -49, 15, true, 0, true)
   for (let i = 0; i < 12; i++) {
     const x = -5.16,
       z = -3.5 + i * 0.62

@@ -1,4 +1,5 @@
-import { glyphs, powerKeys, recover, skill } from '../../../../entry/skills.js'
+import { clickAttack } from '../../../../entry/click.js'
+import { glyphs, powerKeys, powerOf, recover, skill } from '../../../../entry/skills.js'
 import { isTouch, keyButton, stick } from '../../../../entry/touch.js'
 import { kitFor } from '../../../../shared/combat/kits.js'
 import { activeAlly } from '../../../../shared/allies.js'
@@ -70,7 +71,8 @@ export function arena(scene, camera, hero, strikes) {
   // The ring shows the four attacks of whoever stepped into it.
   function arm() {
     id = activeAlly() ?? travelerSlot()
-    buttons = kitFor(id).map(({ name, icon, color }, i) => {
+    // The ring's rules know four of them.
+    buttons = kitFor(id).slice(0, 4).map(({ name, icon, color }, i) => {
       const b = skill(powerKeys[i], name, icon, color)
       b.onclick = () => cast(m, i)
       return b
@@ -84,11 +86,12 @@ export function arena(scene, camera, hero, strikes) {
   function reset() {
     m = match()
   }
+  clickAttack(document.querySelector('body > canvas'), () => !hud.hidden && cast(m, 0))
   function input(code) {
     if (code === 'KeyR' && m.result) reset()
-    const letter = powerKeys.indexOf(code.slice(3))
+    const slot = powerOf(code)
     if (code.startsWith('Digit')) cast(m, Number(code.slice(-1)) - 1)
-    else if (code.startsWith('Key') && letter >= 0) cast(m, letter)
+    else if (slot >= 0 && slot < 4) cast(m, slot)
   }
   function fighter(unit, x, z, yaw, charge, move, fallen, stagger) {
     unit.actor.visible = true

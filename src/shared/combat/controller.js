@@ -1,5 +1,6 @@
 import { MathUtils, Vector3 } from 'three'
-import { recover, skill } from '../../entry/skills.js'
+import { powerOf, recover, skill } from '../../entry/skills.js'
+import { clickAttack } from '../../entry/click.js'
 import { preferences } from '../../entry/settings.js'
 import { activeAlly, onParty, party } from '../allies.js'
 import { travelerSlot } from '../realm-gate.js'
@@ -11,7 +12,7 @@ import { bones, stage } from './stage.js'
 
 const early = new Set(['gather', 'birds', 'chime', 'poof', 'rumble'])
 
-// The same four attacks in every realm. A realm calls three functions a frame:
+// The same attacks in every realm. A realm calls three functions a frame:
 //   move()  before it moves the traveler
 //   pose()  after its own animation
 //   lens()  after its own camera
@@ -29,7 +30,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
   let id,
     kit,
     buttons = [],
-    ready = [0, 0, 0, 0],
+    ready = [],
     now = 0,
     want = -1,
     asked = 0,
@@ -51,7 +52,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     id = next
     kit = kitFor(id)
     const old = rested.get(id)
-    ready = old ? old.ready.map((n) => Math.max(0, n - (now - old.left))) : [0, 0, 0, 0]
+    ready = old ? old.ready.map((n) => Math.max(0, n - (now - old.left))) : kit.map(() => 0)
     combo = 0
     bar.dataset.hero = id
     buttons = kit.map((a, i) => {
@@ -90,13 +91,11 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     bar.hidden || e.ctrlKey || e.altKey || e.metaKey || !!document.querySelector('dialog[open]')
   listenRealm('keydown', (e) => {
     if (busy(e) || e.target?.matches?.('input, textarea, select')) return
-    const slot = attackKeys.indexOf(e.code.slice(3))
-    // Holding the attack key keeps the combo going.
-    if (e.code.startsWith('Key') && slot >= 0 && (!e.repeat || !slot)) ask(slot)
+    const slot = powerOf(e.code)
+    if (slot > 0 && !e.repeat) ask(slot)
   })
-  listenRealm('mousedown', (e) => {
-    if (e.button === 0 && document.pointerLockElement && !busy(e)) ask(0)
-  })
+  // Holding the button keeps the combo going.
+  const mouse = clickAttack(document.querySelector('body > canvas'), () => ask(0))
 
   function reach(x, y, z, yaw, attack) {
     const dx = Math.sin(yaw),
@@ -207,6 +206,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     if (!p.on) return step
     if (now - lastQuick > 1.1) combo = 0
     const age = cast ? cast.run.age : 0
+    if (mouse.held && want < 0 && !(cast && cast.run.age < cast.lock)) ask(0)
     if (want >= 0) {
       const ended = !cast || age >= cast.lock
       if (now - asked > 0.45 || (want && ready[want] > 0.4)) want = -1

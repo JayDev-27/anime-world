@@ -29,11 +29,18 @@ try {
   await page.goto(
     (process.env.VALLEY || 'http://localhost:5247/') + '?play=1&gate=leaf&traveler=male',
   )
-  const lap = ['leaf', 'water', 'sand', 'swordsmith', 'enies']
+  const lap = ['leaf', 'water', 'sand', 'swordsmith', 'clover', 'enies']
   const stops = [...lap, ...lap, 'leaf']
+  const first = new Map()
   for (const [i, key] of stops.entries()) {
-    await page.waitForSelector('#waygate[data-gate="' + key + '"]:visible')
+    await page.waitForURL((u) => u.searchParams.get('gate') === key, { waitUntil: 'commit' })
+    await page.locator('#companion-toggle').waitFor()
     await page.waitForSelector('#crossing-veil', { state: 'detached' })
+    // The portal is behind the traveler, so walk back to it.
+    await page.waitForTimeout(900)
+    await page.keyboard.down('s')
+    await page.waitForSelector('#waygate[data-gate="' + key + '"]:visible')
+    await page.keyboard.up('s')
     if (key === 'leaf') await page.keyboard.press('BracketRight')
     await page.waitForTimeout(450)
     await cdp.send('HeapProfiler.collectGarbage')
@@ -49,6 +56,11 @@ try {
       'retained',
     )
     assert.equal(retained.length, i)
+    // The renderer can be freed while a forgotten list still holds the scene.
+    const backing = heap.backingStorageSize / 1e6
+    if (first.has(key))
+      assert.ok(backing < first.get(key) + 200, key + ' keeps ' + Math.round(backing) + ' MB')
+    else first.set(key, backing)
     if (i === stops.length - 1)
       assert.ok(!retained.some(Boolean), 'Renderer retained after repeated trips')
     else await page.keyboard.press('Enter')

@@ -19,7 +19,7 @@ const ui = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)
 
 function currentGate(): Gate {
-  if (ui('#valley')) return 'swordsmith'
+  if (ui('#valley')) return ui('#valley')!.dataset.gate === 'clover' ? 'clover' : 'swordsmith'
   if (ui('.sand-tools')) return 'sand'
   if (ui('#seaway')) {
     const data = ui('body > canvas')?.dataset
@@ -124,47 +124,68 @@ function details(action: string) {
     case 'controls': {
       const local: Record<Gate, string[][]> = {
         leaf: [
-          ['Interact', 'E'],
-          ['Roof leap', 'Q'],
-          ['Descend', 'X'],
+          ['Interact', 'F'],
+          ['Roof leap', 'U'],
+          ['Descend', 'O'],
           ['Auto walk', 'R'],
           ['Time of day', 'T'],
           ['Viewpoints', 'Alt 1–9'],
-          ['Techniques', 'U O L'],
-          ['Duel', 'Z'],
+          ['Target drill', 'K'],
+          ['Duel', 'L'],
           ['Hide HUD', 'H'],
         ],
         sand: [
-          ['Techniques', 'U O L J'],
           ['Guard', 'Hold B'],
-          ['View', 'I'],
+          ['Defense phase', 'I'],
+          ['Interact, leave', 'F O'],
+          ['Sand surf, drone', 'Hold L, U'],
           ['Duel', 'K'],
           ['Hide HUD', 'H'],
         ],
         swordsmith: [
           ['Jump, dive or climb out', 'Space'],
-          ['Spar, cut, guard', 'B J K'],
+          ['Spar, cut, guard', 'B, click, K'],
+        ],
+        clover: [
+          ['Ride or land the broom', 'B'],
+          ['Climb, sink', 'Space, C'],
+          ['Talk, receive', 'F'],
         ],
         water: [
           ['Jump, dive or climb out', 'Space'],
-          ['Board', 'E'],
-          ['Camera', 'C'],
+          ['Board or enter', 'F'],
+          ['Talk', 'F, or T at a door'],
+          ['View from outside', 'C'],
         ],
         ocean: [
           ['Jump, dive or climb out', 'Space'],
-          ['Board', 'E'],
-          ['Camera', 'C'],
+          ['Board or enter', 'F'],
+          ['Talk', 'F, or T at a door'],
+          ['View from outside', 'C'],
         ],
         enies: [
           ['Jump, dive or climb out', 'Space'],
-          ['Board', 'E'],
-          ['Camera', 'C'],
+          ['Board or enter', 'F'],
+          ['Talk', 'F, or T at a door'],
+          ['View from outside', 'C'],
         ],
       }
-      const rows = ui('#mission')
+      const thumbs = [
+        ['Move', 'Left thumb. Push fully to run'],
+        ['Look', 'Drag anywhere else'],
+        ['Attack', 'The large button. Tap again to chain'],
+        ['Skills', 'The four buttons around it'],
+        ['Jump, dive or climb out', 'Double arrow'],
+        ['Switch character', 'Tap a portrait'],
+        ['First or third person', 'Camera button, top right'],
+        ['Map', 'Tap the round map'],
+        ['Doors, people and boats', 'Tap the prompt'],
+      ]
+      const touch = document.documentElement.classList.contains('touch')
+      const rows = touch && !ui('#mission') ? thumbs : ui('#mission')
         ? [
             ['Move', 'W A S D'],
-            ['Advance', 'E / Enter'],
+            ['Advance', 'F / Enter'],
             ['Look toward speaker', 'A W D'],
           ]
         : [
@@ -172,13 +193,16 @@ function details(action: string) {
             ['Look', 'Mouse'],
             ['Show mouse', 'Tab, or hold Alt'],
             ['Switch character', '1 2 3 4'],
+            ['Attack', 'Click, or hold'],
+            ['Powers', 'Q E Z X'],
+            ['First or third person', 'V'],
             ['Map', 'M, or the round map'],
             ...local[currentGate()],
             ['Portal', 'Enter'],
           ]
       return (
         title('Controls') +
-        `<ul>${[...rows, ['Traveler menu', 'Backquote'], ['Settings', 'Esc']].map(([name, key]) => item(name, key)).join('')}</ul><button data-action="input">Control settings</button>`
+        `<ul>${[...rows, ...(touch ? [] : [['Traveler menu', 'Backquote'], ['Settings', 'Esc']])].map(([name, key]) => item(name, key)).join('')}</ul><button data-action="input">Control settings</button>`
       )
     }
     case 'leave':

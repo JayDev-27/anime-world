@@ -17,7 +17,7 @@ The collaborator owns both ordinary human protagonists, one male and one female.
 
 ## Rules for new characters and realms
 
-Follow [the character and realm rules](docs/realm-rules.md). A playable character needs four attacks of their own with icons, animations, effects and sounds. A realm must use the shared attacks, residents that return, V view, party rail, touch controls, mouse capture, portal exits and gliding camera. `test/combat.test.js`, `test/bystanders.test.js` and `test/realm-rules.test.js` enforce this. When a rule changes, change the document and its test together. Do not weaken a test to make a new realm pass.
+Follow [the character and realm rules](docs/realm-rules.md). A playable character needs a mouse attack and four powers of their own (Q, E, Z, X) with icons, animations, effects and sounds. A realm must use the shared attacks, residents that return, V view, party rail, touch controls, mouse capture, portal exits and gliding camera. `test/combat.test.js`, `test/bystanders.test.js` and `test/realm-rules.test.js` enforce this. When a rule changes, change the document and its test together. Do not weaken a test to make a new realm pass.
 
 ## Before code
 
