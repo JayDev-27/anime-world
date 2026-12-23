@@ -775,6 +775,7 @@ export function buildArtisans(scene, camera, folk) {
         figure.place()
       },
       detail(distance) {
+        if (distance < 95) figure?.dress?.()
         if (!figure?.dressed) return
         if (!root.parent) scene.add(root)
         figure.body.distance(distance > 22, distance < 34)
@@ -808,7 +809,8 @@ export function buildArtisans(scene, camera, folk) {
     root.position.set(x, y, z)
     root.rotation.y = yaw
     cast.add(root)
-    register(root, id, makeCorps(root, id))
+    const figure = makeCorps(root, id)
+    register(root, id, figure.pose, undefined, figure)
   }
   for (const b of courts) {
     const p = point(b, 2.04, 10)

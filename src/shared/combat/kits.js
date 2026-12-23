@@ -10,9 +10,12 @@
 //   move    animation in poses.js, a list plays as a combo
 //   dash    metres the body travels before the hit
 //   sound   at the release and at the hit
+import { slayerIcons, slayerKits } from './slayer-kits.js'
+
 export { powerKeys as attackKeys } from '../../entry/skills.js'
 
 const icons = {
+  ...slayerIcons,
   clones:
     'M12 11A3 3 0 1 0 12 5A3 3 0 1 0 12 11M7 20Q7 14 12 14T17 20M4.5 11A2.300 2.300 0 1 1 6 7M2 18Q2 14 5 13.500M19.500 11A2.300 2.300 0 1 0 18 7M22 18Q22 14 19 13.500',
   rasengan:
@@ -146,6 +149,7 @@ const art = (id, name, color, note, more) => ({
 })
 
 export const kits = {
+  ...slayerKits(art, quick),
   male: [
     art('realm-blade', 'Realm blade', '#82e6e9', 'Two hands on the katana, four heavy cuts.', {
       ...quick,

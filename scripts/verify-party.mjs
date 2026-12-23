@@ -81,6 +81,32 @@ try {
     await page.keyboard.press('1')
     await leads(anime[0])
 
+    // The valley's fighters join from the same page and bring their own attacks.
+    for (const [seat, id, attack] of [
+      ['1', 'tanjiro', 'Water Surface Slash'],
+      ['2', 'stone', 'Stone Skin'],
+    ]) {
+      await characters()
+      await button(`[data-id=${id}]`).click()
+      await page.keyboard.press(seat)
+      await page.waitForFunction(
+        ([n, who]) =>
+          document.querySelector(`#characters [data-seat="${n}"]`).dataset.member === who,
+        [seat - 1, id],
+      )
+      await button('.leave').click()
+      await page.keyboard.press(seat)
+      await leads(id)
+      await page.waitForFunction(
+        ([who, name]) =>
+          document
+            .querySelector(`[data-hero=${who}] .skill`)
+            ?.getAttribute('aria-label')
+            .startsWith(name),
+        [id, attack],
+      )
+    }
+
     if (realm === 'sea') {
       // A new hair colour reaches the portrait.
       await characters()

@@ -4,6 +4,7 @@ import { listenRealm } from '../../../shared/realm-life.js'
 import { wayfarer } from './wayfarer.js'
 import { travelerSlot } from '../../../shared/realm-gate.js'
 import { activeAlly, unlocked } from '../../../shared/allies.js'
+import { original, slayers } from '../../../shared/original.js'
 import { ownCast, playAs } from '../../../shared/wayfarer.js'
 import { tempest } from './tempest.js'
 import { performer } from './ensemble.js'
@@ -108,6 +109,7 @@ export function forms(onActivate) {
   const defaults = [
     ...cast.map((hero) => ({ ...hero, create: () => shinobi(hero) })),
     { id: 'annie', name: 'Annie', color: 0x9fd0ff, create: () => performer('Annie') },
+    ...slayers.map((hero) => ({ ...hero, create: () => original(hero) })),
   ]
   const place = (id) => defaults.findIndex((hero) => hero.id === id)
   const pick = (i) => playAs(defaults[i]?.id ?? travelerSlot())
@@ -319,7 +321,7 @@ export function forms(onActivate) {
   const initial = place(params.get('hero'))
   if (
     initial >= 0 ||
-    (!params.has('view') && !params.has('site') && !params.has('walk') && !params.has('clean'))
+    (!params.has('view') && !params.has('walk') && !params.has('clean'))
   ) {
     choose(initial >= 0 ? initial : place(activeAlly()))
     burst = 0

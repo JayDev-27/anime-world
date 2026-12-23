@@ -145,14 +145,22 @@ export function stage(scene, traveler = true) {
       prop(name, t0, t1, draw) {
         pieces.push({ id: 'prop:' + name, t0, t1, draw })
       },
-      hold(name, t0, t1, left = false) {
+      // `worn` is for a weapon that also hangs on the body. It leaves its place
+      // there, and the next attack takes it over.
+      hold(name, t0, t1, left = false, worn = false) {
+        if (worn) armed = s
         s.prop(name, t0, t1, (u, _, m) => {
           if (!body) return
+          if (worn) {
+            m.visible = armed === s && !!body.root.visible
+            if (!m.visible) return
+          }
           const { fore } = body.rig.limbs.find((l) => l.s < 0 !== left)
           m.position.copy(left ? s.off : s.hand)
           m.quaternion.copy(fore.getWorldQuaternion(turn)).multiply(grip)
-          m.scale.setScalar(Math.min(1, u * 14, (1 - u) * 14))
+          m.scale.setScalar(worn ? 1 : Math.min(1, u * 14, (1 - u) * 14))
         })
+        pieces.at(-1).saber = worn
       },
       // A sword drawn from the hip and put back there, in one movement.
       saber(name, t0, t1) {

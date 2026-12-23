@@ -4,6 +4,7 @@ import { guardian } from '../../world/naruto/character/aura.js'
 import { greatToad } from '../../world/naruto/character/toad.js'
 import { joint, studio } from '../../world/naruto/character/sculpt.js'
 import { katana, swordsmen } from './katana.js'
+import { slayerCarried, slayerProps } from '../../world/demon-slayer/character/weapons.js'
 import { originalCarried, originalProps } from './original-props.js'
 import { piece, weld } from './paints.js'
 
@@ -202,6 +203,7 @@ const builders = {
   windmill,
   giant,
   ...originalProps,
+  ...slayerProps,
 }
 export const propNames = Object.keys(builders)
 export const makeProp = (name) => {
@@ -221,4 +223,5 @@ export const carried = {
   itachi: ['shuriken', 'shuriken', 'shuriken', 'shuriken', 'shuriken', 'susanoo'],
   annie: ['cutter', 'cutter', 'giant'],
   ...originalCarried,
+  ...slayerCarried,
 }

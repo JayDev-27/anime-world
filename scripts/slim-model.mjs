@@ -2,13 +2,20 @@
 // triangles. The textured head and body keep their authored shape and picture.
 // A second, coarse index over the same corners serves people far away.
 //   node scripts/slim-model.mjs <in.glb> <out.glb> [triangles] [far triangles]
+//        [--coat] marks the coat and measures it, for the woven patterns in
+//                 src/shared/weave.js
+//        [--drop=Name] leaves out the mesh with that name
 import { Buffer } from 'node:buffer'
 import { readFileSync, writeFileSync } from 'node:fs'
 import process from 'node:process'
 import { Line3, Matrix4, Quaternion, Ray, Vector3 } from 'three'
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js'
 
-const [, , input, output, goal = '30000', distant = '0'] = process.argv
+const flags = process.argv.filter((a) => a.startsWith('--'))
+const [, , input, output, goal = '30000', distant = '0'] = process.argv.filter(
+  (a) => !a.startsWith('--'),
+)
+const drop = flags.find((a) => a.startsWith('--drop='))?.slice(7)
 const file = readFileSync(input)
 const long = file.readUInt32LE(12)
 const json = JSON.parse(file.subarray(20, 20 + long).toString())
@@ -94,7 +101,7 @@ function hang(i, part) {
 
 const parts = []
 for (const [at, node] of json.nodes.entries()) {
-  if (node.mesh === undefined) continue
+  if (node.mesh === undefined || node.name === drop) continue
   for (const p of json.meshes[node.mesh].primitives) {
     const m = json.materials[p.material]
     const get = (name) => (p.attributes[name] === undefined ? null : read(p.attributes[name]))
@@ -197,9 +204,53 @@ function unline(p) {
   p.index = p.index.filter((_, i) => !lining[Math.floor(i / 3)])
 }
 
+/**
+ * Where every corner of the coat lies on the cloth: what it belongs to, how far
+ * up or along, and which way round. The angle is kept as sine and cosine, so
+ * it has no seam. The coat is told from the shirt under it by its colour.
+ */
+function measure(p) {
+  const { joints } = json.skins[p.skin]
+  const binds = read(json.skins[p.skin].inverseBindMatrices)
+  const n = p.position.length / 3
+  const tally = new Map()
+  const tone = (i) => [0, 1, 2].map((j) => p.color[i * p.colorSize + j])
+  for (let i = 0; i < n; i++) {
+    const key = tone(i).map((v) => v.toFixed(2))
+    if (Math.max(...key) > 0.05) tally.set(key.join(), (tally.get(key.join()) ?? 0) + 1)
+  }
+  const [most] = [...tally].sort((a, b) => b[1] - a[1])[0]
+  const base = new Vector3(...most.split(',').map(Number)).normalize()
+  p.coat = new Float64Array(n * 4)
+  const v = new Vector3(),
+    c = new Vector3()
+  for (let i = 0; i < n; i++) {
+    c.set(...tone(i))
+    if (Math.max(...c) < 0.05 || c.normalize().dot(base) < 0.93) continue
+    v.fromArray(p.position, i * 3)
+    const arm = { Left: 0, Right: 0 }
+    for (let k = 0; k < 4; k++) {
+      const { name } = json.nodes[joints[p.joints[i * 4 + k]]]
+      const [, side] = /^(Left|Right)(Upper|Lower)Arm$/.exec(name) ?? []
+      if (side) arm[side] += p.weights[i * 4 + k]
+    }
+    const side = arm.Left > 0.5 ? 'Left' : arm.Right > 0.5 ? 'Right' : null
+    let up = v.y
+    if (side) {
+      const at = joints.findIndex((j) => json.nodes[j].name === side + 'UpperArm')
+      v.applyMatrix4(new Matrix4().fromArray(binds, at * 16))
+      up = -v.y
+    }
+    const r = Math.hypot(v.x, v.z) || 1
+    p.coat.set([side ? 1 : 0.5, Math.max(0, up) / 2, v.x / r / 2 + 0.5, v.z / r / 2 + 0.5], i * 4)
+  }
+}
+
 await MeshoptSimplifier.ready
 const before = parts.reduce((n, p) => n + p.index.length / 3, 0)
 for (const p of parts) if (/outfit_design_(top|bottom)/.test(p.name)) unline(p)
+if (flags.includes('--coat'))
+  for (const p of parts) if (/outfit_design_top/.test(p.name)) measure(p)
 const single = parts.reduce((n, p) => n + p.index.length / 3, 0)
 const fixed = parts.filter((p) => p.textured).reduce((n, p) => n + p.index.length / 3, 0)
 const ratio = Math.min(1, Math.max(0.08, (Number(goal) - fixed) / Math.max(1, single - fixed)))
@@ -357,6 +408,14 @@ function merge(list, textured) {
     WEIGHTS_0: accessor(weights, 'VEC4', { normalized: true }),
   }
   if (textured) attributes.TEXCOORD_0 = accessor(uv, 'VEC2')
+  if (list.some((p) => p.coat)) {
+    const coat = new Uint16Array(n * 4)
+    map.forEach(([p, i], k) => {
+      if (p.coat)
+        for (let j = 0; j < 4; j++) coat[k * 4 + j] = Math.round(65535 * p.coat[i * 4 + j])
+    })
+    attributes._COAT = accessor(coat, 'VEC4', { normalized: true })
+  }
   const Kind = n < 65536 ? Uint16Array : Uint32Array
   const sets = [index, coarse].filter((l) => l.length)
   return sets.map((l) => ({

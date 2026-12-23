@@ -22,6 +22,25 @@ const svg = (d, name = '') =>
   `<svg class="${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 const lock = svg('M7 11V8a5 5 0 0110 0v3M5 11h14v9H5zM12 14.5v2.5', 'lock')
 
+// Up and down follow the picture, since a world can end on half a row. Left and
+// right read on, and the ends of the list meet.
+function beside(cards, at, key) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[key]
+  if (step) return cards[(at + step + cards.length) % cards.length]
+  const way = key === 'ArrowDown' ? 1 : -1
+  const { left, top } = cards[at].getBoundingClientRect()
+  let best = cards[(at + way + cards.length) % cards.length],
+    least = Infinity
+  for (const card of cards) {
+    const box = card.getBoundingClientRect()
+    const away = (box.top - top) * way
+    if (away < 4) continue
+    const cost = away * 4 + Math.abs(box.left - left)
+    if (cost < least) [best, least] = [card, cost]
+  }
+  return best
+}
+
 let screen
 // Everyone you can travel with, on a turntable, above the four party slots.
 // `playable` is false while a story chapter decides who is on stage.
@@ -34,6 +53,9 @@ export function openCharacters(playable = true) {
     traveler: isTraveler(one.id),
     open: isTraveler(one.id) || open.has(one.id),
   }))
+  // Everyone stands with the others from their world.
+  const homes = [...new Set(people.map((p) => p.home))]
+  people.sort((a, b) => homes.indexOf(a.home) - homes.indexOf(b.home))
   const found = (id) => people.find((p) => p.id === id)
   const before = leader()
   let person = found(before)
@@ -48,8 +70,8 @@ export function openCharacters(playable = true) {
     <header><h2 id="characters-title">Characters</h2><p>${people.filter((p) => p.open).length} of ${people.length} unlocked</p></header>
     <div class="people" role="group" aria-label="Characters">${people
       .map(
-        (p) =>
-          `<button type="button" data-id="${p.id}" class="${p.open ? '' : 'locked'}" draggable="${p.open}" style="--accent:${p.color}" aria-label="${p.name}${p.open ? '' : ', locked'}"><i></i><span>${p.name}</span><em></em>${p.open ? '' : lock}</button>`,
+        (p, i) =>
+          `${p.home === people[i - 1]?.home ? '' : `<h4>${p.home}</h4>`}<button type="button" data-id="${p.id}" class="${p.open ? '' : 'locked'}" draggable="${p.open}" style="--accent:${p.color}" aria-label="${p.name}${p.open ? '' : ', locked'}"><i></i><span>${p.name}</span><em></em>${p.open ? '' : lock}</button>`,
       )
       .join('')}</div>
     <section aria-live="polite"></section>
@@ -215,10 +237,9 @@ export function openCharacters(playable = true) {
     const n = /^Digit([1-4])$/.exec(event.code)?.[1]
     if (n && n <= partySize && person.open && !event.repeat) return seat(person.id, n - 1)
     const at = cards.indexOf(event.target)
-    const step = { ArrowDown: 2, ArrowRight: 1, ArrowUp: -2, ArrowLeft: -1 }[event.key]
-    if (!step || at < 0) return
+    if (at < 0 || !/^Arrow/.test(event.key)) return
     event.preventDefault()
-    const next = cards[(at + step + cards.length) % cards.length]
+    const next = beside(cards, at, event.key)
     next.focus()
     next.click()
   }
@@ -234,7 +255,9 @@ export function openCharacters(playable = true) {
   frames()
   details()
   dialog.showModal()
-  cards.find((card) => card.dataset.id === person.id).focus({ preventScroll: true })
+  const mine = cards.find((card) => card.dataset.id === person.id)
+  mine.scrollIntoView({ block: 'center', inline: 'center' })
+  mine.focus({ preventScroll: true })
   start()
   return dialog
 }

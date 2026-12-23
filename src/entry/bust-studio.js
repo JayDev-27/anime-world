@@ -2,12 +2,24 @@ import * as T from 'three/webgpu'
 import { device } from '../render/device.ts'
 import { isTraveler } from '../shared/allies.js'
 import { prepareModel } from '../shared/morphora.js'
+import { corps } from '../world/demon-slayer/character/corps-cast.js'
 import { travelerAvatar } from '../shared/traveler.js'
 
 const large = 512,
   small = 224
 // Heads differ in height, and big hair needs more room above the face.
-const framing = { female: [0.075, 0.6], naruto: [0.1, 0.62], annie: [0.075, 0.58], kakashi: [0.13, 0.68] }
+const framing = {
+  female: [0.075, 0.6],
+  naruto: [0.1, 0.62],
+  annie: [0.075, 0.58],
+  kakashi: [0.13, 0.68],
+  // The valley's bodies hold the head joint a little higher.
+  ...Object.fromEntries(Object.keys(corps).map((id) => [id, [0.045, 0.52]])),
+  inosuke: [0.075, 0.58],
+  flame: [0.055, 0.56],
+  sound: [0.065, 0.62],
+  stone: [0.075, 0.68],
+}
 
 // A small photo booth with its own canvas. Side light, a bright rim and a
 // clear background, so the portrait sits straight on the game.

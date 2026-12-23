@@ -18,7 +18,7 @@
 | Hinata | 90,691, 10.1 MB | 36,171, 1.0 MB | Reduced copy kept out of the build. The file has no mouth or eye animation, which the rescue scene needs. |
 | Neji | 92,049, 6.1 MB | 33,429, 0.9 MB | Reduced copy kept out of the build |
 
-Sasuke and Tsunade have no v2 file. Morphora lists 13 Demon Slayer names and holds no models for them. These characters keep their present bodies until files are supplied.
+Sasuke and Tsunade have no v2 file. They keep their present bodies until files are supplied.
 
 ## Original mages of the Clover Kingdom
 
@@ -40,6 +40,16 @@ Places are in `src/world/black-clover/character/residents.js`. The powers are th
 ## Swordsmith valley
 
 The ten villagers have Morphora bodies of their own, written as recipes in `scripts/cast-recipes.mjs`. They keep their routines, tools and conversations. Two share the names Ren and Suzu with people of the Clover Kingdom, but not a body.
+
+## Swordsmith Village fighters
+
+The owner asked for these on 23 December 2026. Morphora lists 13 Demon Slayer names and holds no models for them, so `scripts/corps-recipes.mjs` writes a recipe for each. All 13 can join the party in free roam. The same bodies stand in the valley, where they still talk and spar.
+
+Morphora has no boar mask, bamboo, earrings, crown, white snake or prayer beads, and no patterned cloth. `gear.js` and `weapons.js` in `src/world/demon-slayer/character/` make the objects and `src/shared/weave.js` colors the coats. Heights and colors are in `corps-cast.js`. Morphora always paints dark pupils, so `scripts/blind-eyes.mjs` makes Gyomei's eyes pale.
+
+[Characters page](captures/swordsmith/fighters-page.jpg) · [Four of them in the Clover Kingdom](captures/swordsmith/fighters-clover.jpg)
+
+A few points differ from the source designs. Bodies come from Morphora's own garment and hair parts, so cuts of cloth and strands of hair are close and not exact.
 
 ## Making a file
 

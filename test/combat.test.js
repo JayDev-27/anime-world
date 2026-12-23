@@ -8,6 +8,7 @@ import { swordsmen } from '../src/shared/combat/katana.js'
 import { attackKeys, kitFor, kits, moveOf, shows } from '../src/shared/combat/kits.js'
 import { lengthOf, moves } from '../src/shared/combat/poses.js'
 import { carried, propNames } from '../src/shared/combat/props.js'
+import { corps } from '../src/world/demon-slayer/character/corps-cast.js'
 import { sounds } from '../src/shared/foley.js'
 import { originals } from '../src/shared/original.js'
 
@@ -58,8 +59,16 @@ test('props carried by an attack exist', () => {
     for (const name of [value].flat()) assert.ok(propNames.includes(name), name)
 })
 
-test('only the two travelers carry a katana, and both do', () => {
-  assert.deepEqual([...swordsmen].sort(), roster.filter(isTraveler).sort())
+test('only the travelers and the valley’s swordsmen carry a sword on the hip', () => {
+  // These four fight with claws, a pair of blades, or an axe and a flail.
+  const others = ['nezuko', 'inosuke', 'sound', 'stone']
+  const valley = Object.keys(corps).filter((id) => !others.includes(id))
+  assert.deepEqual([...swordsmen].sort(), [...roster.filter(isTraveler), ...valley].sort())
+  // Each draws their own sword, and nobody else's.
+  for (const id of roster) {
+    const swords = [carried[id]].flat().filter((name) => name.startsWith('katana-'))
+    assert.deepEqual([...new Set(swords)], swordsmen.includes(id) ? ['katana-' + id] : [], id)
+  }
 })
 
 test('every attack slot does harm in every realm', () => {

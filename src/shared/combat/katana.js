@@ -2,11 +2,37 @@ import { onRealmExit } from '../realm-life.js'
 import * as T from 'three/webgpu'
 import { joint, studio } from '../../world/naruto/character/sculpt.js'
 
-// The two travelers carry a katana on the left hip. One model serves the hip
-// and the hand: the edge points along +z and the guard sits at the origin.
-const styles = {
+// The two travelers and the valley's swordsmen carry a sword on the left hip.
+// One model serves the hip and the hand: the edge points along +z and the guard
+// sits at the origin.
+//   blade  colour of the steel      slim   width of it
+//   wave   metres it winds from side to side
+export const styles = {
   male: { wrap: 0x1f5f6b, cord: 0x7fe3e2, saya: 0x14202b, metal: 0xc7a05a },
   female: { wrap: 0x7c2233, cord: 0xffb98a, saya: 0x2a1420, metal: 0xe0b469 },
+  tanjiro: { wrap: 0x7d2a33, cord: 0x2f8f78, saya: 0x17171c, metal: 0x2b2b33, blade: 0x3a3f4c },
+  zenitsu: { wrap: 0xf3ead2, cord: 0xffc532, saya: 0xe9e2d2, metal: 0xe0ae4c, blade: 0xffe27a },
+  flame: { wrap: 0xe9e2d2, cord: 0xe0492a, saya: 0xf1e8d6, metal: 0xe8762e, blade: 0xff9a6a },
+  mist: { wrap: 0xd8dde2, cord: 0x7fcfc9, saya: 0xeef1f2, metal: 0xc9ced4, blade: 0xf2f7fa },
+  butterfly: {
+    wrap: 0xcfeae2,
+    cord: 0xb79be8,
+    saya: 0xe9e4f2,
+    metal: 0xb79be8,
+    blade: 0xc9b6f2,
+    slim: 0.55,
+  },
+  love: { wrap: 0x9cc83f, cord: 0xff9ac4, saya: 0xf7dfe7, metal: 0xff9ac4, blade: 0xffb3cf },
+  serpent: {
+    wrap: 0x37323f,
+    cord: 0xd9b6ea,
+    saya: 0xe9e4ea,
+    metal: 0x6d6478,
+    blade: 0xd6bdf0,
+    wave: 0.011,
+  },
+  water: { wrap: 0x2c3550, cord: 0x6fa8ff, saya: 0x1b2233, metal: 0xc7a05a, blade: 0x8fc0ff },
+  wind: { wrap: 0xe4efe2, cord: 0x7fd06a, saya: 0xe4e8dc, metal: 0x6fae62, blade: 0xb2efb0 },
 }
 export const swordsmen = Object.keys(styles)
 const length = 0.72,
@@ -20,7 +46,7 @@ function bend(shape) {
   shape.computeVertexNormals()
   return shape
 }
-function steel({ add }, root) {
+function steel({ add }, root, { blade = 0xe9f1fa, slim = 1, wave = 0 } = {}) {
   // Six-sided section: thick spine, flat, then a bevel down to the edge.
   const outline = new T.Shape()
   outline.moveTo(0, -0.017)
@@ -37,11 +63,12 @@ function steel({ add }, root) {
     const tip = Math.max(0, (p.getZ(i) - length + 0.05) / 0.05)
     const y = p.getY(i)
     p.setY(i, y + (0.0145 - y) * tip * tip)
-    p.setX(i, p.getX(i) * (1 - 0.8 * tip))
+    p.setX(i, p.getX(i) * (1 - 0.8 * tip) + wave * Math.sin(p.getZ(i) * 27))
+    p.setY(i, p.getY(i) * slim)
   }
   bend(shape)
   // The temper line runs in waves between the bright edge and the flat.
-  add(root, 0xe9f1fa, shape, (_, x, y, z) => {
+  add(root, blade, shape, (_, x, y, z) => {
     const depth = y - bow(z)
     return depth < -0.006 + 0.0022 * Math.sin(z * 85) ? 1 : depth > 0.012 ? 0.52 : 0.74
   })
@@ -81,7 +108,7 @@ function hilt({ add }, root, style) {
 export function katana(id) {
   const root = new T.Group(),
     s = studio()
-  steel(s, root)
+  steel(s, root, styles[id])
   hilt(s, root, styles[id])
   s.bake()
   return root
@@ -103,7 +130,16 @@ export function unsheathed(on) {
   out = on
   for (const node of hilts) node.visible = !on
 }
-export function sheath(id) {
+/** Anything else that leaves its place on the body while it is in the hand. */
+export function hangUp(node) {
+  node.visible = !out
+  hilts.add(node)
+  // A forgotten sword would keep the whole realm it hung in.
+  onRealmExit(() => hilts.delete(node))
+  return () => hilts.delete(node)
+}
+// `live` is false for a resident, whose sword does not follow the player's.
+export function sheath(id, live = true) {
   const style = styles[id]
   if (!style) return null
   const root = new T.Group()
@@ -149,12 +185,9 @@ export function sheath(id) {
       0.0042,
     )
   s.bake()
-  sword.visible = !out
-  hilts.add(sword)
-  // A forgotten sword would keep the whole realm it hung in.
-  onRealmExit(() => hilts.delete(sword))
+  const release = live ? hangUp(sword) : () => {}
   root.userData.dispose = () => {
-    hilts.delete(sword)
+    release()
     root.removeFromParent()
     root.traverse((node) => node.geometry?.dispose())
   }

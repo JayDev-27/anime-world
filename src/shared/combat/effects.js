@@ -1,4 +1,5 @@
 import { originalEffects } from './original-effects.js'
+import { slayerEffects } from './slayer-effects.js'
 import {
   boom,
   clamp,
@@ -1326,4 +1327,5 @@ export const effects = {
     boom(s, s.to, s.radius, { dome: 0.3, dirt: 0.8 })
   },
   ...originalEffects,
+  ...slayerEffects,
 }

@@ -16,7 +16,7 @@ These rules keep a new character or a new map from breaking what players already
 
 A resident with powers follows the same rows for attacks, poses, effects and props, but is listed under `shows` in `kits.js` and never in the roster. `showing()` plays the powers without harm. `combat.test.js` and `black-clover.test.js` check both.
 
-Only Alex and Anya carry a katana. Other characters fight in their own way.
+Alex, Anya and the nine valley fighters who use a sword carry one on the hip. Each has a blade of their own colour. Everybody else fights in their own way.
 
 ## A new realm
 
