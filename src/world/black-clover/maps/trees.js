@@ -9,7 +9,7 @@ const { sin, cos, PI, min, max } = Math
 const V = (x, y, z) => new T.Vector3(x, y, z)
 export const golden = 2.39996
 /** What the shader draws on a card: see `foliage` in surface-nodes.js. */
-export const cut = { bark: 0, solid: 1, broad: 2, needle: 3, birch: 4 }
+export const cut = { bark: 0, solid: 1, broad: 2, needle: 3, birch: 4, clump: 5 }
 
 export class Plant {
   constructor() {
@@ -110,17 +110,31 @@ export class Plant {
       }
     }
   }
-  /** Two pointed leaves of plain colour, enough for a tree on the next hill. */
-  shard(at, along, over, long, n, color) {
-    const side = along
-      .clone()
-      .cross(over)
-      .normalize()
-      .multiplyScalar(long * 0.34)
-    const mid = at.clone().addScaledVector(along, long * 0.5),
-      tip = at.clone().addScaledVector(along, long)
-    this.tri(at, mid.clone().add(side), tip, n, color, 0.4)
-    this.tri(at, tip, mid.sub(side), n, color, 0.4)
+  /** A square card with a whole clump of leaves, facing roughly outwards. */
+  clump(at, out, size, n, color, spin) {
+    const u = V(0, 1, 0).cross(out).normalize()
+    if (u.lengthSq() < 0.5) u.set(1, 0, 0)
+    const v = out.clone().cross(u).normalize()
+    const p = (a, b) =>
+      at
+        .clone()
+        .addScaledVector(u, size * (a * cos(spin) - b * sin(spin)))
+        .addScaledVector(v, size * (a * sin(spin) + b * cos(spin)))
+    const q = [p(-0.5, -0.5), p(0.5, -0.5), p(0.5, 0.5), p(-0.5, 0.5)]
+    const m = q.map((c) =>
+      n.clone().addScaledVector(c.clone().sub(at).divideScalar(size), 0.7).normalize(),
+    )
+    const uv = [
+      [-1, 0, cut.clump],
+      [1, 0, cut.clump],
+      [1, 1, cut.clump],
+      [-1, 1, cut.clump],
+    ]
+    for (const [a, b, c] of [
+      [0, 1, 2],
+      [0, 2, 3],
+    ])
+      this.tri(q[a], q[b], q[c], [m[a], m[b], m[c]], color, 0.5, [uv[a], uv[b], uv[c]])
   }
   build() {
     const g = new T.BufferGeometry()
@@ -334,10 +348,10 @@ export function broadleaf(name, seed, level) {
   // Leaves per twig, and how much each spray grows when there are fewer.
   const oak = name === 'oak'
   const [each, scale] = [
-    [oak ? 17 : 11, 1],
-    [oak ? 2.6 : 1.8, 1.8],
-    [1.2, 2.6],
-    [0.36, 3.4],
+    [oak ? 9 : 6, 1.45],
+    [oak ? 3.6 : 2.4, 1.75],
+    [oak ? 1.5 : 1, 2.4],
+    [0.5, 3.3],
   ][level]
   let owed = 0
   for (const { curve } of tree.twigs) {
@@ -364,10 +378,13 @@ export function broadleaf(name, seed, level) {
         .normalize()
       const c = shade(0.06 + 0.42 * deep ** 1.6 + 0.24 * q.y + 0.26 * (rng() - 0.5)).clone()
       const long = tree.long * scale * (0.78 + 0.44 * rng())
-      if (level > 1) at.addScaledVector(d, -long * 0.4)
       const over = V((rng() - 0.5) * 1.1, 1, (rng() - 0.5) * 1.1).addScaledVector(q, 0.7)
-      if (level > 2) {
-        plant.shard(at, d, over, long, n2, c)
+      if (level) {
+        const out = n2
+          .clone()
+          .add(V(rng() - 0.5, 0.9 * (rng() - 0.5), rng() - 0.5).multiplyScalar(1.5))
+          .normalize()
+        plant.clump(at, out, long, n2, c, (rng() - 0.5) * 1.2)
         continue
       }
       plant.spray(at, d, over, long, long * 0.96, n2, c, cut.broad, {
@@ -378,7 +395,7 @@ export function broadleaf(name, seed, level) {
     }
   }
   // A dark solid heart also hides everything behind the crown.
-  if (level) {
+  if (level > 1) {
     const blobs = []
     for (
       let i = 0;
@@ -386,7 +403,7 @@ export function broadleaf(name, seed, level) {
       i += Math.ceil(tree.twigs.length / [0, 9, 11, 5][level])
     ) {
       const p = tree.twigs[i].curve.points[0].clone().lerp(heart, 0.3)
-      blobs.push({ x: p.x, y: p.y, z: p.z, r: min(half.x, half.y) * [0, 0.27, 0.34, 0.52][level] })
+      blobs.push({ x: p.x, y: p.y, z: p.z, r: min(half.x, half.y) * [0, 0, 0.2, 0.32][level] })
     }
     puffs(plant, blobs, greens[name], 0)
   }
@@ -432,11 +449,7 @@ export function pine(seed, level) {
         )
       const c = shade(0.18 + 0.3 * t + 0.4 * rng()).clone()
       const up = V(cos(a) * 0.8, 0.62, sin(a) * 0.8).normalize()
-      const wide = reach * [0.62, 0.95, 1.2, 1.5][level]
-      if (level > 2) {
-        plant.shard(from, d, V(0, 1, 0), reach * 1.05, up, c)
-        continue
-      }
+      const wide = reach * [0.62, 1, 1.25, 1.6][level]
       if (level) {
         plant.spray(
           from.clone().addScaledVector(d, reach * 0.06),

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
 import { cast, shinobi } from '../src/world/naruto/character/shinobi.js'
+import { wardrobe } from './figures.js'
 import { transformation, duration } from '../src/world/naruto/character/roster.js'
+
+await wardrobe()
 
 test('an expired or cancelled form stays off, including after a background tab resumes', () => {
   const t = transformation()
@@ -35,7 +38,10 @@ for (const hero of cast)
     const feet = ['foot-l', 'foot-r'].map((n) => actor.getObjectByName(n))
     const ball = actor.getObjectByName('technique')
     const aura = actor.getObjectByName('aura')
-    const pigment = hip.getObjectByName('body').children.find((o) => o.isMesh).geometry.attributes.color
+    const pigment = (
+      actor.getObjectByName('cloth') ??
+      hip.getObjectByName('body').children.find((o) => o.isMesh)
+    ).geometry.attributes.color
     const before = pigment.array.slice()
     const resources = new Set()
     const released = new Set()

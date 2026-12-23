@@ -101,7 +101,9 @@ const pairKey = partyKey + ':phone'
 // The campaign has its own list too, so its locks never undo a free-roam party.
 const slotKey = () => (phone ? pairKey : partyKey) + (inStory() ? ':story' : '')
 const saved = () =>
-  JSON.parse(localStorage.getItem(slotKey()) || (!inStory() && localStorage.getItem(partyKey)) || null)
+  JSON.parse(
+    localStorage.getItem(slotKey()) || (!inStory() && localStorage.getItem(partyKey)) || null,
+  )
 export function cleanParty(value, open, size = partySize) {
   const free = new Set([...travelers.map((t) => t.id), ...open])
   const list = Array.isArray(value) ? [...new Set(value)].filter((id) => free.has(id)) : []

@@ -32,7 +32,8 @@ const turn = new Quaternion(),
 
 // Runs the effects of any number of attacks. It knows nothing about keys,
 // cooldowns or enemies, so a duel or a cutscene can use it as well.
-export function stage(scene) {
+// Only the traveler's own stage may say whether their sword is drawn.
+export function stage(scene, traveler = true) {
   const root = new Group()
   root.name = 'Combat effects'
   // A held backdrop must not freeze these.
@@ -280,11 +281,11 @@ export function stage(scene) {
       }
       if (s.age >= s.end + 0.1) s.stop()
     }
-    unsheathed(!!body && !!armed?.pieces.some((p) => p.saber && p.live))
+    if (traveler) unsheathed(!!body && !!armed?.pieces.some((p) => p.saber && p.live))
   }
   function clear() {
     for (const s of [...runs]) s.stop()
-    unsheathed(false)
+    if (traveler) unsheathed(false)
   }
   onRealmExit(() => {
     clear()

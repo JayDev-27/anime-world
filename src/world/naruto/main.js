@@ -305,7 +305,7 @@ export async function village() {
           yaw: camera.rotation.y,
           pitch: camera.rotation.x,
         },
-        follow.subjects()[0],
+        follow.closeup() ? null : follow.subjects()[0],
         dt,
         !!strikes.casting || state.guided,
         state.cut !== lastCut,

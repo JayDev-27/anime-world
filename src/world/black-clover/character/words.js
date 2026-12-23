@@ -519,6 +519,95 @@ export const words = {
     line: 'Wipe your feet, then you may have a biscuit. That goes for knights as well.',
     topics: [['How are the children?', 'One has fire magic. We now own no curtains.']],
   },
+  // The eight with a talent of their own. See residents.js.
+  ren: {
+    name: 'Ren · Lamplighter',
+    line: 'Dusk comes early on this road. I come earlier.',
+    topics: [
+      [
+        'Why carry a lamp by day?',
+        'So the moths know who to follow. And so the dark gets used to the idea.',
+      ],
+      ['Is the road safe?', 'While the lamps burn, yes. I have not let one go out in nine years.'],
+    ],
+  },
+  suzu: {
+    name: 'Suzu · Bell keeper',
+    line: 'Hush a moment. There. Did you hear it? Somebody just told a lie by the fountain.',
+    topics: [
+      [
+        'What does the bell do?',
+        'It answers. Most things in this city make a sound when they are about to go wrong.',
+      ],
+      ['What do you hear in me?', 'Boots that want a rest, and a stomach that wants a dumpling.'],
+    ],
+  },
+  isolde: {
+    name: 'Isolde Marr · Captain',
+    line: 'My ship is in dry dock, so for now I am captain of this beach.',
+    topics: [
+      ['Where did you sail?', 'Past the last map. It gets quieter there, and the fish get ruder.'],
+      [
+        'Is that a real anchor?',
+        'It holds eighty tons of ship. It can hold a conversation as well, if somebody is unkind.',
+      ],
+    ],
+  },
+  pip: {
+    name: 'Pip Okoro · Rigger',
+    line: 'See that roof? I have been on it. That one too. The owner was very loud about it.',
+    topics: [
+      [
+        'What is it like up there?',
+        'Windy! You can see the whole sea, and who is hanging out whose socks.',
+      ],
+      ['Who taught you knots?', 'Captain Marr. The last one took me a week to get out of.'],
+    ],
+  },
+  thessaly: {
+    name: 'Thessaly Quill · Alchemist',
+    line: 'Do not touch the green one. Or do, and tell me exactly what happens.',
+    topics: [
+      [
+        'What are you brewing?',
+        'A tonic for the gate guards. They stand all day beside a tree with a grudge.',
+      ],
+      [
+        'Has one ever gone wrong?',
+        'Every one of them. Then I write it down, and it becomes a recipe.',
+      ],
+    ],
+  },
+  maren: {
+    name: 'Maren Voss · Ink mage',
+    line: 'Stand there. No, there. You are ruining a very good drawing of a tower.',
+    topics: [
+      ['What do you draw?', 'Whatever I need next. Birds, mostly. They come back with news.'],
+      ['Do they stay on the page?', 'If I ask nicely. The big ones never do.'],
+    ],
+  },
+  odo: {
+    name: 'Odo Fenwick · Glazier',
+    line: 'Careful near the panes, please. I have only just taught them to stand up.',
+    topics: [
+      [
+        'You make windows by magic?',
+        'I ask the sand what it would like to be. It nearly always says a window.',
+      ],
+      [
+        'What was your best work?',
+        'A roof of light for the old chapel. It lasted one evening. People still thank me.',
+      ],
+    ],
+  },
+  linnea: {
+    name: 'Linnea Roe · Grove keeper',
+    line: 'This oak is telling me about its spring. It has reached the year four hundred.',
+    topics: [
+      ['What do the trees say?', 'Rain, mostly. Birds. They have strong opinions about beetles.'],
+      ['Can they fight?', 'Ask the last person who came here with an axe. He gardens now.'],
+    ],
+  },
   child: {
     name: 'Small child',
     line: 'Are you a Magic Knight? Show me something! Anything! Again!',

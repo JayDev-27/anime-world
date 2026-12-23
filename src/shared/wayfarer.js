@@ -85,7 +85,11 @@ export function dressTraveler(
       return
     }
     if (entry.guest?.id === wanted) return
-    const { embody } = await import('./guest.js')
+    const [{ embody }, { prepareFigure }] = await Promise.all([
+      import('./guest.js'),
+      import('./figure.js'),
+    ])
+    await prepareFigure(wanted)
     if (!wearers.has(entry) || (guest === true && activeAlly() !== wanted)) return
     entry.guest?.dispose()
     entry.guest = { id: wanted, ...embody(wanted, rig, standingHeight, guest === true) }
@@ -159,9 +163,10 @@ export async function wings(scene, ids) {
   // Out of sight, and never culled, wherever the camera looks.
   crew.position.y = -400
   scene.add(crew)
-  const [{ ready }, { rehearse }] = await Promise.all([
+  const [{ ready }, { rehearse }, { prepareFigure }] = await Promise.all([
     import('./guest.js'),
     import('./entrance.js'),
+    import('./figure.js'),
   ])
   const player = [...wearers].find((entry) => entry.player)
   const own = onStage()
@@ -174,6 +179,7 @@ export async function wings(scene, ids) {
         continue
       }
     }
+    if (!isTraveler(id)) await prepareFigure(id)
     const body = nativeCast ? nativeCast.stock(id) : ready(id).actor
     if (!body || body.parent || own.includes(body)) continue
     if (!nativeCast && player) player.match(body, meshes(player.worn.model)[0])
@@ -203,7 +209,10 @@ export async function playAs(id) {
   changing = true
   try {
     if (isTraveler(id)) await prepareModel(id)
-    else await import('./guest.js')
+    else {
+      await import('./guest.js')
+      await (await import('./figure.js')).prepareFigure(id)
+    }
     const { depart, emerge } = await import('./entrance.js')
     const color = everyone.find((one) => one.id === id).color
     if (!paused()) await depart(onStage(), color)

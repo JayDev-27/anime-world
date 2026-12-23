@@ -515,6 +515,8 @@ export function forms(onActivate) {
     const body = active ?? traveler()
     return !!body?.rig?.limbs && !front && !close && clip < 0
   }
+  // A face close-up stands nearer than the lens rule in view.js allows.
+  follow.closeup = () => close
   follow.subjects = () => [(active ?? stand)?.actor, shadow, fx]
   follow.duelist = () => {
     const body = active ?? traveler()

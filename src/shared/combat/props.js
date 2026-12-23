@@ -4,6 +4,7 @@ import { guardian } from '../../world/naruto/character/aura.js'
 import { greatToad } from '../../world/naruto/character/toad.js'
 import { joint, studio } from '../../world/naruto/character/sculpt.js'
 import { katana, swordsmen } from './katana.js'
+import { originalCarried, originalProps } from './original-props.js'
 import { piece, weld } from './paints.js'
 
 // Solid things that attacks bring along. Each is built once, on first need,
@@ -200,6 +201,7 @@ const builders = {
   susanoo,
   windmill,
   giant,
+  ...originalProps,
 }
 export const propNames = Object.keys(builders)
 export const makeProp = (name) => {
@@ -218,4 +220,5 @@ export const carried = {
   kakashi: ['kunai', 'kunai', 'kunai'],
   itachi: ['shuriken', 'shuriken', 'shuriken', 'shuriken', 'shuriken', 'susanoo'],
   annie: ['cutter', 'cutter', 'giant'],
+  ...originalCarried,
 }

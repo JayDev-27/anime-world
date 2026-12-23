@@ -191,3 +191,19 @@ test('the land runs on past the border without a gap', () => {
       )
     }
 })
+
+test('the eight mages with a talent have room to walk, words, and a place of their own', async () => {
+  const { residents } = await import('../src/world/black-clover/character/residents.js')
+  const { shows } = await import('../src/shared/combat/kits.js')
+  const { everyone } = await import('../src/shared/allies.js')
+  assert.deepEqual(residents.map((r) => r.id).sort(), Object.keys(shows).sort())
+  for (const { id, from, to } of residents) {
+    assert.ok(!everyone.some((a) => a.id === id), id + ' cannot be played')
+    assert.equal(wordsOf(id).topics.length, 2, id)
+    for (let k = 0; k <= 1; k += 0.05) {
+      const x = from[0] + (to[0] - from[0]) * k,
+        z = from[1] + (to[1] - from[1]) * k
+      assert.ok(!plan.blocked(x, z, 0.6) && !plan.within(x, z), id + ' is blocked')
+    }
+  }
+})

@@ -9,6 +9,7 @@ import { eye } from '../src/world/naruto/maps/route.js'
 import { locomotion } from '../src/world/naruto/character/locomotion.js'
 import { meetings } from '../src/world/naruto/character/visitors.js'
 import { cast, shinobi } from '../src/world/naruto/character/shinobi.js'
+import { wardrobe } from './figures.js'
 import { closeResidents } from '../src/world/naruto/character/resident.js'
 
 test('both portals clear the sprint route in both directions and shut behind the player', () => {
@@ -82,16 +83,18 @@ test('creek wading, dry bridge decks, landing spray and indoor drying', () => {
   assert.equal(sample(12, 100, -1, 14, false).mode, 'dry')
   assert.equal(deep.line, 0)
 })
-test('all five playable rigs keep their eyes above the waves during a stroke and dry on land', () => {
+test('all five playable rigs keep their eyes above the waves during a stroke and dry on land', async () => {
+  await wardrobe()
   for (const hero of cast) {
     const rig = shinobi(hero)
     const water = immersion()(0.1, 100, naka - floatDepth, 14, true)
     rig.actor.position.set(100, naka - floatDepth, 14)
-    const eyes = rig.actor.getObjectByName('eye')
+    const eyes = rig.actor.getObjectByName('LeftEye') ?? rig.actor.getObjectByName('eye')
     const hip = rig.actor.getObjectByName('hip')
-    const wet = rig.actor.getObjectByName('garment').material.userData.moisture
+    const [wet] = rig.damp
     for (let i = 0; i < 110; i++) {
       rig.animate(0.025, 3.2, false, -1, { water })
+      rig.actor.updateMatrixWorld(true)
       assert.ok(eyes.getWorldPosition(new T.Vector3()).y > naka + 0.045, hero.id)
     }
     assert.ok(hip.rotation.x > 0.83)

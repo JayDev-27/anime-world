@@ -32,7 +32,7 @@ import { sparring } from './character/spar.js'
 import { buildArchitecture } from './maps/architecture.js'
 import { buildForest } from './maps/forest.js'
 import { buildStreet } from './maps/street.js'
-import { buildArtisans } from './character/artisans.js'
+import { buildArtisans, dressing } from './character/artisans.js'
 import { landscape } from './maps/landscape.js'
 import { weather } from './maps/weather.js'
 import {
@@ -794,6 +794,7 @@ export async function explore() {
     frame,
     () => !panel.hidden || !!document.querySelector('dialog[open]'),
   )
+  await dressing().catch((e) => console.error('The villagers keep their simple bodies.', e))
   const clearStage = await stageParty(scene)
   frames.prime()
   clearStage()
