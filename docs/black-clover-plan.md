@@ -55,4 +55,8 @@ The plan keeps every stop on clear ground, every place on its own land, roads wa
 
 The portal stands north of Hage at −40, −704 and faces the kingdom.
 
-First pass, built and checked in the [review](black-clover-review.md): whole terrain, every place in the table, residents, broom, map, portal. Later passes: rooms (Grimoire Tower, church, Black Bulls hall, castle throne room), the black market, Rayaka, Sosshi, the Witches' Forest, and the cast with their magic.
+First pass, built and checked in the [review](black-clover-review.md): whole terrain, every place in the table, residents, broom, map, portal. Second pass, also in the review: a door and a room in every building, the Black Bulls and other people of the kingdom, new trees, a new castle, city halls and hideout. Later passes: upper floors, the black market, Rayaka, Sosshi, the Witches' Forest, and the magic of the cast.
+
+## Trees
+
+A trunk and forking limbs are swept tubes with a flared foot. Twigs end in crossed cards. One small texture, computed at start-up, holds each leaf as a distance to its edge, so outlines stay sharp up close. Four levels share one silhouette: full to 30 m, fewer cards to 72 m, large sprays to 190 m, then solid shards. Trees behind the camera are not drawn unless their shadow could fall into view.

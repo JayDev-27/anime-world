@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {
-  edge,
+  coast,
   field,
   fields,
   giant,
@@ -9,6 +9,7 @@ import {
   noise,
   pitch,
   places,
+  raw,
   smooth,
   span,
   way,
@@ -41,6 +42,8 @@ export function cover(x, z, out = [0, 0, 0, 0]) {
   // Raque is paved between its rows, and sand begins at the arcade.
   const beach = smooth(z, 334, 343) * (1 - smooth(ground(x, z), 2.9, 4.6))
   out[3] = z > 300 ? beach : 0
+  // Elsewhere a narrower strip of sand follows the coast.
+  if (z > coast(x) - 60) out[3] = max(out[3], 1 - smooth(ground(x, z), 2.1, 3.4))
   if (abs(x - 235) < 62 && z > 262 && z < 341)
     out[0] = max(out[0], 0.75 * (1 - smooth(abs(x - 235), 52, 62)))
   for (const f of fields)
@@ -135,26 +138,41 @@ export function land(scene, material) {
     }
   }
 }
+/** Everything past the border squares: hills, ranges and the sea floor. */
+const half = span * pitch
+export function beyond(x, z) {
+  const out = max(abs(x), abs(z)) - half
+  if (out <= 0) return ground(x, z)
+  return max(-34, raw(x, z)) + crest(x, z) * inland(x, z) * smooth(out, 10, 300)
+}
+const inland = (x, z) => 1 - smooth(z, coast(x) - 260, coast(x) - 30)
 export function water(scene, material) {
-  const xs = [-1900, -1200, -864],
+  const xs = [],
     zs = []
-  for (let x = -816; x < 864; x += 12) xs.push(x)
-  xs.push(864, 1200, 1900)
-  for (let z = 296; z < 480; z += 6) zs.push(z)
+  for (let x = -864; x <= 864; x += 12) xs.push(x)
+  for (let i = 1; i <= 26; i++) {
+    const x = 864 + 40 * i + (i > 20 ? (i - 20) ** 2 * 60 : 0)
+    xs.push(x)
+    xs.unshift(-x)
+  }
+  for (let z = -300; z < 288; z += 12) zs.push(z)
+  for (let z = 288; z < 480; z += 6) zs.push(z)
   for (let z = 480; z < 864; z += 48) zs.push(z)
-  zs.push(1200, 1900, 2600)
+  zs.push(900, 1200, 1900, 2800, 4000)
   const xyz = [],
     depth = [],
     index = []
   for (const z of zs)
     for (const x of xs) {
       xyz.push(x, 0, z)
-      depth.push(abs(x) > edge + 60 || z > edge ? 14 : -ground(x, z))
+      depth.push(z > 900 ? 14 : min(14, -beyond(x, z)))
     }
   const n = xs.length
   for (let j = 0; j + 1 < zs.length; j++)
     for (let i = 0; i + 1 < n; i++) {
       const k = j * n + i
+      // No water is drawn under dry land.
+      if (max(depth[k], depth[k + 1], depth[k + n], depth[k + n + 1]) < -1.5) continue
       index.push(k, k + n, k + n + 1, k, k + n + 1, k + 1)
     }
   const g = new T.BufferGeometry()
@@ -168,37 +186,46 @@ export function water(scene, material) {
   scene.add(mesh)
   return mesh
 }
-/** Mountains beyond the border on the three land sides. */
+// Ridged noise: sharp crests, long spurs and broad valleys between them.
+function crest(x, z) {
+  let h = 26,
+    weight = 1
+  for (const [size, tall] of [
+    [390, 128],
+    [170, 70],
+    [78, 38],
+    [35, 19],
+    [16, 9],
+  ]) {
+    const v = 1 - min(1, abs(noise(x / size + 7, z / size - 3)) * 2.1)
+    h += v * v * tall * weight
+    weight = 0.35 + 0.65 * v
+  }
+  return h
+}
+/**
+ * Mountains beyond the border. The mesh starts under the last land square,
+ * runs on from its height, and goes below the sea where the coast does.
+ */
 export function horizon(scene, material) {
   const xyz = [],
     index = []
-  const n = 900,
-    rings = Array.from({ length: 40 }, (_, i) => 840 + 880 * (i / 39) ** 1.35)
-  // Ridged noise: sharp crests, long spurs and broad valleys between them.
-  const crest = (x, z) => {
-    let h = 0,
-      weight = 1
-    for (const [size, tall] of [
-      [390, 128],
-      [170, 70],
-      [78, 38],
-      [35, 19],
-      [16, 9],
-    ]) {
-      const v = 1 - min(1, abs(noise(x / size + 7, z / size - 3)) * 2.1)
-      h += v * v * tall * weight
-      weight = 0.35 + 0.65 * v
-    }
-    return h
-  }
-  for (const r of rings)
+  const n = 960,
+    steps = 40
+  const rings = Array.from({ length: steps }, (_, j) => j)
+  for (const j of rings)
     for (let i = 0; i <= n; i++) {
       const a = (i / n) * Math.PI * 2
-      const x = Math.sin(a) * r,
-        z = Math.cos(a) * r
-      const south = smooth(Math.cos(a), 0.36, 0.6)
-      const body = smooth(r, 850, 1150) * (1 - 0.75 * smooth(r, 1350, 1720))
-      xyz.push(x, lerp(26 + body * (30 + crest(x, z)), -34, south), z)
+      const u = Math.sin(a),
+        v = Math.cos(a)
+      const wall = half / max(abs(u), abs(v))
+      const t = max(0, (j - 1) / (steps - 2))
+      const r = j ? lerp(wall, 1900, t ** 1.3) : wall * 0.985
+      const x = u * r,
+        z = v * r
+      const y = j ? beyond(x * 1.0001, z * 1.0001) : ground(x, z) - 4
+      // The last rings sink, so the back of the range is never an open edge.
+      xyz.push(x, lerp(y, -40, smooth(t, 0.86, 1)) - (j === 1 ? 0.35 : 0), z)
     }
   for (let j = 0; j + 1 < rings.length; j++)
     for (let i = 0; i < n; i++) {

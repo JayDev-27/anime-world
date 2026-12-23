@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import { backdrop } from '../../../shared/atmosphere.js'
 import { lightLevels } from '../../../render/daylight.ts'
-import { barrier } from './surface-nodes.js'
+import { barrier, beam, beamTint } from './surface-nodes.js'
 import { lerp, places, smooth } from './plan.js'
 
 const { round, sin, PI } = Math
@@ -64,6 +64,8 @@ export function weather(scene, clock, night) {
       .copy(solar)
       .lerp(lunar, smooth(n, 0.36, 0.64))
       .normalize()
+    beam.value.copy(key)
+    beamTint.value.copy(sun.color).multiplyScalar(sun.intensity * 0.32)
     anchor.set(round(x), round(y), round(z))
     if (
       sun.target.position.distanceToSquared(anchor) > 60 ||
