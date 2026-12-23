@@ -1,6 +1,6 @@
-// What everyone can do, in one place. Every playable character needs four
-// attacks of their own here: a quick one, two skills and a finisher. The same
-// four reach every realm, on a keyboard and on a phone. test/combat.test.js
+// What everyone can do, in one place. Every playable character needs five
+// attacks of their own here: a quick one on the mouse and four powers on Q, E,
+// Z and X. Duels use the first four. The same five reach every realm, on a keyboard and on a phone. test/combat.test.js
 // fails when a character, an icon, an animation or an effect is missing.
 //
 //   wind    seconds from the button to the release
@@ -10,7 +10,7 @@
 //   move    animation in poses.js, a list plays as a combo
 //   dash    metres the body travels before the hit
 //   sound   at the release and at the hit
-export const attackKeys = ['J', 'U', 'O', 'L']
+export { powerKeys as attackKeys } from '../../entry/skills.js'
 
 const icons = {
   clones:
@@ -59,6 +59,19 @@ const icons = {
   earth: 'M3 20H21M5 20V13L8 11V6L12 3L16 6V11L19 13V20M10 9H11M13 9H14M10 20V15H14V20',
   meteor: 'M14 3L9 8M20 4L12 12M21 10L16 15M13 16A5 5 0 1 1 3 16A5 5 0 1 1 13 16',
   thorn: 'M3 21L8 12L10 15ZM8 16L15 5L16 10ZM14 14L22 2L21 9ZM12 21L18 14L19 18Z',
+  rift: 'M3 21L10 14M21 3L14 10M4 6Q12 8 12 12T20 18M8 3Q15 6 15.500 11M9 21Q8.500 17 8.500 13',
+  emberdance:
+    'M12 3Q14 6 12 9Q10 6 12 3M21 12Q18 14 15 12Q18 10 21 12M12 21Q10 18 12 15Q14 18 12 21M3 12Q6 10 9 12Q6 14 3 12M18 5L16 7.500M18 19L16 16.500M6 19L8 16.500M6 5L8 7.500',
+  beast:
+    'M12 8A6 6 0 1 0 12 20A6 6 0 1 0 12 8M12 11.500A2.500 2.500 0 1 0 12 16.500A2.500 2.500 0 1 0 12 11.500M4 8Q3 4 6 2M9 6Q8 3 10 1M15 6Q16 3 14 1M20 8Q21 4 18 2',
+  stream:
+    'M12 4A2 2 0 1 0 12 8A2 2 0 1 0 12 4M12 8V15M12 15L9 21M12 15L15 21M8 11L5 9L6 13L2 12M16 11L19 9L18 13L22 12M5 18L3 21M19 18L21 21',
+  boulder:
+    'M7 3L15 2L20 7L18 14L10 15L4 10ZM15 2L13 8L18 14M13 8L4 10M13 8L7 3M7 18V22M12 18V22M17 17V22',
+  spear: 'M2 12L8 9L7 12L13 8L12 12L22 11M4 17L9 15L8 18L14 15M6 5L11 4L10 7L15 5',
+  phoenix:
+    'M12 9Q14 12 12 15Q10 12 12 9M5 4Q7 7 5 10Q3 7 5 4M19 4Q21 7 19 10Q17 7 19 4M5 15Q7 18 5 21Q3 18 5 15M19 15Q21 18 19 21Q17 18 19 15',
+  spikes: 'M12 2L15 12L12 21L9 12ZM5 7L8 14L7 21L3 14ZM19 7L16 14L17 21L21 14ZM1 21H23',
   eclipse:
     'M12 6A6 6 0 1 0 12 18A6 6 0 1 0 12 6M15 7.500A5 5 0 0 1 9 16.500M12 1V3M12 21V23M1 12H3M21 12H23M4.200 4.200L5.600 5.600M18.400 18.400L19.800 19.800M4.200 19.800L5.600 18.400M18.400 5.600L19.800 4.200',
 }
@@ -120,6 +133,19 @@ export const kits = {
       move: 'slam',
       sound: ['rumble', 'boom'],
     }),
+    art('sky-rift', 'Sky rift', '#a7f3ff', 'One dash, and the air behind it opens.', {
+      icon: 'rift',
+      cool: 11,
+      wind: 0.5,
+      fly: 0,
+      rest: 1.3,
+      range: 11,
+      radius: 5.5,
+      dash: 8,
+      move: 'kesa',
+      sound: ['slash', 'thunder'],
+      blade: true,
+    }),
   ],
   female: [
     art('dusk-waltz', 'Dusk waltz', '#ffb98a', 'A quick draw, then the katana turns with her.', {
@@ -173,6 +199,19 @@ export const kits = {
       move: 'raise',
       sound: ['chime', 'boom'],
     }),
+    art('ember-dance', 'Ember dance', '#ff8a4a', 'A turning blade draws a ring of fire.', {
+      icon: 'emberdance',
+      cool: 11,
+      wind: 0.45,
+      fly: 0,
+      rest: 1.6,
+      range: 4,
+      radius: 6.5,
+      reach: 0,
+      move: 'tsumuji',
+      sound: ['blaze', 'boom'],
+      blade: true,
+    }),
   ],
   naruto: [
     art('clone-barrage', 'Clone barrage', '#ffad27', 'Shadow clones join the combo.', {
@@ -221,6 +260,23 @@ export const kits = {
       move: 'slam',
       sound: ['poof', 'boom'],
     }),
+    art(
+      'beast-bomb',
+      'Tailed beast bomb',
+      '#b48bff',
+      'Red and blue chakra, pressed into one dark sphere.',
+      {
+        icon: 'beast',
+        cool: 18,
+        wind: 0.9,
+        fly: 0.5,
+        rest: 1.6,
+        range: 32,
+        radius: 9,
+        move: 'overhead',
+        sound: ['gather', 'boom'],
+      },
+    ),
   ],
   sasuke: [
     art('kusanagi', 'Sword of Kusanagi', '#a9b8ff', 'Three cuts with a lit blade.', {
@@ -270,6 +326,18 @@ export const kits = {
       radius: 9,
       move: 'raise',
       sound: ['birds', 'thunder'],
+    }),
+    art('chidori-stream', 'Chidori stream', '#a9c4ff', 'Lightning runs out of the whole body.', {
+      icon: 'stream',
+      cool: 11,
+      wind: 0.55,
+      fly: 0,
+      rest: 1,
+      range: 5,
+      radius: 6,
+      reach: 0,
+      move: 'release',
+      sound: ['birds', 'zap'],
     }),
   ],
   sakura: [
@@ -326,6 +394,23 @@ export const kits = {
         reach: 0,
         move: 'release',
         sound: ['chime', 'boom'],
+      },
+    ),
+    art(
+      'boulder-throw',
+      'Boulder throw',
+      '#d9c4a0',
+      'She tears a rock from the ground and throws it.',
+      {
+        icon: 'boulder',
+        cool: 11,
+        wind: 0.85,
+        fly: 0.55,
+        rest: 1.2,
+        range: 24,
+        radius: 5.5,
+        move: 'overhead',
+        sound: ['rumble', 'boom'],
       },
     ),
   ],
@@ -386,6 +471,23 @@ export const kits = {
       move: 'stare',
       sound: ['gather', 'boom'],
     }),
+    art(
+      'purple-lightning',
+      'Purple lightning',
+      '#c39bff',
+      'A straight spear of violet lightning.',
+      {
+        icon: 'spear',
+        cool: 11,
+        wind: 0.42,
+        fly: 0.1,
+        rest: 1,
+        range: 26,
+        radius: 4,
+        move: 'thrust',
+        sound: ['birds', 'thunder'],
+      },
+    ),
   ],
   itachi: [
     art('shuriken', 'Shuriken fan', '#e6b8b8', 'Five stars, each on its own curve.', {
@@ -431,6 +533,23 @@ export const kits = {
       move: 'command',
       sound: ['blaze', 'slash'],
     }),
+    art(
+      'phoenix-fire',
+      'Phoenix sage fire',
+      '#ff8b3d',
+      'Six small flames, each hunting its own way.',
+      {
+        icon: 'phoenix',
+        cool: 11,
+        wind: 0.75,
+        fly: 0.7,
+        rest: 1.1,
+        range: 24,
+        radius: 5,
+        move: 'breath',
+        sound: ['blaze', 'boom'],
+      },
+    ),
   ],
   annie: [
     art('low-kick', 'Low kick', '#9fd0ff', 'Her father’s style: shin, ribs, head.', {
@@ -480,6 +599,18 @@ export const kits = {
         sound: ['thunder', 'boom'],
       },
     ),
+    art('crystal-bloom', 'Crystal bloom', '#bdf4ff', 'Hardened spikes burst out around her.', {
+      icon: 'spikes',
+      cool: 11,
+      wind: 0.55,
+      fly: 0,
+      rest: 1.6,
+      range: 5,
+      radius: 6.5,
+      reach: 0,
+      move: 'release',
+      sound: ['gather', 'crystal'],
+    }),
   ],
 }
 export const kitFor = (id) => kits[id] ?? kits.male

@@ -377,6 +377,7 @@ export const effects = {
       m.position.copy(fall(u))
       m.rotation.set(age * 7, age * 3, 0)
       m.scale.setScalar(1.25 * smooth(u, 0, 0.15))
+      f.hot = 1
       f.tone.set('#ff4a12')
     })
     s.put('flame', s.wind * 0.75, s.hit + 0.12, (u, _, m, f) => {
@@ -593,7 +594,8 @@ export const effects = {
       const gone = smooth(u, 0.86, 0.95)
       m.position.copy(s.to)
       m.position.y += 7 * (1 - fall ** 2)
-      m.rotation.set(0.24 * (1 - fall), s.yaw, 0, 'YXZ')
+      // It lands turned, so its face shows past the coat.
+      m.rotation.set(0.24 * (1 - fall), s.yaw + 2.15, 0, 'YXZ')
       m.scale
         .set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5)
         .multiplyScalar(1.4 * smooth(u, 0, 0.08) * (1 - gone))
@@ -1229,6 +1231,289 @@ export const effects = {
     steam(s.end - 0.7, s.end, 0.6)
     boom(s, spot.clone(), 5, { t: s.wind, dome: 0.8, dirt: 0.8 })
     boom(s, s.to, s.radius, { dirt: 1.5 })
+  },
+
+  // The fifth power of each character.
+  'sky-rift'(s) {
+    const tone = s.color
+    s.saber('katana-male', 0, s.end)
+    trail(s, tone)
+    // The cut stays in the air, then opens.
+    s.put('bolt', s.wind * 0.42, s.hit + 0.5, (u, _, m, f) => {
+      m.position.copy(s.from).y += 1.15
+      m.rotation.set(0, s.yaw, 0)
+      Object.assign(f, {
+        len: s.span + 1.5,
+        wide: 0.03 + 0.05 * u,
+        sway: 0.03,
+        alpha: 0.7 * fade(u, 0.1, 0.35),
+      })
+      f.tone.set(tone)
+    })
+    for (let i = 0; i < 7; i++)
+      s.put('slash', s.hit + 0.045 * i, s.hit + 0.045 * i + 0.4, (u, _, m, f) => {
+        m.position.lerpVectors(s.from, s.to, (i + 0.5) / 7).y += 1.1 + 0.4 * Math.sin(i * 2)
+        m.rotation.set(0.4 * Math.sin(i * 3), s.yaw + i * 1.1, 0.7 * Math.cos(i * 2.3), 'YXZ')
+        m.scale.setScalar(2.1 + 0.5 * Math.sin(i))
+        Object.assign(f, { k: 1 - (1 - u) ** 2, seed: i })
+        f.tone.set(i % 2 ? '#ffffff' : tone)
+      })
+    boom(s, s.to, s.radius, { dome: 0.5 })
+  },
+  'ember-dance'(s) {
+    s.saber('katana-female', 0, s.end)
+    for (let i = 0; i < 3; i++)
+      s.put('slash', 0.1 + i * 0.13, s.hit + 0.25 + i * 0.1, (u, age, m, f) => {
+        m.position.copy(s.feet).y += 0.6 + i * 0.5
+        m.rotation.set(0.12 * (i - 1), s.yaw - age * 15 + i * 2.1, 0, 'YXZ')
+        m.scale.setScalar(1.7 + i * 0.35 + 1.2 * u)
+        Object.assign(f, { k: 0.8, alpha: fade(u, 0.15, 0.6), seed: i })
+        f.tone.set(i === 1 ? '#ffd27a' : s.color)
+      })
+    // Twelve fires walk outward in a ring.
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * 2 * pi
+      s.put('flame', s.hit - 0.12 + 0.012 * i, s.end, (u, _, m, f) => {
+        const r = s.radius * (0.3 + 0.62 * (1 - (1 - clamp(u * 2.2)) ** 2))
+        const turn = a + u * 1.3
+        m.position.copy(s.to)
+        m.position.x += Math.cos(turn) * r
+        m.position.z += Math.sin(turn) * r
+        Object.assign(f, {
+          spread: 0.55,
+          rise: 2.4 * (1 - 0.6 * u),
+          size: 1.15 * (1 - 0.6 * u),
+          alpha: 0.9 * (1 - smooth(u, 0.5, 1)),
+        })
+        f.tone.set('#ff4f16')
+        f.edge.set('#ffe08a')
+      })
+    }
+    boom(s, s.to, s.radius, { dome: 0.35, dirt: 0.6 })
+  },
+  'beast-bomb'(s) {
+    const above = (m) => m.copy(s.hand).setY(s.hand.y + 0.75)
+    const place = (age, m) => {
+      const go = clamp((age - s.wind) / (s.hit - s.wind))
+      if (go <= 0) above(m)
+      else m.lerpVectors(above(v), strikeFrom(s, 1.4), go)
+    }
+    for (const [tone, spread, seed] of [
+      ['#ff4b5c', 2.6, 0],
+      ['#5b8cff', 2.1, 9],
+    ])
+      s.put('burst', 0.04, s.wind, (u, _, m, f) => {
+        above(m.position)
+        Object.assign(f, {
+          k: (u * 2) % 1,
+          inward: 1,
+          spread,
+          size: 0.17,
+          seed,
+          alpha: fade(u, 0.15, 0.9),
+        })
+        f.tone.set(tone)
+      })
+    s.put('orb', 0.1, s.hit, (_, age, m, f) => {
+      place(age, m.position)
+      m.rotation.set(age * 5, age * 8, 0)
+      m.scale.setScalar(0.42 * smooth(age, 0.1, s.wind * 0.85))
+      Object.assign(f, { spin: 14, hot: 0.12, alpha: 1.4 })
+      f.tone.set('#2a1048')
+      f.edge.set('#c79bff')
+    })
+    s.put('orb', 0.2, s.hit, (_, age, m, f) => {
+      place(age, m.position)
+      m.scale.setScalar(0.54 * smooth(age, 0.2, s.wind))
+      Object.assign(f, { spin: -9, hollow: 1, alpha: 0.8 })
+      f.tone.set('#ff5470')
+    })
+    s.put('arcs', 0.35, s.hit, (_, age, m, f) => {
+      place(age, m.position)
+      Object.assign(f, { fan: 1, len: 0.95, wide: 0.03, sway: 0.4, alpha: 0.9, seed: s.seed })
+      f.tone.set(s.color)
+    })
+    s.put('column', s.hit, s.hit + 0.9, (u, _, m, f) => {
+      m.position.copy(s.to)
+      m.scale.set(s.radius * 0.5 * (1 - 0.7 * u), 24, s.radius * 0.5 * (1 - 0.7 * u))
+      Object.assign(f, { alpha: 1.1 * (1 - u) ** 1.5, hot: 0.7 })
+      f.tone.set('#a86bff')
+    })
+    for (let i = 0; i < 3; i++)
+      s.put('ring', s.hit + 0.1 * i, s.hit + 0.9 + 0.1 * i, (u, _, m, f) => {
+        m.position.copy(s.to).y += 0.3 + i * 1.6
+        m.scale.setScalar(s.radius * (1.5 - 0.3 * i))
+        f.k = 1 - (1 - u) ** 2
+        f.tone.set(i % 2 ? '#ff6b86' : s.color)
+      })
+    boom(s, s.to, s.radius, { dirt: 1.4, tone: '#a86bff', edge: '#ffd5e4' })
+  },
+  'chidori-stream'(s) {
+    s.put('burst', 0.02, s.wind, (u, _, m, f) => {
+      m.position.copy(s.feet).y += 1
+      Object.assign(f, { k: u, inward: 1, spread: 2, size: 0.1, alpha: fade(u, 0.2, 0.9) })
+      f.tone.set(s.color)
+    })
+    for (let i = 0; i < 4; i++)
+      s.put('arcs', s.wind * 0.35 + i * 0.05, s.end, (u, _, m, f) => {
+        m.position.copy(s.feet).y += 0.15 + 0.5 * i
+        m.scale.y = i ? 0.45 : 0.08
+        Object.assign(f, {
+          fan: 1,
+          len: s.radius * (0.25 + 0.8 * smooth(u, 0.05, 0.35)) * (1 - 0.12 * i),
+          wide: 0.05,
+          sway: 0.75,
+          alpha: 1 - smooth(u, 0.45, 1),
+          seed: s.seed + i * 7,
+        })
+        f.tone.set(i % 2 ? '#ffffff' : '#7fa2ff')
+      })
+    s.put('orb', s.wind * 0.5, s.hit + 0.35, (u, _, m, f) => {
+      m.position.copy(s.feet).y += 0.95
+      m.scale.set(0.8 + 1.4 * u, 1.3 + u, 0.8 + 1.4 * u)
+      Object.assign(f, { spin: 18, hollow: 1, alpha: 0.6 * fade(u, 0.2, 0.6) })
+      f.tone.set(s.color)
+    })
+    boom(s, s.to, s.radius, { dirt: 0.5, dome: 0.4 })
+  },
+  'boulder-throw'(s) {
+    const lift = (age) => smooth(age, s.wind * 0.18, s.wind * 0.7)
+    s.put('crack', s.wind * 0.15, s.end, (u, age, m, f) => {
+      m.position.copy(s.from).y += 0.035
+      m.scale.setScalar(1.9)
+      Object.assign(f, { k: clamp(age / 0.3), alpha: 1 - smooth(u, 0.6, 1), hot: 0.2 })
+      f.tone.set(s.color)
+    })
+    s.put('rock', s.wind * 0.18, s.hit, (_, age, m, f) => {
+      const go = clamp((age - s.wind) / (s.hit - s.wind))
+      const up = w.copy(s.hand).setY(lerp(s.feet.y - 0.6, s.hand.y + 1.05, lift(age)))
+      if (go > 0) up.lerp(v.copy(s.to).setY(s.to.y + 0.8), go).y += 2.2 * Math.sin(pi * go)
+      m.position.copy(up)
+      m.rotation.set(go * 7 + age, age * 0.7, go * 3)
+      m.scale.setScalar(0.42 * smooth(age, s.wind * 0.18, s.wind * 0.45))
+      f.hot = 0
+      f.tone.set('#5b4632')
+    })
+    s.put('rubble', s.wind * 0.2, s.wind + 0.6, (u, _, m, f) => {
+      m.position.copy(s.from)
+      Object.assign(f, {
+        k: u,
+        spread: 1.7,
+        rise: 4,
+        drop: 4.5,
+        size: 0.13,
+        spin: 12,
+        hot: 0,
+        sway: 0,
+      })
+      f.tone.set(s.soil)
+      f.edge.set(s.soil).multiplyScalar(0.55)
+    })
+    boom(s, s.to, s.radius, { dirt: 1.7, dome: 0.25 })
+    petals(s, s.to, s.radius * 0.5, s.hit, { high: 0.5 })
+  },
+  'purple-lightning'(s) {
+    palmStorm(s, { tone: '#a26bff', edge: '#f4e6ff', arcs: 1.2, end: s.hit + 0.3 })
+    for (let i = 0; i < 3; i++)
+      s.put('bolt', s.wind + 0.02 * i, s.hit + 0.4 + 0.05 * i, (u, _, m, f) => {
+        const start = s.release ?? s.hand
+        m.position.copy(start)
+        m.lookAt(strikeFrom(s, 0.9))
+        Object.assign(f, {
+          len: Math.max(1, start.distanceTo(s.to)),
+          wide: i ? 0.07 : 0.2,
+          sway: i ? 0.8 : 0.16,
+          alpha: 1 - u * u,
+          seed: s.seed + i * 5,
+        })
+        f.tone.set(i ? s.color : '#efe0ff')
+      })
+    s.put('arcs', s.hit, s.hit + 0.8, (u, _, m, f) => {
+      m.position.copy(s.to).y += 0.6
+      Object.assign(f, { fan: 1, len: s.radius, wide: 0.07, sway: 0.8, alpha: 1 - u })
+      f.tone.set(s.color)
+    })
+    boom(s, s.to, s.radius)
+  },
+  'phoenix-fire'(s) {
+    const lips = (m) => m.copy(s.eye).addScaledVector(s.dir, 0.25)
+    for (let i = 0; i < 6; i++) {
+      const side = (i % 2 ? 1 : -1) * (0.8 + 0.7 * (i >> 1))
+      const t0 = s.wind - 0.2 + i * 0.045,
+        t1 = s.hit - 0.1 + i * 0.04
+      const a = i * 1.9
+      const spot = (u, m) => {
+        lips(m)
+        w.copy(s.to).y += 0.9
+        w.x += Math.cos(a) * s.radius * 0.36
+        w.z += Math.sin(a) * s.radius * 0.36
+        m.lerp(w, u)
+        const bow = Math.sin(pi * u) * side * 1.7
+        m.x += s.dir.z * bow
+        m.z -= s.dir.x * bow
+        m.y += Math.sin(pi * u) * (0.8 + 0.3 * i)
+      }
+      s.put('orb', t0, t1, (u, _, m, f) => {
+        spot(u, m.position)
+        m.scale.setScalar(0.18 + 0.2 * smooth(u, 0, 0.3))
+        Object.assign(f, { spin: 9, hot: 1, alpha: 1.3 })
+        f.tone.set('#ff5a18')
+        f.edge.set('#ffe69a')
+      })
+      s.put('flame', t0, t1 + 0.55, (u, age, m, f) => {
+        const go = clamp((age - t0) / (t1 - t0))
+        spot(go, m.position)
+        const out = clamp((age - t1) / 0.55)
+        Object.assign(f, {
+          spread: 0.28 + 0.9 * out,
+          rise: 0.9 + out,
+          size: 0.75 + 0.9 * out,
+          alpha: 1 - out,
+        })
+        f.tone.set('#ff4a10')
+        f.edge.set('#ffd768')
+      })
+    }
+    boom(s, s.to, s.radius, { dome: 0.4 })
+  },
+  'crystal-bloom'(s) {
+    gather(s, { size: 0.7 })
+    gather(s, { size: 0.7, hand: 'off' })
+    for (let i = 0; i < 26; i++) {
+      const ring = i < 9 ? 0 : 1
+      const a = ring ? ((i - 9) / 17) * 2 * pi : (i / 9) * 2 * pi
+      const r = ring ? 0.8 : 0.42
+      const at = s.hit - 0.1 + 0.1 * ring + 0.004 * i
+      s.put('crystal', at, s.end, (u, _, m, f) => {
+        const jag = Math.sin(i * 5.3)
+        m.position.copy(s.to)
+        m.position.x += Math.cos(a) * s.radius * (r + 0.05 * jag)
+        m.position.z += Math.sin(a) * s.radius * (r + 0.05 * jag)
+        m.position.y -= 0.15
+        // Each spike leans away from her.
+        m.rotation.set(0.6 * Math.sin(a), 0, -0.6 * Math.cos(a))
+        const size = 0.55 + 0.3 * ring + 0.15 * jag
+        m.scale.set(size, 1.7 + 1.1 * ring + 0.6 * jag, size)
+        f.k = smooth(u, 0, 0.08) * (1 - smooth(u, 0.8, 1))
+        f.tone.set(s.color)
+      })
+    }
+    s.put('shards', s.hit, s.hit + 1, (u, _, m, f) => {
+      m.position.copy(s.to)
+      Object.assign(f, {
+        k: u,
+        spread: s.radius,
+        rise: 7,
+        drop: 7,
+        size: 0.22,
+        spin: 14,
+        sway: 0,
+        hot: 0.6,
+      })
+      f.tone.set(s.color)
+      f.edge.set('#ffffff')
+    })
+    boom(s, s.to, s.radius, { dome: 0.3, dirt: 0.8 })
   },
 }
 

@@ -42,14 +42,14 @@ try {
   await page.goto('http://localhost:5194/?realm=sand')
   await wait(/M +Travel/)
   for (const [start, name, target] of [
-    ['u', 'critical', /Critical care +E/],
-    ['o', 'office', /Kazekage office +E/],
+    ['u', 'critical', /Critical care +F/],
+    ['o', 'office', /Kazekage office +F/],
   ]) {
     await key(start)
     await wait(/E +Enter/)
-    await key('e')
+    await key('f')
     await walk('w', /Change floor/)
-    await key('e')
+    await key('f')
     await wait(/Upper gallery/)
     await walk('w', /Middle doors/)
     await walk('a', target)
@@ -58,9 +58,9 @@ try {
     await key('k')
     await walk('d', /Middle doors/)
     await walk('w', /Change floor/)
-    await key('e')
+    await key('f')
     await wait(/Main hall/)
-    await key('q')
+    await key('o')
     await wait(/E +Enter/)
   }
   for (const [i, a] of addresses.entries()) {
@@ -71,10 +71,10 @@ try {
       .getByRole('button', { name: '↳ ' + a.name, exact: true })
       .click({ timeout: 6000 })
     await wait(/E +Enter/)
-    await key('e')
+    await key('f')
     await wait(/Q +Exit/)
     if (i < 13) await shot('site-' + i)
-    await key('q')
+    await key('o')
     await wait(/E +Enter/)
   }
   assert.deepEqual(errors, [])

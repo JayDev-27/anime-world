@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { argv } from 'node:process'
 import assert from 'node:assert/strict'
 import console from 'node:console'
-import { become, chromium } from './chrome.mjs'
+import { become, chromium, unlockParty } from './chrome.mjs'
 import { preview } from 'vite'
 import { cast } from '../src/world/naruto/character/shinobi.js'
 
@@ -15,6 +15,7 @@ try {
   if (save) await mkdir(dir, { recursive: true })
   browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
+  await unlockParty(page)
   page.setDefaultTimeout(11000)
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -101,7 +102,7 @@ try {
   await page.getByText('Leave Hokage Residence', { exact: false }).waitFor()
   await wait(300)
   await shot('office')
-  await key('e')
+  await key('f')
   await page.getByText('Enter Hokage Residence', { exact: false }).waitFor()
   await shot('porch')
   await page.locator('#action').click()
@@ -128,16 +129,16 @@ try {
   await page.setViewportSize({ width: 1600, height: 900 })
   await travel('river')
   await shot('arrival')
-  await key('e')
+  await key('f')
   await page.locator('#conversation').waitFor()
   await shot('conversation')
-  await key('e')
+  await key('f')
   await key('h')
   await shot('shore')
   await hold('w', false)
   await state('water', 'wading')
   await state('water', 'swimming')
-  await wait(940)
+  await wait(2600)
   await shot('crossing')
   await release('w')
   await wait(450)
@@ -178,11 +179,11 @@ try {
       await release('w')
       await wait(250)
     }
-    await key('e')
+    await key('f')
     await page.locator('#conversation').waitFor()
     await wait(180)
     await shot(hero.id)
-    await key('e')
+    await key('f')
     await page.locator('#conversation').waitFor({ state: 'hidden' })
     await become(page, hero.id)
     await page.waitForSelector('#conversation[data-nearby~="' + hero.id + '"]', {

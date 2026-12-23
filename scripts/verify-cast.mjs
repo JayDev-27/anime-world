@@ -69,7 +69,7 @@ try {
   assert.equal(await slot.inputValue(), '0')
   assert.equal(await mode.inputValue(), '0')
   await page.waitForSelector('#jump:enabled', { state: 'attached', timeout: 2800 })
-  await key('q')
+  await key('u')
   await page.locator('#drop:not([hidden])').waitFor({ state: 'attached', timeout: 5200 })
   await become(page, 'sasuke')
   await key('y')
@@ -85,7 +85,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#mode').value === '0')
   assert.equal(await slot.inputValue(), '1')
   await page.locator('#drop:not([hidden])').waitFor({ state: 'attached', timeout: 3500 })
-  await key('x')
+  await key('o')
   await page.locator('#jump:not([hidden])').waitFor({ state: 'attached', timeout: 5100 })
   await key('y')
   await page.reload()
@@ -95,7 +95,7 @@ try {
   assert.equal(await slot.inputValue(), '1')
   await page.close()
   const phone = await browser.newPage({
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 844, height: 390 },
     isMobile: true,
     hasTouch: true,
     deviceScaleFactor: 2,
@@ -107,17 +107,17 @@ try {
   assert.equal(await phone.locator('#mode').inputValue(), '1')
   await phone.locator('#action').tap()
   await phone.locator('#action').getByText('Leave Ichiraku Ramen').waitFor({ timeout: 5000 })
-  await phone.locator('#party [data-slot=kakashi]').tap()
-  await phone.waitForFunction(() => document.querySelector('#model-slot').value === '2')
+  // A phone shows a party of two.
+  assert.equal(await phone.locator('#party [data-slot]').count(), 2)
+  await phone.locator('#party [data-slot=naruto]').tap()
+  await phone.waitForFunction(() => document.querySelector('#model-slot').value === '0')
   assert.equal(await phone.locator('#mode').inputValue(), '0')
   await phone.locator('#action').tap()
   await phone.locator('#action').getByText('Enter Ichiraku Ramen').waitFor({ timeout: 5500 })
   await phone.locator('#power-button').tap()
   await phone.waitForTimeout(1130)
   await shot('mobile', phone)
-  await phone.setViewportSize({ width: 844, height: 390 })
-  await phone.locator('#party [data-slot=sasuke]').tap()
-  await phone.waitForFunction(() => document.querySelector('#model-slot').value === '1')
+  await phone.setViewportSize({ width: 932, height: 430 })
   await phone.locator('#power-button').tap()
   await phone.waitForTimeout(1030)
   await shot('handheld', phone)

@@ -1,4 +1,4 @@
-/* global AudioNode, AudioBufferSourceNode, OscillatorNode, AudioDestinationNode, GainNode, document, window, navigator, localStorage, performance */
+/* global AudioNode, AudioBufferSourceNode, OscillatorNode, DynamicsCompressorNode, GainNode, document, window, navigator, localStorage, performance */
 import assert from 'node:assert/strict'
 import console from 'node:console'
 import { argv, env } from 'node:process'
@@ -34,7 +34,8 @@ try {
     })
     const connect = AudioNode.prototype.connect
     AudioNode.prototype.connect = function (target, ...rest) {
-      if (target instanceof AudioDestinationNode && this instanceof GainNode)
+      // The master volume runs through a limiter on its way out.
+      if (target instanceof DynamicsCompressorNode && this instanceof GainNode)
         state.outputs.push(this)
       return connect.call(this, target, ...rest)
     }
@@ -43,7 +44,7 @@ try {
       if (this.loop) {
         ++state.loops
         this.addEventListener('ended', () => state.ends++, { once: true })
-      } else if (this.buffer?.duration === 1) ++state.steps
+      } else ++state.steps
       return start.apply(this, args)
     }
     const bell = OscillatorNode.prototype.start
@@ -107,7 +108,7 @@ try {
   await page.waitForFunction(() => window.measureMix.loops === 1)
   await page.keyboard.down('d')
   try {
-    await page.waitForFunction(() => window.measureMix.steps > 0, undefined, { timeout: 6000 })
+    await page.waitForFunction(() => window.measureMix.steps > 0 && window.measureMix.outputs.length, undefined, { timeout: 6000 })
   } finally {
     await page.keyboard.up('d')
   }
@@ -147,11 +148,11 @@ try {
   await gate('leaf')
   console.log('Arrival lens', await mix())
   // The landing widens for the arch until the traveler is nine metres away.
-  await page.keyboard.down('s')
+  await page.keyboard.down('w')
   try {
     await frame(40, false)
   } finally {
-    await page.keyboard.up('s')
+    await page.keyboard.up('w')
   }
   await page.waitForFunction(() => window.measureMix.ends === 1)
   assert.equal(await page.evaluate(() => performance.timeOrigin), origin)

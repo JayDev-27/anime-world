@@ -162,7 +162,7 @@ try {
     }))
     assert.ok(line.extra <= 1 && line.overflow <= 1, JSON.stringify(line))
     pages.push(line.text)
-    await press('e')
+    await press('f')
   }
   assert.equal(pages.join(' '), dialogue[1][1][1])
   await step('sage-2')
@@ -183,7 +183,9 @@ try {
   })
   await open('play&gate=leaf&traveler=female')
   await find('#crossing-veil').waitFor({ state: 'detached' })
+  await page.keyboard.down('s')
   await until('#waygate')
+  await page.keyboard.up('s')
   await audit('hud')
   await find('#companion-toggle').press('Enter')
   await until('#companion[open]')

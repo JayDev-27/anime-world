@@ -1,7 +1,10 @@
 import { stageParty } from '../../entry/party.js'
 import { screeObstacle } from './maps/scree.js'
 import { aimBoom, glideBoom, lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
-import { reactions } from '../../render/reactions.ts'
+import { impact, reactions } from '../../render/reactions.ts'
+import { combat } from '../../shared/combat/controller.js'
+import { bystanders } from '../../shared/combat/bystanders.js'
+import { eyeView, firstPerson } from '../../shared/view.js'
 import { timeline } from '../../render/timeline.ts'
 import { device } from '../../render/device.ts'
 import { activatesControl, listenRealm, ownRenderer, onRealmExit } from '../../shared/realm-life.js'
@@ -80,7 +83,8 @@ export async function explore() {
   const gate = realmGate(scene, shrine)
   const forest = buildForest(scene, ground, clear, camera)
   const architecture = buildArchitecture(scene, buildings)
-  const artisans = buildArtisans(scene, camera)
+  const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
+  const artisans = buildArtisans(scene, camera, folk)
   const effects = [
     landscape(scene),
     shrineSetting(scene),
@@ -100,7 +104,7 @@ export async function explore() {
  <div id="practice" hidden><span></span><div><i></i></div></div><div id="bout" hidden></div><div id="actions"><button id="spar" hidden></button><button id="train" hidden></button><button id="talk" hidden></button><span id="threshold" hidden></span></div><div class="skills"><button id="strike" hidden></button><button id="guard" hidden></button></div>
  <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><nav><button id="storm">Rain</button><button id="route" aria-expanded="false">Map · M</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
  <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Valley map" hidden></aside>
- <footer>WASD  Move   Shift  Run   Space  Jump   Mouse  Look   M  Map</footer>
+ <footer>WASD  Move   Shift  Run   Space  Jump   V  View   M  Map</footer>
  <button id="valley-jump" data-key="Space">Jump</button>`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
@@ -178,11 +182,33 @@ export async function explore() {
       return
     return { ...d, house: house ?? openHouse(door), open: 1 }
   }
+  // Pressing against the frame beside an open door slides toward the opening.
+  function towardDoor(dx, dz) {
+    const door = !room && !lift && (dx || dz) && nearDoor(x, z)
+    if (!door) return 0
+    const d = { ...door, ...anchors(door, { depth: door.building.d / 2 - 0.18 }) }
+    const { along, across } = portalPoint(d, false, x, z)
+    const inward = -(dx * d.dx + dz * d.dz)
+    const off = Math.abs(across) - (d.width * 0.5 - 0.38)
+    if (off <= 0 || off > 0.8 || along > 2.6 || inward < Math.hypot(dx, dz) * 0.6) return 0
+    return -Math.sign(across) * Math.min(off, inward)
+  }
   const paint = ink(renderer, camera)
   const traveler = new T.Group()
   const squad = company(traveler),
     pose = squad.recruit(0x3b4a66, 0, travelerSlot()),
     flush = squad.seal()
+  const strikes = combat(scene, {
+    open: (u, v) => !blocked(u, v, forest.trunks) && !screeObstacle(u, v),
+    floor: (u, v) => floor(u, v),
+    aim: (range, heading) => folk.aim({ x, y: body.y, z }, heading, range),
+    land(attack, point, slot) {
+      folk.strike(point, attack.radius, slot, { x, y: body.y, z })
+      impact(scene, point, 'earth', attack.radius > 3)
+    },
+  })
+  const sight = eyeView({ blocked: () => !panel.hidden || !!chat.id || !!duel.state })
+  ui.querySelector('#light').after(sight.button)
   const renderDoor = doorwayView(renderer, traveler)
   const showAtlas = atlas(panel, travel, () => menu(false))
   const explore = explorer({
@@ -193,6 +219,7 @@ export async function explore() {
       [rain, 'rain', 'Change weather'],
       [route, 'map', 'Map (M)'],
       [light, 'sun', 'Change time of day'],
+      [sight.button, 'eye', 'Change view (V)'],
       [ui.querySelector('nav a'), 'exit', 'Exit to title'],
     ],
     pins: stops.map(([, , a, b]) => ({ x: a, z: b })),
@@ -311,14 +338,16 @@ export async function explore() {
   keyButton(dress(ui.querySelector('#valley-jump'), 'jump', 'jump'), ['Space'])
   canvas.onpointerdown = (e) => {
     if (busy()) return
-    canvas.setPointerCapture(e.pointerId)
+    // A hidden mouse already belongs to the canvas, and capturing it throws.
+    if (!document.pointerLockElement) canvas.setPointerCapture(e.pointerId)
     if (!panel.hidden) menu(false)
   }
   function look(dx, dy) {
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
       tilt + ((dy * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
-      -0.12,
+      // Through the traveler's own eyes there is a sky to look up at.
+      firstPerson() ? -1.1 : -0.12,
       1.05,
     )
   }
@@ -363,16 +392,37 @@ export async function explore() {
     lastBoom
   const arm = {}
   function frame(_now, dt) {
+    sight.unveil()
     t += dt
+    folk.begin(dt, { x, y: body.y, z })
+    if (!firstPerson() && tilt < -0.12) tilt = Math.min(-0.12, tilt + dt * 4)
     night += (+dark - night) * (1 - Math.exp(-dt * 1.55))
     if (document.querySelector('dialog[open]')) keys.clear()
     shower += (+wet - shower) * (1 - Math.exp(-dt * 1.25))
     route.disabled = busy()
     ui.querySelector('#actions').hidden = !!chat.id
     if (chat.id) keys.clear()
+    const swing = strikes.move(dt, {
+      on:
+        !room &&
+        !crossing &&
+        !act &&
+        panel.hidden &&
+        !chat.id &&
+        !duel.state &&
+        !drill.state &&
+        !house &&
+        swimming(x, z) < 0.2,
+      x,
+      y: body.y,
+      z,
+      yaw,
+      air: lift > 0,
+      moving: ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => keys.has(k)) || !!stick.x || !!stick.y,
+    })
     const run = !drill.carrying && (keys.has('ShiftLeft') || keys.has('ShiftRight') || sprinting())
-    const forward = act ? 0 : clamp(keys.has('KeyW') - keys.has('KeyS') + stick.y, -1, 1),
-      right = act ? 0 : clamp(keys.has('KeyD') - keys.has('KeyA') + stick.x, -1, 1)
+    const forward = act || swing.held ? 0 : clamp(keys.has('KeyW') - keys.has('KeyS') + stick.y, -1, 1),
+      right = act || swing.held ? 0 : clamp(keys.has('KeyD') - keys.has('KeyA') + stick.x, -1, 1)
     const onSteps = surface?.at != null
     const wetFeet = room || crossing ? 0 : swimming(x, z)
     body.sprint += ((run && (forward || right) ? 1 : 0) - body.sprint) * (1 - Math.exp(-dt * 12))
@@ -390,12 +440,20 @@ export async function explore() {
     const step = (pace * dt) / Math.max(1, Math.hypot(forward, right))
     const sx = Math.sin(yaw),
       cz = Math.cos(yaw)
-    const dx = (right * cz - forward * sx) * step,
-      dz = (-forward * cz - right * sx) * step
+    let dx = (right * cz - forward * sx) * step + swing.x,
+      dz = (-forward * cz - right * sx) * step + swing.z
+    if (!crossing && !swing.held) {
+      const slide = towardDoor(dx, dz)
+      const door = slide && nearDoor(x, z)
+      if (door) {
+        dx += door.dz * slide
+        dz -= door.dx * slide
+      }
+    }
     let a = x,
       b = z,
       deck = 0
-    crossing ??= thresholdAt(dx, dz)
+    if (!swing.held) crossing ??= thresholdAt(dx, dz)
     if (crossing) {
       const d = crossing
       const wasInside = !!room
@@ -454,7 +512,7 @@ export async function explore() {
       if (dx && !collides(x + dx * scale, z)) x += dx * scale
       if (dz && !collides(x, z + dz * scale)) z += dz * scale
     }
-    if (keys.delete('Space') && !act && !crossing && surface?.at == null && lift === 0) {
+    if (keys.delete('Space') && !act && !swing.held && !crossing && surface?.at == null && lift === 0) {
       const watered = !room && !drill.carrying && !duel.state && splashOrClimb(wetFeet, dx, dz)
       if (!watered && wetFeet < 0.2) velocity = room ? 5 : 7.2
     }
@@ -466,6 +524,7 @@ export async function explore() {
       body.yaw = moment.yaw
       if (moment.done) act = null
     }
+    if (swing.held) body.yaw = swing.yaw
     velocity -= 18 * dt
     lift = Math.max(0, lift + velocity * dt)
     if (!lift) velocity = 0
@@ -477,7 +536,7 @@ export async function explore() {
     let y = T.MathUtils.lerp(height, plateau(z) - 1.72 + 0.397 * body.gait, swim) + lift + deck,
       len = Math.hypot(x - a, z - b)
     if (moment) y = moment.plunge === undefined ? Math.max(moment.y, height) : moment.y
-    if (len > 0.00001) body.yaw = Math.atan2(x - a, z - b)
+    if (len > 0.00001 && !swing.held) body.yaw = Math.atan2(x - a, z - b)
     const climb = room || crossing || !len ? 0 : floor(x, z) - floor(a, b)
     const grade = len > 0.00001 && !lift ? clamp(climb / len, -2, 2) : 0
     body.grade = ((body.grade ?? 0) - grade) * Math.exp(-dt * 12) + grade
@@ -511,6 +570,7 @@ export async function explore() {
       }),
       t,
     )
+    strikes.pose(dt, pose.rig.root, pose.rig, camera)
     duel.playerTrail(blade, t, body.combat?.cut ?? 0)
     flush()
     const cut = body.reset
@@ -604,7 +664,18 @@ export async function explore() {
       target.y += ((focus.y - y) * 0.5 - (room ? 0.64 : 0.35)) * k
     }
     camera.lookAt(target)
+    strikes.lens(camera)
+    if (!chat.id && !speaking && !duel.state)
+      sight.apply(
+        camera,
+        { x, y: y + 1.56 - 0.9 * swim, z, yaw, pitch: -tilt },
+        traveler,
+        dt,
+        !!strikes.casting,
+        cut,
+      )
     camera.updateMatrixWorld()
+    canvas.dataset.folk = folk.report({ x, y, z }, yaw)
     if (!crossing && house) house.update(camera, t, night, body)
     else if (!crossing) {
       architecture(t, night, crossing, shower, camera.position)
@@ -665,12 +736,12 @@ export async function explore() {
     })
     const hint = ui.querySelector('footer')
     const controls = duel.state
-      ? 'J  Cut    K  Guard    B  Leave    First to three'
+      ? 'Click  Cut    K  Guard    B  Leave    First to three'
       : swim > 0.2
         ? 'WASD  Swim    Shift  Fast stroke    Mouse  Look'
         : room && house.rooms.length > 1
           ? 'WASD  Walk   Mouse  Look   Follow the wooden steps between floors'
-          : 'WASD  Move   Shift  Run   Space  Jump   Mouse  Look   M  Map'
+          : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map'
     if (hint.textContent !== controls) hint.textContent = controls
     particles.step(
       dt,

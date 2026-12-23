@@ -37,7 +37,7 @@ test('the plane accepts real crossings and rejects side passes, flight and warps
   assert.ok(!crosses(point(-0.5, 0, 5), point(0.5, 0, 5)))
   assert.ok(!crosses(point(6), point(-0.1)))
 })
-test('six gate motifs share a bounded batch count and finite geometry', () => {
+test('seven gate motifs share a bounded batch count and finite geometry', () => {
   for (const id of Object.keys(realms)) {
     const gate = arch(id)
     gate.select(destinations(id)[0])

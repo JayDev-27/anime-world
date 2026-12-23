@@ -78,7 +78,8 @@ try {
     assert.match(await page.locator('.port-clock').innerText(), new RegExp(h + ':'))
   }
   await menu('Wait until 08:00')
-  await press('f')
+  // F leaves the building, so a resident indoors answers to T.
+  await press('t')
   await text.waitFor({ timeout: 1800 })
   await page.getByRole('button', { name: /Upstairs/ }).click({ timeout: 2300 })
   await shot('keepsake')
@@ -95,18 +96,18 @@ try {
       document.querySelector('#travel').textContent.includes('Go upstairs'),
     )
     await page.keyboard.up('w')
-    await press('e')
+    await press('f')
     await page.waitForFunction(() =>
       document.querySelector('#seaway h1').textContent.includes('Upstairs'),
     )
     await shot(name)
-    await press('e')
+    await press('f')
     await page.keyboard.down('w')
     await page.waitForFunction(() =>
       document.querySelector('#travel').textContent.includes('Leave building'),
     )
     await page.keyboard.up('w')
-    await press('e')
+    await press('f')
     await page.waitForFunction(() => document.querySelector('body>canvas').dataset.room === '')
   }
   await upstairs('mandolin')
@@ -118,7 +119,7 @@ try {
       Number(document.querySelector('body>canvas').dataset.position.split(',')[1]) < 80,
   )
   await page.keyboard.up('w')
-  await press('e')
+  await press('f')
   await page.waitForFunction(
     () => document.querySelector('body>canvas').dataset.room === '523',
     null,
@@ -126,7 +127,7 @@ try {
   )
   assert.match(await prompt.innerText(), /Nico/)
   await shot('shipyard')
-  await press('f')
+  await press((await prompt.innerText()).startsWith('T') ? 't' : 'f')
   await text.waitFor()
   assert.match(await text.innerText(), /Dock One/)
   await shot('shipwright')
@@ -148,7 +149,7 @@ try {
     await menu('Canal Café')
     await travel.click()
     await prompt.waitFor()
-    await press('e')
+    await press('f')
     await menu('Market Terrace')
     await page.waitForTimeout(320)
   }

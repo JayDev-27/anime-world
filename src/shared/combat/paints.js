@@ -244,7 +244,8 @@ function flame(dark) {
   const body = inv(smoothstep(0.25, 0.95, p.length().add(torn)))
   const heat = body.mul(inv(life.mul(0.8)))
   m.colorNode = dark
-    ? mix(ownColor('tone').mul(1.9), vec3(0.012, 0.004, 0.02), smoothstep(0.2, 0.75, heat))
+    ? // Black to the edge, with only a thin violet rim to read against the night.
+      mix(ownColor('tone').mul(0.9), vec3(0.006, 0.002, 0.012), smoothstep(0.03, 0.24, heat))
     : mix(ownColor('tone'), ownColor('edge'), pow(heat, 1.5)).mul(1.7)
   m.opacityNode = body
     .mul(inv(pow(life, 3)))
@@ -424,9 +425,14 @@ function rock() {
   const m = new T.MeshLambertNodeMaterial({ flatShading: true })
   const cell = mx_worley_noise_vec2(positionGeometry.mul(2.4))
   const seam = inv(smoothstep(0.02, 0.16, cell.y.sub(cell.x)))
-  m.colorNode = vec3(0.13, 0.085, 0.07)
+  // Without heat it is plain stone in its own tone.
+  m.colorNode = mix(
+    ownColor('tone').mul(inv(seam.mul(0.55))),
+    vec3(0.13, 0.085, 0.07),
+    own('hot').min(1),
+  )
   m.emissiveNode = mix(ownColor('tone'), vec3(1, 0.85, 0.4), seam.mul(0.5)).mul(
-    seam.mul(2.4).add(0.12),
+    seam.mul(2.4).add(0.12).mul(own('hot')),
   )
   return m
 }

@@ -160,9 +160,9 @@ export function expedition(mission) {
                 ? 'Entrance tunnel'
                 : remaining
                   ? a && !(data.seals & a.bit)
-                    ? 'E   Release seal'
+                    ? 'F   Release seal'
                     : 'Ravine · ' + remaining + ' seals remaining'
-                  : 'Barrier open · Follow the lanterns') + '     Q   Return'
+                  : 'Barrier open · Follow the lanterns') + '     O   Return'
       )
     },
   }

@@ -233,7 +233,7 @@ nav.innerHTML = tabs
   .join('')
 export function configureSettings() {
   realm = new URLSearchParams(location.search).get('realm')
-  local = ['demon-slayer', 'water-seven', 'sand'].includes(realm)
+  local = ['demon-slayer', 'black-clover', 'water-seven', 'sand'].includes(realm)
   document.body.classList.toggle('realm-hud', local)
   toggle.hidden = false
   available = rows.filter(([, id]) => !local || shared.has(id))
@@ -451,6 +451,8 @@ export function openSettings(category) {
           : 'Water Seven'
       : realm === 'demon-slayer'
         ? 'Swordsmith Village'
+        : realm === 'black-clover'
+          ? 'Clover Kingdom'
         : realm === 'sand'
           ? 'Hidden Sand'
           : 'Hidden Leaf'

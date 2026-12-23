@@ -152,6 +152,8 @@ export function forms(onActivate) {
     const id = slot ?? travelerSlot()
     if (!stands.has(id)) stands.set(id, { ...wayfarer(id, true), slot: id })
     if (slot) return stands.get(id)
+    // Both travelers can be on stage in a story scene. This one is in play.
+    document.body.dataset.travelerModel = id + '-v2'
     if (stand?.slot !== id) {
       stand?.actor.removeFromParent()
       stand = stands.get(id)

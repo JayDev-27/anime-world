@@ -1,4 +1,4 @@
-/* global process,console */
+/* global document,process,console */
 import { chromium } from './chrome.mjs'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -60,22 +60,26 @@ try {
   await p.keyboard.up('w')
   await capture('Arcade')
   await go('Chart Bureau')
-  await p.keyboard.press('e')
+  await p.keyboard.press('f')
+  await p.waitForSelector('canvas[data-view=room]')
+  await p.waitForTimeout(700)
   await capture('Room')
   await open()
   await capture('Water')
-  await p.keyboard.press('r')
-  await p.waitForTimeout(1300)
+  // There is no key for the water. The traveler jumps in and climbs out.
   await p.keyboard.down('w')
+  await p.waitForTimeout(250)
+  await p.keyboard.press('Space')
+  await p.waitForFunction(() => document.querySelector('body>canvas').dataset.swimming === 'true')
   await p.waitForTimeout(1300)
   await capture('Swim')
   await p.keyboard.up('w')
-  await p.keyboard.press('e')
+  await p.keyboard.press('f')
   await capture('Return')
   await go('Harbour Launch')
-  await p.keyboard.press('e')
+  await p.keyboard.press('f')
   await capture('Launch')
-  await p.keyboard.press('e')
+  await p.keyboard.press('f')
   await go('Outer Jetty')
   await capture('Ocean')
   console.log(errors.length)

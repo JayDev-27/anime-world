@@ -30,7 +30,7 @@ try {
   await page.locator('.slot.female').tap()
   await page.locator('#enter').tap()
   await page.waitForSelector('#mission[data-step="unlocks"]')
-  for (const [width, height] of [[1440, 810], [390, 844], [568, 320], [844, 390]]) {
+  for (const [width, height] of [[1440, 810], [568, 320], [932, 430], [844, 390]]) {
     await page.setViewportSize({ width, height })
     if (await page.locator('.quest-heading').isVisible()) await above('.quest-heading', '#award')
     await above('#award', '.quest-dialogue')

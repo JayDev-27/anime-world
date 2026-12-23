@@ -1,4 +1,5 @@
 /* global window,console,requestAnimationFrame */
+import process from 'node:process'
 import assert from 'node:assert/strict'
 import { chromium } from './chrome.mjs'
 import { blocked } from '../src/world/demon-slayer/maps/route.js'
@@ -11,7 +12,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 300))
   })
-  await page.goto('http://localhost:5247/?realm=demon-slayer&stop=orchard')
+  await page.goto((process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer&stop=orchard')
   await page.waitForFunction(() => window.valleyStats)
   for (const [name, x, z, yaw, drag] of [
     ['watershed', 48, -199.5, 1.19, -52],

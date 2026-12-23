@@ -56,7 +56,7 @@ try {
     )
   }
   await key('h')
-  await key('f')
+  await key('u')
   await key('m')
   await page.locator('#atlas').waitFor()
   await page.waitForTimeout(250)

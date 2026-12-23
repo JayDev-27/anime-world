@@ -1,5 +1,5 @@
 import { clamp } from '../shared/math.js'
-export const keysFor = { KeyJ: 'attack', KeyK: 'art', KeyF: 'block', Space: 'dodge' }
+export const keysFor = { Click: 'attack', KeyQ: 'art', KeyF: 'block', Space: 'dodge' }
 export function encounter(type) {
   const boss = type === 'titan'
   const hp = boss ? 150 : 60

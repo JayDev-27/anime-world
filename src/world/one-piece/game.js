@@ -570,7 +570,7 @@ export async function sail() {
   const reset = () => {
     pressed.clear()
   }
-  const chat = conversation(root, reset)
+  const chat = conversation(root, reset, () => !travel.hidden)
   function chartPosition() {
     const label = encounter
       ? 'Open Sea'
@@ -687,7 +687,7 @@ export async function sail() {
     if (document.querySelector('dialog[open]')) return
     if (chat.key(e)) return
     if (e.code === 'KeyC' && !e.repeat) boat?.merry ? voyage.look() : viewSwitch.onclick()
-    if (e.code === 'KeyE' && !e.repeat) board()
+    if (e.code === 'KeyF' && !e.repeat) board()
     if (e.code === 'Space' && menu.hidden) {
       e.preventDefault()
       if (!e.repeat) leap()
@@ -701,7 +701,7 @@ export async function sail() {
       y
     node.onpointerdown = (e) => {
       if (id !== null || chat.active) return
-      node.setPointerCapture(e.pointerId)
+      if (!document.pointerLockElement) node.setPointerCapture(e.pointerId)
       id = e.pointerId
       x = e.clientX
       y = e.clientY
@@ -801,7 +801,7 @@ export async function sail() {
         for (const gate of gates) gate.update(feet, dt, false)
         backdrop.update(feet, dt, false)
         write(title, result.title)
-        write(travel, 'E · ' + result.action)
+        write(travel, 'F · ' + result.action)
         travel.hidden = !result.action
         jumpButton.hidden = find('#route').hidden = find('#vista').hidden = true
         find('.guides').hidden = grounded = !swimming
@@ -1182,7 +1182,7 @@ export async function sail() {
                           : ''
     travel.classList.toggle('return-from-vista', overview)
     travel.hidden = threshold.busy || !!exitWater || !!lift || !action
-    write(travel, overview ? action : 'E · ' + action)
+    write(travel, overview ? action : 'F · ' + action)
     canvas.dataset.room = room ? String(room.door.id) : ''
     canvas.dataset.inside = room ? [room.x.toFixed(2), room.z.toFixed(2)].join(',') : ''
     canvas.dataset.height = camera.position.y.toFixed(2)

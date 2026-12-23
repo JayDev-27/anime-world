@@ -39,13 +39,24 @@ try {
   await p.getByRole('button', { name: 'Blue Station', exact: true }).click()
   await p.waitForTimeout(600)
   await shot('station')
+  const seated = (value) =>
+    p.waitForFunction(
+      (v) => document.querySelector('body>canvas').dataset.seated === String(v),
+      value,
+      { timeout: 5000 },
+    )
   for (const side of ['east', 'west']) {
-    await p.keyboard.press('e')
+    await p.keyboard.press('f')
     await phase('Boarding')
     await p.waitForTimeout(570)
     await shot(side + '-boarding', 'train')
     await phase('Departing')
     await shot(side + '-coach', 'train')
+    // The traveler takes a seat without being asked. E stands up.
+    await phase('At sea')
+    await seated(true)
+    await p.keyboard.press('f')
+    await seated(false)
     await p.keyboard.down('w')
     await p.waitForTimeout(960)
     await p.keyboard.up('w')
@@ -65,13 +76,11 @@ try {
     await phase('At sea')
     await p.waitForTimeout(410)
     await shot(side + '-aisle', 'train')
-    const seated = (value) =>
-      p.waitForFunction(
-        (v) => document.querySelector('body>canvas').dataset.seated === String(v),
-        value,
-        { timeout: 5000 },
-      )
-    await p.keyboard.press('e')
+    // Walk along the aisle to a free seat.
+    await p.keyboard.down('d')
+    await p.waitForFunction(() => document.querySelector('#travel').textContent.includes('window seat'))
+    await p.keyboard.up('d')
+    await p.keyboard.press('f')
     await seated(true)
     await shot(side + '-window', 'train')
     if (side === 'east') await p.click('#travel')
@@ -80,12 +89,12 @@ try {
     await phase('Arriving')
     await phase('')
     await p.waitForTimeout(350)
-    assert.equal(await canvas.getAttribute('data-stop'), side === 'east' ? '1' : '0')
+    await p.waitForSelector(`body>canvas[data-stop="${side === 'east' ? 1 : 0}"]`)
     await shot(side + '-arrival')
   }
   await p.reload()
   await p.waitForSelector('#seaway', { timeout: 60000 })
-  assert.equal(await canvas.getAttribute('data-stop'), '0')
+  await p.waitForSelector('body>canvas[data-stop="0"]')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

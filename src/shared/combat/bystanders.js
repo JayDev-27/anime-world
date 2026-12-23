@@ -4,8 +4,8 @@ import { Quaternion, Vector3 } from 'three'
 // them stagger, enough blows knock them down, they leave in a puff of dust and
 // come back a little later. Nobody is lost, so no quest can lose its speaker.
 export const rules = { health: 100, down: 1.7, away: 11, clear: 4.5 }
-// Harm by slot, from the quick attack to the finisher.
-export const harm = [40, 70, 100, 200]
+// Harm by slot: the quick attack, then the powers on Q, E, Z and X.
+export const harm = [40, 70, 100, 200, 150]
 
 const calm = Object.freeze({ fall: 0, still: false })
 const axis = new Vector3(),

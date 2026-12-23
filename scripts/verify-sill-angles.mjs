@@ -1,4 +1,5 @@
 /* global window,console */
+import process from 'node:process'
 import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 import { stats } from './swordsmith-walk.mjs'
@@ -10,7 +11,7 @@ try {
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
-  await p.goto('http://localhost:5247/?realm=demon-slayer')
+  await p.goto((process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer')
   await p.waitForFunction(() => window.valleyStats)
   for (const [i, along, offset] of [
     [0, 0.3, 1],

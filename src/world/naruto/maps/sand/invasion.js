@@ -100,7 +100,7 @@ export function invasion(scene, hero, world, damage, notify, camera, settings = 
     const reach = Math.hypot(point.x - x, point.z - z) + attack.radius
     // Quick blows are for raiders. The skills can also bring a wall down.
     const { building } = slot ? aim(x, y, z, yaw, reach, units, damage.broken) : {}
-    const power = { ...powers[slot], radius: Math.max(attack.radius, slot === 3 ? 10 : 0) }
+    const power = { ...powers[slot], radius: Math.max(attack.radius, slot >= 3 ? 10 : 0) }
     const r = impact({ power, x: point.x, z: point.z, building }, units, damage, collapse, player)
     if (r.walls || r.kills)
       notify(attack.name + ' · ' + r.kills + ' defeated · ' + r.walls + ' collapsed')

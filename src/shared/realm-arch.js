@@ -14,6 +14,7 @@ const themes = {
   water: [0x124054, 0x54bca8, 8],
   enies: [0xb2b1a7, 0x38867b, 6],
   swordsmith: [0x403049, 0x936194, 5],
+  clover: [0xb9b09c, 0x4f9a4a, 4],
   ocean: [0x22364b, 0x5fbcca, 8],
 }
 

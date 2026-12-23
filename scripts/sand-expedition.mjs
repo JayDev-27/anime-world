@@ -24,7 +24,7 @@ try {
   await page.keyboard.down('w')
   for (let i = 0; i < 5; i++) {
     await wait(/Release seal/)
-    await key('e')
+    await key('f')
     await wait(
       i === 4 ? /Barrier open/ : new RegExp(4 - i + ' seals remaining'),
     )
@@ -41,7 +41,7 @@ try {
   await page.keyboard.up('w')
   await page.keyboard.up('Shift')
   await shot('arena')
-  await key('q')
+  await key('o')
   await page.reload()
   await wait(/Rescue expedition/)
   await key('y')

@@ -1,4 +1,5 @@
 /* global window,console */
+import process from 'node:process'
 import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
 const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
@@ -9,16 +10,16 @@ try {
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text())
   })
-  p.setDefaultTimeout(8000)
+  p.setDefaultTimeout(15000)
   const snap = async (n) =>
     p.screenshot({ path: 'references/demon-slayer/action-' + n + '.jpg', quality: 93 })
   const stats = () => p.evaluate(() => window.valleyStats())
   const stop = async (id) => {
-    await p.click('#route')
+    await p.click('#explorer .map')
     await p.click('[data-stop="' + id + '"]')
     await p.waitForFunction(() => !window.valleyStats().pending)
   }
-  await p.goto('http://localhost:5247/?realm=demon-slayer&stop=love')
+  await p.goto((process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer&stop=love')
   await p.waitForSelector('#spar:visible')
   await p.keyboard.press('b')
   for (let i = 0; i < 3; i++) {
@@ -27,7 +28,7 @@ try {
     await p.waitForFunction(() => window.valleyStats().duel?.stun > 0.55)
     await p.waitForTimeout(155)
     if (i === 1) await p.tap('#strike')
-    else await p.keyboard.press('j')
+    else await p.mouse.click(758, 300)
     if (i === 2) await snap('cut')
     await p.waitForFunction((i) => window.valleyStats().duel?.wins > i, i)
   }

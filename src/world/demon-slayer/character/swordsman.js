@@ -265,6 +265,8 @@ export function company(scene) {
     part(sheath, round, 0x342433, 0, 0, -0.31, 0.064, 1.04, 0.069, pi / 2)
     for (const z of [-0.81, 0.18]) part(sheath, round, brass, 0, 0, z, 0.072, 0.046, 0.077, pi / 2)
     sheath.rotation.x = -0.47
+    // The traveler already carries a katana of their own.
+    if (slot) sheath.scale.setScalar(0.00001)
     const hand = limbs[1].hand,
       sword = joint(hand, 0, 0, 0)
     part(sword, round, 0xb68149, 0, 0, 0.427, 0.049, 1.21, 0.047, pi / 2)
@@ -328,7 +330,7 @@ export function company(scene) {
     const last = moving.map(() => new T.Quaternion())
     let heading,
       prev = 0
-    return (p, t) => {
+    const pose = (p, t) => {
       const dt = Math.min(0.1, t - prev)
       prev = t
       const { gait: g = 0, run: r = 0, stride: a = 0, swim = 0, air = 0 } = p
@@ -443,6 +445,8 @@ export function company(scene) {
       root.updateMatrixWorld()
       return combat ? sword.matrixWorld : null
     }
+    pose.rig = { root, hips, chest, head, limbs }
+    return pose
   }
   function seal() {
     const draws = []

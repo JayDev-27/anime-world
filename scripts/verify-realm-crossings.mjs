@@ -106,8 +106,15 @@ async function controls() {
   }
 }
 async function gate(id) {
-  await page.waitForSelector('#waygate[data-gate="' + id + '"]:visible')
+  await page.waitForURL((u) => u.searchParams.get('gate') === id)
+  await page.waitForSelector('#companion-toggle')
   await page.waitForSelector('#crossing-veil', { state: 'detached' })
+  await page.waitForTimeout(1200)
+  // Everyone comes out with their back to the portal and walks back to use it.
+  assert.equal(await page.locator('#waygate:visible').count(), 0)
+  await page.keyboard.down('s')
+  await page.waitForSelector('#waygate[data-gate="' + id + '"]:visible')
+  await page.keyboard.up('s')
   assert.equal(await page.evaluate(() => document.body.dataset.traveler), slot)
   assert.equal(await page.evaluate(() => document.body.dataset.travelerModel), slot + '-v2')
   console.log('Ready', id, await warmChecks())
@@ -117,11 +124,20 @@ async function gate(id) {
   await controls()
   await page.waitForSelector('#waygate:visible')
 }
+async function back(id) {
+  await page.waitForURL((u) => u.searchParams.get('gate') === id, { waitUntil: 'commit' })
+  await page.waitForSelector('#companion-toggle')
+  await page.waitForSelector('#crossing-veil', { state: 'detached' })
+  await page.waitForTimeout(1200)
+  await page.keyboard.down('s')
+  await page.waitForSelector('#waygate[data-gate="' + id + '"]:visible')
+  await page.keyboard.up('s')
+}
 async function through(next, method = 'walk') {
   started = Date.now()
   assert.equal(await page.getAttribute('#waygate', 'data-target'), next)
   if (method === 'walk') {
-    await page.keyboard.down('w')
+    await page.keyboard.down('s')
     try {
       // Reduced motion can complete the veil between two selector polls.
       await page.waitForURL((u) => u.searchParams.get('gate') === next, {
@@ -129,7 +145,7 @@ async function through(next, method = 'walk') {
         timeout: 12000,
       })
     } finally {
-      await page.keyboard.up('w')
+      await page.keyboard.up('s')
     }
   } else if (method === 'enter') await page.keyboard.press('Enter')
   else await page.getByRole('button', { name: 'Travel through portal' }).click()
@@ -159,19 +175,19 @@ try {
   const [x, z] = (await position()).split(',').map(Number)
   assert.ok(Math.hypot(x + 23, z - 380) <= 2.3)
   await shot('help')
-  await page.keyboard.press('e')
+  await page.keyboard.press('f')
   await page.waitForSelector('canvas[data-view="boarding"]')
   assert.equal(
     await page.locator('#voyage-line b').textContent(),
     slot === 'male' ? 'Alex' : 'Anya',
   )
-  if (fast) await page.keyboard.press('e')
+  if (fast) await page.keyboard.press('f')
   else {
     await page.waitForTimeout(3200)
     await shot('boarding')
   }
   await page.waitForSelector('canvas[data-view="voyage"]')
-  if (fast) await page.keyboard.press('e')
+  if (fast) await page.keyboard.press('f')
   else {
     await page.waitForTimeout(2900)
     await shot('voyage')
@@ -181,7 +197,9 @@ try {
     assert.ok(Number((await position()).split(',')[1]) < before - 40)
   }
   await gate('water')
-  assert.equal(await position(), '-23.00,85.50')
+  // The gate check walks back a few steps, so only the quay is fixed.
+  const [quayX, quayZ] = (await position()).split(',').map(Number)
+  assert.ok(quayX === -23 && quayZ > 83 && quayZ < 88, quayX + ',' + quayZ)
   assert.equal(await page.locator('#voyage-line').isVisible(), false)
   await through('sand')
   await gate('sand')
@@ -190,24 +208,26 @@ try {
     // browser history. Story expeditions still have a separate resume path.
     await page.keyboard.press('m')
     await page.locator('#forest-view').click()
-    await page.waitForSelector('#waygate[data-gate=leaf]:visible')
-    await page.waitForSelector('#crossing-veil', { state: 'detached' })
+    await back('leaf')
     await warmChecks()
     assert.equal(await page.evaluate(() => document.body.dataset.travelerModel), slot + '-v2')
     await page.goBack()
-    await page.waitForSelector('#waygate[data-gate=sand]:visible')
-    await page.waitForSelector('#crossing-veil', { state: 'detached' })
+    await back('sand')
     await warmChecks()
   }
   await page.keyboard.press('r')
   await page.waitForTimeout(450)
   await shot('trail')
   await page.keyboard.press('r')
+  await back('sand')
   await through('swordsmith', 'enter')
   await gate('swordsmith')
+  await through('clover', 'enter')
+  await gate('clover')
   await through('enies', 'click')
   await gate('enies')
-  assert.equal(await position(), '754.00,50.50')
+  const [courtX, courtZ] = (await position()).split(',').map(Number)
+  assert.ok(courtX === 754 && courtZ > 38 && courtZ < 44, courtX + ',' + courtZ)
   await through('leaf')
   await gate('leaf')
   assert.deepEqual(failures, [])

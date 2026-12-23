@@ -1,6 +1,9 @@
 /* global window,URL,console */
+import process from 'node:process'
 import { chromium } from './chrome.mjs'
 import assert from 'node:assert/strict'
+import { emerge } from '../src/shared/emerge.js'
+import { shrine } from '../src/world/demon-slayer/maps/shrine.js'
 const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
 try {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } })
@@ -14,18 +17,26 @@ try {
     if (m.type() === 'error') errors.push(m.text().slice(0, 300))
   })
   p.on('framenavigated', (f) => console.log(f.url()))
-  await p.route(/gate=enies/, (r) => r.fulfill({ body: 'destination', contentType: 'text/html' }))
+  await p.route(/gate=clover/, (r) => r.fulfill({ body: 'destination', contentType: 'text/html' }))
   for (const time of ['day', 'night']) {
     await p.goto(
-      'http://localhost:5247/?realm=demon-slayer&gate=swordsmith&traveler=female&time=' + time,
+      (process.env.VALLEY || 'http://localhost:5247/') +
+        '?realm=demon-slayer&gate=swordsmith&traveler=female&time=' +
+        time,
     )
-    const bar = p.locator('#waygate[data-gate=swordsmith][data-target=enies]')
-    await bar.waitFor()
+    // The traveler walks out of the portal, so go back to it first.
+    await p.waitForFunction(() => !!window.valleyStats)
+    const bar = p.locator('#waygate[data-gate=swordsmith][data-target=clover]')
     const { x, z, yaw } = await p.evaluate(() => window.valleyStats())
     console.log(time, x, z, yaw)
-    assert.deepEqual([x, z, yaw], [-33.5, 148, Math.PI / 2])
+    const out = emerge(shrine)
+    assert.ok(Math.hypot(x - out.x, z - out.z) < 0.05 && Math.abs(yaw - out.yaw) < 0.01)
+    await p.waitForTimeout(1500)
+    await p.keyboard.down('s')
+    await bar.waitFor()
+    await p.keyboard.up('s')
     await p.keyboard.press('BracketRight')
-    await p.locator('#waygate[data-target=leaf]').waitFor()
+    await p.locator('#waygate[data-target=enies]').waitFor()
     await p.keyboard.press('BracketLeft')
     await p.keyboard.press('m')
     await bar.waitFor({ state: 'hidden' })
@@ -33,19 +44,21 @@ try {
     await bar.waitFor()
     await p.waitForTimeout(1350)
     if (time === 'day') {
-      await p.keyboard.down('s')
-      await p.waitForFunction(() => window.valleyStats().x > -28)
-      await p.keyboard.up('s')
-      await bar.waitFor({ state: 'hidden' })
       await p.keyboard.down('w')
-      await p.waitForSelector('#crossing-veil', { state: 'attached' })
+      await p.waitForFunction(() => window.valleyStats().x > -28)
       await p.keyboard.up('w')
+      await bar.waitFor({ state: 'hidden' })
+      await p.keyboard.down('s')
+      await p.waitForSelector('#crossing-veil', { state: 'attached' })
+      await p.keyboard.up('s')
     } else await p.keyboard.press('Enter')
-    await p.waitForURL(/gate=enies/)
+    await p.waitForURL(/gate=clover/)
     assert.equal(new URL(p.url()).searchParams.get('traveler'), 'female')
     console.log(p.url())
   }
-  await p.goto('http://localhost:5247/?realm=demon-slayer&stop=village')
+  await p.goto(
+    (process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer&stop=village',
+  )
   await p.waitForFunction(() => window.valleyStats?.().z === 38)
   await p.keyboard.press('m')
   const map = p.locator('#ridge-atlas')
@@ -58,8 +71,8 @@ try {
   assert.equal(await p.locator('[data-pin=village]').getAttribute('aria-pressed'), 'true')
   await p.locator('[data-pin=shrine]').click()
   await p.locator('.go').click()
-  await p.locator('#waygate').waitFor()
-  await p.locator('#route').click()
+  await p.waitForFunction(() => window.valleyStats().z === 148)
+  await p.locator('#explorer .map').click()
   await p.locator('.backtrack').click()
   await p.waitForFunction(() => window.valleyStats().z === 38)
   await p.keyboard.press('m')
@@ -71,7 +84,7 @@ try {
   await p.keyboard.press('Escape')
   await p.locator('#preferences[open]').waitFor({ state: 'hidden' })
   await p.setViewportSize({ width: 390, height: 844 })
-  await p.locator('#route').click()
+  await p.locator('#explorer .map').click()
   await map.waitFor()
   assert.ok(
     await p

@@ -1,4 +1,5 @@
 /* global window,console */
+import process from 'node:process'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { stops } from '../src/world/demon-slayer/maps/route.js'
@@ -16,7 +17,7 @@ try {
       errors.push(m.text())
     }
   })
-  await p.goto('http://localhost:5247/?realm=demon-slayer&stop=training')
+  await p.goto((process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer&stop=training')
   await p.waitForFunction(() => window.valleyStats)
   const images = []
   for (const [id, x, z, yaw] of [
@@ -34,7 +35,7 @@ try {
     ['summit-west', -3.2, 138, -2.83],
   ]) {
     if (stops.some(([name]) => name === id)) {
-      await p.click('#route')
+      await p.click('#explorer .map')
       await p.click('[data-stop="' + id + '"]')
     } else await p.evaluate((args) => window.valleyPose(...args), [x, z, yaw])
     if (id === 'mist-rain' || id === 'hall-night') await p.click('#storm')

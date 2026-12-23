@@ -229,7 +229,8 @@ export function touchControls({ canvas, turn, still = () => false } = {}) {
     }
     // Attack buttons fill rows of four from the jump button outward. The first
     // extra stands above the jump button, and the others follow the attacks.
-    // A character's own four stand in an arc around the big attack button.
+    // A character's own five stand in an arc around the big attack button and
+    // over the jump button, so every extra moves to the row beside them.
     const all = [...document.querySelectorAll('.skills .skill')].filter(shown)
     const skills = all.filter((node) => !node.parentNode.classList.contains('kit'))
     const arc = skills.length < all.length
@@ -242,7 +243,9 @@ export function touchControls({ canvas, turn, still = () => false } = {}) {
     }
     skills.forEach(place)
     const extras = [...document.querySelectorAll('.thumb.extra')].filter(shown)
-    extras.forEach((node, i) => place(node, i ? skills.length + i - 1 : -1))
+    extras.forEach((node, i) =>
+      place(node, arc ? skills.length + i : i ? skills.length + i - 1 : -1),
+    )
     root.classList.toggle('arc', arc)
     const rows = arc
       ? '2.5'
@@ -262,23 +265,16 @@ export function touchControls({ canvas, turn, still = () => false } = {}) {
   })
 }
 
-// The game is made for a phone held sideways.
+// Phones play sideways only. An open dialog also pauses the realm, so nothing
+// moves, listens or sounds behind this screen until the phone is turned.
 function rotation() {
-  const key = 'anime-world:portrait'
-  try {
-    if (sessionStorage.getItem(key)) return
-  } catch {
-    /* Storage is optional. */
-  }
-  const panel = document.createElement('div')
+  const panel = document.createElement('dialog')
   panel.id = 'rotate'
-  panel.setAttribute('role', 'dialog')
   panel.setAttribute('aria-label', 'Turn your phone sideways')
   panel.innerHTML = `<i aria-hidden="true"></i><h2>Turn your phone sideways</h2>
-    <p>Anime World plays in landscape.</p>
-    <button type="button" class="turn">Go fullscreen</button>
-    <button type="button" class="stay">Stay in portrait</button>`
-  const [turn, stay] = panel.querySelectorAll('button')
+    <p>Anime World plays in landscape only.</p>
+    <button type="button">Go fullscreen</button>`
+  const turn = panel.querySelector('button')
   turn.hidden = !document.fullscreenEnabled
   turn.onclick = async () => {
     try {
@@ -288,13 +284,30 @@ function rotation() {
       // Only some phones let a page turn the screen. The player can turn it.
     }
   }
-  stay.onclick = () => {
-    panel.remove()
-    try {
-      sessionStorage.setItem(key, '1')
-    } catch {
-      /* Storage is optional. */
+  panel.addEventListener('cancel', (e) => e.preventDefault())
+  document.body.append(panel)
+  const upright = matchMedia('(orientation: portrait)')
+  const check = () => {
+    const wrong = upright.matches && root.classList.contains('touch')
+    if (wrong && !panel.open) {
+      panel.showModal()
+      window.dispatchEvent(new Event('blur'))
+    } else if (!wrong && panel.open) panel.close()
+  }
+  // Other menus open above this one. Take the top again when they do.
+  const top = () => {
+    const open = [...document.querySelectorAll('dialog[open]')]
+    if (panel.open && open.length > 1) {
+      panel.close()
+      panel.showModal()
     }
   }
-  document.body.append(panel)
+  // A second Escape closes any dialog, whatever its cancel handler says.
+  panel.addEventListener('close', check)
+  upright.addEventListener('change', check)
+  new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ['class'] })
+  document.addEventListener('focusin', (e) => {
+    if (panel.open && !panel.contains(e.target)) top()
+  })
+  check()
 }

@@ -1,0 +1,22 @@
+/* The realm wears the shared HUD. Only the broom needs a glyph and a line. */
+[data-icon='broom'] {
+  --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 3 10.500 13.500M8.500 11.500l4 4M9 12c-3 0-5 3-6.500 8.500C8 19 11.500 17.500 12 15M6 17l2-1.500M4.500 20l3-1'/%3E%3C/svg%3E");
+}
+#valley #notice {
+  position: absolute;
+  top: 17%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  border-radius: 9px;
+  background: #14202fe8;
+  border: 1px solid #d6a94399;
+  color: #ffe9b8;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+#valley #notice.shown {
+  opacity: 1;
+}

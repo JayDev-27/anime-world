@@ -1,4 +1,5 @@
 import { plain } from '../../../entry/touch.js'
+import { clickAttack } from '../../../entry/click.js'
 import { glyphs, skill } from '../../../entry/skills.js'
 import {impact as hitSurface} from '../../../render/reactions.ts'
 import * as T from 'three'
@@ -159,7 +160,7 @@ export function sparring(scene, ui, artisans) {
     score = (prompt) => {
       if (hud.textContent !== prompt) hud.textContent = prompt
     }
-  const attack = skill('J', 'Cut', glyphs.sword, '#8fd8ff', ui.querySelector('#strike')),
+  const attack = skill('Click', 'Cut', glyphs.sword, '#8fd8ff', ui.querySelector('#strike')),
     guard = skill('K', 'Guard', glyphs.shield, '#ffd98a', ui.querySelector('#guard'))
   let near,
     match,
@@ -201,6 +202,9 @@ export function sparring(scene, ui, artisans) {
   guard.onclick = () => {
     protect = true
   }
+  clickAttack(document.querySelector('body > canvas'), () => {
+    if (match) hit = true
+  })
   function key(e) {
     if (!near || e.repeat) return false
     if (e.code === 'KeyB') {
@@ -212,8 +216,7 @@ export function sparring(scene, ui, artisans) {
       reset()
       return true
     }
-    if (e.code === 'KeyJ') hit = true
-    else if (e.code === 'KeyK') protect = true
+    if (e.code === 'KeyK') protect = true
     else return ['KeyT', 'KeyF'].includes(e.code)
     return true
   }

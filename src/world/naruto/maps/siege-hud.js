@@ -1,4 +1,5 @@
-import { glyphs, powerKeys, recover, skill } from '../../../entry/skills.js'
+import { clickAttack } from '../../../entry/click.js'
+import { glyphs, powerKeys, powerOf, recover, skill } from '../../../entry/skills.js'
 import { dress, isTouch, plain, stick } from '../../../entry/touch.js'
 import { listenRealm } from '../../../shared/realm-life.js'
 import { kitFor } from '../../../shared/combat/kits.js'
@@ -6,7 +7,7 @@ import { advance, cycle, duel, invoke, target } from '../character/duel.js'
 
 export function siegeHUD(follow) {
   const el = document.createElement('div'),
-    entry = skill('Z', 'Duel', glyphs.blades, '#ff9a6b')
+    entry = skill('L', 'Duel', glyphs.blades, '#ff9a6b')
   entry.id = 'challenge'
   entry.classList.add('small')
   entry.title = 'Challenge the Ember Warden (Z)'
@@ -20,7 +21,7 @@ export function siegeHUD(follow) {
     bar +
     '</div><div class="health opponent">' +
     bar +
-    '</div><button class="exit">Leave <kbd>Z</kbd></button><div class="moves skills kit"></div><div class="extra"><button>Target <kbd>Tab</kbd></button><button>Jump <kbd>Space</kbd></button></div><div class="status"></div><div class="result" hidden><h2></h2><button>Rematch <kbd>R</kbd></button></div>'
+    '</div><button class="exit">Leave <kbd>L</kbd></button><div class="moves skills kit"></div><div class="extra"><button>Target <kbd>Tab</kbd></button><button>Jump <kbd>Space</kbd></button></div><div class="status"></div><div class="result" hidden><h2></h2><button>Rematch <kbd>R</kbd></button></div>'
   document.body.append(el)
   const get = (q) => el.querySelector(q)
   const keys = new Set()
@@ -79,6 +80,7 @@ export function siegeHUD(follow) {
   const [aim, hop] = el.querySelectorAll('.extra button')
   dress(aim, 'target')
   dress(hop, 'jump', 'jump')
+  clickAttack(document.querySelector('body > canvas'), () => state && invoke(state, 0))
   listenRealm('blur', () => {
     keys.clear()
   })
@@ -88,7 +90,7 @@ export function siegeHUD(follow) {
     (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
       if (!state) {
-        if (e.code === 'KeyZ' && !e.repeat) start()
+        if (e.code === 'KeyL' && !e.repeat) start()
         return
       }
       e.stopImmediatePropagation()
@@ -97,11 +99,11 @@ export function siegeHUD(follow) {
       e.preventDefault()
       keys.add(e.code)
       if (e.repeat) return
-      if (e.code === 'KeyZ') leave()
+      if (e.code === 'KeyL') leave()
       else if (e.code === 'KeyR' && state.result) start()
       else if (e.code === 'Tab') cycle(state)
       else if (e.code === 'Space') jump = true
-      else if (powerKeys.includes(e.code.slice(3))) invoke(state, powerKeys.indexOf(e.code.slice(3)))
+      else if (powerOf(e.code) in state.skills) invoke(state, powerOf(e.code))
       else if (/^Digit[1-4]$/.test(e.code)) invoke(state, Number(e.code.at(-1)) - 1)
     },
     true,

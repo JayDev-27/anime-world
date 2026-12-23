@@ -1,4 +1,3 @@
-import { blossomSpray } from './blossoms.js'
 import { treeHabit } from './species.js'
 import { radius } from './exam-ground.js'
 import { random } from './route.js'
@@ -26,12 +25,15 @@ function foliage(...args) {
 }
 
 export function grove(b) {
-  const { shapes, part, beam } = b
+  const { shapes } = b
+  // Flowering trees are sculpted in sakura.js. The scaffold below still draws
+  // its random numbers for them, so every other tree stays where it was.
+  const cherries = []
+  const idle = () => {}
   const rng = random(624)
   const pick = (xs) => xs[Math.floor(rng() * xs.length)]
   // Extra leaves and twigs draw from their own streams, so tree placement
   // that follows on the main stream stays where it was.
-  shapes.flowers = blossomSpray()
   shapes.far = foliage(rng, 21, 22)
   shapes.near = foliage(rng, 34, 58, true, { rng: random(626), extra: 12, twigs: true })
   shapes.bush = foliage(rng, 14, 40, true, { rng: random(627), extra: 14 })
@@ -46,6 +48,9 @@ export function grove(b) {
   function tree(x, z, h, near = false, y = 0, flowering = false) {
     if (z >= 81 && radius(x, z) < 106) return
     const habit = treeHabit(x, z, flowering)
+    const part = flowering ? idle : b.part,
+      beam = flowering ? idle : b.beam
+    if (flowering) cherries.push({ x, y, z, h: Math.min(12.5, Math.max(8.5, h * 0.72)) })
     const r = h * (0.22 + 0.08 * rng()) * habit.breadth
     const dx = Math.cos(habit.angle) * habit.lean * h,
       dz = Math.sin(habit.angle) * habit.lean * h
@@ -112,23 +117,6 @@ export function grove(b) {
               Z + size * 0.65 * Math.sin(angle),
             ]
             beam(wood, elbow, tip, h * 0.009, 'trunk')
-            if (flowering) {
-              for (let j = 0; j < 3; j++) {
-                const direction = angle + j * 2.09
-                part(
-                  'flowers',
-                  'leaf',
-                  0xffecf1,
-                  tip[0] + size * 0.39 * Math.cos(direction),
-                  tip[1] + height * 0.26,
-                  tip[2] + size * 0.39 * Math.sin(direction),
-                  0.78,
-                  1,
-                  0.78,
-                  direction,
-                )
-              }
-            }
             part('bush', 'leaf', tint, ...tip, size * 0.51, height * 0.57, size * 0.48, angle)
           }
       }
@@ -151,7 +139,7 @@ export function grove(b) {
   for (const { x, z } of gardenLots)
     tree(x, z, 10 + rng() * 9, true, 0, (Math.abs(x) < 94 && z > -50) || (x < -189 && z > 0))
   for (const side of [-1, 1]) {
-    for (const z of [-32, -6, 25, 46]) tree(side * 18, z, 14 + rng() * 4, true)
+    for (const z of [-32, -6, 25, 46]) tree(side * 18, z, 14 + rng() * 4, true, 0, z === -6 || z === 46)
     for (let i = 0; i < 100; i++) {
       tree(side * (16 + rng() * 270), -119 + rng() * 15, 9 + rng() * 14)
       tree(side * (290 + rng() * 19), -103 + rng() * 162, 12 + rng() * 18)
@@ -163,7 +151,7 @@ export function grove(b) {
         turn = rng() * 6,
         z = -161 + Math.min(146, Math.max(0, Math.abs(x) - 85)) * 0.19
       if (Math.abs(x) > 95) {
-        part('far', 'leaf', tint, x, y, z, 7, 7, 7, turn)
+        b.part('far', 'leaf', tint, x, y, z, 7, 7, 7, turn)
         continue
       }
       // Behind the summit trail the crowns are seen from a few metres, so
@@ -171,7 +159,7 @@ export function grove(b) {
       for (let k = 0; k < 4; k++) {
         const a = turn + k * 1.57,
           s = 3.4 + 0.5 * Math.sin(x + k)
-        part(
+        b.part(
           'near',
           'leaf',
           tint,
@@ -186,5 +174,6 @@ export function grove(b) {
       }
     }
   }
+  tree.cherries = cherries
   return tree
 }

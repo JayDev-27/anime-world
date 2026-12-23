@@ -84,7 +84,7 @@ try {
       '?play=1&gate=leaf&traveler=male&measure&backend=' +
       (process.env.BACKEND || 'webgpu'),
   )
-  await page.waitForSelector('#waygate:visible')
+  await page.locator('#companion-toggle').waitFor()
   await page.waitForSelector('#crossing-veil', { state: 'detached' })
   await page.waitForTimeout(1200)
   const backend = await page.locator('body > canvas').getAttribute('data-backend')

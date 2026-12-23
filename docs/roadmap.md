@@ -17,15 +17,15 @@ Realm numbers identify campaign settings. The numbered engineering milestones be
 | 01 | Naruto Shippuden | Hidden Leaf Village and Training Ground 44 | [#46](https://github.com/JayDev-27/anime-world/issues/46) |
 | 02 | One Piece | Water Seven → sea train → Enies Lobby landing | [#58](https://github.com/JayDev-27/anime-world/issues/58) |
 | 03 | Demon Slayer | [Swordsmith Village and the mountain trail](swordsmith.md) · standalone preview | [#59](https://github.com/JayDev-27/anime-world/issues/59) |
-| 04 | Hunter × Hunter | Ruins and auction city | [#60](https://github.com/JayDev-27/anime-world/issues/60) |
-| 05 | Jujutsu Kaisen | Rural village | [#61](https://github.com/JayDev-27/anime-world/issues/61) |
-| 06 | Dragon Ball | Valleys and floating sanctuaries | [#62](https://github.com/JayDev-27/anime-world/issues/62) |
-| 07 | Bleach | Traditional districts and spirit realms | [#63](https://github.com/JayDev-27/anime-world/issues/63) |
-| 08 | Black Clover | Border villages and castles | [#64](https://github.com/JayDev-27/anime-world/issues/64) |
-| 09 | Solo Leveling | City gates and shifting dungeons | [#65](https://github.com/JayDev-27/anime-world/issues/65) |
+| 04 | Black Clover | [Clover Kingdom, Hage to Raque](black-clover-study.md) · playable preview | [#64](https://github.com/JayDev-27/anime-world/issues/64) |
+| 05 | Bleach | Traditional districts and spirit realms | [#63](https://github.com/JayDev-27/anime-world/issues/63) |
+| 06 | Jujutsu Kaisen | Rural village | [#61](https://github.com/JayDev-27/anime-world/issues/61) |
+| 07 | Solo Leveling | City gates and shifting dungeons | [#65](https://github.com/JayDev-27/anime-world/issues/65) |
+| 08 | Chainsaw Man | Devil-haunted city districts | Issue to be opened |
+| 09 | Dragon Ball | Valleys and floating sanctuaries | [#62](https://github.com/JayDev-27/anime-world/issues/62) |
 | 10 | Attack on Titan | Walled district and outer approaches | [#66](https://github.com/JayDev-27/anime-world/issues/66) |
 
-Naruto is playable through the first ring. One Piece is next in the plan. Attack on Titan is the confirmed tenth realm. Future map routes are proposals until their studies establish the locations and scale.
+Naruto is playable through the first ring. One Piece, Demon Slayer and Black Clover are playable previews. Bleach is next. On 23 December 2026 the owner set this order, replaced Hunter × Hunter with Chainsaw Man and kept Attack on Titan last. Issue #60 still describes the dropped realm. Future map routes are proposals until their studies establish the locations and scale.
 
 ## [01 · Foundation and village research](https://github.com/JayDev-27/anime-world/milestone/1)
 

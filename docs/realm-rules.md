@@ -1,0 +1,37 @@
+# Rules for characters and realms
+
+These rules keep a new character or a new map from breaking what players already rely on. `npm test` checks the parts marked with a test name. The rest needs a look in the browser.
+
+## A new playable character
+
+| Rule | Where | Check |
+| --- | --- | --- |
+| Five attacks of their own: a quick one that chains on the mouse, and four powers on Q, E, Z and X | `src/shared/combat/kits.js` | `combat.test.js` |
+| Each attack has a unique ID, its own icon and color, a name and a one-line note | `kits.js` | `combat.test.js` |
+| Each attack has a body animation that lasts at least until the hit | `poses.js` | `combat.test.js` |
+| Each attack has an effect and two existing sounds, one for the release and one for the hit | `effects.js`, `foley.js` | `combat.test.js` |
+| Anything held in the hand is listed as a prop | `props.js` | `combat.test.js` |
+| The character is in the roster, so the party, the portraits and the Characters page find them | `src/shared/allies.js` | `allies.test.js` |
+| Research comes first. Record sources and mark what is a guess | [character-kits.md](character-kits.md) | Review |
+
+Only Alex and Anya carry a katana. Other characters fight in their own way.
+
+## A new realm
+
+| Rule | Shared code | Check |
+| --- | --- | --- |
+| The attacks work on the same keys and buttons: click, Q, E, Z and X. No other feature may use those keys while the attacks are shown. F interacts | `combat()` | `realm-rules.test.js` |
+| Residents can be hit, fall, leave and come back. Call `folk.begin` right before drawing the crowd | `bystanders()` | `realm-rules.test.js`, `bystanders.test.js` |
+| V changes between third and first person. No other feature may use V | `eyeView()` | `realm-rules.test.js` |
+| The round map, heading strip and party rail are in the same place | `explorer()` | `realm-rules.test.js` |
+| Touch controls cover everything the keyboard can do, in landscape | `touchControls()` | `realm-rules.test.js`, `scripts/verify-mobile.mjs` |
+| The mouse hides during play, and Tab, Esc or Alt shows it | `captureMouse()` | `realm-rules.test.js` |
+| A traveler leaves a portal with their back to it | `emerge()` | `realm-rules.test.js`, `emerge.test.js` |
+| The camera glides around corners and never jumps | `glideBoom()` | `renderer.test.js` |
+| Anything that carries the camera, such as a ship or a train, is passed to `frames.screen.submit` as a subject. Otherwise it shakes | `timeline()` | Browser |
+| An open dialog pauses the simulation. Closing it must not depend on the simulation running | `timeline()` | Browser |
+| Jumping into water and climbing out both play an animation and only happen on Jump | `mantle.js` | Browser |
+
+Phones play in landscape only. `rotation()` in `src/entry/touch.js` opens a dialog while a phone is upright, which pauses any realm. Do not add a way around it. `verify-mobile.mjs` checks this.
+
+Phones hold a party of two and computers a party of four. `partySize` in `allies.js` decides this once for every realm.

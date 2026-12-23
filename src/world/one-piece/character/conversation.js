@@ -9,7 +9,9 @@ const gossip = [
   'Every year we paint a line for the high water. The oldest lines are under the paving stones now.',
   'Two boats finished the canal race in a dead heat. Their pilots are still arguing over who buys supper.',
 ]
-export function conversation(root, reset) {
+// `taken` tells when F already boards a train or opens a door. Talking then
+// moves to T, so one key never means two things.
+export function conversation(root, reset, taken = () => false) {
   const panel = document.createElement('section')
   panel.className = 'exchange'
   panel.setAttribute('aria-label', 'Conversation')
@@ -143,12 +145,15 @@ export function conversation(root, reset) {
       return t < until
     },
     key(e) {
-      if (!api.active && e.code !== 'KeyF') return false
+      if (!api.active && e.code !== 'KeyT' && (e.code !== 'KeyF' || taken())) return false
+      if (!api.active && !target) {
+        // Nobody is near, so the keys stay free for the realm.
+        pending = !e.repeat
+        return false
+      }
       if (!e.repeat) {
-        if (!api.active) {
-          if (target) open()
-          else pending = true
-        } else if (e.code === 'Escape' || e.code === 'KeyF') close()
+        if (!api.active) open()
+        else if (['Escape', 'KeyF', 'KeyT'].includes(e.code)) close()
         else if (e.code.startsWith('Digit')) buttons[Number(e.key) - 1]?.click()
       }
       return true
@@ -165,7 +170,7 @@ export function conversation(root, reset) {
       }
       talk.hidden = !target || !!api.active
       if (!talk.hidden) {
-        const label = plain('F  ·  Talk to ' + target.profile.name.split(' ')[0])
+        const label = plain((taken() ? 'T' : 'F') + '  ·  Talk to ' + target.profile.name.split(' ')[0])
         if (talk.textContent !== label) talk.textContent = label
       }
     },

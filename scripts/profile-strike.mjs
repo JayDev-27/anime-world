@@ -26,7 +26,7 @@ try {
     await p.click('#enter')
     await p.waitForSelector('#mission[data-step=plead]')
     await p.waitForTimeout(1000)
-    await p.keyboard.press('e')
+    await p.keyboard.press('f')
     await p.waitForSelector('#mission[data-step=leap]')
     await p.waitForTimeout(1100)
     await p.keyboard.press('Space')

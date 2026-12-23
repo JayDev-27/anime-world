@@ -29,7 +29,7 @@ try {
     ['west', -97, -7, Math.PI / 2],
     ['east', 97, -10, -Math.PI / 2],
     ['north', -20, -101, 0],
-    ['south', -10, 178, Math.PI],
+    ['south', -6, 178, Math.PI],
   ]) {
     const start = [x + 4 * Math.sin(angle), z + 4 * Math.cos(angle), angle]
     await p.evaluate((args) => window.valleyPose(...args), start)
@@ -51,7 +51,7 @@ try {
   }
   for (const stop of ['crown', 'overlook', 'village', 'summit', 'pass']) {
     const [, , x, z] = stops.find((s) => s[0] === stop)
-    await p.click('#route')
+    await p.click('#explorer .map')
     await p.click('[data-stop="' + stop + '"]')
     await p.waitForFunction(
       ([a, b]) => window.valleyStats().x === a && window.valleyStats().z === b,

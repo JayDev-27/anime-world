@@ -178,7 +178,7 @@ export function duel() {
         ' / 5     Raider ' +
         foe +
         ' / 5     ' +
-        (clock > 1 ? 'B   Guard!' : 'X   Strike')
+        (clock > 1 ? 'B   Guard!' : 'Attack!')
       )
     },
   }

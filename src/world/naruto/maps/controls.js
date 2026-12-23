@@ -335,11 +335,10 @@ export function controls(
     if (e.code === 'Space') e.preventDefault()
     if (e.repeat) return
     if (e.code === 'Space') hop()
-    if (e.code === 'KeyQ') leap()
-    if (e.code === 'KeyX') leap(true)
-    if (e.code === 'KeyE' && !soaring) interact()
+    if (e.code === 'KeyU') leap()
+    if (e.code === 'KeyO') leap(true)
+    if (e.code === 'KeyF' && !soaring) interact()
     if (e.code === 'KeyT') time()
-    if (e.code === 'KeyF' && document.fullscreenEnabled) full()
     if (e.code === 'KeyH') get('hud').classList.toggle('hidden')
     if (e.code === 'KeyR') walk(!auto)
     if (e.code === 'BracketLeft') jump(index - 1)
@@ -351,7 +350,8 @@ export function controls(
     drag = null
   })
   canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId)
+    // A hidden mouse already belongs to the canvas, and capturing it throws.
+    if (!document.pointerLockElement) canvas.setPointerCapture(e.pointerId)
     drag = e
   })
   canvas.addEventListener('pointermove', (e) => {
@@ -383,7 +383,7 @@ export function controls(
     ['KeyT', 'Day or dusk'],
     ['KeyR', 'Village walk'],
     ['KeyK', 'Target drill'],
-    ['KeyZ', 'Duel'],
+    ['KeyL', 'Duel'],
     ['KeyG', 'Gesture'],
   ])
   const pressed = (a, b) => Number(keys.has(a) || keys.has(b))
@@ -515,16 +515,16 @@ export function controls(
       ? ''
       : inside()
         ? pos.z > -56.85
-          ? 'E  ·  Leave ' + residence.name
+          ? 'F  ·  Leave ' + residence.name
           : ''
         : rooftop === summit
-          ? 'E  ·  Return to Hokage Rock'
+          ? 'F  ·  Return to Hokage Rock'
           : !interior && !rooftop && !elevated && !soaring && nearTrail()
-            ? 'E  ·  Take summit trail'
+            ? 'F  ·  Take summit trail'
             : interior
-              ? 'E  ·  Leave ' + lastDoor.name
+              ? 'F  ·  Leave ' + lastDoor.name
               : target
-                ? 'E  ·  Enter ' + target.name
+                ? 'F  ·  Enter ' + target.name
                 : rooftop || auto || elevated || soaring
                   ? ''
                   : visitors.prompt

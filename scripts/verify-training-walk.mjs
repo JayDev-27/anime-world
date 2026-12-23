@@ -1,4 +1,5 @@
 /* global window,console,document */
+import process from 'node:process'
 import assert from 'node:assert/strict'
 import { chromium } from './chrome.mjs'
 import { stats, doorway, flight } from './swordsmith-walk.mjs'
@@ -11,7 +12,7 @@ try {
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 240))
   })
-  await p.goto('http://localhost:5247/?realm=demon-slayer')
+  await p.goto((process.env.VALLEY || 'http://localhost:5247/') + '?realm=demon-slayer')
   await p.waitForFunction(() => window.valleyStats)
   await p.evaluate(() => window.valleyPose(-20, -44, 0))
   await p.keyboard.down('Shift')

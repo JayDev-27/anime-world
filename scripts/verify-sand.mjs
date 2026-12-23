@@ -1,4 +1,5 @@
 /* global console, document, performance, requestAnimationFrame */
+import process from 'node:process'
 import { chromium } from 'playwright-core'
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -12,7 +13,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') console.error(m.text())
   })
-  await page.goto('http://localhost:5194/?realm=sand')
+  await page.goto((process.env.SEA || 'http://localhost:5194/') + '?realm=sand')
   await page.waitForSelector('body > canvas', { timeout: 25000 })
   const key = (k) => page.keyboard.press(k)
   for (const [i, name] of [
@@ -25,7 +26,7 @@ try {
     await key('m')
     await key(String(i + 1))
     await page.waitForTimeout(250)
-    if (i === 2) await key('e')
+    if (i === 2) await key('f')
     await page.screenshot({ path: 'docs/captures/sand/' + name + '.jpg' })
   }
   const profile = () =>
@@ -51,10 +52,10 @@ try {
   console.log(browser.version(), 'door', await profile())
   await page.keyboard.down('w')
   await page
-    .getByText('E   Speak with Archivist', { exact: true })
+    .getByText('F   Speak with Archivist', { exact: true })
     .waitFor({ timeout: 12000 })
   await page.keyboard.up('w')
-  await key('e')
+  await key('f')
   await page.getByText(/Delivery complete/).waitFor({ timeout: 3000 })
   await page.screenshot({ path: 'docs/captures/sand/office.jpg' })
   for (let i = 0; i < 3; i++) {
@@ -86,7 +87,7 @@ try {
   await key('m')
   await key('3')
   await page.getByText(/Speak with Courier/).waitFor()
-  await key('e')
+  await key('f')
   await page.getByText(/caravan is cleared/).waitFor()
 } finally {
   await browser.close()

@@ -28,6 +28,9 @@ try {
   assert.equal(await p.evaluate(() => document.activeElement.id), 'film-summary')
   await p.keyboard.press('Escape')
   assert.equal(await p.evaluate(() => document.activeElement.id), 'film-read')
+  // Captions follow the saved preference. Turn them on for the cue checks.
+  if ((await p.getAttribute('#film-captions', 'aria-pressed')) === 'false')
+    await p.click('#film-captions')
   await p.click('#film-play')
   await p.waitForFunction(() => document.querySelector('video').currentTime > 0.45)
   const meta = await v.evaluate((v) => [v.videoWidth, v.videoHeight, v.duration, v.muted])

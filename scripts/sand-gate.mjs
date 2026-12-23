@@ -27,13 +27,13 @@ try {
     await page.waitForTimeout(780)
     await page.keyboard.up('w')
     await page.keyboard.up('Shift')
-    await key('f')
+    await key('u')
     const hud = page.getByText(/^DRONE/)
     await hud.waitFor()
     const next = Number((await hud.innerText()).split(/\s+/)[3])
     assert.ok(next < z, 'Stopped at ' + z)
     z = next
-    await key('f')
+    await key('u')
     await hud.waitFor({ state: 'hidden' })
   }
   assert.ok(z < -93)
