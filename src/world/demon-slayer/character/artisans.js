@@ -1,4 +1,5 @@
 import { lay } from '../../../shared/combat/bystanders.js'
+import { dress, prepareFigure } from '../../../shared/figure.js'
 import * as nodes from './material-nodes.js'
 import { makeCorps, guests } from './corps.js'
 import { courts, point } from './practice.js'
@@ -47,13 +48,13 @@ function carving() {
 
 // k=0 is heel contact. For the first 54% of a stride the boot travels
 // backwards relative to the hips at exactly the forward speed of the walker.
-function step({ leg, knee, foot, s }, phase, stride, height) {
+function step({ leg, knee, foot, s }, phase, stride, height, legs) {
   const k = (phase + (s > 0 ? 0.5 : 0)) % 1
   const swing = clamp((k - 0.54) / 0.46, 0, 1)
   const forward = stride * (0.27 - k + ease(swing))
   const lift = 0.115 * Math.sin(pi * swing) ** 2
-  const down = height - 0.072 - lift
-  const { thigh, shin } = alex.lengths
+  const { thigh, shin, ankle, sink } = legs
+  const down = height - sink - ankle - lift
   const bend = Math.acos(
     clamp(
       (down * down + forward * forward - thigh * thigh - shin * shin) / (2 * thigh * shin),
@@ -108,8 +109,18 @@ export function walkingRoute(i, t, player, avoid = 0) {
   return { x, z, yaw, distance, attention, avoid }
 }
 
+// Where a tool sits on a Morphora body. The joint keeps its place in the simple
+// figure, and takes the place of the bone once a body has arrived.
+const spots = {
+  // A carved mask, pushed up and to the side so the face is free.
+  mask: ['Head', [0.093, 0.215, -0.012], [-0.35, 1.28, 0.2], 0.62],
+  hammer: ['RightHand', [0, -0.06, 0.02]],
+}
+const stance = 0.8985
+const grown = { thigh: alex.lengths.thigh, shin: alex.lengths.shin, ankle: 0.072, sink: 0 }
+
 // Animate small joint trees first, then submit a single instanced batch per shape.
-function outfit(root, i, smith, part, uniform) {
+function outfit(root, i, smith, part, uniform, figure) {
   const coat = uniform ?? dyes[i % dyes.length],
     scarf = dyes[(i + 2) % dyes.length]
   // Canonical V1 has no mid-torso rings. Tailor the garment between
@@ -117,7 +128,12 @@ function outfit(root, i, smith, part, uniform) {
   const fit = alex.fits[smith ? 2 : [0, 3, 1, 0, 1, 3][i % 6]]
   const [hip, belt, waist, collar] = fit.profile
   const shoulder = alex.lengths.shoulder + 0.02 + 0.03 * fit.weights[2]
-  const chest = joint(root, 0, 0.88, 0)
+  const pelvis = joint(root, 0, stance, 0)
+  const frame = joint(pelvis, 0, -stance, 0)
+  const chest = joint(frame, 0, 0.88, 0)
+  const pack = joint(chest, 0, 0, 0)
+  const legsOf = { ...grown }
+  const tool = (...args) => (part(...args).keep = true)
   part(chest, 'coat', coat, 0, 0.275, 0, 2 * shoulder + 0.032, 0.51, 2 * waist[2] + 0.095)
   part(chest, 'tube', blue, 0, 0.005, 0, 2 * hip[1] + 0.12, 0.25, 2 * hip[2] + 0.1)
   part(chest, 'tube', leather, 0, 0.112, 0, 2 * belt[1] + 0.13, 0.142, 0.34)
@@ -180,23 +196,24 @@ function outfit(root, i, smith, part, uniform) {
   }
   const head = joint(chest, 0, 0.717, 0.022)
   head.scale.set(0.915, 0.925, 0.915)
+  const mask = joint(head, 0, 0, 0)
   const glaze = i % 3 === 1 ? 0xe9ad76 : linen
   part(head, 'oval', scarf, 0, 0.033, -0.036, 0.337, 0.38, 0.325)
-  part(head, 'mask', glaze, 0, 0, 0.069, 0.289, 0.341, 0.221)
+  tool(mask, 'mask', glaze, 0, 0, 0.069, 0.289, 0.341, 0.221)
   part(head, 'tube', scarf, 0, 0.142, -0.011, 0.344, 0.07, 0.326)
   part(head, 'tube', linen, 0, 0.112, -0.011, 0.346, 0.015, 0.327)
   part(head, 'oval', scarf, 0, 0.06, -0.211, 0.097, 0.093, 0.104)
-  part(head, 'box', lacquer, 0, 0.083, 0.173, 0.034, 0.034, 0.013, 0, 0, 0.785)
-  part(head, 'oval', 0xc9885c, 0, -0.021, 0.181, 0.047, 0.077, 0.057)
-  part(head, 'oval', ebony, 0, -0.077, 0.166, 0.078, 0.025, 0.025)
-  part(head, 'oval', lacquer, 0, -0.094, 0.158, 0.044, 0.014, 0.021)
+  tool(mask, 'box', lacquer, 0, 0.083, 0.173, 0.034, 0.034, 0.013, 0, 0, 0.785)
+  tool(mask, 'oval', 0xc9885c, 0, -0.021, 0.181, 0.047, 0.077, 0.057)
+  tool(mask, 'oval', ebony, 0, -0.077, 0.166, 0.078, 0.025, 0.025)
+  tool(mask, 'oval', lacquer, 0, -0.094, 0.158, 0.044, 0.014, 0.021)
   // Oversized eye rims and painted lower lids give each carving a different expression.
   const ink = [lacquer, blue, leather][i % 3]
   const tails = []
   for (let j = -4; j <= 4; j++) {
     const a = j * 0.307
-    part(
-      head,
+    tool(
+      mask,
       'tube',
       ink,
       0.173 * Math.sin(a),
@@ -210,8 +227,8 @@ function outfit(root, i, smith, part, uniform) {
     )
   }
   for (const side of [-1, 1]) {
-    part(
-      head,
+    tool(
+      mask,
       'oval',
       ink,
       side * 0.064,
@@ -224,8 +241,8 @@ function outfit(root, i, smith, part, uniform) {
       side * 0.395,
       side * ((i % 3) - 1) * 0.29,
     )
-    part(
-      head,
+    tool(
+      mask,
       'oval',
       linen,
       side * 0.061,
@@ -238,11 +255,11 @@ function outfit(root, i, smith, part, uniform) {
       side * 0.375,
       side * ((i % 3) - 1) * 0.28,
     )
-    part(head, 'oval', ebony, side * 0.061, 0.017, 0.173, 0.047, 0.035, 0.032, 0, side * 0.392)
-    part(head, 'oval', copper, side * 0.059, 0.02, 0.185, 0.018, 0.023, 0.012, 0, side * 0.371)
-    part(head, 'box', linen, side * 0.058, 0.028, 0.192, 0.009, 0.009, 0.007)
-    part(
-      head,
+    tool(mask, 'oval', ebony, side * 0.061, 0.017, 0.173, 0.047, 0.035, 0.032, 0, side * 0.392)
+    tool(mask, 'oval', copper, side * 0.059, 0.02, 0.185, 0.018, 0.023, 0.012, 0, side * 0.371)
+    tool(mask, 'box', linen, side * 0.058, 0.028, 0.192, 0.009, 0.009, 0.007)
+    tool(
+      mask,
       'box',
       ink,
       side * 0.057,
@@ -255,8 +272,8 @@ function outfit(root, i, smith, part, uniform) {
       side * 0.357,
       side * ((i % 3) - 1) * 0.332,
     )
-    part(
-      head,
+    tool(
+      mask,
       'oval',
       ink,
       side * 0.085,
@@ -269,8 +286,8 @@ function outfit(root, i, smith, part, uniform) {
       side * 0.54,
       side * 0.55,
     )
-    part(head, 'oval', 0xc8925e, side * 0.018, -0.035, 0.196, 0.038, 0.021, 0.024)
-    part(head, 'oval', leather, side * 0.018, -0.04, 0.206, 0.015, 0.008, 0.008)
+    tool(mask, 'oval', 0xc8925e, side * 0.018, -0.035, 0.196, 0.038, 0.021, 0.024)
+    tool(mask, 'oval', leather, side * 0.018, -0.04, 0.206, 0.015, 0.008, 0.008)
     // Rolled hem, cord fasteners and working apron
     part(
       chest,
@@ -325,6 +342,7 @@ function outfit(root, i, smith, part, uniform) {
   }
   const legs = [],
     arms = []
+  const grip = new T.Object3D()
   for (const s of [-1, 1]) {
     part(
       chest,
@@ -345,8 +363,8 @@ function outfit(root, i, smith, part, uniform) {
     part(tail, 'box', scarf, 0, -0.116, 0, 0.061, 0.235, 0.024)
     part(tail, 'box', linen, 0, -0.213, 0, 0.062, 0.012, 0.026)
     for (let j = 0; j < 2; j++)
-      part(
-        head,
+      tool(
+        mask,
         'box',
         lacquer,
         s * 0.087,
@@ -359,7 +377,7 @@ function outfit(root, i, smith, part, uniform) {
         s * 0.51,
         s * 0.43,
       )
-    const leg = joint(root, s * 0.109, 0.8985, 0, 0, 0, smith ? s * 0.137 : 0)
+    const leg = joint(frame, s * 0.109, 0.8985, 0, 0, 0, smith ? s * 0.137 : 0)
     part(leg, 'coat', blue, 0, -0.194, 0, 0.239, 0.421, 0.26)
     const knee = joint(leg, 0, -alex.lengths.thigh, 0)
     part(knee, 'coat', 0x403637, 0, -0.184, 0, 0.147, 0.389, 0.145)
@@ -449,18 +467,18 @@ function outfit(root, i, smith, part, uniform) {
   if (smith) {
     for (let j = 0; j < 9; j++) {
       const spark = joint(root, -0.23, 0.905, 0.82)
-      part(spark, 'box', j % 2 ? 0xffeb9f : 0xff9031, 0, 0, 0, 0.011, 0.013, 0.072)
+      tool(spark, 'box', j % 2 ? 0xffeb9f : 0xff9031, 0, 0, 0, 0.011, 0.013, 0.072)
       embers.push(spark)
     }
-    const hammer = arms[0].hand
-    part(hammer, 'tube', 0x965431, 0, -0.11, 0, 0.047, 0.474, 0.046)
-    part(hammer, 'box', iron, 0, -0.313, 0, 0.119, 0.129, 0.225)
-    part(hammer, 'box', 0x877671, 0, -0.313, -0.107, 0.125, 0.134, 0.029)
+    const hammer = grip
+    tool(hammer, 'tube', 0x965431, 0, -0.11, 0, 0.047, 0.474, 0.046)
+    tool(hammer, 'box', iron, 0, -0.313, 0, 0.119, 0.129, 0.225)
+    tool(hammer, 'box', 0x877671, 0, -0.313, -0.107, 0.125, 0.134, 0.029)
   } else if (i % 2) {
-    part(chest, 'box', leather, 0, 0.293, -0.28, 0.358, 0.472, 0.243)
+    tool(pack, 'box', leather, 0, 0.293, -0.28, 0.358, 0.472, 0.243)
     for (let n = 0; n < 5; n++) {
-      part(
-        chest,
+      tool(
+        pack,
         'tube',
         n % 2 ? 0x976338 : 0xb17848,
         -0.14 + n * 0.069,
@@ -475,24 +493,73 @@ function outfit(root, i, smith, part, uniform) {
       )
     }
     for (const s of [-1, 1]) {
-      part(chest, 'box', ebony, s * 0.115, 0.293, -0.28, 0.035, 0.489, 0.255)
-      part(chest, 'box', leather, s * 0.141, 0.361, 0.121, 0.041, 0.34, 0.048)
+      tool(pack, 'box', ebony, s * 0.115, 0.293, -0.28, 0.035, 0.489, 0.255)
+      tool(pack, 'box', leather, s * 0.141, 0.361, 0.121, 0.041, 0.34, 0.048)
     }
   }
   // Anchor the oiled-paper canopy at the posed palm. The other arm
   // remains free for speech gestures, with the pole tilted over the head.
   const canopy = joint(root, 0, 0, 0)
   if (!smith) {
-    part(canopy, 'tube', leather, 0, 0.51, 0, 0.026, 1.38, 0.026)
-    part(canopy, 'shade', i % 2 ? lacquer : blue, 0, 1.035, 0, 1.61, 0.31, 1.61)
-    part(canopy, 'tube', copper, 0, 1.2, 0, 0.084, 0.077, 0.084)
+    tool(canopy, 'tube', leather, 0, 0.51, 0, 0.026, 1.38, 0.026)
+    tool(canopy, 'shade', i % 2 ? lacquer : blue, 0, 1.035, 0, 1.61, 0.31, 1.61)
+    tool(canopy, 'tube', copper, 0, 1.2, 0, 0.084, 0.077, 0.084)
     for (let k = 0; k < 24; k++) {
       const rib = joint(canopy, 0, 1.18, 0, 0, (k * pi) / 12, 0)
-      part(rib, 'box', leather, 0, -0.153, 0.402, 0.014, 0.013, 0.865, 0.36)
-      part(rib, 'box', linen, 0, -0.3, 0.801, 0.21, 0.019, 0.016)
+      tool(rib, 'box', leather, 0, -0.153, 0.402, 0.014, 0.013, 0.865, 0.36)
+      tool(rib, 'box', linen, 0, -0.3, 0.801, 0.21, 0.019, 0.016)
     }
   }
-  return (t, distance = 0, attention = 0, speech = 0, clock = t, storm = 0) => {
+  const rig = {
+    hip: pelvis,
+    body: chest,
+    head,
+    limbs: legs.map(({ leg, knee, foot, s }) => {
+      const { arm, elbow } = arms.find((a) => a.s === s)
+      return { s, thigh: leg, shin: knee, foot, arm, elbow }
+    }),
+  }
+  arms[0].hand.add(grip)
+  const seat = {
+    quaternion: pelvis.quaternion,
+    position: new T.Vector3(),
+    userData: { rest: stance },
+  }
+  let holders = null,
+    palm = null
+  // The body reads the joints above. The tools then follow its bones.
+  function wear(model, scale) {
+    const spot = new T.Vector3()
+    // It may arrive in the middle of a stride. Measure it at rest.
+    const joints = [pelvis, chest, head, ...rig.limbs.flatMap((l) => Object.values(l).filter((j) => j.isObject3D))]
+    const posed = joints.map((j) => j.quaternion.clone())
+    for (const j of joints) j.quaternion.identity()
+    seat.position.set(0, stance, 0)
+    root.updateMatrixWorld(true)
+    const base = root.getWorldPosition(spot).y,
+      size = root.scale.y
+    const at = (name) => (model.getObjectByName(name).getWorldPosition(spot).y - base) / size
+    const [thigh, shin, ankle] = ['LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot'].map(at)
+    Object.assign(legsOf, { thigh: thigh - shin, shin: shin - ankle, ankle, sink: stance - thigh })
+    const hold = (node, name, offset, turn = [0, 0, 0], small = 1) => ({
+      node,
+      bone: model.getObjectByName(name),
+      offset: new T.Matrix4().compose(
+        spot.set(...offset).divideScalar(scale),
+        new T.Quaternion().setFromEuler(new T.Euler(...turn)),
+        new T.Vector3().setScalar(small / scale),
+      ),
+    })
+    holders = [hold(pack, 'Chest', [0, 0.88 - at('Chest'), 0.02]), hold(mask, ...spots.mask)]
+    joints.forEach((j, i) => j.quaternion.copy(posed[i]))
+    palm = model.getObjectByName('RightHand')
+    if (smith) {
+      holders.push(hold(grip, ...spots.hammer))
+      root.userData.grip = 1
+    }
+  }
+  const body = figure ? dress(figure, { ...rig, actor: root, hip: seat }, wear) : null
+  const animate = (t, distance = 0, attention = 0, speech = 0, clock = t, storm = 0) => {
     const stride = 1.093 + i * 0.006
     const phase = (distance / (stride * root.scale.y) + i * 0.278) % 1
     const beat = phase * 2 * pi
@@ -517,7 +584,7 @@ function outfit(root, i, smith, part, uniform) {
     for (let j = 0; j < tails.length; j++)
       tails[j].rotation.x = 0.43 + 0.118 * Math.sin((smith ? t * 6 : beat) + j)
     for (const { leg, knee, foot, s } of legs) {
-      if (!smith) step({ leg, knee, foot, s }, phase, stride, height)
+      if (!smith) step({ leg, knee, foot, s }, phase, stride, height, legsOf)
     }
     const breath = Math.sin(clock * 2 + i)
     const nod = Math.sin(clock * 4.2 + i) * (0.55 + 0.45 * Math.cos(clock * 1.3))
@@ -578,13 +645,38 @@ function outfit(root, i, smith, part, uniform) {
         arm.rotation.x += (-0.24 - arm.rotation.x) * open
         elbow.rotation.x += (-1.63 - elbow.rotation.x) * open
         canopy.scale.setScalar(Math.max(0.00001, open))
-        hand.getWorldPosition(canopy.position)
+        ;(palm ?? hand).getWorldPosition(canopy.position)
         root.worldToLocal(canopy.position)
         canopy.rotation.set(-0.28 + 0.027 * breath, 0, -0.205)
       }
     }
   }
+  return {
+    animate,
+    rig,
+    body,
+    get dressed() {
+      return !!holders
+    },
+    /** World positions of the joints, and of the tools the body carries. */
+    place() {
+      seat.position.set(chest.position.x, legs[0].leg.position.y, 0)
+      if (palm && smith) palm.quaternion.copy(arms[0].hand.quaternion)
+      root.updateMatrixWorld()
+      for (const { node, bone, offset } of holders ?? []) {
+        node.matrixWorld.multiplyMatrices(bone.matrixWorld, offset)
+        for (const child of node.children)
+          child.matrixWorld.multiplyMatrices(node.matrixWorld, child.matrix)
+      }
+    },
+  }
 }
+
+// Two villagers share a name with somebody in another realm, but not a body.
+const bodyOf = (id) => ({ ren: 'lanternist', suzu: 'apprentice' })[id] ?? id
+// The simple figures stand in for anybody whose body has not arrived yet.
+export const dressing = () =>
+  Promise.all([...walkers, 'gen', 'jin', 'uta', 'suzu'].map((id) => prepareFigure(bodyOf(id))))
 
 export function buildArtisans(scene, camera, folk) {
   const shapes = {
@@ -601,11 +693,13 @@ export function buildArtisans(scene, camera, folk) {
     obj.scale.set(w, h, d)
     obj.updateMatrix()
     obj.matrixAutoUpdate = false
-    groups[shape].push({ obj, color: new T.Color(color), actor: actors.length })
+    const piece = { obj, color: new T.Color(color), actor: actors.length }
+    groups[shape].push(piece)
+    return piece
   }
   const actors = []
   let fight = null
-  function register(root, id, animate, routeIndex) {
+  function register(root, id, animate, routeIndex, figure) {
     const fixedYaw = root.rotation.y
     const home = root.position.clone()
     const size = root.scale.clone()
@@ -624,6 +718,9 @@ export function buildArtisans(scene, camera, folk) {
       bounds,
       id,
       position: root.position,
+      get dressed() {
+        return !!figure?.dressed
+      },
       update(t, player, activeId, storm) {
         const dt = Math.max(0, t - previous)
         previous = t
@@ -663,8 +760,15 @@ export function buildArtisans(scene, camera, folk) {
         lay(root, yaw + turn * speech, laid)
         root.scale.multiplyScalar(laid?.scale ?? 1)
         animate(t - paused, route?.distance, route?.attention, speech, t, storm)
-        root.updateMatrixWorld()
+        if (!figure) return root.updateMatrixWorld()
+        figure.place()
       },
+      detail(distance) {
+        if (!figure?.dressed) return
+        if (!root.parent) scene.add(root)
+        figure.body.distance(distance > 22, distance < 34)
+      },
+      root,
     })
   }
   for (const b of buildings.filter((b) => b.kind === 'forge')) {
@@ -674,15 +778,16 @@ export function buildArtisans(scene, camera, folk) {
     root.translateX(Math.max(3.04, b.w * 0.26) - 1.94)
     root.translateZ(b.d * 0.5 - 0.6)
     root.rotateY(pi / 2)
-    const animate = outfit(root, actors.length, true, part)
-    register(root, smithId(b), animate)
+    const id = smithId(b)
+    const figure = outfit(root, actors.length, true, part, null, bodyOf(id))
+    register(root, id, figure.animate, undefined, figure)
   }
   for (let i = 0; i < 6; i++) {
     const root = new T.Object3D()
-    const animate = outfit(root, i + 4, false, part)
+    const figure = outfit(root, i + 4, false, part, null, bodyOf(walkers[i]))
     const size = [0.91, 1.05, 0.98, 1.087, 0.947, 1.019][i]
     root.scale.set(size * (1 + 0.09 * Math.cos(i * 3)), size, size)
-    register(root, walkers[i], animate, i)
+    register(root, walkers[i], figure.animate, i, figure)
   }
   const cast = new T.Group()
   cast.name = 'Training cast'
@@ -710,8 +815,8 @@ export function buildArtisans(scene, camera, folk) {
     scene.add(mesh)
     return (changed) => {
       let count = 0
-      for (const { obj, color, actor } of parts) {
-        if (!actors[actor].visible) continue
+      for (const { obj, color, actor, keep } of parts) {
+        if (!actors[actor].visible || (!keep && actors[actor].dressed)) continue
         mesh.setMatrixAt(count, obj.matrixWorld)
         if (changed) mesh.setColorAt(count, color)
         count++
@@ -758,10 +863,12 @@ export function buildArtisans(scene, camera, folk) {
         actor.id === activeId ||
         actor.bounds.distanceToPoint(camera.position) < 64 ||
         frustum.intersectsSphere(actor.bounds)
-      const before = actor.visible
+      const before = actor.seen
       actor.visible = visible
       actor.update(t, player, activeId, storm)
-      if (before !== actor.visible) changed = true
+      if (camera) actor.detail(actor.position.distanceTo(camera.position))
+      actor.seen = actor.visible ? 1 + Number(actor.dressed) : 0
+      if (before !== actor.seen) changed = true
     }
     for (const apply of batches) apply(changed)
     shadows.count = 0

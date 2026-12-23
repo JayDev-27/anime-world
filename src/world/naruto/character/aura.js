@@ -254,7 +254,7 @@ function flock(parent) {
   }
 }
 
-export function aura(hero, { hip, body, limbs, actor }) {
+export function aura(hero, { hip, body, limbs, actor, palette: cloak }) {
   const { id, color } = hero
   const fireMode = id === 'naruto',
     itachi = id === 'itachi',
@@ -307,7 +307,7 @@ export function aura(hero, { hip, body, limbs, actor }) {
   if (fireMode) {
     // The luminous cloak shares the travel mesh, including deformed hems.
     // Shift its palette in the shader so there are no spare CPU colour buffers.
-    palette = body.children.find((o) => o.isMesh).material.userData.chakra
+    palette = cloak ?? body.children.find((o) => o.isMesh).material.userData.chakra
     const dark = new T.MeshBasicNodeMaterial({ color: 0x351c1e })
     const seal = new T.TorusGeometry(0.073, 0.009, 8, 46)
     const bead = new T.TorusGeometry(0.014, 0.005, 5, 22, 5.5)

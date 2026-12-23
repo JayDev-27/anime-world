@@ -100,7 +100,7 @@ export const defaults = {
   hints: true,
   sensitivity: 100,
   mouseLook: true,
-  captions: true,
+  captions: false,
   volume: 70,
   steady: false,
   invert: false,

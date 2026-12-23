@@ -1,12 +1,19 @@
-/* Village extras stand in a small second row above the character's attacks:
-   the drill and the duel first, then the ally's gesture and form. */
+/* Village extras stand in a small second row above the 224px radial attack
+   ring: the drill and the duel first, then the ally's gesture and form. */
 #leaf-drill.skills,
 #special-actions.skills {
   position: absolute;
-  bottom: calc(var(--edge) + 122px);
+  bottom: calc(var(--edge, 24px) + 240px);
+  left: var(--edge, 24px);
 }
 #special-actions.skills {
-  left: calc(var(--edge) + 128px);
+  left: calc(var(--edge, 24px) + 132px);
+}
+@media (max-height: 600px) {
+  #leaf-drill.skills,
+  #special-actions.skills {
+    bottom: calc(var(--edge, 24px) + 190px);
+  }
 }
 .touch :is(#leaf-drill, #special-actions #gesture) {
   display: none !important;

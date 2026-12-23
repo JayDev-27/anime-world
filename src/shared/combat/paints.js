@@ -19,7 +19,7 @@ import {
   positionGeometry,
   positionLocal,
   positionWorld,
-  pow,
+  pow as power,
   sin,
   smoothstep,
   time,
@@ -70,6 +70,9 @@ function lit(additive = true) {
   return m
 }
 const inv = (n) => float(1).sub(n)
+// With several samples per pixel, uv runs a little past its edge. A power of
+// that negative sliver is not a number, and the bloom spreads it over the screen.
+const pow = (n, e) => power(n.max(0), e)
 const facing = () => abs(normalWorld.dot(normalize(cameraPosition.sub(positionWorld))))
 const axis = (x, y, z) => cameraWorldMatrix.mul(vec4(x, y, z, 0)).xyz
 const bill = (at, size) =>
@@ -146,7 +149,9 @@ function ring() {
 // A blade's trail, drawn along uv.x with the cutting edge at uv.y = 1.
 function slash() {
   const m = lit()
-  const { x: along, y: across } = uv()
+  // Seen edge-on, uv runs far past the trail. Unclamped, the ninth power below
+  // turned that into a brightness the bloom painted magenta.
+  const { x: along, y: across } = uv().clamp(0, 1)
   const k = own('k')
   const head = k.mul(1.7)
   const tail = smoothstep(head.sub(0.75), head, along).mul(

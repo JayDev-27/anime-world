@@ -6,6 +6,9 @@ import { variants } from './foley.js'
 // menu, the whistle or the next realm. No audio files or autoplay required.
 type Bus = { context: AudioContext; output: GainNode }
 let bus: Bus | undefined
+// Opening the audio device can take half a second. It happens behind the
+// loading screen. Nothing plays on it before the player presses something.
+let waiting: AudioContext | undefined
 let volume = 0
 let lastContact = -1,
   lastCue = -1
@@ -28,7 +31,8 @@ function unlock() {
   if (!volume || !window.AudioContext || document.hidden) return
   try {
     if (!bus) {
-      const context = new AudioContext()
+      const context = waiting ?? new AudioContext()
+      waiting = undefined
       const output = context.createGain()
       output.gain.value = volume
       // Holds a splash over several footsteps below clipping.
@@ -52,6 +56,11 @@ function silence() {
 
 export function installSound() {
   stock()
+  try {
+    if (volume && window.AudioContext) waiting ??= new AudioContext()
+  } catch {
+    // The first press tries again.
+  }
   const activate = (event: Event) => {
     if (event.isTrusted) unlock()
   }
@@ -67,7 +76,8 @@ export function installSound() {
       return
     }
     if (bus) void bus.context.close().catch(() => {})
-    bus = undefined
+    void waiting?.close().catch(() => {})
+    bus = waiting = undefined
     last = {}
   })
   document.addEventListener(

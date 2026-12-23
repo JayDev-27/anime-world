@@ -1,4 +1,5 @@
 import { aura } from './aura.js'
+import { dress as morphora, hasFigure } from '../../../shared/figure.js'
 import * as T from 'three'
 import { studio, joint, sides } from './sculpt.js'
 import { portrait } from './portrait.js'
@@ -79,16 +80,23 @@ export function skeleton(hero) {
 export function shinobi(hero) {
   const rig = skeleton(hero)
   const { actor, hip, body, head, limbs } = rig
-  const s = studio()
-  const face = portrait(s, head, hero)
-  const dress = outfit(s, rig, hero)
-  s.bake()
+  // Sasuke has no Morphora file yet and keeps the sculpted body.
+  const figure = hasFigure(hero.id) ? morphora(hero.id, rig) : null
+  let face = () => {}
+  let dress = () => {}
   const damp = []
+  if (figure) damp.push(figure.moisture)
+  else {
+    const s = studio()
+    face = portrait(s, head, hero)
+    dress = outfit(s, rig, hero)
+    s.bake()
+  }
   actor.traverse((o) => {
     const wet = o.material?.userData.moisture
     if (wet && !damp.includes(wet)) damp.push(wet)
   })
-  const effects = aura(hero, rig)
+  const effects = aura(hero, { ...rig, palette: figure?.chakra })
   let mode = 0
   const poseRig = strideDriver({
     ...rig,
@@ -102,6 +110,7 @@ export function shinobi(hero) {
         elbow.rotation.x -= idle * (0.064 + 0.076 * s)
       }
       dress(pose, mode)
+      rig.wind = { time: pose.time, pace: pose.stride * (0.5 + pose.sprint) }
       effects(pose, mode)
     },
   })
@@ -126,7 +135,8 @@ export function shinobi(hero) {
       }
     })
     for (const resource of resources) resource.dispose()
+    figure?.dispose()
   }
   animate(0, 0, false)
-  return { ...hero, rig, face, actor, animate, clips, transform, dispose }
+  return { ...hero, rig, face, actor, damp, animate, clips, transform, dispose }
 }

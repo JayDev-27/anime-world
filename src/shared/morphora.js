@@ -165,7 +165,7 @@ export function handPose(bones, amount) {
       curlTurn.set(segment ? 0 : spread, 0, -s * curl * segments[segment] * amount),
     )
 }
-function handBones(layer) {
+export function handBones(layer) {
   const found = []
   layer.traverse((bone) => {
     const m = /^([LR])(Thumb|Index|Middle|Ring|Little)([012])$/.exec(bone.name)
