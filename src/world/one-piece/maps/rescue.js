@@ -170,6 +170,8 @@ export function rescue(scene, clock, cast, p, slot, merry = caravel(clock)) {
   }
   return {
     frame, action, dispose,
+    // Everything that rides with the ship is drawn between ticks as she is.
+    subjects: [cast.root, cradle, tackle, line],
     get heading() { return elapsed === null ? state.heading : pose.yaw },
   }
 }

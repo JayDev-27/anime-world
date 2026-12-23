@@ -24,7 +24,9 @@ import { grimoire } from './character/grimoire.js'
 import { talks } from './character/talk.js'
 import { townsfolk } from './character/townsfolk.js'
 import { chart, drawKingdom, half } from './maps/atlas.js'
+import { doors } from './maps/doors.js'
 import { houses } from './maps/houses.js'
+import { interiors, release as clearRooms } from './maps/interiors.js'
 import { horizon, land, water } from './maps/land.js'
 import { landmarks } from './maps/landmarks.js'
 import { lamplight } from './maps/lamplight.js'
@@ -33,6 +35,7 @@ import {
   blocked,
   clamp,
   edge,
+  footing,
   gate as arch,
   grade,
   ground,
@@ -40,7 +43,9 @@ import {
   roof,
   smooth,
   stops,
+  wall,
   way,
+  within,
 } from './maps/plan.js'
 import * as nodes from './maps/surface-nodes.js'
 import { weather } from './maps/weather.js'
@@ -96,17 +101,20 @@ export async function explore() {
     leaves = nodes.foliage(clock),
     glow = nodes.spell(clock)
   onRealmExit(nodes.release)
+  onRealmExit(clearRooms)
   const gate = realmGate(scene, portal)
   const layers = {
     land: land(scene, nodes.land()),
     houses: houses(scene, stone),
-    forest: forest(scene, leaves, plantings()),
+    rooms: interiors(scene, stone, glow),
+    forest: forest(scene, leaves, nodes.foliage(clock, false), plantings()),
     meadow: meadowland(scene, nodes.meadow(clock, here), leaves),
   }
   water(scene, nodes.sea(clock, night))
   horizon(scene, nodes.ranges())
   const { lamps, halos } = landmarks(scene, stone, glow)
   const lamplit = lamplight(scene, lamps, halos)
+  const entrances = doors(scene, stone)
   const sky = weather(scene, clock, night)
   const plainWood = new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8 })
   const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
@@ -144,7 +152,7 @@ export async function explore() {
   let sky3 = null
   const keys = new Set(),
     body = {}
-  const chat = talks(ui, keys)
+  const chat = talks(ui, keys, (id) => town.at(id))
   const focus = new T.Vector3()
   const busy = () => !!chat.id
   const url = new URL(location.href)
@@ -169,7 +177,7 @@ export async function explore() {
   const book = grimoire(scene, stone, glow, travelerSlot())
   const strikes = combat(scene, {
     open: (u, v) => !blocked(u, v),
-    floor: (u, v) => ground(u, v),
+    floor: footing,
     aim: (range, heading) => folk.aim({ x, y: body.y, z }, heading, range),
     land(attack, point, slot) {
       folk.strike(point, attack.radius, slot, { x, y: body.y, z })
@@ -235,12 +243,20 @@ export async function explore() {
     })
     refresh(true)
   }
+  const gaze = new T.Vector3()
   /** Bring detail to where the traveler is standing. */
   function refresh(all = false) {
     const at = { x, z }
     layers.land(at, all)
     layers.houses(at)
-    layers.forest(at)
+    layers.rooms(at, all)
+    // Looking steeply down shows ground on every side.
+    camera.getWorldDirection(gaze)
+    const wide = Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect)
+    layers.forest(at, {
+      yaw: atan2(-gaze.x, -gaze.z),
+      half: all || Math.abs(gaze.y) > 0.6 ? PI : wide,
+    })
     if (!sky3 || sky3.y - ground(x, z) < 24) layers.meadow(at, preferences.density ?? 1)
   }
   function travel(id, arrival = false) {
@@ -272,15 +288,16 @@ export async function explore() {
   }
   const walkable = (u, v) =>
     !blocked(u, v) && !(ground(u, v) > 0 && grade(u, v) > 1.15 && way(u, v).d > 0) && v < 520
+  const landable = (u, v) => walkable(u, v) && roof(u, v, 0.34) === null
   function mount() {
     if (busy() || !panel.hidden) return
     if (!sky3) {
       if (body.swim > 0.2) return tell('Find dry land to take off')
-      if (lift === 0 && roof(x, z, 0.1) !== null) return
+      if (lift === 0 && roof(x, z, 0.1) !== null) return tell('Step outside to ride the broom')
       sky3 = { y: body.y + 0.02, vx: 0, vy: 5.5, vz: 0, turn: 0, landing: false }
       velocity = lift = 0
       impact(scene, { x, y: ground(x, z), z }, 'earth')
-    } else if (!walkable(x, z)) tell('No room to land here')
+    } else if (!landable(x, z)) tell('No room to land here')
     else sky3.landing = !sky3.landing
   }
   ride.onclick = () => {
@@ -396,7 +413,7 @@ export async function explore() {
       body.yaw = next
     } else s.turn = 0
     if (s.landing && s.y <= bed + 0.03) {
-      if (walkable(x, z)) {
+      if (landable(x, z)) {
         sky3 = null
         lift = velocity = 0
         impact(scene, { x, y: bed, z }, 'earth')
@@ -438,7 +455,7 @@ export async function explore() {
     let y
     if (sky3) {
       fly(dt, forward, right)
-      y = sky3?.y ?? ground(x, z)
+      y = sky3?.y ?? footing(x, z)
       body.sprint = body.gait = 0
       body.swim = 0
       body.grade = 0
@@ -449,12 +466,17 @@ export async function explore() {
       const dx = (right * cz - forward * sx) * step + swing.x,
         dz = (-forward * cz - right * sx) * step + swing.z
       const flat = hypot(dx, dz)
-      const up = flat && wet < 0.5 ? ground(x + dx, z + dz) - ground(x, z) : 0
+      const from = footing(x, z)
+      const up = flat && wet < 0.5 ? clamp(footing(x + dx, z + dz) - from, -0.4, 0.4) : 0
       const k = up ? flat / hypot(flat, up) : 1
       // A step that starts inside something may always leave it.
       const stuck = !walkable(x, z)
-      if (dx && (stuck || walkable(x + dx * k, z))) x += dx * k
-      if (dz && (stuck || walkable(x, z + dz * k))) z += dz * k
+      // Stairs are climbed; the side of a platform is a wall you can jump.
+      const fits = (u, v) => walkable(u, v) && footing(u, v) - from - lift < 0.5
+      if (dx && (stuck || fits(x + dx * k, z))) x += dx * k
+      if (dz && (stuck || fits(x, z + dz * k))) z += dz * k
+      const fall = from - footing(x, z)
+      if (fall > 0.5) lift += fall
       if (tap && !swing.held && !lift) velocity = wet > 0.5 ? 4.4 : 7.2
       velocity -= 18 * dt
       lift = max(0, lift + velocity * dt)
@@ -462,10 +484,10 @@ export async function explore() {
       const swim = lift > 0.25 ? 0 : afloat(x, z)
       body.swim = damp(body.swim, swim, 12, dt)
       const len = hypot(x - a, z - b)
-      const base = ground(x, z)
+      const base = footing(x, z)
       y = T.MathUtils.lerp(base, -1.2 + 0.39 * body.gait + 0.05 * sin(t * 1.3), afloat(x, z)) + lift
       if (len > 0.00001 && !swing.held) body.yaw = atan2(x - a, z - b)
-      const climb = len ? base - ground(a, b) : 0
+      const climb = len && !lift ? base - from : 0
       body.grade = damp(
         body.grade ?? 0,
         len > 0.00001 && !lift && wet < 0.2 ? clamp(climb / len, -2, 2) : 0,
@@ -519,7 +541,7 @@ export async function explore() {
     let boom = reach * cos(tilt),
       incline = Math.tan(tilt)
     const obstacle = (u, v) => {
-      const top = roof(u, v, 0.18)
+      const top = wall(u, v, 0.18)
       return top !== null && top > y + 0.7
     }
     boom = glideBoom(arm, x, z, sx, cz, boom, lensRadius(camera), obstacle, dt, firstPaint || cut)
@@ -559,6 +581,8 @@ export async function explore() {
       target.z += (focus.z - z) * k * 0.55
       target.y += ((focus.y - y) * 0.5 - 0.1) * k
     }
+    const room = within(x, z)?.room
+    if (room && !sky3) camera.position.y = min(camera.position.y, room.y + room.h - 0.28)
     camera.lookAt(target)
     strikes.lens(camera)
     if (!chat.id && !speaking)
@@ -575,6 +599,7 @@ export async function explore() {
     sky(rise, body)
     lamplit(dt, t, rise, body)
     town.update(t, dt, body, chat.id)
+    entrances.update(dt, body, !!sky3)
     canvas.dataset.folk = folk.report({ x, y, z }, yaw)
     const calm = panel.hidden && !chat.id && !sky3 && !lift
     gate.update({ x, y, z }, dt, calm)
@@ -610,16 +635,20 @@ export async function explore() {
       sky3 ? null : { x, y: body.swim > 0.05 ? 0.03 : y, z },
       wet > 0.05
         ? 'water'
-        : z > 342 && ground(x, z) < 3
-          ? 'sand'
-          : road.d < 0.3 || hypot(x, z) < 170
-            ? 'stone'
-            : 'grass',
+        : room
+          ? room.plan.wood
+            ? 'wood'
+            : 'stone'
+          : z > 342 && ground(x, z) < 3
+            ? 'sand'
+            : road.d < 0.3 || hypot(x, z) < 170
+              ? 'stone'
+              : 'grass',
       lift > 0,
       {
         beat: body.stride / PI - 0.5,
         paddle: body.swim > 0.6 ? t * 0.64 : undefined,
-        indoors: false,
+        indoors: !!room,
       },
     )
     frames.screen.submit(

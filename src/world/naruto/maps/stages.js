@@ -405,6 +405,7 @@ export function stage(chapter, world, follow) {
       release?.()
       scene.fog = oldFog
       for (const [o, mask] of distant) o.layers.mask = mask
+      update.dispose?.()
       for (const actor of borrowed) actor.removeFromParent()
       root.removeFromParent()
       const owned = new Set([cube, stone, sphere])

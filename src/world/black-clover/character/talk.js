@@ -1,8 +1,8 @@
 import { plain } from '../../../entry/touch.js'
-import { words } from './words.js'
+import { wordsOf } from './words.js'
 
 /** Conversations with residents. F opens one, the digits answer. */
-export function talks(ui, keys) {
+export function talks(ui, keys, find = () => null) {
   const hail = ui.querySelector('#talk'),
     sheet = ui.querySelector('#speech')
   let active = null,
@@ -12,15 +12,16 @@ export function talks(ui, keys) {
     sheet.hidden = true
     keys.clear()
   }
-  function say(id, line = words[id].line) {
+  function say(id, line) {
+    const { name, line: hello, topics } = wordsOf(id, find(id)?.who)
     active = id
     keys.clear()
     sheet.hidden = false
     hail.hidden = true
-    sheet.querySelector('b').textContent = words[id].name
-    sheet.querySelector('p').textContent = line
+    sheet.querySelector('b').textContent = name
+    sheet.querySelector('p').textContent = line ?? hello
     const answers = [
-      ...words[id].topics.map(([ask, reply]) => [ask, () => say(id, reply)]),
+      ...topics.map(([ask, reply]) => [ask, () => say(id, reply)]),
       ['Goodbye', close],
     ]
     sheet.querySelector('div').replaceChildren(
@@ -53,7 +54,10 @@ export function talks(ui, keys) {
       if (near === id && (active || hail.hidden === !id)) return
       near = id
       hail.hidden = !near || !!active
-      if (near) hail.textContent = plain('F · Talk to ' + words[near].name.split(' ·')[0])
+      if (near)
+        hail.textContent = plain(
+          'F · Talk to ' + wordsOf(near, find(near)?.who).name.split(' ·')[0],
+        )
     },
   }
 }

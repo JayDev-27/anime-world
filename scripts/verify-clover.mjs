@@ -3,6 +3,7 @@ import process from 'node:process'
 // Plays the Clover Kingdom: walk, talk, take a grimoire, fly, land, swim, map.
 import assert from 'node:assert/strict'
 import { chromium } from './chrome.mjs'
+import { placed, rooms, within } from '../src/world/black-clover/maps/plan.js'
 
 const shots = process.env.SHOTS
 const b = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
@@ -47,6 +48,80 @@ try {
   assert.notEqual(await p.textContent('#speech p'), line)
   await key('Escape')
   assert.equal((await stats()).conversation, null)
+
+  // Walk in through a door and out again, in every kind of building.
+  const doors = ['church', 'school', 'cathedral', 'knights', 'parliament', 'kira', 'common', 'dawn']
+  const homes = [...new Set(rooms.filter((r) => r.home).map((r) => r.home.style))]
+  for (const r of [
+    ...doors.map((id) => rooms.find((r) => r.id === id)),
+    ...homes.map((style) => rooms.find((r) => r.home?.style === style && !r.gaps[0][0])),
+  ]) {
+    const [, at, , depth] = r.gaps[0]
+    const name = r.id ?? r.home.style
+    const out = placed(r, at, r.d / 2 + depth + 1.6)
+    await pose(...out, r.yaw)
+    await p.waitForTimeout(500)
+    await p.keyboard.down('KeyW')
+    const inside = await p
+      .waitForFunction(
+        ([x, z, sin, cos, line]) => {
+          const s = window.kingdomStats()
+          return (s.x - x) * sin + (s.z - z) * cos < line
+        },
+        [r.x, r.z, Math.sin(r.yaw), Math.cos(r.yaw), r.d / 2 - 0.7],
+        { timeout: 6000 },
+      )
+      .catch(() => null)
+    await p.keyboard.up('KeyW')
+    assert.ok(inside, `walks into ${name}`)
+    const s = await stats()
+    assert.equal(within(s.x, s.z)?.room.kind, r.kind)
+    if (r.id) await shot('in-' + name)
+    await pose(...placed(r, at, r.d / 2 - 0.7), r.yaw + Math.PI)
+    await p.waitForTimeout(300)
+    await p.keyboard.down('KeyW')
+    const left = await p
+      .waitForFunction(
+        ([x, z, sin, cos, line]) => {
+          const s = window.kingdomStats()
+          return (s.x - x) * sin + (s.z - z) * cos > line
+        },
+        [r.x, r.z, Math.sin(r.yaw), Math.cos(r.yaw), r.d / 2 + depth + 0.3],
+        { timeout: 6000 },
+      )
+      .catch(() => null)
+    await p.keyboard.up('KeyW')
+    assert.ok(left, `walks out of ${name}`)
+  }
+
+  // Knock somebody down. They come back on their feet, in the same spot.
+  const bodies = () =>
+    p.evaluate(() => {
+      const list = []
+      window.kingdomScene.traverse((o) => {
+        if (!o.isSkinnedMesh || !o.visible || !o.parent.visible) return
+        const m = o.parent.matrixWorld.elements
+        list.push([m[12], m[13], m[14], m[5]].map((v) => +v.toFixed(2)))
+      })
+      return list
+    })
+  await pose(5.1 - 1.7, -346, -Math.PI / 2)
+  await p.waitForFunction(() => window.kingdomStats().near === 'grocer')
+  const spotOf = async () => (await bodies()).find(([x, , z]) => Math.hypot(x - 5.1, z + 346) < 1.6)
+  const stood = await spotOf()
+  assert.ok(stood[3] > 0.9)
+  for (let i = 0; i < 4; i++) {
+    await key('x')
+    await p.waitForTimeout(420)
+    if (((await spotOf())?.[3] ?? 1) < 0.5) break
+    await p.mouse.click(800, 450)
+    await p.waitForTimeout(500)
+  }
+  await shot('fallen')
+  await pose(5.1 - 9, -346, -Math.PI / 2)
+  await p.waitForTimeout(15500)
+  assert.deepEqual(await spotOf(), stood, 'the grocer stands again where they stood')
+  await shot('risen')
 
   // The tower gives out one grimoire.
   await pose(56, -694, 2)

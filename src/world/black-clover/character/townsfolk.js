@@ -1,51 +1,172 @@
 import * as T from 'three/webgpu'
-import { batches, rig } from '../../../shared/traveler.js'
+import { lay } from '../../../shared/combat/bystanders.js'
+import {
+  covered,
+  footing,
+  ground,
+  places,
+  placed,
+  random,
+  roads,
+  rooms,
+  way,
+  within,
+} from '../maps/plan.js'
 import { astride, broomGeometry } from './broom.js'
-import { blocked, ground, places, random, roads, way } from '../maps/plan.js'
+import { cast, shapeOf } from './cast.js'
+import { person } from './figure.js'
+import { glance, seated, strike } from './poses.js'
 
-const { sin, cos, hypot, atan2, PI, floor } = Math
-// Everyone with something to say, where they stand and which way they look.
+// Everyone who lives here. Members of the squads and people of the towns come
+// from cast.js; no other realm shares a body with them.
+const { sin, cos, hypot, atan2, abs, PI } = Math
+// People outdoors with something to say. The rest talk where they work.
 export const speakers = [
-  ['father', -58.6, -647.4, 0.6, 'porter', 0x2c2c33],
-  ['keeper', 38.5, -683.5, -1.1, 'passenger', 0x5b3a72],
-  ['grocer', 5.1, -346, -PI / 2, 'merchant', null],
-  ['steward', 68, -350, -PI / 2, 'watch', 0x243a78],
-  ['guard', 6.6, -181, PI, 'watch', 0x243a78],
-  ['clerk', -84, 7, PI / 2, 'passenger', 0x243a78],
-  ['noble', 9.6, -8, PI, 'passenger', 0x8f2f3a],
-  ['bull', -317, -308, 1.2, 'passenger', 0x17171c],
-  ['dawn', -293, 109, PI / 2, 'passenger', 0xd9ae3a],
-  ['sister', 262.5, -353, 0.3, 'passenger', 0x2c2c33],
-  ['warden', 513, -66, PI, 'watch', 0x4f7048],
-  ['fisher', 226, 351, 0.4, 'sailor', null],
-].map(([id, x, z, yaw, role, cape]) => ({ id, x, z, yaw, role, cape }))
+  ['lily', -58.6, -647.4, 0.6, 'clasp'],
+  ['keeper', 38.5, -683.5, -1.1, 'hold', 'elder'],
+  ['grocer', 5.1, -346, -PI / 2, 'hips', 'merchant'],
+  ['steward', 68, -350, -PI / 2, 'fold', 'soldier'],
+  ['guard', 6.6, -181, PI, 'stand', 'guard'],
+  ['herald', -84, 7, PI / 2, 'hold', 'scholar'],
+  ['noble', 9.6, -8, PI, 'clasp', 'noblewoman'],
+  ['asta', -319, -294, 1.2, 'pushups'],
+  ['luck', -321, -305.4, 0.2, 'hips'],
+  ['magna', -320.6, -302.6, 2.9, 'fold'],
+  ['sentry', -293, 109, PI / 2, 'fold', 'dawnB'],
+  ['villager', 262.5, -353, 0.3, 'clasp', 'farmwife'],
+  ['warden', 513, -66, PI, 'hips', 'guard'],
+  ['angler', 226, 351, 0.4, 'stand', 'fisher'],
+].map(([id, x, z, yaw, pose, who = id]) => ({ id, x, z, yaw, pose, who }))
 
-const squads = [0x17171c, 0xd9ae3a, 0x9fb6cf, 0xa3302c, 0x2f7d93, 0x4f8a45]
+/** Who plays each part inside a house. */
+const parts = {
+  lady: ['noblewoman', 'farmwife'],
+  tailor: ['merchant'],
+  apothecary: ['elder', 'scholar'],
+  patron: ['traveller', 'soldier', 'farmer'],
+  regular: ['fisher', 'smith', 'farmer'],
+  artificer: ['smith'],
+  mother: ['farmwife'],
+  child: ['girl', 'boy', 'lad'],
+  carpenter: ['smith', 'farmer'],
+  innkeeper: ['barmaid'],
+  lodger: ['traveller', 'soldier'],
+  granny: ['farmwife'],
+  netmaker: ['islander'],
+  host: ['islander'],
+  bather: ['fisher'],
+  sentinel: ['guard'],
+  chairman: ['nobleman'],
+  clerk: ['scholar'],
+  clerkess: ['scholar'],
+  witness: ['farmer'],
+  teacher: ['scholar'],
+  pupil: ['lad'],
+}
+const seats = { sofa: 0.47, armchair: 0.47, chair: 0.47, stool: 0.45, pew: 0.46, throne: 0.7 }
+/** Everyone with a place inside a building, and what they do there. */
+export function occupants() {
+  const list = [],
+    taken = new Set(speakers.map((s) => s.id))
+  for (const [n, room] of rooms.entries())
+    for (const [i, s] of (room.plan.spots ?? []).entries()) {
+      let who = parts[s.who]?.[n % parts[s.who].length] ?? s.who
+      if (s.who === 'father') who = room.id === 'church' ? 'orsi' : 'elder'
+      const named = !parts[s.who] && !room.home && who === s.who
+      if (named && taken.has(who)) continue
+      const [x, z] = placed(room, s.x, s.z)
+      let seat = 0
+      if (seated.has(s.pose)) {
+        let best = 1.2
+        for (const o of room.plan.things) {
+          const high = seats[o.k] ?? (/^bench/.test(o.k) ? o.h : 0)
+          const d = hypot(max0(abs(o.x - s.x) - o.w / 2), max0(abs(o.z - s.z) - o.d / 2))
+          if (high && d < best) {
+            best = d
+            seat = high
+          }
+        }
+        seat ||= 0.46
+      }
+      const id = named && !taken.has(who) ? who : `${s.who}:${n}.${i}`
+      taken.add(id)
+      list.push({
+        id,
+        part: s.who,
+        who,
+        x,
+        z,
+        y: s.y === undefined ? footing(x, z) : room.level + s.y,
+        yaw: room.yaw + s.yaw,
+        pose: s.pose,
+        seat,
+        room,
+      })
+    }
+  return list
+}
+const max0 = (v) => Math.max(0, v)
+
+// How many stroll in each place, and who they may be.
+const town = [
+  ['hage', 6, ['farmer', 'girl', 'farmwife', 'boy', 'elder']],
+  [
+    'kikka',
+    14,
+    ['merchant', 'barmaid', 'traveller', 'smith', 'girl', 'baker', 'soldier', 'lad', 'farmwife'],
+  ],
+  [
+    'capital',
+    26,
+    [
+      'nobleman',
+      'noblewoman',
+      'guard',
+      'scholar',
+      'merchant',
+      'lion',
+      'duchess',
+      'traveller',
+      'rose',
+      'lad',
+      'soldier',
+      'mantis',
+      'deer',
+    ],
+  ],
+  ['castle', 5, ['nobleman', 'guard', 'duchess', 'eagle', 'noblewoman']],
+  ['nean', 9, ['farmer', 'farmwife', 'lad', 'girl', 'traveller', 'elder']],
+  ['kiten', 10, ['soldier', 'farmer', 'guard', 'farmwife', 'deer', 'merchant', 'boy']],
+  ['dawn', 4, ['dawnA', 'dawnB']],
+  ['colosseum', 5, ['peacock', 'orca', 'mantis', 'lion', 'rose']],
+]
 /** Straight walks that never meet a wall. Found once, from the plan. */
 export function routes() {
   const rng = random(411),
     list = []
-  const town = [
-    ['hage', 5],
-    ['kikka', 14],
-    ['capital', 24],
-    ['castle', 5],
-    ['nean', 9],
-    ['kiten', 10],
-    ['bulls', 3],
-    ['dawn', 4],
-    ['colosseum', 4],
-  ]
   const free = (ax, az, bx, bz) => {
     const n = Math.ceil(hypot(bx - ax, bz - az) / 0.7)
     for (let i = 0; i <= n; i++) {
       const x = ax + ((bx - ax) * i) / n,
         z = az + ((bz - az) * i) / n
-      if (blocked(x, z, 0.65) || ground(x, z) < 1.4) return false
+      if (covered(x, z, 0.65) || ground(x, z) < 1.4) return false
     }
     return true
   }
-  for (const [id, count] of town) {
+  const add = (place, who, x, z, u, v, pace, at) =>
+    list.push({
+      id: 'walker' + list.length,
+      place,
+      who,
+      x,
+      z,
+      u,
+      v,
+      len: hypot(u - x, v - z),
+      pace,
+      at,
+    })
+  for (const [id, count, people] of town) {
     const p = places[id]
     let made = 0
     for (let tries = 0; tries < 900 && made < count; tries++) {
@@ -59,18 +180,8 @@ export function routes() {
         v = z + len * cos(b)
       if (hypot(u - p.x, v - p.z) > p.r || !free(x, z, u, v)) continue
       if (id !== 'castle' && id !== 'colosseum' && way(x, z).d > 7 && rng() < 0.7) continue
-      if (Math.abs(ground(x, z) - ground(u, v)) > len * 0.24) continue
-      list.push({
-        id: 'walker' + list.length,
-        place: id,
-        x,
-        z,
-        u,
-        v,
-        len,
-        pace: 1.05 + 0.5 * rng(),
-        at: rng() * 100,
-      })
+      if (abs(ground(x, z) - ground(u, v)) > len * 0.24) continue
+      add(id, people[made % people.length], x, z, u, v, 1.05 + 0.4 * rng(), rng() * 100)
       made++
     }
   }
@@ -80,17 +191,16 @@ export function routes() {
       x = 182 + ((i * 37) % 92),
       u = x + 16 + (i % 4) * 5
     if (free(x, z, u, z))
-      list.push({
-        id: 'walker' + list.length,
-        place: 'raque',
+      add(
+        'raque',
+        ['islander', 'fisher', 'girl', 'traveller', 'boy'][i % 5],
         x,
         z,
         u,
-        v: z,
-        len: u - x,
-        pace: 0.9 + 0.1 * (i % 4),
-        at: i * 9,
-      })
+        z,
+        0.9 + 0.1 * (i % 4),
+        i * 9,
+      )
   }
   // Travelers between the towns.
   for (const road of roads) {
@@ -98,55 +208,93 @@ export function routes() {
     for (let i = 6; i + 9 < road.line.length; i += 46) {
       const [x, z] = road.line[i],
         [u, v] = road.line[i + 6]
-      const len = hypot(u - x, v - z)
-      if (len > 8 && free(x, z, u, v))
-        list.push({ id: 'walker' + list.length, place: 'road', x, z, u, v, len, pace: 1.2, at: i })
+      if (hypot(u - x, v - z) > 8 && free(x, z, u, v))
+        add('road', ['traveller', 'merchant', 'soldier'][list.length % 3], x, z, u, v, 1.2, i)
     }
   }
   return list
 }
-function cloak(actor, color, wide = 1) {
-  // The rig keeps one list of shapes. A cape is two more of them.
-  const add = (parent, geometry, c, x, y, z, w, h, d, rx = 0) =>
-    actor.pieces.push({
-      parent,
-      geometry,
-      color: new T.Color(c),
-      m: new T.Matrix4()
-        .makeRotationX(rx)
-        .scale(new T.Vector3(w, h, d))
-        .setPosition(x, y, z),
-    })
-  const { chest } = actor.bones
-  add(chest, 'tube', color, 0, 0.4, -0.012, 0.6 * wide, 0.27, 0.41)
-  add(chest, 'tube', color, 0, 0.1, -0.13, 0.57 * wide, 0.62, 0.21, 0.09)
-  add(chest, 'tube', 0xd6a943, 0, 0.535, -0.008, 0.33, 0.035, 0.3)
-  add(chest, 'oval', 0xd6a943, 0.09, 0.45, 0.19, 0.06, 0.06, 0.025)
-}
-const roles = ['passenger', 'merchant', 'carpenter', 'passenger', 'sailor', 'passenger', 'porter']
 
+/** Put a drawn body where the shared rules say it is, upright or fallen. */
+export function settle(object, { x, y, z, yaw }, state, size = 1) {
+  // All of it, every frame. Nothing from an earlier fall may be left over.
+  object.position.set(x, y, z)
+  object.scale.setScalar(size * (state.scale ?? 1))
+  lay(object, yaw, state)
+}
+/** An open book for scholars and a tablet for clerks, held at the chest. */
+function book() {
+  const g = []
+  for (const s of [-1, 1]) {
+    g.push([s * 0.075, 0, 0, 0.15, 0.022, 0.2, -s * 0.16, 0xe9dfc6])
+    g.push([s * 0.078, -0.014, 0, 0.16, 0.01, 0.215, -s * 0.16, 0x6d2f2a])
+  }
+  const xyz = [],
+    normal = [],
+    rgb = []
+  for (const [x, y, z, w, h, d, tilt, tint] of g) {
+    const b = new T.BoxGeometry(w, h, d).rotateZ(tilt).translate(x, y, z).toNonIndexed()
+    xyz.push(...b.attributes.position.array)
+    normal.push(...b.attributes.normal.array)
+    const c = new T.Color(tint)
+    for (let i = 0; i < b.attributes.position.count; i++) rgb.push(c.r, c.g, c.b)
+    b.dispose()
+  }
+  const out = new T.BufferGeometry()
+  out.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
+  out.setAttribute('normal', new T.Float32BufferAttribute(normal, 3))
+  out.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
+  return out
+}
+const nearest = 9,
+  crowd = 30
 export function townsfolk(scene, folk, material) {
-  const crowd = batches(scene, false, true)
-  const cast = speakers.map((s, i) => {
-    const actor = rig(30 + i * 5, s.role, true)
-    if (s.cape !== null) cloak(actor, s.cape)
-    return { ...s, y: ground(s.x, s.z), actor, frame: {}, stride: 0, turn: s.yaw }
-  })
-  const walkers = routes().map((w, i) => {
-    const knight = ['capital', 'castle', 'colosseum'].includes(w.place) && i % 3 === 0
-    const role = knight ? 'watch' : roles[i % roles.length]
-    // Bodies are shared between people who can never be seen together.
-    return {
-      ...w,
-      role,
-      cape: knight ? squads[i % 6] : i % 7 === 2 ? 0x5a4632 : null,
-      seed: 100 + i,
-      frame: {},
-      stride: i,
-      actor: null,
+  const residents = speakers.map((s) => ({
+    ...s,
+    part: s.id,
+    y: footing(s.x, s.z),
+    turn: s.yaw,
+    outdoors: true,
+  }))
+  const indoors = occupants().map((s) => ({ ...s, turn: s.yaw }))
+  const walkers = routes().map((w) => ({ ...w, gait: 0, turn: 0 }))
+  const everyone = new Map([...residents, ...indoors].map((s) => [s.id, s]))
+  const pages = book()
+  // Bodies wait here until somebody of that look comes into view.
+  const spare = new Map(),
+    live = new Map(),
+    sewn = new Set()
+  let budget = 0
+  function body(p, now) {
+    let held = live.get(p)
+    if (!held) {
+      const pool = spare.get(p.who)
+      let one = pool?.pop()
+      if (!one) {
+        if (budget < 1) return null
+        budget -= sewn.has(p.who) ? 0.34 : 1
+        sewn.add(p.who)
+        const shape = shapeOf(p.who)
+        one = person(shape, { height: cast[p.who].height })
+        one.bones.head.scale.setScalar(shape.head)
+        scene.add(one.actor)
+      }
+      live.set(p, (held = { one }))
+      p.look = 0
+      p.fresh = true
+      const reads = p.pose === 'read' || p.pose === 'hold'
+      if (reads) {
+        one.page ??= new T.Mesh(pages, material)
+        one.page.position.set(0, 0.2, 0.33)
+        one.page.rotation.x = 0.55
+        one.bones.chest.add(one.page)
+      }
+      if (one.page) one.page.visible = reads
     }
-  })
-  // Mages on patrol above the kingdom.
+    held.used = now
+    return held.one
+  }
+  // Mages on patrol above the kingdom, one from each squad.
   const mages = Array.from({ length: 9 }, (_, i) => ({
     x: [0, 0, 0, 118, -40, 270, -330, 520, 0][i],
     z: [0, 0, 14, -356, -640, -330, -100, 30, -330][i],
@@ -154,70 +302,87 @@ export function townsfolk(scene, folk, material) {
     y: [112, 128, 146, 74, 38, 66, 74, 56, 72][i],
     way: i % 2 ? 1 : -1,
     speed: 8 + (i % 4) * 2,
-    actor: rig(300 + i, i % 2 ? 'watch' : 'passenger', false),
-    frame: {},
+    who: ['dawnA', 'eagle', 'lion', 'rose', 'mantis', 'peacock', 'orca', 'deer', 'dawnB'][i],
   }))
-  for (const [i, m] of mages.entries()) cloak(m.actor, squads[i % 6])
   const brooms = new T.InstancedMesh(broomGeometry(44), material, mages.length)
   brooms.frustumCulled = false
   brooms.name = 'Patrol brooms'
   scene.add(brooms)
-  const seat = new T.Object3D()
-  let near = null
-  const lay = (p, state) => {
-    if (state.still) p.laid = state
-    else delete p.laid
+  const seat = new T.Object3D(),
+    lift = new T.Vector3()
+  let near = null,
+    frame = 0,
+    full = 0
+  function draw(p, at, t, dt, d, speed, act) {
+    const state = folk.meet(p.id, at.x, at.y, at.z)
+    if (!state) return false
+    const one = body(p, frame)
+    if (!one) return true
+    const fine = d < 15 && full < nearest
+    if (fine) full++
+    one.show(fine ? 1 : 2)
+    const hurt = state.fall > 0 || state.still
+    one.drive(p.fresh ? 1 : dt, hurt ? 0 : speed / one.height, false)
+    p.fresh = false
+    one.bones.hips.position.z = 0
+    if (!hurt) act?.(one)
+    settle(one.actor, at, state)
+    return true
   }
   return {
     get near() {
       return near
     },
-    at: (id) => cast.find((p) => p.id === id),
+    at: (id) => everyone.get(id),
     update(t, dt, player, talking) {
-      crowd.clear()
+      frame++
+      full = 0
+      // Sewing a new body takes a moment, so only one is sewn at a time.
+      budget = 1
       near = null
       let best = 2.6
-      const person = (p, frame, id, distant) => {
-        const state = folk.meet(id, frame.x, frame.y, frame.z)
-        if (!state) return false
-        lay(frame, state)
-        crowd.draw(p.actor, t, frame, distant)
-        return true
+      const room = within(player.x, player.z)?.room
+      const list = []
+      const consider = (p, reach) => {
+        const d = hypot(p.x - player.x, p.z - player.z)
+        if (d < reach) list.push([d, p])
       }
-      for (const s of cast) {
-        const d = hypot(s.x - player.x, s.z - player.z)
-        if (d > 110) continue
-        const close = d < 4 && Math.abs(player.y - s.y) < 2
-        const goal = close ? atan2(player.x - s.x, player.z - s.z) : s.yaw
-        const up = person(
-          s,
-          Object.assign(s.frame, {
-            x: s.x,
-            y: s.y,
-            z: s.z,
-            yaw: goal,
-            gait: 0,
-            stride: 0,
-            task: 'walk',
-            talking: talking === s.id,
-            speech: talking === s.id,
-          }),
-          s.id,
-          d > 26,
-        )
-        if (up && d < best && Math.abs(player.y - s.y) < 2 && folk.speaks(s.id)) {
+      for (const s of residents) consider(s, 95)
+      for (const s of indoors)
+        if (s.room === room) consider(s, 60)
+        else if (!room || !room.home) consider(s, s.room.home ? 13 : 34)
+      list.sort((a, b) => a[0] - b[0])
+      for (const [d, s] of list.slice(0, 18)) {
+        const level = abs(player.y - s.y) < 2.2
+        const goal = atan2(player.x - s.x, player.z - s.z)
+        const fixed = seated.has(s.pose) || s.pose === 'pushups' || s.pose === 'bar'
+        const busy = talking === s.id
+        const heed = d < 4.5 && level && folk.speaks(s.id)
+        // People on their feet turn to a visitor. Others only look up.
+        const want = heed && (!fixed || (busy && s.pose === 'pushups')) && d < 3.4 ? goal : s.yaw
+        s.turn += atan2(sin(want - s.turn), cos(want - s.turn)) * (1 - Math.exp(-dt * 5))
+        const up = draw(s, { x: s.x, y: s.y, z: s.z, yaw: s.turn }, t, dt, d, 0, (one) => {
+          const rest = s.pose === 'pushups' && busy ? 'hips' : s.pose
+          strike(one.bones, busy && !fixed ? 'talk' : rest, t + s.x * 3, {
+            seat: s.seat,
+            tall: one.height,
+          })
+          const side = atan2(sin(goal - s.turn), cos(goal - s.turn))
+          glance(one.bones, s, heed && rest !== 'pushups' && abs(side) < 1.9 ? side : 0, dt)
+        })
+        if (up && d < best && level && folk.speaks(s.id)) {
           best = d
           near = s.id
         }
       }
-      let drawn = 0
-      const list = walkers
-        .map((w) => ({ w, d: hypot((w.x + w.u) / 2 - player.x, (w.z + w.v) / 2 - player.z) }))
-        .filter(({ d }) => d < 95)
-        .sort((a, b) => a.d - b.d)
-      for (const { w } of list) {
-        if (drawn++ >= 30) break
-        w.actor ??= make(w)
+      const strolling = room?.home
+        ? []
+        : walkers
+            .map((w) => [hypot((w.x + w.u) / 2 - player.x, (w.z + w.v) / 2 - player.z), w])
+            .filter(([d]) => d < 95)
+            .sort((a, b) => a[0] - b[0])
+            .slice(0, crowd - Math.min(12, list.length))
+      for (const [, w] of strolling) {
         const lap = (2 * w.len) / w.pace + 5
         const k = (t + w.at) % lap,
           go = w.len / w.pace
@@ -226,25 +391,22 @@ export function townsfolk(scene, folk, material) {
           k < go ? k / go : k < go + 2.5 ? 1 : k < 2 * go + 2.5 ? 1 - (k - go - 2.5) / go : 0
         const moving = k < go || (k > go + 2.5 && k < 2 * go + 2.5)
         const back = k > go + 1.2 && k < 2 * go + 3.7
-        const hold = folk.pin(w.id, w.x + (w.u - w.x) * out, w.z + (w.v - w.z) * out)
-        const x = hold ? hold.x : w.x + (w.u - w.x) * out,
-          z = hold ? hold.z : w.z + (w.v - w.z) * out
+        const px = w.x + (w.u - w.x) * out,
+          pz = w.z + (w.v - w.z) * out
+        const hold = folk.pin(w.id, px, pz)
+        const x = hold ? hold.x : px,
+          z = hold ? hold.z : pz
         const yaw = atan2(w.u - w.x, w.v - w.z) + (back ? PI : 0)
-        w.gait = (w.gait ?? 0) + ((moving ? 1 : 0) - (w.gait ?? 0)) * (1 - Math.exp(-dt * 7))
-        w.stride += w.gait * w.pace * dt * 4.1
-        person(
+        const swing = atan2(sin(yaw - w.turn), cos(yaw - w.turn))
+        w.turn += w.fresh === undefined ? swing : swing * (1 - Math.exp(-dt * 6))
+        w.gait += ((moving ? 1 : 0) - w.gait) * (1 - Math.exp(-dt * 7))
+        draw(
           w,
-          Object.assign(w.frame, {
-            x,
-            y: ground(x, z),
-            z,
-            yaw,
-            gait: w.gait,
-            stride: w.stride,
-            task: 'walk',
-          }),
-          w.id,
-          hypot(x - player.x, z - player.z) > 24,
+          { x, y: ground(x, z), z, yaw: w.turn },
+          t,
+          dt,
+          hypot(x - player.x, z - player.z),
+          w.gait * w.pace,
         )
       }
       brooms.count = 0
@@ -253,41 +415,38 @@ export function townsfolk(scene, folk, material) {
         const x = m.x + m.r * sin(a),
           z = m.z + m.r * cos(a),
           y = m.y + 4 * sin(t * 0.31 + i)
-        if (hypot(x - player.x, z - player.z) > 420) continue
-        const yaw = a + (m.way > 0 ? PI / 2 : -PI / 2)
-        const f = Object.assign(m.frame, {
-          x,
-          y,
-          z,
-          yaw,
-          gait: 0,
-          stride: 0,
-          task: 'walk',
-          sitting: 0.001,
-        })
-        f.terrainPose = (bones) => {
-          bones.root = m.actor.bones.root
-          bones.root.rotation.z = -m.way * 0.24
-          astride(bones, 1, 0.7, m.way * 0.4, t + i)
-        }
-        crowd.draw(m.actor, t, f, true)
+        if (room || hypot(x - player.x, z - player.z) > 380) continue
+        const one = body(m, frame)
+        if (!one) continue
+        one.show(2)
+        one.drive(dt, 0, false)
+        astride(one.bones, 1, 0.7, m.way * 0.4, t + i)
         seat.position.set(x, y, z)
-        seat.rotation.set(0, yaw, -m.way * 0.24, 'YXZ')
+        seat.rotation.set(0, a + (m.way > 0 ? PI / 2 : -PI / 2), -m.way * 0.24, 'YXZ')
         seat.updateMatrix()
-        seat.position.add(
-          new T.Vector3(0, 0.8 * m.actor.height, 0).applyQuaternion(seat.quaternion),
-        )
+        one.actor.position.copy(seat.position)
+        one.actor.quaternion.copy(seat.quaternion)
+        one.actor.scale.setScalar(1)
+        seat.position.add(lift.set(0, 0.8 * one.height, 0).applyQuaternion(seat.quaternion))
         seat.updateMatrix()
         brooms.setMatrixAt(brooms.count++, seat.matrix)
       }
+      brooms.visible = brooms.count > 0
       brooms.instanceMatrix.needsUpdate = true
-      crowd.flush()
+      // Whoever is out of view gives their body back.
+      for (const [p, held] of live) {
+        if (held.used === frame) continue
+        held.one.show(0)
+        live.delete(p)
+        if (!spare.has(p.who)) spare.set(p.who, [])
+        spare.get(p.who).push(held.one)
+      }
     },
-    count: { speakers: cast.length, walkers: walkers.length, mages: mages.length },
-  }
-  function make(w) {
-    const actor = rig(w.seed, w.role, false)
-    if (w.cape !== null) cloak(actor, w.cape, 0.96 + 0.08 * (floor(w.at) % 2))
-    return actor
+    count: {
+      speakers: residents.length,
+      indoors: indoors.length,
+      walkers: walkers.length,
+      mages: mages.length,
+    },
   }
 }

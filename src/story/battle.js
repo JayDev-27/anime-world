@@ -73,14 +73,16 @@ export function encounter(type) {
       s.flash = 0
     } else s.done = true
   }
-  function step(dt, keys) {
+  function step(dt, keys, thumb = { x: 0, y: 0 }) {
     if (s.done || s.failed) return
     const dx =
         Number(keys.has('KeyD') || keys.has('ArrowRight')) -
-        Number(keys.has('KeyA') || keys.has('ArrowLeft')),
+        Number(keys.has('KeyA') || keys.has('ArrowLeft')) +
+        thumb.x,
       dz =
         Number(keys.has('KeyS') || keys.has('ArrowDown')) -
-        Number(keys.has('KeyW') || keys.has('ArrowUp'))
+        Number(keys.has('KeyW') || keys.has('ArrowUp')) -
+        thumb.y
     const v = Math.hypot(dx, dz)
     s.speed = v ? 3.6 : 0
     if (v) s.goals.add('move')
@@ -130,21 +132,24 @@ export function encounter(type) {
       s.hp = Math.max(1, s.hp - 6)
     }
   }
+  // The keys to show, then what they do. Touch screens leave the keys out.
   function tip() {
-    if (s.failed) return 'Knocked down · Retry the encounter'
-    if (s.done) return 'Clear'
+    if (s.failed) return ['', 'Knocked down']
+    if (s.done) return ['', 'Clear']
     if (boss && !weak())
-      return s.cycle < 1.55 ? 'Red lane · Dodge or block the strike' : 'Stay clear of her arm'
-    if (boss) return 'Wrist exposed · Close in or use ninjutsu'
+      return s.cycle < 1.55 ? ['Space', 'Dodge out of the red lane'] : ['', 'Stay clear of her arm']
+    if (boss) return ['Click', 'Strike the exposed wrist']
     return (
       [
-        ['move', 'Move closer with W A S D or the arrows'],
-        ['block', 'Block a blow with F'],
-        ['dodge', 'Dodge with Space'],
-        ['attack', 'Tap J to strike at close range'],
-        ['combo', 'Chain two hits with J · J to build chakra'],
-        ['art', 'Use K for ninjutsu · 25 chakra'],
-      ].find(([k]) => !s.goals.has(k))?.[1] ?? 'Defeat the remaining demons with Naruto'
+        ['move', 'W A S D', 'Move closer'],
+        ['block', 'F', 'Guard against a blow'],
+        ['dodge', 'Space', 'Dodge sideways'],
+        ['attack', 'Click', 'Strike at close range'],
+        ['combo', 'Click Click', 'Chain two hits to build chakra'],
+        ['art', 'Q', 'Release ninjutsu for 25 chakra'],
+      ]
+        .find(([k]) => !s.goals.has(k))
+        ?.slice(1) ?? ['', 'Defeat the remaining demons with Naruto']
     )
   }
   return { state: s, act, step, tip, weak }

@@ -26,7 +26,8 @@ export function grain() {
 }
 export const release = () => {
   map?.dispose()
-  map = undefined
+  leafMap?.dispose()
+  map = leafMap = undefined
 }
 // Value noise with features of `size` metres, 0 to 1.
 const cloud = (p, size) => N.texture(grain(), p.div(size * 256)).r
@@ -62,6 +63,7 @@ export const skins = {
   metal: 9,
   cloth: 10,
   rubble: 11,
+  daylight: 12,
 }
 const count = Object.keys(skins).length
 /** One material for every building, so a whole street is a few draws. */
@@ -255,6 +257,12 @@ export function masonry(night) {
     .mul(pick({ glass: 1.5 }))
     .mul(window)
     .mul(lit)
+    // Panes seen from indoors: bright by day, a deep blue by night.
+    .add(
+      N.mix(N.vec3(0.8, 0.9, 1), N.vec3(0.02, 0.035, 0.09), lit)
+        .mul(N.attribute('color', 'vec3'))
+        .mul(pick({ daylight: 1.15 })),
+    )
   return m
 }
 
@@ -342,7 +350,10 @@ export function land() {
     ).toVar()
     sett = N.mix(N.vec3(0.17, 0.16, 0.11), sett, N.mix(1, flat, near)).toVar()
     sett = sett.mul(small.mul(0.2).add(0.9)).toVar()
-    const paved = N.smoothstep(0.42, 0.58, cover.x.add(ragged.mul(0.34))).toVar()
+    const paved = N.smoothstep(0.42, 0.58, cover.x.add(ragged.mul(0.34)))
+      // Nobody paves a cliff.
+      .mul(N.smoothstep(0.78, 0.86, up.add(ragged.mul(0.08))))
+      .toVar()
     color = N.mix(color, sett, paved).toVar()
     height = N.mix(height, flat.mul(0.016).add(own.mul(0.008)).mul(near), paved).toVar()
     return N.vec4(color, height)
@@ -362,32 +373,167 @@ const breeze = (clock, base, amount) => {
     .add(0.6)
   return N.vec3(wave.mul(gust).mul(amount), 0, wave.mul(gust).mul(amount).mul(0.5))
 }
-/** Leaves and bark in one draw. `sway` is 0 on wood and 1 at a leaf tip. */
-export function foliage(clock) {
-  const m = new MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.86 })
+/** Where the sun or moon stands and how much of it leaves let through. */
+export const beam = N.uniform(new T.Vector3(0, 1, 0))
+export const beamTint = N.uniform(new T.Color(0, 0, 0))
+let leafMap
+/**
+ * Leaves as distances, worked out once from their outlines. The left half is a
+ * twig with broad leaves in pairs, the right half a bough combed with needles.
+ * Red is the distance to the edge, green to the rib, blue a number per leaf.
+ */
+export function leafage() {
+  if (leafMap) return leafMap
+  const { sin, abs, min, max, floor, PI } = Math
+  const clamp = (v) => min(1, max(0, v))
+  const fract = (v) => v - floor(v)
+  const blade = (t) => sin(clamp(t) ** 0.82 * PI) ** 0.72 || 0
+  const broad = (u, y) => {
+    const x = abs(u),
+      side = u >= 0 ? 1 : 0,
+      gap = 0.152
+    const reach = 0.52 + 0.42 * sin(clamp(y * 0.8 + 0.16) * PI)
+    const q = y - x * 0.62 + (side * gap) / 2,
+      id = floor(q / gap)
+    const across = (fract(q / gap) - 0.5) * gap * 0.85,
+      along = (x * 1.18) / reach
+    const half =
+      blade(along) *
+      0.07 *
+      (1 + 0.07 * sin(along * 26)) *
+      (0.82 + 0.3 * fract(id * 0.37 + side * 0.5))
+    const leaf = q > 0.02 && q < 0.9 ? half - abs(across) : -1
+    // One more leaf ends the twig.
+    const ty = (y - 0.77) / 0.23
+    const end = ty > 0 ? blade(ty) * 0.125 * (1 + 0.07 * sin(ty * 24)) - x * 0.8 : -1
+    const stem = y < 0.82 ? 0.014 - x : -1
+    return [max(leaf, end, stem), end > leaf ? x : abs(across), fract(id * 0.618 + side * 0.31)]
+  }
+  const needle = (u, y) => {
+    const x = abs(u),
+      side = u >= 0 ? 1 : 0,
+      gap = 0.15
+    const q = y - x * 0.5 + (side * gap) / 2
+    const across = (fract(q / gap) - 0.5) * gap
+    const along = x / (clamp(1.04 - y) ** 0.7 + 0.08)
+    const wide = 0.062 * clamp(1.08 - along) ** 0.45
+    const comb = abs(fract((x - abs(across) * 0.9) * 15) - 0.5)
+    const teeth = 0.02 + (wide - 0.02) * clamp((0.42 - comb) / 0.3)
+    const leaf = along < 1 && q > 0 ? teeth - abs(across) : -1
+    const spine = 0.05 * (1.02 - y) + 0.012 - x
+    return [max(leaf, spine), abs(across), fract(floor(q / gap) * 0.618)]
+  }
+  const w = 1024,
+    h = 512
+  const data = new Uint8Array(w * h * 4)
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const u = ((i % 512) + 0.5) / 256 - 1,
+        y = (j + 0.5) / h
+      const [d, rib, id] = (i < 512 ? broad : needle)(u, y)
+      const k = (j * w + i) * 4
+      data[k] = 255 * clamp(0.5 + d * 7)
+      data[k + 1] = 255 * clamp(rib * 16)
+      data[k + 2] = 255 * id
+      data[k + 3] = 255
+    }
+  leafMap = new T.DataTexture(data, w, h)
+  leafMap.magFilter = T.LinearFilter
+  leafMap.minFilter = T.LinearMipmapLinearFilter
+  leafMap.generateMipmaps = true
+  leafMap.anisotropy = 4
+  leafMap.needsUpdate = true
+  return leafMap
+}
+/**
+ * Bark and leaves in one draw. `leaf` holds card coordinates and a kind:
+ * 0 bark, 1 solid, 2 broad leaves, 3 needles, 4 birch bark. `sway` is 0 on
+ * wood and 1 at a leaf tip.
+ */
+export function foliage(clock, cut = true) {
+  const m = new T.MeshLambertNodeMaterial({ side: T.DoubleSide })
   const matrix = matrixOf()
   const sway = N.attribute('sway', 'float')
+  const card = N.varying(N.attribute('leaf', 'vec3'))
   const spot = N.varying(matrix.mul(N.vec4(N.positionGeometry, 1)).xyz)
   const root = matrix.mul(N.vec4(0, 0, 0, 1)).xyz
   const flutter = N.sin(
     N.reference('value', 'float', clock)
-      .mul(4.6)
+      .mul(3.6)
       .add(N.dot(N.positionGeometry, N.vec3(3.1, 2.3, 4.7))),
   )
   m.positionNode = N.positionLocal
     .add(breeze(clock, root, N.positionGeometry.y.max(0).mul(0.011)))
-    .add(N.normalLocal.mul(flutter.mul(sway).mul(0.025)))
-  const leaf = N.varying(sway)
+    .add(N.normalLocal.mul(flutter.mul(sway).mul(0.035)))
+  const is = (k) => N.step(N.abs(card.z.sub(k)), 0.4)
+  const carded = is(2).add(is(3)).greaterThan(0.5)
+  // Leaves widen as they shrink on screen, so far crowns stay full.
+  const soft = N.fwidth(card.xy).length()
+  const shape = N.texture(
+    leafage(),
+    N.vec2(card.x.mul(0.25).add(0.25).add(N.step(2.5, card.z).mul(0.5)), card.y),
+  )
+  if (cut) {
+    // Leaves right in front of the camera thin out and never fill the view.
+    const seen = N.smoothstep(1.6, 4.2, N.positionView.length()).greaterThan(
+      N.interleavedGradientNoise(N.screenCoordinate.xy).mul(0.98).add(0.01),
+    )
+    const least = N.float(0.5).sub(soft.mul(5.5).min(0.34))
+    m.maskNode = carded.not().or(shape.r.greaterThan(least).and(seen))
+    // Shadows use every leaf at its own size.
+    m.maskShadowNode = carded.not().or(shape.r.greaterThan(0.42))
+  }
+  const green = N.step(0.004, N.varying(sway))
   m.colorNode = N.Fn(() => {
     const color = N.attribute('color', 'vec3').toVar()
     const patch = cloud(spot.xz.add(spot.y), 1.6)
-    color.mulAssign(patch.mul(0.5).add(0.76))
-    const bark = cloud(N.vec2(spot.x.add(spot.z).mul(3), spot.y.mul(0.5)), 0.07)
-    color.mulAssign(N.mix(bark.mul(0.9).add(0.5), 1, N.step(0.01, leaf)))
+    // Distance to the edge, distance to the rib, and a number for the leaf.
+    const b = N.vec3(shape.r.sub(0.5).div(7), shape.g.div(16), shape.b).toVar()
+    const near = N.smoothstep(0.075, 0.018, soft)
+    // Every leaf has its own green, a pale rib and a darker rim.
+    const own = b.z.mul(0.36).add(0.82)
+    const rib = N.smoothstep(0.012, 0.002, b.y).mul(0.3).mul(near)
+    const rim = N.smoothstep(0, 0.02, b.x).mul(0.2).add(0.84)
+    const leafy = color
+      .mul(patch.mul(0.4).add(0.8))
+      .mul(N.mix(N.float(1), own.mul(rim), is(2).add(is(3)).min(1)))
+      .add(color.mul(rib).mul(is(2)))
+    // Bark: plates between long cracks, with moss on the north side.
+    const wide = card.xy.mul(N.vec2(1, 0.55))
+    const crack = N.abs(
+      cloud(wide.add(cloud(card.xy, 0.5).mul(0.2)).mul(N.vec2(1, 0.42)), 0.13).sub(0.5),
+    )
+    const plate = N.smoothstep(0.01, 0.15, crack)
+    const grains = cloud(card.xy.mul(N.vec2(1, 0.2)), 0.035)
+    const moss = N.smoothstep(0.55, 0.75, cloud(spot.xz.add(spot.yy), 0.7)).mul(
+      N.smoothstep(2.6, 0.2, card.y),
+    )
+    const woody = N.mix(
+      color.mul(plate.mul(0.75).add(0.32)).mul(grains.mul(0.4).add(0.8)),
+      N.color(0x55702f),
+      moss.mul(0.62),
+    )
+    // Birch: smooth white skin with dark, wide scars.
+    const scar = N.smoothstep(0.7, 0.78, cloud(card.xy.mul(N.vec2(0.35, 2.2)), 0.16))
+    const foot = N.smoothstep(1.5, 0.1, card.y).mul(plate.oneMinus())
+    const pale = color
+      .mul(grains.mul(0.14).add(0.9))
+      .mul(N.float(1).sub(N.max(scar, foot).mul(0.72)))
+    color.assign(
+      N.select(card.z.greaterThan(3.5), pale, N.select(card.z.lessThan(0.5), woody, leafy)),
+    )
     return N.vec4(color, 1)
   })()
-  // Sun through the canopy, from the side away from it.
-  m.emissiveNode = N.attribute('color', 'vec3').mul(N.step(0.01, leaf)).mul(0.055)
+  // Sun through the canopy: leaves between the eye and the sun light up.
+  const eye = N.normalize(N.cameraPosition.sub(N.positionWorld))
+  const back = N.pow(N.max(0, N.dot(eye.negate(), beam)), 3)
+    .mul(0.5)
+    .add(0.12)
+  m.emissiveNode = N.attribute('color', 'vec3')
+    .mul(N.vec3(1.15, 1.2, 0.5))
+    .mul(beamTint)
+    .mul(back)
+    .mul(green)
   return m
 }
 /** Blades and flowers around the traveler. They grow in from the ring's edge. */
@@ -550,8 +696,16 @@ export function ranges() {
   m.colorNode = N.Fn(() => {
     const w = N.positionWorld
     const broken = cloud(w.xz.add(w.y), 15).mul(0.6).add(cloud(w.xz, 47).mul(0.4))
+    // Meadow and beach run on from the border before the bare rock begins.
+    const flat = N.smoothstep(0.62, 0.86, N.normalWorldGeometry.y.add(broken.sub(0.5).mul(0.2)))
+    const grass = N.mix(N.vec3(0.11, 0.19, 0.05), N.vec3(0.2, 0.28, 0.08), broken)
+    const low = N.mix(
+      N.vec3(0.72, 0.62, 0.45),
+      N.mix(N.vec3(0.27, 0.25, 0.23), grass, flat),
+      N.smoothstep(2.4, 4.6, w.y.add(broken.mul(1.4))),
+    )
     const rock = N.mix(
-      N.vec3(0.09, 0.13, 0.08),
+      N.mix(low, N.vec3(0.13, 0.17, 0.1), N.smoothstep(45, 85, w.y)),
       N.vec3(0.3, 0.3, 0.31),
       N.smoothstep(70, 175, w.y.add(broken.mul(60))),
     )

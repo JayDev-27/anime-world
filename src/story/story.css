@@ -57,8 +57,7 @@
     sans-serif;
   margin: 7px 0 13px;
 }
-#proceed,
-#bookmarks button {
+#proceed {
   pointer-events: auto;
   touch-action: none;
   display: block;
@@ -75,8 +74,7 @@
     sans-serif;
   margin-left: auto;
 }
-#proceed:hover,
-#bookmarks button:hover {
+#proceed:hover {
   background: #ffedbe;
 }
 #mission[data-step='silence'] .quest-dialogue,
@@ -131,39 +129,9 @@
     opacity: 1;
   }
 }
-.bound :is(#forms, #party, #special-actions, footer) {
+.bound :is(#forms, #special-actions),
+.formed #party {
   display: none !important;
-}
-#bookmarks {
-  position: fixed;
-  z-index: 3;
-  right: 3vw;
-  top: 21vh;
-  font-family: Manrope, sans-serif;
-}
-#bookmarks #book-toggle {
-  background: #131a29e6;
-  color: #ffe2a6;
-}
-#bond-list {
-  background: #121826f7;
-  border: 1px solid #c79f68;
-  padding: 17px;
-  width: min(90vw, 328px);
-  max-height: 64vh;
-  overflow: auto;
-}
-#bond-list b {
-  font:
-    600 23px Cinzel,
-    serif;
-}
-#bookmarks #bond-list button {
-  width: 100%;
-  margin-top: 6px;
-}
-#bookmarks button:disabled {
-  opacity: 0.55;
 }
 @media (max-height: 500px) {
   .quest-dialogue {
@@ -212,9 +180,6 @@
   }
   .quest-heading {
     top: 4%;
-  }
-  #bookmarks {
-    top: 29vh;
   }
 }
 #mission.impact :is(.quest-heading, .quest-dialogue) {
@@ -303,47 +268,6 @@ body:has(#mission) #preferences-toggle {
 #mission:has(#battle:not([hidden])) .quest-heading {
   display: none;
 }
-.meters {
-  position: absolute;
-  left: 50%;
-  top: 4%;
-  transform: translateX(-50%);
-  width: min(56vw, 430px);
-  text-shadow: 0 1px 3px black;
-  text-align: center;
-  display: grid;
-  gap: 4px;
-  font:
-    700 14px Manrope,
-    sans-serif;
-}
-.meters b {
-  font:
-    600 19px Cinzel,
-    serif;
-}
-.meters progress {
-  display: block;
-  width: 100%;
-  height: 8px;
-  border: none;
-  border-radius: 6px;
-  overflow: hidden;
-  background: #12192b;
-}
-.meters progress::-webkit-progress-bar {
-  background: #12192b;
-}
-.meters progress::-webkit-progress-value {
-  background: #f18065;
-}
-.meters progress:nth-of-type(2)::-webkit-progress-value {
-  background: #bde67a;
-}
-.meters progress:nth-of-type(3)::-webkit-progress-value {
-  background: #7ddaff;
-}
-#battle output,
 #award {
   position: absolute;
   bottom: 16%;
@@ -358,47 +282,6 @@ body:has(#mission) #preferences-toggle {
   font:
     600 15px Manrope,
     sans-serif;
-}
-#battle output {
-  width: min(38vw, 460px);
-}
-#battle .pad,
-#battle .moves {
-  position: absolute;
-  display: grid;
-  gap: 5px;
-  bottom: 5%;
-}
-.pad {
-  left: 4%;
-  grid-template-columns: repeat(3, 45px);
-}
-.pad button:first-child {
-  grid-column: 2;
-}
-.pad button:nth-child(2) {
-  grid-column: 1;
-}
-.moves {
-  right: 4%;
-  grid-template-columns: repeat(2, 1fr);
-}
-#battle button {
-  border-radius: 12px;
-  background: #161c2ad9;
-  color: #ffedc3;
-  border: 1px solid #ffedc394;
-  touch-action: none;
-  pointer-events: auto;
-  min-height: 45px;
-  width: auto;
-  padding: 8px;
-  font:
-    600 14px Manrope,
-    sans-serif;
-}
-#battle button:active {
-  background: #94612b;
 }
 #award {
   width: min(94vw, 470px);
@@ -419,133 +302,13 @@ body:has(#mission) #preferences-toggle {
 #chapter-title {
   font-size: clamp(24px, 5vw, 68px) !important;
 }
-#bookmarks #objective {
-  font-size: 12px;
-  max-width: 222px;
-  white-space: normal;
-  line-height: 1.5;
-  background: #151d30ea;
-  color: #ffdd9f;
-  margin-bottom: 5px;
-}
-#techniques {
-  display: grid;
-  gap: 3px;
-  grid-template-columns: repeat(2, 1fr);
-  margin-top: 5px;
-}
-#techniques button {
-  font-size: 12px;
-  padding: 6px;
-  width: 100%;
-}
-#dispatch p {
-  font-size: 13px;
-  margin: 8px auto;
-}
-#dispatch {
-  padding-bottom: 12px;
-  border-bottom: 1px solid #c59a63;
-  margin-bottom: 12px;
-}
-#bond-list {
-  max-height: 54vh;
-  color: #fff2df;
-}
-#bookmarks:has(#bond-list:not([hidden])) #techniques {
-  display: none;
-}
 @media (max-width: 760px) {
-  #battle output {
-    bottom: 26%;
-    width: 88%;
-    font-size: 13px;
-  }
-  #battle button {
-    font-size: 11px;
-    padding: 5px;
-  }
-  #battle .pad {
-    left: 1%;
-    grid-template-columns: repeat(3, 35px);
-  }
-  #battle .moves {
-    right: 1%;
-  }
-  #bookmarks #objective {
-    max-width: 160px;
-    font-size: 11px;
-    padding: 5px;
-  }
-  #bookmarks {
-    top: 24vh;
-  }
-  #techniques {
-    grid-template-columns: 1fr;
-  }
   #award {
     padding: 10px;
   }
   #award h2 {
     font-size: 17px;
     margin: 8px auto;
-  }
-}
-@media (max-height: 520px) {
-  #battle output {
-    bottom: 1%;
-    width: 36%;
-    font-size: 12px;
-  }
-  #bookmarks {
-    /* Keep the first ring objective below the settings and map controls. */
-    top: calc(var(--edge) + 64px);
-  }
-  #bookmarks:has(#bond-list:not([hidden])) #objective {
-    display: none;
-  }
-  #bond-list {
-    max-height: calc(100vh - var(--edge) - 170px);
-  }
-  #techniques {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .meters span {
-    font-size: 11px;
-  }
-  .meters b {
-    font-size: 13px;
-  }
-}
-#battle .meters {
-  left: 4%;
-  transform: none;
-  width: min(27vw, 320px);
-  text-align: left;
-}
-#battle output {
-  bottom: 5%;
-  width: min(31vw, 360px);
-}
-@media (max-width: 760px) {
-  #battle .meters {
-    width: 40vw;
-  }
-  #battle .meters b {
-    font-size: 13px;
-  }
-  #battle .meters span {
-    font-size: 11px;
-  }
-  #battle output {
-    width: 83%;
-    bottom: 23%;
-  }
-}
-@media (max-height: 520px) {
-  #battle output {
-    bottom: 1%;
-    width: 38%;
   }
 }
 
@@ -589,5 +352,408 @@ body:has(#mission) #preferences-toggle {
   }
   #award div {
     padding: 6px;
+  }
+}
+
+/* A story battle uses the same bars and buttons as every other fight. */
+#battle {
+  pointer-events: none;
+  box-shadow: inset 0 0 120px rgba(221, 32, 0, calc(var(--hurt, 0) * 0.75));
+}
+#battle header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font:
+    700 18px Cinzel,
+    Georgia,
+    serif;
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 5px #000;
+}
+#battle header span {
+  color: #ffd991;
+  font:
+    700 13px Manrope,
+    system-ui,
+    sans-serif;
+}
+#battle .fighter {
+  position: absolute;
+  top: var(--edge, 24px);
+  left: var(--edge, 24px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: clamp(230px, 24vw, 340px);
+}
+#battle .fighter > i {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border: 2px solid #ffdf95;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #56629a, #161c3a);
+  box-shadow: 0 3px 12px #0b102480;
+}
+#battle .fighter > i img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 118%;
+  max-width: none;
+  transform: translateX(-50%);
+}
+#battle .fighter > i b {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+#battle .fighter > div {
+  flex: 1;
+  min-width: 0;
+}
+#battle .rival {
+  position: absolute;
+  top: var(--edge, 24px);
+  left: 50%;
+  width: min(36vw, 540px);
+  text-align: center;
+  transform: translateX(-50%);
+}
+#battle .rival header {
+  justify-content: center;
+}
+#battle .rival small {
+  color: #fff3d1;
+  letter-spacing: 0.05em;
+  text-transform: none;
+  text-shadow: 0 1px 3px #000;
+  font:
+    600 12px Manrope,
+    system-ui,
+    sans-serif;
+}
+#battle .bar {
+  height: 10px;
+  margin: 5px 0;
+  overflow: hidden;
+  border: 1px solid #ffdf95af;
+  background: #1d1225;
+  transform: skewX(-24deg);
+  box-shadow: 0 2px 9px #0007;
+}
+#battle .bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #218974, #82ffd7);
+  transition: width 0.22s;
+}
+#battle .bar.chakra {
+  width: 78%;
+  height: 7px;
+}
+#battle .bar.chakra i {
+  background: linear-gradient(90deg, #2d63b8, #7ddaff);
+}
+#battle .rival .bar i {
+  background: linear-gradient(90deg, #972340, #ff7943);
+}
+#battle output {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 44vw;
+  padding: 8px 20px;
+  color: #ffe9b8;
+  border-inline: 2px solid #ffd991;
+  background: linear-gradient(90deg, #10142ce0, #1b2148d9);
+  transform: translateX(-50%);
+  font:
+    600 15px/1.3 Manrope,
+    system-ui,
+    sans-serif;
+}
+#battle output.danger {
+  color: #fff;
+  background: #8e1720e6;
+}
+#battle output kbd,
+#objective kbd,
+#techniques kbd {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 21px;
+  height: 20px;
+  padding: 0 6px;
+  color: #2b3146;
+  border-radius: 4px;
+  background: #fffaf0;
+  box-shadow: 0 1px 3px #10162a99;
+  text-shadow: none;
+  font:
+    800 12px Manrope,
+    system-ui,
+    sans-serif;
+}
+/* Only a character's finisher has the double ring. */
+#battle .skills.kit .skill:last-child i::after {
+  display: none;
+}
+#battle .skills.kit .skill:last-child:enabled i {
+  animation: none;
+}
+/* Under a thumb, Dodge takes the corner that Jump has elsewhere. */
+.touch.touch.touch #battle .skills.kit .skill:nth-child(4) {
+  --skill: var(--jump);
+  --dx: calc(-10px - var(--jump));
+  --dy: 0px;
+}
+/* Between fights the dialogue has its own buttons, Walk included. */
+.touch body:has(#mission:not([hidden], .fighting)) #stick {
+  display: none !important;
+}
+@media (max-height: 520px) {
+  #battle .fighter {
+    width: 27vw;
+    gap: 8px;
+  }
+  #battle .fighter > i {
+    width: 44px;
+    height: 44px;
+  }
+  #battle header {
+    font-size: 13px;
+  }
+  #battle header span,
+  #battle .rival small {
+    font-size: 11px;
+  }
+  #battle .bar {
+    height: 7px;
+    margin: 3px 0;
+  }
+  #battle .bar.chakra {
+    height: 5px;
+  }
+  #battle .rival {
+    width: 30vw;
+  }
+  #battle output {
+    bottom: 3%;
+    max-width: 34vw;
+    padding: 5px 13px;
+    font-size: 12px;
+  }
+}
+
+/* The ring search: a tracker below the place name, never over the party. */
+#bookmarks {
+  position: fixed;
+  z-index: 6;
+  top: 318px;
+  left: var(--edge, 24px);
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  width: min(300px, 40vw);
+  font-family: Manrope, system-ui, sans-serif;
+  pointer-events: none;
+}
+#bookmarks button {
+  width: auto;
+  height: auto;
+  margin: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+#bookmarks #objective {
+  position: relative;
+  max-width: 100%;
+  padding: 2px 0 2px 26px;
+  color: #fff6da;
+  text-align: left;
+  white-space: normal;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  text-shadow:
+    0 1px 2px #10162a,
+    0 0 9px #10162ac0;
+  font:
+    700 14px/1.45 Manrope,
+    system-ui,
+    sans-serif;
+}
+#bookmarks #objective::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 5px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #fff3cf;
+  background: #f0b84c;
+  transform: rotate(45deg);
+  box-shadow: 0 0 9px #f0b84c;
+}
+#bookmarks #objective small {
+  display: block;
+  color: #ffdc92;
+  font: inherit;
+  font-size: 12px;
+}
+#bookmarks :is(#book-toggle, #techniques button) {
+  padding: 7px 15px;
+  color: #fff3d1;
+  border: 1px solid #ecce8c38;
+  border-radius: 18px;
+  background: #1d2247d9;
+  box-shadow: 0 3px 12px #0b102466;
+  font:
+    700 12px/1.2 Manrope,
+    system-ui,
+    sans-serif;
+}
+#bookmarks button:is(:hover, :focus-visible):enabled {
+  border-color: #ffdc92;
+}
+#bookmarks button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#techniques:empty {
+  display: none;
+}
+#techniques {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+#bookmarks #techniques button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#bookmarks:has(#bond-list:not([hidden])) #techniques {
+  display: none;
+}
+#bond-list {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: calc(100vh - 640px);
+  min-height: 190px;
+  padding: 16px;
+  overflow: auto;
+  color: #fff2df;
+  border: 1px solid #c79f68;
+  border-radius: 14px;
+  background: #171c39f5;
+  box-shadow: 0 10px 36px #110e1766;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  font-size: 13px;
+}
+#bond-list b {
+  font:
+    600 18px Cinzel,
+    Georgia,
+    serif;
+}
+#bookmarks #bond-list button {
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 14px;
+  color: #fff3d1;
+  border: 1px solid #ecce8c38;
+  border-radius: 10px;
+  background: #2b3263;
+  font:
+    700 13px Manrope,
+    system-ui,
+    sans-serif;
+}
+#dispatch p {
+  margin: 8px auto;
+}
+#dispatch {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #c59a63;
+}
+@media (max-height: 640px) {
+  #bookmarks {
+    top: 72px;
+    left: 178px;
+    width: 230px;
+  }
+  #bond-list {
+    max-height: calc(100vh - 190px);
+    min-height: 0;
+  }
+  #bookmarks #objective {
+    font-size: 12px;
+  }
+}
+
+/* The reward uses the dialogue frame, with the portraits from the party rail. */
+#mission[data-step='unlocks'] :is(#award, .quest-dialogue) {
+  border: 2px solid #d1b477;
+  border-radius: 19px 8px;
+  background: var(--speech-shade);
+  box-shadow:
+    inset 0 0 0 3px #202642,
+    inset 0 0 0 4px #a2a7da73,
+    0 10px 30px #19172757;
+}
+#award div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 6px;
+  text-align: left;
+}
+#award div i {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 2px solid #ffdf95;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #56629a, #161c3a);
+}
+#award div i b {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+#award div i img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 118%;
+  max-width: none;
+  transform: translateX(-50%);
+}
+#award div span {
+  margin-left: auto;
+  color: #82ffd7;
+  font-size: 13px;
+}
+@media (max-height: 520px) {
+  #award div {
+    padding: 4px;
+  }
+  #award div i {
+    width: 32px;
+    height: 32px;
   }
 }

@@ -11,6 +11,8 @@ import {
   travelers,
   unlocked,
 } from '../src/shared/allies.js'
+import { leaveRealm } from '../src/shared/realm-life.js'
+import { trackCampaign } from '../src/story/record.ts'
 
 const save =
   (male = {}, female = {}) =>
@@ -18,22 +20,47 @@ const save =
     data: { bonds: id === 'male' ? male : female },
   })
 
-test('the story decides who can be played', () => {
-  assert.deepEqual([...unlocked(save())], [])
-  assert.deepEqual([...unlocked(save({ naruto: 2, sakura: 1 }))], ['naruto'])
-  assert.deepEqual([...unlocked(save({ naruto: 2 }, { itachi: 3 }))].sort(), ['itachi', 'naruto'])
+test('everyone is free to play outside the story', () => {
+  assert.deepEqual([...unlocked(save())].sort(), allies.map((a) => a.id).sort())
+  for (const { id } of allies) {
+    setAlly(id)
+    assert.equal(activeAlly(), id)
+  }
+  setAlly('nobody')
+  assert.equal(activeAlly(), null)
+})
+test('the story decides who can be played in the story', () => {
+  const open = (read) => [...unlocked(read, true)].sort()
+  assert.deepEqual(open(save()), [])
+  assert.deepEqual(open(save({ naruto: 2, sakura: 1 })), ['naruto'])
+  assert.deepEqual(open(save({ naruto: 2 }, { itachi: 3 })), ['itachi', 'naruto'])
   assert.deepEqual(
-    [
-      ...unlocked(() => {
-        throw new Error('blocked')
-      }),
-    ],
+    open(() => {
+      throw new Error('blocked')
+    }),
     [],
   )
 })
-test('a locked character cannot be played', () => {
+test('the campaign locks people and hands them back when it ends', () => {
+  setParty(['itachi', 'kakashi'])
   setAlly('kakashi')
+  const book = { data: { step: 'training', bonds: { naruto: 2 } } }
+  trackCampaign('male', book)
   assert.equal(activeAlly(), null)
+  assert.ok(party().includes('naruto') && !party().includes('itachi'))
+  assert.deepEqual(setParty(['kakashi', 'female']), ['female'])
+  // The ring search after the episode is free play.
+  book.data.step = 'explore'
+  assert.equal(activeAlly(), 'kakashi')
+  assert.ok(party().includes('itachi'))
+  book.data.step = 'training'
+  globalThis.document = {}
+  globalThis.window = new globalThis.EventTarget()
+  leaveRealm()
+  delete globalThis.document
+  delete globalThis.window
+  assert.equal(activeAlly(), 'kakashi')
+  setAlly(null)
 })
 test('every ally says who they are and how they join', () => {
   assert.equal(new Set([...travelers, ...allies].map((a) => a.id)).size, 8)
@@ -64,8 +91,8 @@ test('placing someone in a slot swaps, replaces or fills it', () => {
   assert.deepEqual(placed(['a', 'b'], 'a', 3), ['b', 'a'])
   assert.deepEqual(placed(['a'], 'a', 0), ['a'])
 })
-test('a saved party never contains someone still locked', () => {
-  assert.deepEqual(setParty(['kakashi', 'female']), ['female'])
+test('a saved party never contains someone unknown', () => {
+  assert.deepEqual(setParty(['nobody', 'female']), ['female'])
   assert.deepEqual(party(), ['female'])
   setParty([])
 })

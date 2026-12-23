@@ -1,5 +1,5 @@
 import { chapters, errands, skills } from '../story/quest.js'
-import { readCampaign } from '../story/record.ts'
+import { inStory, readCampaign } from '../story/record.ts'
 import { onRealmExit } from './realm-life.js'
 
 // Everyone the story can add to the party. Alex and Anya are always present.
@@ -72,8 +72,10 @@ export const allies = [
   ),
 ]
 
-// Progress on either traveler's story counts for the whole party.
-export function unlocked(read = readCampaign) {
+// Everyone is free to play. Only the campaign holds people back until the
+// player meets them, and there both travelers' progress counts.
+export function unlocked(read = readCampaign, story = inStory()) {
+  if (!story) return new Set(allies.map((a) => a.id))
   const open = new Set()
   for (const { id } of travelers) {
     try {
@@ -96,28 +98,34 @@ export const isTraveler = (id) => travelers.some((t) => t.id === id)
 // Each keeps its own list, so playing on a phone never cuts a party of four.
 const partyKey = 'anime-world:party'
 const pairKey = partyKey + ':phone'
+// The campaign has its own list too, so its locks never undo a free-roam party.
+const slotKey = () => (phone ? pairKey : partyKey) + (inStory() ? ':story' : '')
 const saved = () =>
-  JSON.parse((phone && localStorage.getItem(pairKey)) || localStorage.getItem(partyKey))
+  JSON.parse(localStorage.getItem(slotKey()) || (!inStory() && localStorage.getItem(partyKey)) || null)
 export function cleanParty(value, open, size = partySize) {
   const free = new Set([...travelers.map((t) => t.id), ...open])
   const list = Array.isArray(value) ? [...new Set(value)].filter((id) => free.has(id)) : []
   return (list.length ? list : [...free]).slice(0, size)
 }
-let chosen
+const lists = new Map()
 export function party(open = unlocked()) {
-  if (chosen === undefined) {
+  const list = slotKey()
+  if (!lists.has(list)) {
+    let value = null
     try {
-      chosen = saved()
+      value = saved()
     } catch {
-      chosen = null
+      /* The party fills itself */
     }
+    lists.set(list, value)
   }
-  return cleanParty(chosen, open)
+  return cleanParty(lists.get(list), open)
 }
 export function setParty(ids) {
-  chosen = cleanParty(ids, unlocked())
+  const chosen = cleanParty(ids, unlocked())
+  lists.set(slotKey(), chosen)
   try {
-    localStorage.setItem(phone ? pairKey : partyKey, JSON.stringify(chosen))
+    localStorage.setItem(slotKey(), JSON.stringify(chosen))
   } catch {
     /* The party lasts for this visit */
   }
@@ -144,9 +152,8 @@ export function activeAlly() {
     } catch {
       current = null
     }
-    if (!unlocked().has(current)) current = null
   }
-  return current
+  return unlocked().has(current) ? current : null
 }
 const listeners = new Set()
 export function onParty(fn) {

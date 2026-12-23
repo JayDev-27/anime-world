@@ -19,6 +19,22 @@ All pages are from the community-run [Black Clover Wiki](https://blackclover.fan
 | [Kiten](https://blackclover.fandom.com/wiki/Kiten) | Aerial, and the tree | A round town in a high wall with many square towers, a hall at one end, and later a giant tree over it |
 | [Golden Dawn](https://blackclover.fandom.com/wiki/Golden_Dawn) | Aerial, at night | A stepped pale tower beside a walled court with domed corner towers |
 
+## Second look: rooms and people
+
+Viewed the same day on the same wiki, through its file pages. The files name neither artist nor date. They are frames of the anime unless noted.
+
+| File | Viewpoint | Supports |
+| --- | --- | --- |
+| [Clover throne room](https://blackclover.fandom.com/wiki/File:Clover_throne_room.png), [King's bedroom](https://blackclover.fandom.com/wiki/File:King%27s_bedroom.png) | Eye level | Tall pale hall, long carpet to a raised throne |
+| [Magic Parliament](https://blackclover.fandom.com/wiki/File:Magic_Parliament.png), [Courthouse](https://blackclover.fandom.com/wiki/File:Magic_Parliament_Courthouse.png), [Courtroom](https://blackclover.fandom.com/wiki/File:Magic_Parliament_Courtroom.png) | Outside and inside | Domed round building, curved benches facing a high desk |
+| [Awarding ceremony](https://blackclover.fandom.com/wiki/File:Magic_Knights_awarding_ceremony.png) | Eye level | Hall of the squads with banners |
+| [Black Bull base](https://blackclover.fandom.com/wiki/File:Black_Bull_Base.png), [dining hall](https://blackclover.fandom.com/wiki/File:Black_Bull_HQ_dining_hall.png), [beast room](https://blackclover.fandom.com/wiki/File:Black_Bull_HQ_beast_room.png), [public bath](https://blackclover.fandom.com/wiki/File:Black_Bull_HQ_public_bath.png), [Asta's room](https://blackclover.fandom.com/wiki/File:Asta_living_quarter.png) | Aerial and rooms | Gate, stacked wings, long tables, cages, tiled pool, bare small bedroom |
+| [Golden Dawn base](https://blackclover.fandom.com/wiki/File:Golden_Dawn_base.png) | Aerial | Pale stepped palace with gold domes |
+| [Grimoire Acceptance Ceremony](https://blackclover.fandom.com/wiki/File:Grimoire_Acceptance_Ceremony.png) | Inside the tower | Shelves to the ceiling, books in the air |
+| Anime profile pictures of the Black Bulls, Yuno, Julius, William, Sister Lily and Father Orsi | Bust, from the front | Hair, eyes, cloaks and headgear of each |
+
+Backs of costumes, most shoes and the rooms that link these pictures are guesses. So are all sizes and every ordinary townsperson.
+
 ## Conflicts and gaps
 
 - The wiki puts Kiten in the Common Realm in one list and in the Forsaken Realm in another. The printed map shows it on the outer east edge. The game follows the map.

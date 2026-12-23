@@ -12,6 +12,9 @@ export function trackCampaign(slot: string, book: RecordBook) {
   })
 }
 
+// True while an episode plays. The open ring search after it is free play.
+export const inStory = () => !!running && running.book.data.step !== 'explore'
+
 export function readCampaign(slot: string) {
   if (running?.slot === slot) return running.book
   // The journal can migrate older records on load. Don't persist a migration
