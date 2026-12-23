@@ -11,7 +11,7 @@ export const corps = {
   butterfly: ['Shinobu Kocho', 1.51, 0x231e39, 0x8352bb, 0x8353bd, 0xe2f6e4],
   love: ['Mitsuri Kanroji', 1.67, 0xf48bac, 0xb1db50, 0x94c96a, 0xfff5ee],
   serpent: ['Obanai Iguro', 1.62, 0x181722, 0x403648, 0x35aa9b, 0xfff8e6],
-  stone: ['Gyomei Himejima', 2.2, 0x181726, 0x322b34, 0xf9f6fa, 0x696c3c],
+  stone: ['Gyomei Himejima', 2.35, 0x181726, 0x322b34, 0xf9f6fa, 0x696c3c],
   water: ['Giyu Tomioka', 1.76, 0x101526, 0x293353, 0x3455a5, 0x7e2437],
   wind: ['Sanemi Shinazugawa', 1.79, 0xfaf2e9, 0xb1a7b3, 0x7b5584, 0xf4efe5],
 }

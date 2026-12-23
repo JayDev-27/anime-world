@@ -14,12 +14,15 @@ await Promise.all(['male', 'sailor'].map(loadRig))
 test('landings have level, unobstructed approaches clear of train prompts', () => {
   for (const gate of landfalls) {
     const spawn = approach(gate)
-    assert.ok(Math.abs(Math.abs(spawn.z - gate.z) - stride) < 1e-9)
+    assert.ok(Math.abs(Math.hypot(spawn.x - gate.x, spawn.z - gate.z) - stride) < 1e-9)
     const group = new T.Group()
     inlay(group, gate)
     assert.ok(group.children.length)
-    for (let x = gate.x - 3; x <= gate.x + 3; x += 0.25)
-      for (let z = Math.min(gate.z - 3, spawn.z); z <= Math.max(gate.z + 3, spawn.z); z += 0.25) {
+    // Three metres to each side of the way out, and as far behind the arch.
+    for (let side = -3; side <= 3; side += 0.25)
+      for (let out = -3; out <= stride; out += 0.25) {
+        const x = gate.x + out * Math.sin(gate.yaw) + side * Math.cos(gate.yaw)
+        const z = gate.z + out * Math.cos(gate.yaw) - side * Math.sin(gate.yaw)
         assert.ok(walkable(x, z))
         assert.equal(streetHeight(x, z), gate.y)
         assert.ok(!aboard({ x, z }, Number(gate.id === 'enies')))

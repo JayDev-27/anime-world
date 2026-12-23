@@ -47,6 +47,8 @@ The owner asked for these on 23 December 2026. Morphora lists 13 Demon Slayer na
 
 Morphora has no boar mask, bamboo, earrings, crown, white snake or prayer beads, and no patterned cloth. `gear.js` and `weapons.js` in `src/world/demon-slayer/character/` make the objects and `src/shared/weave.js` colors the coats. Heights and colors are in `corps-cast.js`. Morphora always paints dark pupils, so `scripts/blind-eyes.mjs` makes Gyomei's eyes pale.
 
+The files in the game leave out Morphora's morph targets, so its muscle and shoulder sliders have no effect here. `scripts/build-physique.mjs` runs last and gives a body its own build. Inosuke gets thicker arms and neck, and a chest, abdominals, ribs and back sculpted into a finer skin. Gyomei gets wider shoulders and hips and much heavier limbs. The owner asked for him to be bigger, so he stands 2.35 m here. The source gives 2.2 m.
+
 [Characters page](captures/swordsmith/fighters-page.jpg) · [Four of them in the Clover Kingdom](captures/swordsmith/fighters-clover.jpg)
 
 A few points differ from the source designs. Bodies come from Morphora's own garment and hair parts, so cuts of cloth and strands of hair are close and not exact.

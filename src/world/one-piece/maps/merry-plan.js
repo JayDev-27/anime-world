@@ -1,3 +1,4 @@
+import { hitsPillar, hitsShip } from './shallows.js'
 import { tidalWater, courtX } from './coast.js'
 
 // The Going Merry in her own frame: bow at -v, starboard at +u, metres above
@@ -91,11 +92,11 @@ export function deep(x, z) {
   if (city > 700 && court > 560) return false
   if (z >= 94.2 && Math.abs(x) < 118 && x < 6) return true
   if (x > 6 && x < 789 && Math.abs(z - 96) < 4.6) return false
-  if ([104, 240, 510, 660].some((v) => Math.abs(x - v) < 4) && Math.abs(z - 102) < 5) return false
+  if (hitsPillar(x, z, 0.5)) return false
   if (court <= 435) return tidalWater(x, z, 0.1)
   if (city < 263) return false
   if (Math.abs(x) < 116 && z < 98 && z > -42) return false
-  return !(Math.abs(x) >= 115 && Math.abs(x) < 135 && z > -26 && z < 83)
+  return !hitsShip(x, z, 0.5)
 }
 const keel = [
   [0, -12],

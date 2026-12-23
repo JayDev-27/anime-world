@@ -1,5 +1,6 @@
-import { gold, cream, pi, brick, green } from './kit.js'
-const bronze = 0x233443,
+import { gold, cream, pi, brick, green, iron } from './kit.js'
+const wood = 0x764432,
+  bronze = 0x233443,
   brass = 0xbe8640
 
 export function lamp(k, x, y, z, twin = true) {
@@ -215,4 +216,80 @@ export function bridgeTrim(k, span, z) {
   box(cream, 0, 9.18, z, 16.25, 0.46, 0.62)
   post(gold, 0, 10.56, z, 0.105, 2.46, 0.105)
   box(green, 1.12, 11.13, z, 2.24, 1.24, 0.09)
+}
+
+// The harbour quay carried high over a canal mouth, between two solid ramps.
+export function quayArch(k, { x: center, half, span }) {
+  const { box, post, ball, beam } = k
+  const rise = (u) => 1.95 * (1 - (u / span) ** 2)
+  const tilt = (u) => -Math.atan((3.9 * u) / (span * span))
+  for (let i = -2 * span; i <= 2 * span; i++) {
+    const u = i * 0.5,
+      x = center + u,
+      y = rise(u),
+      a = tilt(u)
+    const over = Math.abs(u) < half
+    box(0xe3c9a2, x, 2.47 + y, 85, 0.54, 0.14, 16.9, 0, 0, a)
+    // A solid ramp stands on the quay. Over the water the deck is a thin vault.
+    if (over) box(0x785a46, x, 2.23 + y, 85, 0.56, 0.36, 16.8, 0, 0, a)
+    else if (y > 0.05) box(0xac8970, x, 2.42 + y / 2, 85, 0.51, y, 16.7)
+    for (const [z, out] of [
+      [76.72, -1],
+      [93.28, 1],
+    ]) {
+      if (over) {
+        // Voussoirs on both faces, with a bead course and a dark shadow line.
+        box(i % 2 ? 0xc9a278 : 0xe4c09c, x, 2.02 + y, z, 0.535, 0.62, 0.44, 0, 0, a)
+        box(0x956b50, x, 2.29 + y, z + out * 0.22, 0.56, 0.08, 0.06, 0, 0, a)
+      }
+      box(cream, x, 2.45 + y, z + out * 0.1, 0.56, 0.17, 0.5, 0, 0, a)
+      post(cream, x, 2.98 + y, z, 0.13, 0.92, 0.13)
+      ball(cream, x, 2.96 + y, z, 0.24, 0.4, 0.24)
+      box(0xe6dcc6, x, 3.47 + y, z, 0.56, 0.18, 0.36, 0, 0, a)
+    }
+    if (over && i % 4 === 0) box(wood, x, 2.02 + y, 85, 0.24, 0.2, 16.2, 0, 0, a)
+  }
+  for (const s of [-1, 1]) {
+    // Stone cutwaters, the ends of the ramps and warm lanterns to steer by.
+    box(0xac8970, center + s * (half + 0.12), 1.05, 85, 0.36, 3.9, 16.8)
+    for (const z of [76.72, 93.28]) {
+      const x = center + s * (half + 0.2)
+      box(0xd1a982, x, 1.05 + rise(half) / 2, z, 1, 3 + rise(half), 0.86)
+      for (let j = 0; j < 6; j++) box(cream, x, 0.4 + j * 0.43, z, 1.02, 0.08, 0.9)
+      const end = center + s * span
+      box(cream, end, 3.05, z, 0.56, 1.24, 0.56)
+      box(gold, end, 3.7, z, 0.62, 0.07, 0.62)
+      ball(gold, end, 3.92, z, 0.36, 0.36, 0.36)
+    }
+    for (const z of [79, 85, 91]) {
+      const x = center + s * (half - 0.16)
+      beam(wood, [x, 1.2, z], [x - s * 1.1, 1.92 + rise(half - 1.3), z], 0.2)
+      ball(0xffcf69, x - s * 0.2, 1.17, z + 0.3, 0.25, 0.51, 0.25)
+      for (const y of [0.87, 1.46]) post(iron, x - s * 0.2, y, z + 0.3, 0.31, 0.1, 0.31)
+    }
+  }
+  // The city's compass over the seaward keystone.
+  for (const [z, out] of [
+    [76.6, -1],
+    [93.4, 1],
+  ]) {
+    box(cream, center, 3.95, z, 1.22, 1.06, 0.42)
+    post(gold, center, 3.98, z + out * 0.23, 1.02, 0.12, 1.02, 0, pi / 2)
+    post(green, center, 3.98, z + out * 0.31, 0.86, 0.12, 0.86, 0, pi / 2)
+    for (let j = 0; j < 8; j++) {
+      const a = (j * pi) / 4
+      box(
+        gold,
+        center + 0.21 * Math.sin(a),
+        3.98 + 0.21 * Math.cos(a),
+        z + out * 0.38,
+        0.05,
+        0.3,
+        0.03,
+        0,
+        0,
+        -a,
+      )
+    }
+  }
 }

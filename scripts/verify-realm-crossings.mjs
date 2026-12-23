@@ -227,7 +227,8 @@ try {
   await through('enies', 'click')
   await gate('enies')
   const [courtX, courtZ] = (await position()).split(',').map(Number)
-  assert.ok(courtX === 754 && courtZ > 38 && courtZ < 44, courtX + ',' + courtZ)
+  // Out of the arch on the pier corner, heading for the main gate.
+  assert.ok(courtX > 772 && courtX < 780 && courtZ > 74 && courtZ < 81, courtX + ',' + courtZ)
   await through('leaf')
   await gate('leaf')
   assert.deepEqual(failures, [])

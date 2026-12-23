@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera } from 'three'
 import { courtX, courtStops } from '../src/world/one-piece/maps/precinct.js'
+import { roofed, sheltered } from '../src/world/one-piece/maps/shallows.js'
 import { openSea } from '../src/world/one-piece/maps/access.js'
 import { walkable, move } from '../src/world/one-piece/maps/route.js'
 import {
@@ -11,6 +12,7 @@ import {
   dive,
   swimView,
   swimmable,
+  passable,
   stroke,
 } from '../src/world/one-piece/maps/swim.js'
 
@@ -23,11 +25,10 @@ test('the ocean links Water Seven, the two pier ends and the seaward side of the
     [760, 55],
     [760, 84],
     [760, -128],
-    [760, -289],
     [760, -345],
     [789, 52],
-    [660, 102],
-    [510, 102],
+    [660, 88],
+    [510, 88],
     [875, -123],
   ])
     assert.ok(!swimmable(x, z), [x, z].join(','))
@@ -53,7 +54,7 @@ test('both walks connect the station to the gardens, and a running jump preserve
     }
     assert.ok(Math.abs(p.x - courtX) > 55)
     assert.ok(!climb(p))
-    for (let i = 0; i < 170; i++) stroke(p, state, -s * 0.06, 0, 1 / 60, [])
+    for (let i = 0; i < 170 && !climb(p); i++) stroke(p, state, -s * 0.06, 0, 1 / 60, [])
     const exit = climb(p)
     assert.ok(walkable(exit.x, exit.z))
     const { to, path } = climbOut(p, exit)
@@ -91,4 +92,56 @@ test('shore stops have water access and all sampled entries lead back to walkabl
         assert.ok(land && walkable(land.x, land.z), [x, z].join(','))
       }
   assert.ok(checked > 4400)
+})
+
+test('no invisible walls: swimmers pass below every deck and the railway, and only posts stop them', () => {
+  const swim = (from, dx, dz, frames = 900) => {
+    const p = { ...from, yaw: 0 }
+    const state = { ...dive(p, null, from), elapsed: 9, duration: 0.1 }
+    for (let i = 0; i < frames; i++) stroke(p, state, dx, dz, 1 / 60, [])
+    return p
+  }
+  // Below the Sunrise and Sunset piers, both ways, and along the crosspiece.
+  for (const s of [-1, 1]) {
+    assert.ok(Math.abs(swim({ x: courtX + s * 25.3, z: 63.7 }, 0, -0.06, 600).z - 63.7) > 30)
+    assert.ok(Math.abs(swim({ x: courtX + s * 55, z: 40 }, -s * 0.06, 0).x - courtX) < 20)
+    assert.ok(Math.abs(swim({ x: courtX + s * 55, z: 56 }, -s * 0.06, 0).x - courtX) < 20)
+  }
+  // Across the railway line, and below the Bridge of Hesitation.
+  assert.ok(swim({ x: 696, z: 106 }, 0, -0.06).z < 60)
+  assert.ok(swim({ x: 312, z: 106 }, 0, -0.06).z < 60)
+  assert.ok(swim({ x: 740, z: -295 }, 0.06, 0).x > 780)
+  // Past the open water around the ships beside Water Seven.
+  assert.ok(swim({ x: 116, z: 90 }, 0, -0.06, 700).z < 55)
+
+  let under = 0
+  for (const [x0, x1, z0, z1] of [
+    [700, 820, 26, 101],
+    [745, 775, -319, -278],
+    [-8, 8, -515, -494],
+  ])
+    for (let x = x0; x <= x1; x += 0.4)
+      for (let z = z0; z <= z1; z += 0.4) {
+        if (!sheltered(x, z)) continue
+        under++
+        // Nobody is left behind a post, and nobody climbs up through the boards.
+        assert.ok(
+          [0, 1, 2, 3].some((k) =>
+            passable(x + 0.4 * ((k % 2) * (k - 2)), z + 0.4 * (((k + 1) % 2) * (k - 1))),
+          ),
+          [x, z].join(','),
+        )
+        if (roofed(x, z)) assert.ok(!climb({ x, z }))
+      }
+  assert.ok(under > 9000, String(under))
+  // The stone stays solid.
+  for (const [x, z] of [
+    [760, 55],
+    [742.5, 50],
+    [760, 84],
+    [760, -345],
+    [660, 88],
+    [122, 63],
+  ])
+    assert.ok(!passable(x, z), [x, z].join(','))
 })

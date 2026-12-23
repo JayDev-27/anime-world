@@ -1,5 +1,6 @@
 // Morphora recipes for the valley's thirteen fighters. Their colours and
-// heights come from corps-cast.js. After slim-model.mjs, run blind-eyes.mjs on Gyomei.
+// heights come from corps-cast.js. After slim-model.mjs, run blind-eyes.mjs on Gyomei,
+// then build-physique.mjs on Gyomei and Inosuke. Their muscles are made there.
 // node scripts/corps-recipes.mjs <example.json> <out-folder> [id ...]
 import fs from 'node:fs'
 import path from 'node:path'
@@ -307,14 +308,17 @@ const looks = {
       spike: 0.6,
     },
     face: {
-      jawWidth: 0.6,
-      chinLength: 0.4,
-      chinWidth: 0.5,
+      // Heavy jaw, and brows drawn down over the white eyes.
+      jawWidth: 0.9,
+      chinLength: 0.5,
+      chinWidth: 0.8,
       neckWidth: 0.9,
-      browThickness: 0.9,
-      browAngle: -0.5,
+      browThickness: 1,
+      browAngle: 0.85,
       irisColor: '#F2F0F2',
-      eyeOpen: -0.1,
+      eyeOpen: -0.15,
+      eyeSize: -0.3,
+      mouthCurve: -0.5,
     },
     skin: '#DDA683',
     morphs: { muscularity: 1, shoulderWidth: 0.95, chestWidth: 0.6, neckThickness: 0.7 },

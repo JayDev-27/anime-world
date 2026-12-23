@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
 import { random } from '../../../shared/math.js'
-import { crossings } from './route.js'
+import { clearOfBridges, crossings } from './route.js'
 
 // One metre is one scene unit. Project the grain across both faces of a
 // corner so a tide line turns around the pier without a UV seam.
@@ -228,6 +228,7 @@ export function tideMarks(parent) {
     for (let j = 0; j < 65; j += 6) {
       const z = -1.3 + j * 1.21,
         x = side * 9.2
+      if (!clearOfBridges(z)) continue
       collar(x, z, -0.21, 0.68, 0x70412f, 1)
       collar(x, z, 0.45, 0.094, 0x263d41, 0)
       collar(x, z, 0.542, 0.032, 0xb88748, 0)

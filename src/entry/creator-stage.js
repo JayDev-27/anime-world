@@ -157,12 +157,13 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     const [h, d] = views[view]
     const k = reduced.matches ? 1 : ease(6, dt)
     const tall = slot === 'male' ? 0 : -0.075 * (h / 1.5)
-    // Somebody of more than ordinary height needs a step back.
+    // A giant needs a step back, but only half of one: he should tower here too.
     const size = view === 'full' ? Math.max(1, statures[slot] ?? 1) : 1
-    height += (h * size + tall - height) * k
+    const back = 1 + (size - 1) * 0.5
+    height += (h * (1 + (size - 1) * 0.92) + tall - height) * k
     // Narrow windows need more distance to keep the shoulders in frame.
     const fit = Math.max(1, 0.72 / (camera.aspect * (1 - gap())))
-    distance += (d * size * zoom * fit - distance) * k
+    distance += (d * back * zoom * fit - distance) * k
     const move = pose === 'idle' ? 0 : 1
     gait += (move - gait) * ease(7, dt)
     run += ((pose === 'run' ? 1 : 0) - run) * ease(5, dt)

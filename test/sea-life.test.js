@@ -14,7 +14,7 @@ import {
 } from '../src/world/one-piece/character/routine.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene } from 'three'
+import { Box3, Scene } from 'three'
 import {
   addresses,
   threshold,
@@ -23,7 +23,17 @@ import {
   sailing,
   moveInside,
 } from '../src/world/one-piece/maps/access.js'
-import { walkable, axis, points, jetties } from '../src/world/one-piece/maps/route.js'
+import {
+  axis,
+  bridgeHeight,
+  clearOfBridges,
+  crossings,
+  jetties,
+  mouths,
+  points,
+  streetHeight,
+  walkable,
+} from '../src/world/one-piece/maps/route.js'
 import { city } from '../src/world/one-piece/maps/city.js'
 import { neighbourhood, patrol } from '../src/world/one-piece/character/people.js'
 
@@ -208,7 +218,7 @@ test('residents face into lateral lane turns and keep stepping through them', ()
   const index = neighbourhood().indexOf(route)
   const speed = 1.05 + (index % 5) * 0.098
   const span = route.length / speed + 2.4
-  const midTurn = (span - 0.925) - route.phase * span * 2
+  const midTurn = span - 0.925 - route.phase * span * 2
   const a = patrol(route, midTurn - 0.05, index)
   const b = patrol(route, midTurn + 0.05, index)
   assert.ok(b.gait > 0.5, 'expected active step gait during lateral turn, got ' + b.gait)
@@ -230,7 +240,9 @@ test('shop customers turn smoothly instead of snapping between stops', () => {
   for (let i = 0; i < 440; i++) {
     shopActivity(route, customer, helper, keeper, i * 0.05)
     if (prev !== null) {
-      const jump = Math.abs(Math.atan2(Math.sin(customer.yaw - prev), Math.cos(customer.yaw - prev)))
+      const jump = Math.abs(
+        Math.atan2(Math.sin(customer.yaw - prev), Math.cos(customer.yaw - prev)),
+      )
       assert.ok(jump < 0.35, 'customer snapped yaw by ' + jump + ' rad')
     }
     prev = customer.yaw
@@ -338,7 +350,6 @@ test('canals, underwater crossings, railway and quay form connected swim routes'
   assert.ok(!swimmable(0, 0))
   assert.ok(waterEntry(points[3], null).z > 1.07)
   assert.ok(!swimmable(60, 96))
-  assert.ok(!swimmable(-7, 12))
   assert.ok(!swimmable(22, 40))
   assert.ok(!waterEntry(points[1], null))
   const p = { ...points[0] },
@@ -378,9 +389,64 @@ test('yagara bulls build all three anime variants and animate cleanly', async ()
   // Canal Yagara Bull steering follows heading yaw in all directions and links to the harbour.
   const p = { x: 0, z: 40, yaw: Math.PI / 2 }
   sailing({ center: 0 }, p, 2, 0)
-  assert.ok(p.x < -1.9 && Math.abs(p.z - 40) < 1e-6, 'expected heading-based west turn inside canal')
-  assert.ok(canalWater(0, 85) && canalWater(45, 85) && canalWater(-45, 85))
-  assert.ok(canalWater(0, 99))
+  assert.ok(
+    p.x < -1.9 && Math.abs(p.z - 40) < 1e-6,
+    'expected heading-based west turn inside canal',
+  )
+  assert.ok(canalWater(0, 85) && canalWater(-60, 85) && canalWater(0, 99))
+  // Solid quay to the west, and a passage too low for a rider to the east.
+  assert.ok(!canalWater(-45, 85) && !canalWater(45, 85))
+})
+
+test('a Yagara Bull swims from both canals out to sea and back, with headroom all the way', async () => {
+  const { yagaraBull } = await import('../src/world/one-piece/maps/yagara.js')
+  const bull = yagaraBull({ variant: 'teal', saddle: true })
+  bull.pose(0, 1, 0)
+  bull.root.updateMatrixWorld(true)
+  const crest = new Box3().setFromObject(bull.root, true).max.y
+  assert.equal(mouths.length, 2)
+  for (const { x, half } of mouths) {
+    const boat = { center: x }
+    const p = { x, z: 73, yaw: Math.PI }
+    for (let i = 0; i < 700; i++) {
+      sailing(boat, p, 0.25, 0)
+      if (p.z > 76.6 && p.z < 93.4)
+        // Deck and ribs are 0.62 m deep, and the crest stays near the keel line.
+        assert.ok(bridgeHeight(p.x, p.z) + 2.54 - 0.62 > crest, `${p.x},${p.z}`)
+    }
+    assert.ok(p.z > 240, `${x} stopped at ${p.z}`)
+    p.yaw = 0
+    for (let i = 0; i < 1000 && p.z > 40; i++) sailing(boat, p, 0.25, 0)
+    assert.ok(p.z <= 40)
+    // The arch also carries people across, without a step at either end.
+    let last = streetHeight(x - 12, 85)
+    for (let u = -12; u <= 12; u += 0.25) {
+      assert.ok(walkable(x + u, 85))
+      const y = streetHeight(x + u, 85)
+      assert.ok(Math.abs(y - last) < 0.17)
+      last = y
+    }
+    assert.ok(half > 3.5)
+  }
+  // Another ship in the way stops the rider, who can still back off.
+  const p = { x: 0, z: 120, yaw: Math.PI }
+  const hull = [{ x: 0, z: 130 }]
+  for (let i = 0; i < 100; i++) sailing({ center: 0 }, p, 0.25, 0, hull)
+  assert.ok(p.z < 126.2 && p.z > 125)
+  sailing({ center: 0 }, p, -2, 0, hull)
+  assert.ok(p.z < 124.3)
+})
+
+test('no mooring post stands up through a bridge deck', () => {
+  for (const [start, step, count] of [
+    [-1.3, 1.21, 65],
+    [-1.2, 1.5, 52],
+  ])
+    for (let j = 0; j < count; j += 6) {
+      const z = start + step * j
+      if (clearOfBridges(z)) assert.ok(crossings.every((c) => Math.abs(z - c) > 3.2))
+    }
+  assert.ok(!clearOfBridges(5.96) && !clearOfBridges(71.3) && !clearOfBridges(70.8))
 })
 
 test('shipyard planks follow the bending hull and stay inside the collision footprint', async () => {

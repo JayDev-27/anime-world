@@ -84,7 +84,8 @@ export function railway(scene) {
     }
   }
   origin()
-  for (let x = 4; x <= 796; x += 4) {
+  // Start just past the canal arch. An arriving engine stops short of this end.
+  for (let x = 12; x <= 796; x += 4) {
     for (const s of [-1, 1]) box(iron, x, 1, 96 + s * 1.07, 4.01, 0.19, 0.16)
     for (let i = 0; i < 4; i++) box(0x653b29, x + i - 1.5, 0.77, 96, 0.29, 0.3, 3.65)
     if (x % 16 === 0) for (const s of [-1, 1]) post(iron, x, 0.05, 96 + s, 0.53, 1.4, 0.53)

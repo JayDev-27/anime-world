@@ -1651,16 +1651,18 @@ export function ocean(options) {
     ).toVar()
     const local = N.vec2(N.vec2(N.abs(p.x.sub(760)), p.y)).toVar()
     const coast = N.float(100).toVar()
+    // Timber decks stand clear of the water. They shade it, but make no shore.
+    const decks = N.float(100).toVar()
 
     N.If(local.x.lessThan(84).and(p.y.greaterThan(12)).and(p.y.lessThan(124)), () => {
       coast.assign(foot(local, N.vec2(0, 82.5), N.vec2(31, 10.5)))
       coast.assign(N.min(coast, foot(local, N.vec2(0, 49.5), N.vec2(17, 22.5))))
       coast.assign(N.min(coast, foot(local, N.vec2(0, 23.5), N.vec2(37, 3.5))))
-      coast.assign(N.min(coast, foot(local, N.vec2(29, 49.5), N.vec2(3, 22.5))))
-      coast.assign(N.min(coast, foot(local, N.vec2(32, 56), N.vec2(16, 4))))
+      decks.assign(foot(local, N.vec2(29, 49.5), N.vec2(3, 22.5)))
+      decks.assign(N.min(decks, foot(local, N.vec2(32, 56), N.vec2(16, 4))))
     }).ElseIf(p.y.lessThan(-260).and(local.x.lessThan(90)), () => {
       coast.assign(N.max(0, N.length(local.sub(N.vec2(0, -347)).mul(N.vec2(0.747, 1))).sub(35.5)))
-      coast.assign(N.min(coast, foot(local, N.vec2(0, -287.51), N.vec2(7, 31))))
+      decks.assign(foot(local, N.vec2(0, -287.51), N.vec2(7, 31)))
     })
 
     // Omit the south arc covered by the city quays.
@@ -1736,7 +1738,7 @@ export function ocean(options) {
     const ocean = N.mix(N.vec3(0.001, 0.026, 0.09), N.vec3(0.005, 0.156, 0.216), rolling).toVar()
     color.assign(N.mix(color, ocean.mul(day), offshore.mul(N.smoothstep(1.7, 23, caul))))
     const reef = N.float(
-      N.sub(1, N.smoothstep(0.35, 15, coast.add(N.mul(2.3, ripple.sub(0.5))))),
+      N.sub(1, N.smoothstep(0.35, 15, N.min(coast, decks).add(N.mul(2.3, ripple.sub(0.5))))),
     ).toVar()
     const lagoon = N.vec3(
       N.mix(
@@ -1755,6 +1757,7 @@ export function ocean(options) {
     )
     const shelf = N.oneMinus(N.smoothstep(0.04, 1.85, shore)).toVar()
     color.mulAssign(N.oneMinus(shelf.mul(0.45)))
+    color.mulAssign(N.mix(0.4, 1, N.smoothstep(0, 1.1, decks.add(micro.mul(0.3)))))
     color.addAssign(
       sunlight
         .mul(N.vec3(0.032, 0.19, 0.16))

@@ -1,6 +1,8 @@
 import { courtX, tidalWater } from './coast.js'
+import { hitsPillar, hitsShip } from './shallows.js'
+import { clear, gap } from './saddle.js'
 import { trades, kindAt, household, clearFloor } from './households.js'
-import { axis, walkable, streetHeight } from './route.js'
+import { axis, mouths, walkable, streetHeight } from './route.js'
 
 export const venues = trades.map((t) => t.name)
 
@@ -50,20 +52,18 @@ export function moveInside(room, dx, dz) {
 }
 
 export function openSea(x, z, swimming = false) {
+  if (hitsPillar(x, z, swimming ? 0.5 : 2.4)) return false
   // The two ocean regions overlap. The radius around Water Seven used
   // to exclude even the station at Enies Lobby.
   if (x > 310 && Math.hypot(x - courtX, z + 128) <= 435) {
     if (x < 789 && Math.abs(z - 96) < 4.6) return false
-    if ((Math.abs(x - 660) < 4 || Math.abs(x - 510) < 4) && Math.abs(z - 102) < 5) return false
     return tidalWater(x, z, swimming ? 0.72 : 1.9)
   }
-  if (Math.hypot(x, z - axis) > 655 || Math.hypot(x, z - axis) < 263) return false
-  if (Math.abs(x) < 116 && z < 98 && z > -42) return false
-  if (Math.abs(x) >= 115 && Math.abs(x) < 135 && z > -26 && z < 83) return false
-  if (x > 7 && Math.abs(z - 96) < 4.6) return false
-  if (Math.abs(x - 104) < 4 && Math.abs(z - 102) < 5) return false
-  if (Math.abs(x - 240) < 4 && Math.abs(z - 102) < 5) return false
-  if (Math.abs(x - 510) < 4 && Math.abs(z - 102) < 5) return false
+  if (Math.hypot(x, z - axis) > 655 || Math.hypot(x, z - axis) < (swimming ? 259.4 : 263))
+    return false
+  if (Math.abs(x) < (swimming ? 112.72 : 116) && z < 98 && z > -42) return false
+  if (hitsShip(x, z, swimming ? 0.7 : 2.4)) return false
+  if (x > 8 && Math.abs(z - 96) < 4.6) return false
   return true
 }
 export function wharf(p) {
@@ -71,21 +71,34 @@ export function wharf(p) {
 }
 export function canalWater(x, z) {
   if (openSea(x, z)) return true
-  if (z >= 94.8 && z <= 101 && Math.abs(x) < 112 && (x <= 9 || z > 98.3) && Math.abs(x - 104) > 2)
-    return true
-  if (z >= 83.0 && z <= 87.2 && x >= -63 && x <= 63) return true
+  if (z >= 94.8 && z <= 101 && Math.abs(x) < 112 && (x <= 9 || z > 98.3)) return true
   const center = [-60, 0, 60].find((w) => Math.abs(x - w) < (w ? 5.2 : 8.2))
   if (center === undefined || z < 2.2) return false
-  if (z > 74.5 && z < 83.0) return Math.abs(x - center) < 2.7
-  return z <= (center === 60 ? 91.5 : 95)
+  if (z <= 74.5) return true
+  // Out below the quay arches. The passage to the East Canal is too low.
+  const mouth = mouths.find((m) => m.x === center)
+  return !!mouth && z <= 95 && Math.abs(x - center) < mouth.half - 1.7
 }
-export function sailing(boat, p, forward, strafe) {
+export function sailing(boat, p, forward, strafe, bodies = []) {
   const dx = strafe * Math.cos(p.yaw) - forward * Math.sin(p.yaw)
   const dz = -forward * Math.cos(p.yaw) - strafe * Math.sin(p.yaw)
-  const can = boat.sea ? openSea : canalWater
+  const water = boat.sea ? openSea : canalWater
+  const can = (x, z) => water(x, z) && clear(p, { x, z, yaw: p.yaw }, bodies)
   if (can(p.x + dx, p.z)) p.x += dx
   if (can(p.x, p.z + dz)) p.z += dz
+  // Turning can swing the tail into another bull. Ease the two apart.
+  for (const b of bodies) {
+    const over = gap(p, b)
+    if (over >= 0) continue
+    const u = p.x - b.x,
+      v = p.z - b.z,
+      push = Math.min(0.06, -over) / (Math.hypot(u, v) || 1)
+    if (water(p.x + u * push, p.z)) p.x += u * push
+    if (water(p.x, p.z + v * push)) p.z += v * push
+  }
 }
+/** Past the harbour, where a bull can stretch out. */
+export const offshore = (p) => p.z > 102 || p.z < 0 || Math.abs(p.x) > 111
 export function returnToStreet(p, room) {
   Object.assign(p, room.outside)
   // Look back at the doorway while the traveler walks out of it.

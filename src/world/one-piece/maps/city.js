@@ -1,12 +1,10 @@
 import { tideMarks } from './tide-marks.js'
 import { streetWindows } from './windows.js'
-import { moorings } from './swim.js'
-import { bridgeTrim, shadeTree, lamp } from './quay.js'
+import { bridgeTrim, quayArch, shadeTree, lamp } from './quay.js'
 import { kit, pi, cream, iron, gold, green, brick } from './kit.js'
-import { bridgeHeight, crossings, lotCenter, stops } from './route.js'
+import { bridgeHeight, clearOfBridges, crossings, lotCenter, mouths, stops } from './route.js'
 import { terraces } from './terraces.js'
 import { buildKeelhouse } from './keelhouse.js'
-import { yagaraBull, yagaraVariants } from './yagara.js'
 
 export function city(scene, clock, directory) {
   const lower = kit(scene, 713, clock)
@@ -159,17 +157,17 @@ export function city(scene, clock, directory) {
   }
   for (const [x, w] of [
     [-88, 48],
-    [-30, 52],
+    [-31.75, 48.5],
     [88, 48],
   ])
     pave(x, 85, w, 16)
-  for (const z of [79.5, 90.5]) pave(30, z, 52, 5)
+  for (const z of [79.5, 90.5]) pave(31.75, z, 48.5, 5)
   function vault(x, z, w, d) {
     box(0x785a46, x, 2.27, z, w, 0.45, d)
     box(0xe3c9a2, x, 2.48, z, w, 0.12, d)
   }
-  vault(30, 85, 52, 6)
-  for (let x = 6; x < 56; x += 5) {
+  vault(31.75, 85, 48.5, 6)
+  for (let x = 11; x < 56; x += 5) {
     box(wood, x, 1.96, 85, 0.3, 0.22, 6)
     for (const side of [-1, 1]) {
       const v = 85 + side * 2.82
@@ -178,7 +176,9 @@ export function city(scene, clock, directory) {
       for (const y of [1.29, 1.72]) post(gold, x, y, v, 0.23, 0.064, 0.23)
     }
   }
-  for (const c of [-60, 0, 60]) {
+  for (const mouth of mouths) quayArch(lower, mouth)
+  // The East Canal keeps its low deck. It ends at the railway.
+  for (const c of [60]) {
     vault(c, 85, 8, 16)
     for (const z of [77, 81, 89, 93]) {
       box(lime, c, 1.99, z, 8.06, 0.38, 0.35)
@@ -203,7 +203,7 @@ export function city(scene, clock, directory) {
   for (let i = -9; i <= 9; i++) post(iron, 60 + i * 0.41, 0.8, 93, 0.105, 2.46, 0.105)
 
   for (let i = -55; i <= 55; i++) {
-    if (Math.abs(i * 2 - 60 * Math.round(i / 30)) < 5) continue
+    if (Math.abs(i * 2 - 60 * Math.round(i / 30)) < (Math.abs(i) < 10 ? 9 : 5)) continue
     for (let j = 0; j < 4; j++)
       box(
         [0xb7977a, 0xc3a584, 0xa58164][Math.abs(i + j) % 3],
@@ -355,13 +355,14 @@ export function city(scene, clock, directory) {
     for (const bank of [53, 67]) {
       for (let j = 0; j < 52; j++) {
         box(cream, s * bank, 2.53, -1.2 + 1.5 * j, 0.47, 0.21, 1.48)
-        if (j % 6 === 0) post(wood, s * bank, 1.68, -1.2 + j * 1.5, 0.28, 3.54, 0.28)
+        const z = -1.2 + j * 1.5
+        if (j % 6 === 0 && clearOfBridges(z)) post(wood, s * bank, 1.68, z, 0.28, 3.54, 0.28)
       }
     }
     for (let j = 0; j < 65; j++) {
       const z = -1.3 + j * 1.21
       box(pick([lime, cream, 0xd9bd92]), s * 9.55, 2.4, z, 0.8, 0.44, 1.19)
-      if (j % 6 === 0) {
+      if (j % 6 === 0 && clearOfBridges(z)) {
         post(wood, s * 9.2, 0.92, z, 0.41, 3.86, 0.41)
         for (let k = 0; k < 4; k++)
           post(k % 2 ? cream : brick, s * 9.2, 2.74 + k * 0.24, z, 0.43, 0.25, 0.43)
@@ -417,19 +418,11 @@ export function city(scene, clock, directory) {
       )
     }
   }
-  // Moored Yagara Bulls resting along the Grand Canal banks, ready to ride.
-  moorings.forEach(([x, z, a], i) => {
-    const bull = yagaraBull({ variant: yagaraVariants[i % yagaraVariants.length], saddle: true })
-    bull.root.position.set(x, 0.04, z)
-    bull.root.rotation.y = a
-    bull.pose(i * 1.7, 0.1)
-    scene.add(bull.root)
-  })
   origin()
   // Merchant brigantines at the deep water berths. The quays stay clear.
   for (const side of [-1, 1]) {
     for (let j = 0; j < 3; j++) {
-      origin(side * (122 + j * 2), 0, 63 - j * 35, side * 0.07)
+      origin(side * (122 + j * 2), 0, 63 - j * 35, side * 0.07) // anchored, in shallows.js
       const hull = pick([0x214052, 0x753e2e, 0x295b60])
       for (let i = -17; i <= 17; i++) {
         const taper = 1 - (Math.abs(i) / 18) ** 2.7

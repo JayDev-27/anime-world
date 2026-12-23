@@ -1,4 +1,4 @@
-import { axis, rings, crossings, waterways, jetties, lotCenter } from './route.js'
+import { axis, rings, crossings, mouths, waterways, jetties, lotCenter } from './route.js'
 import { barracks, rim, courtX } from './precinct.js'
 import { keep, lawns, orchard } from './greens.js'
 import { piers } from './coast.js'
@@ -101,6 +101,10 @@ function waterSeven(c, t) {
   for (const x of waterways) {
     box(x, 38, x ? 14 : 20, 81, sea)
     for (const z of crossings) box(x, z, x ? 17 : 23, 5, ivory)
+  }
+  for (const m of mouths) {
+    box(m.x, 85.5, m.half * 2, 17, sea)
+    box(m.x, 85, m.half * 2 + 3, 8, ivory)
   }
   for (const s of [-1, 1]) {
     for (const x of [22, 38, 82, 99])

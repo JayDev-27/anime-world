@@ -15,9 +15,19 @@ Local metres relative to x 760. Dry paving and plank tops are at 2.54 m and the 
 
 Use the same extents for timber piles, walking, ocean entry and climbing. Preserve the gate sightline. Layer salt-darkened planks, brass caps, mooring hardware, striped awnings, shade trees and clothing details. Check running and jumping into the sea, a swim to another landing, the rear shore, blocked rail traffic and return to the train. Inspect all destinations from third person and repeat the timed avenue route at 1440p.
 
+## Under the decks, 23 December 2026
+
+The owner found invisible walls in the water. Whole piers, the railway, the Bridge of Hesitation, Water Seven's jetties and wide boxes round its anchored ships used to block swimmers. `src/world/one-piece/maps/shallows.js` now lists what stands in the water: quays, posts, columns, brick pillars and hulls. Swimmers pass under everything else and duck below the rails. Nobody climbs up through boards. The sea no longer draws a shoreline round a timber deck, which had filled the water below it with white foam. `test/sea-tide.test.js` swims these routes. The launch keeps out of the decks and the railway.
+
+At Water Seven the quay beams cleared the canals by 1.8 m and a Yagara Bull stands 3.36 m to its crest. The Grand Canal and West Canal now leave the city under arches, and a rider can sail out and back. The Grand Canal opening grew from 8 m to 15 m. The East Canal still ends at the low railway. Mooring posts no longer stand up through the bridges at z 5 and z 69.
+
+`src/world/one-piece/maps/saddle.js` holds the riding rules. Lane, loose, moored and ridden bulls keep 2.3 m between body centers, so none passes through another. F leaps from the bank into the saddle and back. In the water F climbs onto a bull within reach, or calls one that surfaces alongside. Far from land F slips over the side, and the bull waits until its rider is 45 m away. This replaces the old jumps back to the harbour. A commuter whose bull is taken rides along on the back seat. The railway now starts at x = 10, clear of the arch. An arriving engine still fits on it.
+
+The Enies Lobby portal moved from the avenue to the open corner of the pier east of the station, (783, 83.5), and faces the main gate.
+
 ## Traversal review
 
-The sea preview used both a station check that disabled diving at Enies Lobby and a navigation circle that stopped short of the station. The two ocean regions now overlap. Outside the falls the launch and swimmer share the same geography, with more hull clearance for the boat. The active tracks, building foundations, bridge piers and the drop below the falls still block movement. The new east and west walks connect the station and gardens. The sheltered side basins have their own climb points. The crossing through the deep water passes around the east end of the railway. The launch can return to Water Seven or the passenger can dive and climb onto Enies Lobby.
+The sea preview used both a station check that disabled diving at Enies Lobby and a navigation circle that stopped short of the station. The two ocean regions now overlap. Outside the falls the launch and swimmer share the same geography, with more hull clearance for the boat. Building foundations, bridge piers and the drop below the falls still block movement. The new east and west walks connect the station and gardens. The sheltered side basins have their own climb points. The crossing through the deep water passes around the east end of the railway. The launch can return to Water Seven or the passenger can dive and climb onto Enies Lobby.
 
 Choose Sunrise Pier, Sunset Pier or Keep Shore. Run off an open edge, jump with Space while moving, or use R to dive. Swim with the movement controls and climb near shore with E or Space. E in open water returns to the departure point. Touch users have a separate jump control.
 

@@ -18,6 +18,12 @@ export function pierWalk(u, z) {
   if (z >= 52.5 && z <= 59.5) return u >= 15 && u <= 47.5
   return u >= 26.5 && u <= 31.5 && z >= 26 && z <= 72
 }
+// The solid stone at Enies Lobby, without the timber piers.
+export function onQuay(u, z, clearance) {
+  if (z <= 27 + clearance && u < 37 + clearance) return true
+  if (z >= 72 - clearance && u < 31 + clearance) return true
+  return z <= 72 && u < 17.9 + clearance
+}
 export function tidalWater(x, z, clearance = 0.72) {
   const u = Math.abs(x - courtX)
   if (Math.hypot(u, z + 128) < 150 + clearance + 1.1) return false
@@ -26,9 +32,7 @@ export function tidalWater(x, z, clearance = 0.72) {
     return !onKeep(u, z, -clearance)
   }
   if (z < 16 || z > 93 + clearance || u > 48 + clearance) return true
-  if (z <= 27 + clearance && u < 37 + clearance) return false
-  if (z >= 72 - clearance && u < 31 + clearance) return false
-  if (z <= 72 && u < 17.9 + clearance) return false
+  if (onQuay(u, z, clearance)) return false
   return !pierDeck(u, z, clearance)
 }
 

@@ -46,7 +46,18 @@ import {
   stroke,
   swimView,
   clearOfBoats,
+  passable,
 } from './maps/swim.js'
+import {
+  ashore,
+  bankSpot,
+  callSpot,
+  haulIn,
+  hop,
+  nearest,
+  overside,
+  seat as saddleSeat,
+} from './maps/saddle.js'
 import { conversation } from './character/conversation.js'
 import { floorPlan } from './maps/households.js'
 import { portHour } from './character/routine.js'
@@ -58,7 +69,7 @@ import { combat } from '../../shared/combat/controller.js'
 import { bystanders } from '../../shared/combat/bystanders.js'
 import { eyeView, firstPerson } from '../../shared/view.js'
 import { population } from './character/people.js'
-import { addresses, venues, moveInside, wharf, sailing, returnToStreet } from './maps/access.js'
+import { addresses, venues, moveInside, wharf, sailing, offshore, returnToStreet } from './maps/access.js'
 import { interiors } from './maps/rooms.js'
 import * as T from 'three/webgpu'
 import { atmosphere } from '../../shared/atmosphere.js'
@@ -69,7 +80,6 @@ import { ocean } from './maps/water.js'
 import { railway, locomotive } from './maps/line.js'
 import {
   points,
-  berth,
   landing,
   streetHeight,
   walkable,
@@ -163,10 +173,19 @@ export async function sail() {
   // Water Seven canals and harbour are ridden on Yagara Bulls; the Going Merry
   // is the only vessel that sails the open sea.
   const launch = new T.Group()
-  const mount = yagaraBull({ variant: 'teal', saddle: true })
+  const mount = { ...yagaraBull({ variant: 'teal', saddle: true }), own: true }
   mount.root.scale.setScalar(1.12)
   mount.root.position.y = -0.04
+  mount.root.visible = false
   launch.add(mount.root)
+  // The bull under the traveler, or waiting where they left it.
+  let steed = null
+  const floatAt = (x, z) =>
+    T.MathUtils.smoothstep(Math.hypot(x, z + 248), 264, 310) *
+      T.MathUtils.smoothstep(Math.max(Math.abs(x), z), 100, 160) *
+      (0.21 * Math.sin(z * 0.19 + clock.value * 1.32) +
+        0.084 * Math.sin(x * 0.23 - z * 0.12 - clock.value * 1.57)) +
+    0.043 * Math.sin(clock.value * 3.5)
   scene.add(launch)
   const merry = caravel(clock)
   scene.add(merry.ship)
@@ -265,6 +284,7 @@ export async function sail() {
     Object.assign(p, v)
     jump = vy = 0
     boat = null
+    dismiss()
     voyage.abandon()
     pitch = v.pitch ?? (i === 2 ? -0.07 : i === 3 ? 0.48 : 0.24)
     overview = false
@@ -361,6 +381,96 @@ export async function sail() {
     }
     shown = { view, pivot: { x: pivot.x, y: pivot.y, z: pivot.z } }
   }
+  const mounted = () => ({
+    bull: steed,
+    x: launch.position.x,
+    z: launch.position.z,
+    yaw: launch.rotation.y,
+  })
+  const others = () => [...traffic.herd(), ...voyage.hull.map((h) => ({ x: h.x, z: h.y }))]
+  const inTheWater = () => [
+    ...voyage.hull,
+    ...[...traffic.herd(), ...(steed && !boat ? [mounted()] : [])].map((b) => ({
+      x: b.x,
+      y: b.z,
+      yaw: b.yaw,
+    })),
+  ]
+  // A bull close enough to climb onto, from the water or from the bank.
+  const bullBeside = () =>
+    nearest(
+      p,
+      [...traffic.herd(), ...(steed && !boat ? [mounted()] : [])],
+      swim ? 2.9 : 6,
+      swim ? 4 : 4.6,
+    )
+  function dismiss() {
+    if (!steed) return
+    if (steed.own) steed.root.visible = false
+    else traffic.home(steed, [{ x: p.x, z: p.z }])
+    steed = null
+  }
+  // Swimmers haul themselves over the side. From the bank it is a leap.
+  function saddleUp(at) {
+    const bull = at.bull ?? mount
+    const surfacing = !at.bull
+    const { x, z, yaw } = at
+    if (steed !== bull) {
+      dismiss()
+      if (bull.own) bull.root.visible = true
+      else traffic.take(bull, launch)
+      steed = bull
+    }
+    const origin = { x: p.x, z: p.z, yaw: p.yaw }
+    const spot = { x, z, yaw }
+    const path = swim
+      ? haulIn(p, spot)
+      : hop({ x, z, ...origin, y: streetHeight(p.x, p.z) }, { x, z, y: saddleSeat }, true)
+    blendView()
+    reset()
+    exitWater = { path, time: 0, surfacing }
+    boat = { origin, bank: p.x }
+    launch.position.set(x, surfacing ? -3.4 : 0, z)
+    launch.rotation.set(0, yaw, 0)
+    Object.assign(p, spot)
+    swim = null
+    pitch = 0.015
+    jump = vy = 0
+    refresh()
+  }
+  function stepAshore(bank) {
+    const path = hop({ x: p.x, y: saddleSeat, z: p.z }, bank)
+    blendView()
+    reset()
+    exitWater = { path, time: 0 }
+    boat = null
+    Object.assign(p, { x: bank.x, z: bank.z, yaw: path.yaw + Math.PI })
+    pitch = 0.05
+    arrive()
+    refresh()
+  }
+  // Someone who swims or rides across belongs to the shore they stand on.
+  function arrive() {
+    const landed = Number(p.x > 600)
+    if (landed === stop) return
+    stop = landed
+    remember()
+    sun.target.position.x = stop * 760
+    sun.position.x = stop * 760 - 259
+    renderer.shadowMap.needsUpdate = true
+  }
+  function climbAshore(land) {
+    const { to, path } = climbOut(p, land)
+    exitWater = { path, time: 0 }
+    blendView()
+    reset()
+    p.yaw = path.yaw + Math.PI
+    Object.assign(p, to)
+    swim = null
+    arrive()
+    pitch = 0
+    refresh()
+  }
   function enterWater(target, leapt = false) {
     if (!target) return false
     blendView()
@@ -372,7 +482,7 @@ export async function sail() {
     }
     // Never land inside the Going Merry's hull: jump and walk-off entries
     // aimed at the quay beside her would otherwise trap the swimmer.
-    const clear = clearOfBoats(target.x, target.z, voyage.hull)
+    const clear = clearOfBoats(target.x, target.z, inTheWater())
     if (!clear) return false
     target.x = clear.x
     target.z = clear.z
@@ -383,6 +493,7 @@ export async function sail() {
     refresh()
     return true
   }
+  const inGrandCanal = () => boat && { center: Math.abs(p.x) < 9 && p.z > 0 ? 0 : null }
   function board() {
     if (encounter) return encounter.action()
     if (rider) {
@@ -417,26 +528,11 @@ export async function sail() {
       return
     }
     if (swim) {
-      const land = climb(p)
-      if (land) {
-        const { to, path } = climbOut(p, land)
-        exitWater = { path, time: 0 }
-        blendView()
-        reset()
-        p.yaw = path.yaw + Math.PI
-        Object.assign(p, to)
-      } else Object.assign(p, swim.home)
-      swim = null
-      const landed = Number(p.x > 600)
-      if (landed !== stop) {
-        stop = landed
-        remember()
-        sun.target.position.x = stop * 760
-        sun.position.x = stop * 760 - 259
-        renderer.shadowMap.needsUpdate = true
-      }
-      pitch = 0
-      refresh()
+      const beside = bullBeside()
+      const land = !beside && climb(p)
+      if (land) return climbAshore(land)
+      const at = beside ?? callSpot(p, swim.heading, others())
+      if (at) saddleUp(at)
       return
     }
     if (room) {
@@ -457,34 +553,24 @@ export async function sail() {
       }
       return
     }
-    if (!stop && nearLift(p, boat)) {
+    if (!stop && nearLift(p, inGrandCanal())) {
       lift = { time: 0 }
       boat = null
+      dismiss()
       jump = vy = 0
       menu.hidden = true
       refresh()
       return
     }
     if (boat) {
-      if (boat.sea) Object.assign(p, boat.origin)
-      else {
-        const nearBank =
-          Math.sign(p.x || boat.bank || 1) * Math.max(12, Math.min(69, Math.abs(p.x)))
-        Object.assign(p, berth(nearBank, p.z) ?? boat.origin ?? berth(boat.bank, p.z))
-      }
-      boat = null
-      pitch = 0.12
-      refresh()
+      const bank = ashore(p)
+      if (bank) stepAshore(bank)
+      else enterWater(overside(p, passable))
       return
     }
     if (wharf(p)) {
-      boat = { sea: true, origin: { ...p } }
-      p.x = -16
-      p.z = 100
-      p.yaw = Math.PI
-      pitch = 0.015
-      jump = vy = 0
-      refresh()
+      const waiting = bullBeside()
+      saddleUp(waiting ?? { x: p.x, z: 97.2, yaw: Math.PI })
       return
     }
     const door = stop ? civicEntry(p) : directory.nearest(p)
@@ -504,14 +590,12 @@ export async function sail() {
     }
     const canal = landing(p.x, p.z)
     if (canal !== undefined) {
-      boat = { bank: p.x, center: canal }
-      p.x = canal
-      p.yaw = 0
-      pitch = 0.015
-      jump = vy = 0
-      refresh()
+      const at = bullBeside() ?? bankSpot(p, canal, others())
+      if (at) saddleUp(at)
       return
     }
+    const waiting = ride === null && !aboard(p, stop) && bullBeside()
+    if (waiting) return saddleUp(waiting)
     if (ride !== null || !aboard(p, stop)) return
     reset()
     rider = passenger(stop ? -1 : 1)
@@ -645,7 +729,7 @@ export async function sail() {
   const jumpButton = find('#sea-jump')
   function leap() {
     if (encounter) return
-    if (swim && !overview && climb(p)) return board()
+    if (swim && !overview && climb(p)) return climbAshore(climb(p))
     if (boat?.merry && menu.hidden && !overview) {
       const over = voyage.overboard()
       if (!over) return
@@ -668,7 +752,7 @@ export async function sail() {
       vy > 0
     )
       return
-    if (boat) return enterWater(entry(), true)
+    if (boat) return enterWater(overside(p, passable), true)
     // Leap along the held direction, or the way the traveler faces.
     const { x: u, y: v } = motion(1)
     const a = Math.cos(p.yaw),
@@ -885,10 +969,16 @@ export async function sail() {
         refresh()
       }
     }
-    mount.root.visible = !!boat && !boat.merry
-    if (mount.root.visible)
-      mount.pose(clock.value, Math.min(1, Math.abs(boat.pace ?? 0)), boat.bank ?? 0)
-    launch.visible = !!boat && !boat.merry && !overview
+    // A bull waits where it was left until its rider has gone on their way.
+    if (steed && !boat && Math.hypot(p.x - launch.position.x, p.z - launch.position.z) > 45)
+      dismiss()
+    if (steed) {
+      steed.pose(clock.value, Math.min(1, boat?.pace ?? 0.1), boat?.bank ?? 0)
+      const size = steed.root.scale.x
+      steed.root.scale.setScalar(size + (1.12 - size) * (1 - Math.exp(-dt * 3)))
+      if (!boat) launch.position.y = floatAt(launch.position.x, launch.position.z)
+    }
+    launch.visible = !!steed && !overview
     let strokePose,
       climbing,
       facing = null
@@ -936,6 +1026,11 @@ export async function sail() {
           exitWater.time += dt
           climbing = exitWater.path.at(exitWater.time)
           camera.position.set(climbing.x, climbing.y + 1.69, climbing.z)
+          if (boat && !boat.merry) {
+            // A called bull breaks the surface as its rider reaches for it.
+            const rise = exitWater.surfacing ? T.MathUtils.smootherstep(exitWater.time, 0, 0.6) : 1
+            launch.position.set(p.x, floatAt(p.x, p.z) - 3.4 * (1 - rise), p.z)
+          }
           if (climbing.done) exitWater = null
         } else if (room) {
           // Carry the walk through the door into the room.
@@ -946,7 +1041,7 @@ export async function sail() {
           moveInside(room, direction.x * a - direction.y * b, -direction.x * b - direction.y * a)
           camera.position.set(room.x, 1.65, room.z)
         } else if (swim) {
-          const obstacles = [...wakes, ...voyage.hull]
+          const obstacles = inTheWater()
           const t = stroke(
             p,
             swim,
@@ -977,7 +1072,8 @@ export async function sail() {
           const forwardInput = key('KeyW') - key('KeyS') + stick.y
           const turnInput = key('KeyD') - key('KeyA') + stick.x
           const sprint = !!(key('ShiftLeft') || key('ShiftRight')) || sprinting()
-          const maxSpeed = (boat.sea ? 13.5 : 8.2) * (sprint ? 1.55 : 1)
+          const top = offshore(p) ? 13.5 : 8.2
+          const maxSpeed = top * (sprint ? 1.55 : 1)
           const targetSpeed = forwardInput * maxSpeed
           boat.speed = (boat.speed ?? 0) + (targetSpeed - (boat.speed ?? 0)) * (1 - Math.exp(-dt * 4.2))
           if (Math.abs(boat.speed) < 0.03 && !forwardInput) boat.speed = 0
@@ -985,17 +1081,10 @@ export async function sail() {
           const turnSign = boat.speed < -0.5 ? -1 : 1
           p.yaw -= turnInput * turnRate * turnSign * dt
           boat.bank = (boat.bank ?? 0) + (turnInput - (boat.bank ?? 0)) * (1 - Math.exp(-dt * 7))
-          boat.pace = Math.min(1, Math.abs(boat.speed) / (boat.sea ? 13.5 : 8.2))
-          sailing(boat, p, boat.speed * dt, 0)
+          boat.pace = Math.min(1, Math.abs(boat.speed) / top)
+          sailing(boat, p, boat.speed * dt, 0, others())
           launch.rotation.y = p.yaw
-          const outside = boat.sea
-            ? T.MathUtils.smoothstep(Math.hypot(p.x, p.z + 248), 264, 310) *
-              T.MathUtils.smoothstep(Math.max(Math.abs(p.x), p.z), 100, 160)
-            : 0
-          const swell =
-            0.21 * Math.sin(p.z * 0.19 + clock.value * 1.32) +
-            0.084 * Math.sin(p.x * 0.23 - p.z * 0.12 - clock.value * 1.57)
-          launch.position.set(p.x, outside * swell + 0.043 * Math.sin(clock.value * 3.5), p.z)
+          launch.position.set(p.x, floatAt(p.x, p.z), p.z)
           launch.rotation.z =
             0.032 * Math.sin(clock.value * 2.42) - boat.bank * (0.08 + 0.1 * boat.pace)
           camera.position.set(p.x, 1.88 + launch.position.y, p.z)
@@ -1052,7 +1141,7 @@ export async function sail() {
                 String(room.door.id + 1).padStart(3, '0'))
             : boat?.merry
               ? 'Going Merry'
-            : boat?.sea
+            : boat && offshore(p)
               ? 'Open Sea'
               : ride !== null
                 ? 'Sea Railway'
@@ -1117,7 +1206,7 @@ export async function sail() {
     )
     write(jumpButton, swim ? 'Climb' : 'Jump')
     canvas.dataset.altitude = jump.toFixed(2)
-    if (boat?.merry) {
+    if (boat) {
       const shore = Number(p.x > 400)
       if (shore !== stop) {
         stop = shore
@@ -1127,8 +1216,8 @@ export async function sail() {
         renderer.shadowMap.needsUpdate = true
         document.title = 'Anime World · ' + (stop ? 'Enies Lobby' : 'Water Seven')
       }
-      viewSwitch.hidden = !voyage.helming
-      if (voyage.helming) write(viewSwitch, voyage.close ? 'V · Whole ship' : 'V · Bow lookout')
+      if (boat.merry) viewSwitch.hidden = !voyage.helming
+      if (boat.merry && voyage.helming) write(viewSwitch, voyage.close ? 'V · Whole ship' : 'V · Bow lookout')
     }
     if (voyage.settled()) renderer.shadowMap.needsUpdate = true
     const spot = chartPosition()
@@ -1137,7 +1226,7 @@ export async function sail() {
       yaw: rider ? spot.yaw : p.yaw,
       facing: spot.yaw,
       visible: !overview && !chat.active,
-      radius: rider || boat?.sea || voyage.helming ? 260 : 90,
+      radius: rider || (boat && offshore(p)) || voyage.helming ? 260 : 90,
     })
     journey.hidden = ride === null
     find('#route').hidden = !!lift || ride !== null
@@ -1157,10 +1246,14 @@ export async function sail() {
         : voyage.near(p, swim)
           ? 'Board the Going Merry'
         : swim
-          ? climb(p)
-            ? ''
-            : 'Return to shore'
-          : !room && !stop && nearLift(p, boat)
+          ? bullBeside()
+            ? 'Ride Yagara Bull'
+            : climb(p)
+              ? ''
+              : callSpot(p, swim.heading, others())
+                ? 'Call a Yagara Bull'
+                : ''
+          : !room && !stop && nearLift(p, inGrandCanal())
             ? 'Water lift · Upper city'
             : room
               ? atStairs()
@@ -1168,10 +1261,10 @@ export async function sail() {
                   ? 'Go downstairs'
                   : 'Go upstairs'
                 : 'Leave building'
-              : boat?.sea
-                ? 'Return to harbour'
-                : boat
+              : boat
+                ? ashore(p)
                   ? 'Step ashore'
+                  : 'Slip into the water'
                   : wharf(p)
                     ? 'Ride Yagara Bull'
                     : door
@@ -1180,7 +1273,9 @@ export async function sail() {
                         ? 'Ride Yagara Bull'
                         : aboard(p, stop)
                           ? 'Board for ' + label()
-                          : ''
+                          : bullBeside()
+                            ? 'Ride Yagara Bull'
+                            : ''
     travel.classList.toggle('return-from-vista', overview)
     travel.hidden = threshold.busy || !!exitWater || !!lift || !action
     write(travel, overview ? action : 'F · ' + action)
@@ -1197,7 +1292,7 @@ export async function sail() {
     if (!boat?.merry) voyage.rest(dt)
     voyage.wake(shipWake)
     merry.ship.visible = !room
-    traffic(clock.value, !room && !stop && camera.position.x < 330, wakes, swim ? p : null, dt)
+    traffic(clock.value, !room && !stop && camera.position.x < 330, wakes, swim ? p : null, dt, steed ? [mounted()] : [])
     const current = room ? rooms(room.plan) : scene
     let view = camera
     const mode = climbing
@@ -1228,7 +1323,7 @@ export async function sail() {
           ...climbing,
           reset: previousMode !== 'climbing',
           run: 0,
-          altitude: Math.max(0, climbing.y - streetHeight(p.x, p.z)),
+          altitude: climbing.altitude ?? Math.max(0, climbing.y - streetHeight(p.x, p.z)),
         },
         clock.value,
       )

@@ -1,10 +1,12 @@
 import { shoreTarget } from './coast.js'
+import { jettyAt, lowRail, roofed, sheltered } from './shallows.js'
 import { openSea } from './access.js'
 import { mantle, nearestBank } from '../../../shared/mantle.js'
 import {
   axis,
   berth,
   crossings,
+  mouths,
   jetties,
   radius,
   streetHeight,
@@ -13,38 +15,38 @@ import {
 } from './route.js'
 
 export const moorings = [
-  [-6.8, 54, 0.14],
-  [6.6, 25, -0.08],
-  [-7, 12, 0.18],
-  [7.1, 60, -0.05],
+  [-7.7, 54, 0.05],
+  [7.7, 25, -0.04],
+  [-7.7, 12, 0.06],
+  [7.7, 60, -0.05],
 ]
 const width = (center) => (center ? 7 : 10)
 
+const mouthWidth = (c) => (mouths.find((m) => m.x === c)?.half ?? 4) - 0.68
+
+// Open water, with nothing overhead. People dive into it and climb out of it.
 export function swimmable(x, z) {
   if (x > 310) return openSea(x, z, true)
   if (z >= 94) {
-    if (z < 101 && Math.abs(x) < 115) return (x <= 9 || z > 98.3) && Math.abs(x - 104) > 2
-    return openSea(x, z)
+    if (z < 101 && Math.abs(x) < 115) return x <= 9 || z > 98.3
+    return openSea(x, z, true)
   }
   if (Math.abs(x) > 112.55 && Math.abs(x) < 117 && z >= 83.4 && z < 93.99) return true
-  if (Math.abs(x) > 112 || z < -2) return openSea(x, z)
+  if (Math.abs(x) > 112 || z < -2) return openSea(x, z, true)
   if (z > 93.72) return x < 9
   // East outlet runs below the station. Cross to the centre before the low railway.
   if (z > 82.4 && z < 87.6 && x >= 0 && x <= 60) return true
-  const center = waterways.find((c) => Math.abs(c - x) < (z > 76.5 ? 3.32 : width(c) - 0.62))
+  const center = waterways.find(
+    (c) => Math.abs(c - x) < (z > 76.5 ? mouthWidth(c) : width(c) - 0.62),
+  )
   if (center === undefined || z < -1.49 || (center === 60 && z > 92.6)) return false
   // The curved spillway apron projects beyond the north bank.
   if (center === 0 && z < 1.07) return false
-  if (center !== 0 || z > 65) return true
-  return !moorings.some(([mx, mz, yaw]) => {
-    const u = x - mx,
-      v = z - mz
-    return (
-      Math.abs(u * Math.cos(yaw) - v * Math.sin(yaw)) < 1.45 &&
-      Math.abs(v * Math.cos(yaw) + u * Math.sin(yaw)) < 3.69
-    )
-  })
+  return true
 }
+
+// A swimmer also fits under the decks and the railway, between the posts.
+export const passable = (x, z) => swimmable(x, z) || sheltered(x, z)
 
 function pier(x, z, range) {
   return jetties.find(
@@ -61,7 +63,7 @@ export function waterEntry(p, boat, dx = 0, dz = 0) {
     return null
   }
   if (Math.abs(x) >= 108 && z >= 84 && z <= 92) return { x: Math.sign(x) * 114, z }
-  if (z >= 89 && x < 7 && Math.abs(x) < 111) return { x, z: 95.2 }
+  if (z >= 89 && x < 9 && Math.abs(x) < 111) return { x, z: 95.2 }
   if (z < -6.25 || z > 80.25) return null
   for (const c of waterways) {
     const w = width(c)
@@ -81,20 +83,26 @@ export function waterEntry(p, boat, dx = 0, dz = 0) {
 
 // Bridge decks pass over the canals. Nobody climbs through one or dives under it.
 export const covered = (x, z) =>
-  z > -2 &&
-  z < 77 &&
-  waterways.some((c) => Math.abs(x - c) < width(c)) &&
-  crossings.some((b) => Math.abs(z - b) < 3.1)
+  (z > 76.5 && z < 93.5 && waterways.some((c) => Math.abs(x - c) < mouthWidth(c))) ||
+  (z > -2 &&
+    z < 77 &&
+    waterways.some((c) => Math.abs(x - c) < width(c)) &&
+    crossings.some((b) => Math.abs(z - b) < 3.1))
 const quayside = (x, z) => walkable(x, z) && !covered(x, z)
 
 export function climb(p) {
+  // Nobody climbs up through the boards above them.
+  if (roofed(p.x, p.z)) return undefined
   return landing(p) ?? (p.x < 600 ? nearestBank(p.x, p.z, 0, quayside)?.to : undefined)
 }
 function landing(p) {
   if (p.x > 600) return shoreTarget(p, false, walkable, swimmable)
   if (p.z < -100 && radius(p.x, p.z) < 267) {
-    const a = pier(p.x, p.z, 5.8)
-    if (a !== undefined) return { x: 259 * Math.sin(a), z: axis + 259 * Math.cos(a) }
+    const jetty = jettyAt(p.x, p.z)
+    if (jetty && Math.abs(jetty.across) < 5.8) {
+      const out = Math.max(250, Math.min(259, jetty.out))
+      return { x: out * Math.sin(jetty.a), z: axis + out * Math.cos(jetty.a) }
+    }
   }
   if (Math.abs(p.x) > 112 && Math.abs(p.x) < 116.5 && p.z >= 83.4 && p.z < 94)
     return { x: Math.sign(p.x) * 109, z: Math.min(91, p.z) }
@@ -111,7 +119,7 @@ function landing(p) {
 
 export function dive(p, boat, entry, altitude = 0, velocity = 0, leapt = false) {
   const from = { ...p, y: boat ? (boat.eye ?? 1.39) : streetHeight(p.x, p.z) + 1.69 + altitude }
-  const home = boat ? (boat.sea || boat.eye ? boat.origin : berth(boat.bank, p.z)) : from
+  const home = boat ? (boat.origin ?? berth(boat.bank, p.z)) : from
   Object.assign(p, entry)
   return {
     from,
@@ -128,6 +136,15 @@ export function dive(p, boat, entry, altitude = 0, velocity = 0, leapt = false) 
   }
 }
 
+// Distance out from the keel and along it. Boats without a yaw lie north to south.
+function beside(b, x, z) {
+  const c = Math.cos(b.yaw ?? 0),
+    s = Math.sin(b.yaw ?? 0)
+  const dx = x - b.x,
+    dz = z - b.y
+  return [Math.abs(dx * c - dz * s), Math.abs(dz * c + dx * s)]
+}
+
 // Entry points must not land inside a boat: step out of every boat box
 // along the shortest side that stays in open water. An exit further than
 // a short splash-out is no entry at all (the boat fills the water between
@@ -135,7 +152,10 @@ export function dive(p, boat, entry, altitude = 0, velocity = 0, leapt = false) 
 // across the hull.
 export function clearOfBoats(x, z, boats) {
   const inside = (px, pz) =>
-    boats.some((b) => Math.abs(px - b.x) < 1.16 && Math.abs(pz - b.y) < 2.94)
+    boats.some((b) => {
+      const [u, v] = beside(b, px, pz)
+      return u < 1.16 && v < 2.94
+    })
   if (!inside(x, z)) return { x, z }
   let best = null
   for (const [dx, dz] of [
@@ -163,12 +183,16 @@ export function stroke(p, state, dx, dz, dt, boats) {
   state.cycle += dt * (2.46 + state.motion * 3.15)
   if (t < 1) return t
   const free = (x, z) => {
-    if (!swimmable(x, z)) return false
+    if (!passable(x, z)) return false
     for (const b of boats) {
-      if (Math.abs(x - b.x) >= 1.16 || Math.abs(z - b.y) >= 2.94) continue
+      const [u, v] = beside(b, x, z)
+      if (u >= 1.16 || v >= 2.94) continue
       // Already inside a boat box: only accept steps that head out of it,
       // so a swimmer the box has swallowed can still escape.
-      const pen = (px, pz) => Math.min(1.16 - Math.abs(px - b.x), 2.94 - Math.abs(pz - b.y))
+      const pen = (px, pz) => {
+        const [s, t] = beside(b, px, pz)
+        return Math.min(1.16 - s, 2.94 - t)
+      }
       if (pen(x, z) >= pen(p.x, p.z)) return false
     }
     return true
@@ -177,8 +201,16 @@ export function stroke(p, state, dx, dz, dt, boats) {
   const x = p.x,
     z = p.z
   for (let i = 0; i < n; i++) {
+    const u = p.x,
+      v = p.z
     if (free(p.x + dx / n, p.z)) p.x += dx / n
     if (free(p.x, p.z + dz / n)) p.z += dz / n
+    if (Math.hypot(p.x - u, p.z - v) > Math.hypot(dx, dz) / n / 4) continue
+    // Slip round a post that has open water behind it.
+    const far = 1.5 / Math.hypot(dx, dz)
+    if (!free(u + dx * far, v + dz * far)) continue
+    const side = [1, -1].find((s) => free(u - (s * dz) / n, v + (s * dx) / n))
+    if (side) Object.assign(p, { x: u - (side * dz) / n, z: v + (side * dx) / n })
   }
   if (p.x !== x || p.z !== z) {
     const turn = Math.atan2(p.x - x, p.z - z) - state.heading
@@ -268,11 +300,17 @@ export function swimView(camera, p, state, t, pitch, wakes, now) {
       v = p.z + sz * d
     if (
       i &&
-      (!swimmable(u, v) || wakes.some((b) => Math.abs(b.x - u) < 1.24 && Math.abs(b.y - v) < 3.03))
+      (!passable(u, v) ||
+        wakes.some((b) => {
+          const [s, t] = beside(b, u, v)
+          return s < 1.24 && t < 3.03
+        }))
     )
       break
     if (Math.abs(u) < 68 && ((v > 75.9 && v < 94) || crossings.some((b) => Math.abs(b - v) < 3.64)))
       cap = 1.11
+    // Stay below the boards of a pier.
+    if (roofed(u, v)) cap = 1.11
     boom = d
   }
   const angle = Math.max(0.09, Math.min(1.22, 0.25 - pitch))
@@ -291,5 +329,7 @@ export function swimView(camera, p, state, t, pitch, wakes, now) {
     while (follow > 0.2 && covered(x + sx * follow, z + sz * follow)) follow -= 0.1
   camera.position.set(x + sx * follow, level, z + sz * follow)
   camera.rotation.set(-Math.atan2(high + 0.22, follow + 0.38), p.yaw, 0, 'YXZ')
-  return { x, y, z, yaw: state.heading }
+  const duck = lowRail(p.x, p.z) ? 0.8 : 0
+  state.duck = (state.duck ?? 0) + (duck - (state.duck ?? 0)) * 0.14
+  return { x, y: y - state.duck, z, yaw: state.heading }
 }

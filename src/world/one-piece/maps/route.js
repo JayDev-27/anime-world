@@ -4,6 +4,14 @@ import { courtStops, courtX, judicialWalk } from './precinct.js'
 export const stops = [40, 760]
 export const rideSeconds = 27
 export const crossings = [5, 38, 69]
+// The quay arches over the Grand Canal and West Canal, high enough for a rider
+// to sail out to sea below it. The East Canal ends at the railway.
+export const mouths = [
+  { x: 0, half: 7.5, span: 10 },
+  { x: -60, half: 4, span: 7 },
+]
+// A mooring post on the bank would stand up through a bridge deck here.
+export const clearOfBridges = (z) => crossings.every((v) => Math.abs(z - v) > 3.4)
 export const jetties = Array.from({ length: 9 }, (_, i) => ((i + 2) * Math.PI) / 6)
 export const points = [
   { name: 'Grand Canal', x: 1.6, z: 67.8, yaw: 0 },
@@ -130,7 +138,7 @@ export function walkable(x, z) {
     if (u >= 65 && u <= 111 && z >= -30.8 && radius(x, z) >= 238) return true
     return highStreet(x, z)
   }
-  if (u > 111 || z > 92) return false
+  if (u > 111 || z > 92 || Math.hypot(x - 104, z - 88) < 1.4) return false
   if (z < -2.2 && radius(x, z) < 246.5) return true
   if (z >= 77) {
     if (z < 77.42 && x >= -53.3 && x <= -34.7) return false
@@ -186,6 +194,10 @@ export function trainX(stop, t) {
 }
 
 export function bridgeHeight(x, z) {
+  if (z >= 76.6 && z <= 93.4) {
+    const mouth = mouths.find((m) => Math.abs(x - m.x) < m.span)
+    return mouth ? 1.95 * (1 - ((x - mouth.x) / mouth.span) ** 2) : 0
+  }
   if (!crossings.some((v) => Math.abs(z - v) <= 2.85)) return 0
   const u = Math.abs(x)
   return Math.max(0, 1 - Math.min((u / 10) ** 2, ((u - 60) / 7) ** 2)) * 1.95

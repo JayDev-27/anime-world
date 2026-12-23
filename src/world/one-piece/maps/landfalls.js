@@ -3,7 +3,8 @@ import { kit, gold, cream, pi } from './kit.js'
 
 export const landfalls = [
   { id: 'water', x: -23, y: 2.54, z: 81, yaw: 0 },
-  { id: 'enies', x: 754, y: 2.54, z: 46, yaw: Math.PI },
+  // On the open corner of the pier beyond the station, facing the main gate.
+  { id: 'enies', x: 783, y: 2.54, z: 83.5, yaw: -2.4 },
 ]
 export const oceanArch = { id: 'ocean', x: -19, y: 0, z: 377, yaw: 0 }
 

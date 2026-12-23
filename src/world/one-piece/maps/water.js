@@ -6,7 +6,7 @@ import { mirrorBand } from './reflection.js'
 import { oceanSurface } from './oceanFloor.js'
 import { shorelineSplash } from './splash.js'
 import { axis } from './route.js'
-import { moorings } from './swim.js'
+import { moorMarks } from './harbour.js'
 import * as T from 'three/webgpu'
 import { seaMirror } from './sea-mirror.js'
 export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, railWake, shipWake) {
@@ -22,7 +22,7 @@ export function ocean(scene, clock, noise, wakes, swimmer, light, cityDetail, ra
   uniforms.time = clock
   uniforms.wakes = { value: wakes }
   uniforms.moorings = {
-    value: moorings.map(([x, z, yaw]) => new T.Vector4(x, z, Math.cos(yaw), Math.sin(yaw))),
+    value: moorMarks,
   }
   uniforms.swimmer = { value: swimmer }
   const stroke = strokeHistory()

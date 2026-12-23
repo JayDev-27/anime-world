@@ -11,16 +11,27 @@ const paper = 0xf4ecdc,
   ink = 0x1a1722
 
 // Only the front of the belt shows. The coat covers the rest.
-function belt({ rings, add }, hip, colour = paper, plate = gold) {
+// `wide` and `deep` let it out for a bigger waist.
+function belt({ rings, add }, hip, wide = 1, deep = 1) {
+  const colour = paper,
+    plate = gold,
+    out = 0.121 * (deep - 1)
   const levels = [
     [0.028, 0.151, 0.119, -0.004],
     [0.036, 0.156, 0.124, -0.004],
     [0.066, 0.154, 0.122, -0.004],
     [0.074, 0.149, 0.117, -0.004],
   ]
-  rings(hip, colour, levels, 0, -0.8, 1.6)
-  add(hip, plate, new T.BoxGeometry(0.07, 0.05, 0.012).translate(0, 0.051, 0.121))
-  add(hip, ink, new T.BoxGeometry(0.046, 0.028, 0.014).translate(0, 0.051, 0.122))
+  rings(
+    hip,
+    colour,
+    levels.map(([y, w, d, z]) => [y, w * wide, d * deep, z]),
+    0,
+    -0.8,
+    1.6,
+  )
+  add(hip, plate, new T.BoxGeometry(0.07, 0.05, 0.012).translate(0, 0.051, 0.121 + out))
+  add(hip, ink, new T.BoxGeometry(0.046, 0.028, 0.014).translate(0, 0.051, 0.122 + out))
 }
 // A band round the head at one height.
 const band = ({ rings }, head, colour, y, high, w = 0.121, d = 0.137) =>
@@ -101,6 +112,8 @@ const worn = {
     const fur = 0x8d8178,
       pale = 0xb7aa9c
     ball(head, fur, 0, 0.105, -0.004, 0.146, 0.158, 0.153)
+    // Deep at the back, where the hair is folded away.
+    ball(head, fur, 0, 0.07, -0.05, 0.14, 0.138, 0.125)
     ball(head, pale, 0, 0.055, 0.105, 0.088, 0.066, 0.078)
     ball(head, 0xd98f98, 0, 0.058, 0.176, 0.05, 0.038, 0.019)
     for (const s of sides) {
@@ -166,6 +179,19 @@ const worn = {
         [Math.sin(a) * 0.135, -0.03, Math.cos(a) * 0.13],
         [Math.sin(a) * 0.13, -0.075, Math.cos(a) * 0.125],
         0.032,
+      )
+    }
+    // The pelt runs on over the neck and out to the shoulders.
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * tau
+      const wide = 1 + 0.35 * Math.abs(Math.sin(a))
+      lock(
+        head,
+        i % 2 ? fur : 0x7d7269,
+        [Math.sin(a) * 0.09, -0.02, Math.cos(a) * 0.085 - 0.01],
+        [Math.sin(a) * 0.115 * wide, -0.075, Math.cos(a) * 0.112 - 0.012],
+        [Math.sin(a) * 0.135 * wide, -0.108 - 0.018 * (i % 3), Math.cos(a) * 0.134 - 0.014],
+        0.036,
       )
     }
     // Pelt over the hips, tied with a cord.
@@ -309,31 +335,33 @@ const worn = {
   },
   stone(s, { head, body, hip }) {
     // Red prayer beads, and the old scar across the brow.
-    for (let i = 0; i < 30; i++) {
-      const a = (i / 30) * tau
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * tau
       const front = Math.max(0, Math.cos(a))
       s.ball(
         body,
-        i % 10 ? 0xa8323a : 0xd9b25c,
-        0.142 * Math.sin(a),
-        0.48 - 0.17 * front ** 1.5,
-        0.02 + (0.115 + 0.032 * front) * Math.cos(a),
-        0.0175,
-        0.0175,
-        0.0175,
+        i % 7 ? 0xa8323a : 0xd9b25c,
+        0.176 * Math.sin(a) * (1 - 0.12 * front),
+        0.492 - 0.185 * front ** 1.5,
+        -0.012 + (0.14 + 0.07 * front) * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.55,
+        0.0245,
+        0.0245,
+        0.0245,
       )
     }
     s.seam(
       head,
       0xa96a55,
       [
-        [-0.072, 0.142, 0.103],
-        [0, 0.149, 0.127],
-        [0.072, 0.142, 0.103],
+        [-0.066, 0.138, 0.09],
+        [-0.03, 0.146, 0.109],
+        [0, 0.147, 0.113],
+        [0.03, 0.146, 0.109],
+        [0.066, 0.138, 0.09],
       ],
       0.0024,
     )
-    belt(s, hip)
+    belt(s, hip, 1.32, 1.42)
   },
   flame(s, { hip }) {
     belt(s, hip)
