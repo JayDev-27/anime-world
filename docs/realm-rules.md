@@ -14,6 +14,8 @@ These rules keep a new character or a new map from breaking what players already
 | The character is in the roster, so the party, the portraits and the Characters page find them | `src/shared/allies.js` | `allies.test.js` |
 | Research comes first. Record sources and mark what is a guess | [character-kits.md](character-kits.md) | Review |
 
+A resident with powers follows the same rows for attacks, poses, effects and props, but is listed under `shows` in `kits.js` and never in the roster. `showing()` plays the powers without harm. `combat.test.js` and `black-clover.test.js` check both.
+
 Only Alex and Anya carry a katana. Other characters fight in their own way.
 
 ## A new realm

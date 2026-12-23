@@ -22,10 +22,9 @@ export const figures = {
     ]),
   ),
   ...Object.fromEntries(
-    ['lanternist', 'apprentice', 'gen', 'jin', 'uta', 'mio', 'ichi', 'chiyo', 'sora', 'natsu'].map((id) => [
-      id,
-      valley(id),
-    ]),
+    ['lanternist', 'apprentice', 'gen', 'jin', 'uta', 'mio', 'ichi', 'chiyo', 'sora', 'natsu'].map(
+      (id) => [id, valley(id)],
+    ),
   ),
 }
 export const hasFigure = (id) => Object.hasOwn(figures, id)

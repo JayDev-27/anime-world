@@ -8,7 +8,7 @@
 - [ufotable, episode 5, May 2023, stills 2 and 5](https://kimetsu.com/anime/katanakajinosatohen/story/?id=ep05). Foreground and middle distance views under cool light. Strong dark eye shapes, saturated red and pale cloth edges remain visible.
 - [ufotable, episode 7, May 2023, still 4](https://kimetsu.com/anime/katanakajinosatohen/story/?id=ep07). Three-quarter close view of a tied, spotted wrap framing a protruding mask. The night palette does not establish daytime paint colours.
 
-The townspeople are original designs. Infer the carving, dye motifs, tools and bags, occupations and flight of sparks. No likenesses are copied from the reference stills.
+The townspeople are original designs. Infer the carving, dye motifs, tools and bags, occupations and flight of sparks. No likenesses are copied from the reference stills. Since 23 December 2026 they wear Morphora bodies made for them. The simple figures stand in until a body has loaded. See the [cast plan](cast-plan.md).
 
 ## Rig and tests
 

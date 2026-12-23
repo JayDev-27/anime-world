@@ -26,6 +26,12 @@ function joint(parent, x, y, z, rx = 0, ry = 0, rz = 0) {
   return obj
 }
 
+/** Which way somebody faces. `rotation.y` alone reads as zero after a half turn. */
+export function heading(root) {
+  const ahead = root.getWorldDirection(new T.Vector3())
+  return Math.atan2(ahead.x, ahead.z)
+}
+
 const clamp = T.MathUtils.clamp
 const ease = (v) => v * v * (3 - 2 * v)
 
@@ -112,8 +118,8 @@ export function walkingRoute(i, t, player, avoid = 0) {
 // Where a tool sits on a Morphora body. The joint keeps its place in the simple
 // figure, and takes the place of the bone once a body has arrived.
 const spots = {
-  // A carved mask, pushed up and to the side so the face is free.
-  mask: ['Head', [0.093, 0.215, -0.012], [-0.35, 1.28, 0.2], 0.62],
+  // A carved mask, hung from the sash so the face is free.
+  mask: ['Hips', [0.115, 0.02, 0.125], [0.12, 0.5, -0.16], 0.5],
   hammer: ['RightHand', [0, -0.06, 0.02]],
 }
 const stance = 0.8985
@@ -531,7 +537,12 @@ function outfit(root, i, smith, part, uniform, figure) {
   function wear(model, scale) {
     const spot = new T.Vector3()
     // It may arrive in the middle of a stride. Measure it at rest.
-    const joints = [pelvis, chest, head, ...rig.limbs.flatMap((l) => Object.values(l).filter((j) => j.isObject3D))]
+    const joints = [
+      pelvis,
+      chest,
+      head,
+      ...rig.limbs.flatMap((l) => Object.values(l).filter((j) => j.isObject3D)),
+    ]
     const posed = joints.map((j) => j.quaternion.clone())
     for (const j of joints) j.quaternion.identity()
     seat.position.set(0, stance, 0)
@@ -700,7 +711,7 @@ export function buildArtisans(scene, camera, folk) {
   const actors = []
   let fight = null
   function register(root, id, animate, routeIndex, figure) {
-    const fixedYaw = root.rotation.y
+    const fixedYaw = heading(root)
     const home = root.position.clone()
     const size = root.scale.clone()
     let previous = 0,

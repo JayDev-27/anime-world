@@ -23,6 +23,8 @@ import { damp } from './character/ease.js'
 import { grimoire } from './character/grimoire.js'
 import { talks } from './character/talk.js'
 import { townsfolk } from './character/townsfolk.js'
+import { residents } from './character/residents.js'
+import { locals } from '../../shared/locals.js'
 import { chart, drawKingdom, half } from './maps/atlas.js'
 import { doors } from './maps/doors.js'
 import { houses } from './maps/houses.js'
@@ -119,6 +121,11 @@ export async function explore() {
   const plainWood = new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8 })
   const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
   const town = townsfolk(scene, folk, plainWood)
+  const mages = locals(scene, folk, residents, {
+    floor: footing,
+    open: (u, v) => !blocked(u, v, 0.4) && ground(u, v) > -0.2,
+  })
+  const person = (id) => mages.at(id) ?? town.at(id)
 
   const ui = document.createElement('section')
   ui.id = 'valley'
@@ -152,7 +159,12 @@ export async function explore() {
   let sky3 = null
   const keys = new Set(),
     body = {}
-  const chat = talks(ui, keys, (id) => town.at(id))
+  const chat = talks(
+    ui,
+    keys,
+    person,
+    (id) => mages.at(id) && (() => mages.show(id, { x, y: body.y, z })),
+  )
   const focus = new T.Vector3()
   const busy = () => !!chat.id
   const url = new URL(location.href)
@@ -472,7 +484,7 @@ export async function explore() {
       // A step that starts inside something may always leave it.
       const stuck = !walkable(x, z)
       // Stairs are climbed; the side of a platform is a wall you can jump.
-      const fits = (u, v) => walkable(u, v) && footing(u, v) - from - lift < 0.5
+      const fits = (u, v) => walkable(u, v) && (!mages.blocks(u, v) || mages.blocks(x, z)) && footing(u, v) - from - lift < 0.5
       if (dx && (stuck || fits(x + dx * k, z))) x += dx * k
       if (dz && (stuck || fits(x, z + dz * k))) z += dz * k
       const fall = from - footing(x, z)
@@ -499,7 +511,7 @@ export async function explore() {
     }
     tap = false
     if (swing.held) body.yaw = swing.yaw
-    const speaker = chat.id && town.at(chat.id)
+    const speaker = chat.id && person(chat.id)
     if (speaker) {
       body.yaw = atan2(speaker.x - x, speaker.z - z)
       focus.set(speaker.x, speaker.y, speaker.z)
@@ -599,11 +611,12 @@ export async function explore() {
     sky(rise, body)
     lamplit(dt, t, rise, body)
     town.update(t, dt, body, chat.id)
+    mages.update(dt, body, chat.id, camera)
     entrances.update(dt, body, !!sky3)
     canvas.dataset.folk = folk.report({ x, y, z }, yaw)
     const calm = panel.hidden && !chat.id && !sky3 && !lift
     gate.update({ x, y, z }, dt, calm)
-    chat.update(calm ? town.near : null)
+    chat.update(calm ? (mages.near ?? town.near) : null)
     const offered = calm && book.offered(x, z)
     if (receive.hidden === offered) {
       receive.hidden = !offered
@@ -688,12 +701,17 @@ export async function explore() {
       delete window.kingdomPose
       delete window.kingdomScene
       delete window.kingdomStats
+      delete window.kingdomSpeaker
     })
     window.kingdomScene = scene
     window.kingdomPose = (a, b, angle, pitch = 0.1, up = 0) => {
       place(a, b, angle)
       tilt = pitch
       if (up) sky3 = { y: up, vx: 0, vy: 0, vz: 0, turn: 0, landing: false }
+    }
+    window.kingdomSpeaker = (id) => {
+      const p = person(id)
+      return p && [p.x, p.z]
     }
     window.kingdomStats = () => ({
       x,
@@ -706,7 +724,8 @@ export async function explore() {
       flying: !!sky3,
       riding: stickBroom.riding,
       conversation: chat.id,
-      near: town.near,
+      near: mages.near ?? town.near,
+      showing: mages.showing,
       grimoire: book.owned,
       reach: abs(edge),
       draws: renderer.info.render.drawCalls,

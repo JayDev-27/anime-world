@@ -5,7 +5,7 @@
 import { Buffer } from 'node:buffer'
 import { readFileSync, writeFileSync } from 'node:fs'
 import process from 'node:process'
-import { Matrix4, Quaternion, Vector3 } from 'three'
+import { Line3, Matrix4, Quaternion, Ray, Vector3 } from 'three'
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js'
 
 const [, , input, output, goal = '30000', distant = '0'] = process.argv
@@ -130,10 +130,79 @@ const first = bind(parts[0].skin)
 const odd = parts.filter((p) => bind(p.skin) !== first)
 if (odd.length) throw new Error('Different binds: ' + odd.map((p) => p.name))
 
+/**
+ * Garments are closed shells a millimetre or two thick. When a leg swings, the
+ * lining cuts through the cloth over it. Cloth is drawn from both sides, so the
+ * lining below the waist can go: a face turned to the body, its opposite close
+ * behind it. Shoulders keep both, since their seams show the inside.
+ */
+const spine = json.skins[parts[0].skin].joints.map((j) =>
+  new Vector3().setFromMatrixPosition(world(j)),
+)
+const limb = json.skins[parts[0].skin].joints.map((j) => {
+  const next = json.nodes[j].children?.find((c) => json.skins[parts[0].skin].joints.includes(c))
+  return next === undefined ? null : new Vector3().setFromMatrixPosition(world(next))
+})
+const waist =
+  spine[json.skins[parts[0].skin].joints.findIndex((j) => json.nodes[j].name === 'Hips')].y
+function unline(p) {
+  const thick = 0.006,
+    cell = 0.012
+  const n = p.index.length / 3
+  const corner = (i) => new Vector3().fromArray(p.position, p.index[i] * 3)
+  const faces = [],
+    grid = new Map()
+  const at = (v) => [v.x, v.y, v.z].map((c) => Math.floor(c / cell))
+  for (let i = 0; i < n; i++) {
+    const [a, b, c] = [corner(i * 3), corner(i * 3 + 1), corner(i * 3 + 2)]
+    const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize()
+    faces.push({ a, b, c, normal, mid: a.clone().add(b).add(c).divideScalar(3) })
+    const low = at(a.clone().min(b).min(c)),
+      high = at(a.clone().max(b).max(c))
+    for (let x = low[0]; x <= high[0]; x++)
+      for (let y = low[1]; y <= high[1]; y++)
+        for (let z = low[2]; z <= high[2]; z++) {
+          const key = x + ',' + y + ',' + z
+          if (!grid.has(key)) grid.set(key, [])
+          grid.get(key).push(i)
+        }
+  }
+  const hit = new Vector3(),
+    near = new Vector3(),
+    back = new Vector3(),
+    ray = new Ray()
+  const lining = faces.map(({ normal, mid }, i) => {
+    if (mid.y > waist) return false
+    // Away from the bone that carries most of this face means outside.
+    const v = p.index[i * 3]
+    let most = 0
+    for (let k = 1; k < 4; k++) if (p.weights[v * 4 + k] > p.weights[v * 4 + most]) most = k
+    const bone = p.joints[v * 4 + most]
+    if (limb[bone]) new Line3(spine[bone], limb[bone]).closestPointToPoint(mid, true, near)
+    else near.copy(spine[bone])
+    if (normal.dot(back.copy(mid).sub(near)) >= 0) return false
+    ray.set(mid, back.copy(normal).negate())
+    const [x, y, z] = at(mid)
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dz = -1; dz <= 1; dz++)
+          for (const j of grid.get(`${x + dx},${y + dy},${z + dz}`) ?? []) {
+            const f = faces[j]
+            if (j === i || f.normal.dot(normal) > -0.6) continue
+            if (ray.intersectTriangle(f.a, f.b, f.c, false, hit) && hit.distanceTo(mid) < thick)
+              return true
+          }
+    return false
+  })
+  p.index = p.index.filter((_, i) => !lining[Math.floor(i / 3)])
+}
+
 await MeshoptSimplifier.ready
 const before = parts.reduce((n, p) => n + p.index.length / 3, 0)
+for (const p of parts) if (/outfit_design_(top|bottom)/.test(p.name)) unline(p)
+const single = parts.reduce((n, p) => n + p.index.length / 3, 0)
 const fixed = parts.filter((p) => p.textured).reduce((n, p) => n + p.index.length / 3, 0)
-const ratio = Math.min(1, Math.max(0.08, (Number(goal) - fixed) / Math.max(1, before - fixed)))
+const ratio = Math.min(1, Math.max(0.08, (Number(goal) - fixed) / Math.max(1, single - fixed)))
 const report = []
 for (const p of parts) {
   const from = p.index.length / 3
@@ -159,7 +228,8 @@ for (const p of parts) {
       [0.4, 0.4, 0.4, 0.9, 0.9, 0.9],
       null,
       target,
-      0.006,
+      // A coat lies close over a skirt. Neither may stray through the other.
+      /outfit_design_(top|bottom)/.test(p.name) ? 0.0007 : 0.006,
       ['LockBorder'],
     )
     p.index = index
@@ -370,6 +440,6 @@ writeFileSync(output, Buffer.concat([head, text, tail, ...chunks]))
 const coarse = parts.reduce((n, p) => n + (p.far?.length ?? 0) / 3, 0)
 const after = parts.reduce((n, p) => n + p.index.length / 3, 0)
 process.stdout.write(
-  `${input.split('/').pop()} ${before}→${after} tris (${coarse} far), ${(file.length / 1e6).toFixed(1)}→${((28 + text.length + size) / 1e6).toFixed(1)} MB\n  ${report.join('\n  ')}` +
+  `${input.split('/').pop()} ${before}→${single} without lining→${after} tris (${coarse} far), ${(file.length / 1e6).toFixed(1)}→${((28 + text.length + size) / 1e6).toFixed(1)} MB\n  ${report.join('\n  ')}` +
     '\n',
 )

@@ -61,8 +61,7 @@ export function showing(scene, { floor, open = () => true }) {
       const away = Math.hypot(viewer.x - spot.x, viewer.z - spot.z)
       let n = turns.get(id) ?? 1
       // From a few steps off, only something thrown can reach a foe.
-      if (foe && away > 3)
-        for (let i = 0; i < 5 && !shows[id][n % 5].fly; i++) n++
+      if (foe && away > 3) for (let i = 0; i < 5 && !shows[id][n % 5].fly; i++) n++
       turns.set(id, n + 1)
       const attack = shows[id][n % 5]
       const near = (attack.dash ?? 0) + (attack.reach ?? 1.1)

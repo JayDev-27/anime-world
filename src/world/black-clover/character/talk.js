@@ -1,8 +1,11 @@
 import { plain } from '../../../entry/touch.js'
 import { wordsOf } from './words.js'
 
-/** Conversations with residents. F opens one, the digits answer. */
-export function talks(ui, keys, find = () => null) {
+/**
+ * Conversations with residents. F opens one, the digits answer. `show(id)`
+ * gives back what happens when somebody with a talent is asked for it.
+ */
+export function talks(ui, keys, find = () => null, show = () => null) {
   const hail = ui.querySelector('#talk'),
     sheet = ui.querySelector('#speech')
   let active = null,
@@ -22,6 +25,7 @@ export function talks(ui, keys, find = () => null) {
     sheet.querySelector('p').textContent = line ?? hello
     const answers = [
       ...topics.map(([ask, reply]) => [ask, () => say(id, reply)]),
+      ...(show(id) ? [['Show me what you can do', () => (close(), show(id)())]] : []),
       ['Goodbye', close],
     ]
     sheet.querySelector('div').replaceChildren(
@@ -42,7 +46,7 @@ export function talks(ui, keys, find = () => null) {
     key(e) {
       if (active) {
         if (e.code === 'Escape') close()
-        else if (!e.repeat && /^Digit[123]$/.test(e.code))
+        else if (!e.repeat && /^Digit[1-4]$/.test(e.code))
           sheet.querySelectorAll('button')[Number(e.key) - 1]?.click()
         return true
       }

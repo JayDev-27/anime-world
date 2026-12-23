@@ -28,7 +28,7 @@ Follow [the character and realm rules](docs/realm-rules.md). A playable characte
 
 ## Build and measure
 
-- Use JavaScript modules and Three.js geometry, procedural surface functions, shaders and rig animation. Keep generated images, sprite substitutes and prebuilt models out of runtime content.
+- Use JavaScript modules and Three.js geometry, procedural surface functions, shaders and rig animation. Keep generated images and sprite substitutes out of runtime content. Character bodies may be Morphora files, as the owner asked on 23 December 2026. Follow the [cast plan](docs/cast-plan.md). Build everything else in code.
 - Separate simulation, input, rendering and save data. Give heroes, regions and quests stable IDs. Version saves and test migration, interrupted writes and repeated rewards.
 - Generate tiles from world coordinates and a stable seed. Share boundaries, instance repeated details and prefetch along the route. Cancel stale work and release unused geometry, materials and textures. Test fast travel and backtracking.
 - Establish a fixed route and camera set. Capture street, skyline, close-up and moving views under matched light. Compare scale, silhouette, costume, seams and shadows. Save comparison notes and repeat after fixes.
