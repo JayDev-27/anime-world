@@ -29,17 +29,27 @@ const required = {
   'a warm party': [/stageParty\(/],
 }
 
+// Nobody lives in the Infinity Castle: the owner wants no residents there.
+const deserted = ['demon-slayer/infinity-castle.js']
+const residents = 'people who can be hit and come back'
+
 test('all realms are found', () => {
   assert.ok(realms.length >= 4, realms.map((r) => r.name).join())
 })
 for (const realm of realms)
   test(realm.name + ' follows the realm rules', () => {
     const text = whole(realm)
-    for (const [rule, patterns] of Object.entries(required))
+    for (const [rule, patterns] of Object.entries(required)) {
+      if (rule === residents && deserted.includes(realm.name)) continue
       for (const pattern of patterns) assert.ok(pattern.test(text), 'missing ' + rule)
+    }
     assert.ok(!/code === 'KeyV'/.test(text), 'V belongs to the view')
   })
 
+test('a deserted realm has no residents at all', () => {
+  for (const name of deserted)
+    assert.ok(!/bystanders|dwellers|talks\(/.test(sources.find((s) => s.name === name).text), name)
+})
 test('nothing in a realm takes the view key', () => {
   for (const { name, text } of sources) assert.ok(!/code === 'KeyV'/.test(text), name)
 })
@@ -48,7 +58,9 @@ test('every portal arrival uses the shared exit', () => {
     'naruto/maps/crossroads.js',
     'one-piece/maps/landfalls.js',
     'demon-slayer/maps/shrine.js',
+    'demon-slayer/infinity-castle.js',
     'black-clover/game.js',
+    'bleach/game.js',
   ])
     assert.match(sources.find((s) => s.name === name).text, /emerge\(/, name)
 })

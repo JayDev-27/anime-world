@@ -1,3 +1,4 @@
+import { hallGround, hallObstacle } from './castlegate.js'
 import { shrineObstacle, landing, ridgePath, shrine } from './shrine.js'
 // Coordinates in metres. The snowy trail and the grove are compressed connections.
 export const estates = [
@@ -5,7 +6,7 @@ export const estates = [
   ['water', 'Water · Stillwater House', 0x28517b],
   ['mist', 'Mist · Paper Crane Dojo', 0x478b88],
   ['love', 'Love · Blossom Pavilion', 0xd36c85],
-  ['serpent', 'Serpent · Weaving Hall', 0x423b58],
+  ['serpent', 'Serpent · Biwa Hall', 0x423b58],
   ['wind', 'Wind · Sparring Court', 0x446939],
   ['stone', 'Stone · Mountain Hermitage', 0x775540],
   ['butterfly', 'Butterfly · Recovery House', 0x7f5699],
@@ -15,6 +16,7 @@ export const stops = [
   ['summit', 'Charcoal Ridge · Kiln Yard', 0, 142, Math.PI],
   ['pass', 'Cedar Pass · Split Stone', 0, 91, 0.3],
   ['grove', 'Wisteria Hollow · Votive Shrine', -49, 7, -2.35],
+  ['castlegate', 'Ruined Biwa Hall', -46, 16, Math.PI],
   ['inn', 'The Mountain Inn', 0, -30, 0],
   ['spring', 'Mistwater Springs', 48, -25, 0],
   ['overlook', 'Amber Overlook', -112, -26, -1.77],
@@ -351,6 +353,7 @@ export const nearSite = (x, z, r) =>
 export const overlaps = (x, z, r = 0) =>
   buildings.some((b) => Math.abs(x - b.x) < b.rx + r && Math.abs(z - b.z) < b.rz + r)
 export function clear(x, z, r) {
+  if (hallGround(x, z, r)) return false
   if (Math.abs(z - 15) < 3 + r && Math.abs(x - 34) < 12 + r) return false
   // Keep the gate exit and a west-facing break in the trees navigable.
   if (z < -191 && z > -224 && Math.abs(x - 48) < 3.2 + r) return false
@@ -396,7 +399,7 @@ export function clear(x, z, r) {
   )
 }
 export function blocked(x, z, trunks = []) {
-  if (shrineObstacle(x, z)) return true
+  if (shrineObstacle(x, z) || hallObstacle(x, z)) return true
   if (z < -34.2 && z > -44.3 && Math.abs(Math.abs(x - 49) - 8) < 0.4) return true
   if (Math.abs(z + 44) < 0.38 && Math.abs(x - 49) > 1.7 && Math.abs(x - 49) < 8.25) return true
   return (

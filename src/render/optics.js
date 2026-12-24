@@ -60,7 +60,7 @@ function contacts(depth, size, meters) {
   return N.rtt(gather(), null, null, { resolutionScale: 0.5, depthBuffer: false })
 }
 
-function valleyInk(color, depth, frame, size, night, rain) {
+function valleyInk(color, depth, frame, size, night, rain, dark) {
   // The line sits on the near side. Texture, weave and grain inside a surface
   // must stay unoutlined even when seen at close range.
   const st = N.uv()
@@ -85,14 +85,15 @@ function valleyInk(color, depth, frame, size, night, rain) {
     N.smoothstep(0.00032, 0.002, near),
   )
   const paint = N.mix(color, diffuse.mul(0.25), edge.mul(0.21).add(0.28))
+  // Under a roof with no sky, shadows must not cool toward blue.
   const bias = N.mix(
-    N.vec3(0.81, 0.89, 1.16),
+    N.mix(N.vec3(0.81, 0.89, 1.16), N.vec3(1, 0.95, 0.9), dark),
     N.vec3(1.11, 1.045, 0.96),
     N.smoothstep(0.14, 0.25, N.luminance(paint)),
   )
   return N.mix(
     paint.mul(bias).add(scatter.mul(night.mul(0.017).add(0.018))),
-    N.vec3(0.013, 0.008, 0.029),
+    N.mix(N.vec3(0.013, 0.008, 0.029), N.vec3(0.014, 0.006, 0.003), dark),
     edge.mul(N.sub(0.58, rain.mul(0.16))),
   )
 }
@@ -115,6 +116,8 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
     clock = N.uniform(0),
     focus = N.uniform(5)
   const strength = N.uniform(0)
+  // 1 inside a sunless place, where the usual shadow lift would grey the dark.
+  const dark = N.uniform(0)
   const exposure = N.uniform(1),
     sharpen = N.uniform(0)
   const frame = N.texture(target.texture, N.uv())
@@ -146,7 +149,7 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
       const blur = motionBlur(frame, shutter, N.int(7))
       color.assign(N.mix(color, blur.rgb, N.smoothstep(0.0002, 0.003, shutter.length()).mul(0.54)))
     }
-    if (valley) color.assign(valleyInk(color, depth, frame, size, night, rain))
+    if (valley) color.assign(valleyInk(color, depth, frame, size, night, rain, dark))
     if (quality.sharpen > 0) {
       const step = N.vec2(1).div(size)
       const dx = N.vec2(step.x, 0),
@@ -162,12 +165,12 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
     if (contact) {
       const weight = N.smoothstep(0.012, 0.08, d.sub(contact.g).abs().div(d.max(0.001))).oneMinus()
       color.mulAssign(N.mix(1, contact.r, weight))
-      color.addAssign(
-        skyEdge(depth, size, meters, d, sun, turn, color).mul(night.mul(-0.51).add(1)),
-      )
+      const rim = skyEdge(depth, size, meters, d, sun, turn, color)
+      color.addAssign(rim.mul(night.mul(-0.51).add(1)).mul(dark.oneMinus()))
     }
     const offset = turn.mul(N.vec3(ndc.mul(fov), -1))
-    color.addAssign(reflectedLight(offset, d, sun, warm, color, night, rain))
+    // No sky, so no blue light from above on the boards.
+    color.addAssign(reflectedLight(offset, d, sun, warm, color, night, rain).mul(dark.oneMinus()))
     const surface = eye.add(offset.mul(d))
     color.mulAssign(travelingShade(shadow, sunlight, shafts, strength, surface))
     if (quality.haze) {
@@ -194,10 +197,12 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
     if (halo) color.addAssign(halo.rgb)
     // Keep fine distinctions in ink, hair and dark cloth through Neutral’s toe.
     const bounce = N.smoothstep(0, 0.24, N.luminance(color)).oneMinus()
-    return N.vec4(color.max(0).mul(bounce.mul(0.24).add(1)).add(bounce.mul(0.029)), 1)
+    const lift = bounce.mul(dark.oneMinus())
+    return N.vec4(color.max(0).mul(lift.mul(0.24).add(1)).add(lift.mul(0.029)), 1)
   })
   const mapped = N.toneMapping(tone, exposure, sharp())
-  const look = lut3D(mapped, N.texture3D(cube), cubeSize, 1)
+  // The grade cools shadows for daylight; lamplit dark keeps most of its own.
+  const look = lut3D(mapped, N.texture3D(cube), cubeSize, dark.mul(-0.75).add(1))
   const vignetted = N.Fn(() => {
     const r2 = ndc.dot(ndc)
     const vignette = r2.mul(0.09).add(r2.mul(r2).mul(0.026)).mul(corners).oneMinus()
@@ -242,6 +247,7 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
     halo,
     shafts,
     strength,
+    dark,
     dispose() {
       ldr?.dispose()
       shafts?.field.dispose()

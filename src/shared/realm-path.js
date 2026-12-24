@@ -7,13 +7,18 @@ export const realms = {
   sand: ['Hidden Sand', 'Sun of the dunes', '#ffc055', '#af4125', 'realm=sand'],
   swordsmith: ['Swordsmith Village', 'Wisteria veil', '#d59eff', '#593aa4', 'realm=demon-slayer'],
   clover: ['Clover Kingdom', 'Four-leaf seal', '#9dff8a', '#1f6b3a', 'realm=black-clover'],
+  bleach: ['Soul Society', 'Gates of the Seireitei', '#f4efe2', '#4a4f57', 'realm=bleach'],
+  castle: ['Infinity Castle', 'Halls without end', '#ffcf8a', '#7a2414', 'realm=infinity-castle'],
   enies: ['Enies Lobby', 'Ivory tribunal', '#a0fff0', '#056254', 'realm=water-seven'],
 }
 export function destinations(source) {
-  const order = ['leaf', 'ocean', 'water', 'sand', 'swordsmith', 'clover', 'enies']
-  const i = order.indexOf(source)
+  const tour = ['leaf', 'ocean', 'water', 'sand', 'swordsmith', 'clover', 'bleach', 'enies']
+  // Infinity Castle belongs to the valley and is entered through its ruin, so it
+  // stays off the tour: its own gate offers the valley first, others list it last.
+  if (source === 'castle') return ['swordsmith', ...tour.filter((id) => id !== 'swordsmith')]
+  const i = tour.indexOf(source)
   if (i < 0) throw new RangeError('Unknown gate')
-  return [...order.slice(i + 1), ...order.slice(0, i)]
+  return [...tour.slice(i + 1), ...tour.slice(0, i), 'castle']
 }
 
 export function passageURL(destination, slot) {

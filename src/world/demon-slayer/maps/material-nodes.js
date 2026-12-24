@@ -1087,38 +1087,51 @@ export function mountainRunoff(options) {
   const m = unlitSurface(options)
   const u = m.uniforms
   const pos = N.varyingProperty('vec3')
+  const projected = N.varyingProperty('vec4')
   const time = N.reference('value', 'float', u.time)
   const night = N.reference('value', 'float', u.night)
   const storm = N.reference('value', 'float', u.storm)
   const wake = N.reference('value', u.wake.value?.isColor ? 'color' : 'vec3', u.wake)
+  const toMirror = N.reference('value', 'mat4', u.toMirror)
+  const mirroring = N.reference('value', 'float', u.mirroring)
+  const mirrorLevel = N.reference('value', 'float', u.mirrorLevel)
+  const mirrorMap = N.texture(u.mirrorMap.value)
+
   const placeVertex = N.Fn(() => {
-    const gl_Position = N.vec4(0).toVar()
     const p = N.vec4(N.modelWorldMatrix.mul(N.vec4(N.positionGeometry, 1))).toVar()
     pos.assign(p.xyz)
-    const mvPosition = N.vec4(N.cameraViewMatrix.mul(p)).toVar()
-    gl_Position.assign(N.cameraProjectionMatrix.mul(mvPosition))
+    projected.assign(toMirror.mul(p))
+    return N.cameraProjectionMatrix.mul(N.cameraViewMatrix).mul(p)
+  })
 
-    return gl_Position
+  // Fast analytic rotated multi-octave wave field + derivatives (avoids 9x 3D noise evals per pixel).
+  const waveGrad = N.Fn(([xz, t, isPool]) => {
+    const flow = N.mix(N.vec2(0.06, 0.85), N.vec2(0.05, 0.12), isPool)
+    const q1 = xz.mul(0.88).add(flow.mul(t))
+    const q2 = N.vec2(xz.x.mul(1.62).sub(xz.y.mul(1.18)), xz.x.mul(1.18).add(xz.y.mul(1.62))).sub(flow.mul(t.mul(0.68)))
+    const q3 = N.vec2(xz.x.mul(2.85).add(xz.y.mul(1.94)), xz.x.mul(-1.94).add(xz.y.mul(2.85))).add(flow.mul(t.mul(1.12)))
+    const q4 = N.vec2(xz.x.mul(4.9).sub(xz.y.mul(3.1)), xz.x.mul(3.1).add(xz.y.mul(4.9))).add(flow.mul(t.mul(1.55)))
+    const p1 = q1.x.mul(1.4).add(q1.y.mul(2.1)).add(t.mul(0.9))
+    const p2 = q2.x.mul(1.9).sub(q2.y.mul(1.6)).add(t.mul(1.3))
+    const p3 = q3.x.mul(2.2).add(q3.y.mul(1.7)).sub(t.mul(1.7))
+    const p4 = q4.x.mul(1.5).sub(q4.y.mul(2.3)).add(t.mul(2.2))
+    const gx = N.cos(p1).mul(0.28).add(N.cos(p2).mul(0.22)).add(N.cos(p3).mul(0.14)).add(N.cos(p4).mul(0.08))
+    const gz = N.cos(p1).mul(0.42).sub(N.cos(p2).mul(0.19)).add(N.cos(p3).mul(0.11)).sub(N.cos(p4).mul(0.12))
+    const h = N.sin(p1).mul(0.28).add(N.sin(p2).mul(0.2)).add(N.sin(p3).mul(0.12))
+    return N.vec3(gx, gz, h)
   })
 
   const paintSurface = N.Fn(() => {
-    const gl_FragColor = N.vec4(0).toVar()
     const p = N.vec2(pos.xz).toVar()
     const t = N.float(time).toVar()
-    const wave = N.float(
-      N.sin(
-        p.y
-          .mul(13)
-          .add(N.cos(p.x.mul(5).add(t)))
-          .add(N.mul(2.4, t)),
-      )
-        .add(N.mul(0.36, N.sin(p.x.mul(19).add(N.sin(p.y.mul(9).sub(t)).mul(3)))))
-        .add(N.mul(0.48, N.sin(p.y.mul(23).add(p.x.mul(4)).add(t.mul(5))))),
-    ).toVar()
-    const drift = N.vec2(
-      N.vec2(p.x.add(N.mul(0.28, N.sin(p.y.mul(2).add(t)))), p.y.add(t.mul(0.63))),
-    ).toVar()
     const eye = N.vec3(N.normalize(N.cameraPosition.sub(pos))).toVar()
+    const dist = N.length(N.cameraPosition.sub(pos)).toVar()
+
+    const isPool = N.smoothstep(
+      0.04,
+      0.0,
+      N.length(p.sub(N.vec2(49, -39)).div(N.vec2(7.6, 5.4))).sub(1.0),
+    ).toVar()
     const shore = N.float(
       N.abs(
         p.x
@@ -1127,148 +1140,133 @@ export function mountainRunoff(options) {
           .sub(N.mul(1.2, N.sin(p.y.mul(0.19)))),
       ),
     ).toVar()
-    const bankSlope = N.float(
-      N.mul(0.24, N.cos(N.mul(0.08, p.y))).add(N.mul(0.228, N.cos(N.mul(0.19, p.y)))),
+    const poolDist = N.length(p.sub(N.vec2(49, -39)).div(N.vec2(6.0, 4.0)))
+    const edge = N.float(N.mix(shore.mul(0.24), poolDist, isPool)).toVar()
+    const deep = N.float(N.float(1).sub(N.smoothstep(0.18, 0.96, edge))).toVar()
+
+    // Fast analytic multi-octave rotated wave normal + subtle organic breakup.
+    const wg = waveGrad(p, t, isPool).toVar()
+    const organic = N.mx_noise_float(N.vec2(p.mul(1.3).add(N.vec2(0, t.mul(0.45)))))
+    const hC = wg.z.add(organic.mul(0.25)).toVar()
+    const chopScale = N.mix(N.float(0.16), N.float(0.075), isPool).mul(N.add(1.0, storm.mul(0.45)))
+    const grad = wg.xy.add(N.vec2(organic.mul(0.18), organic.negate().mul(0.12))).mul(chopScale).toVar()
+
+    // Interactive swimming wake ripples that physically bend reflected bridges & trees.
+    const rel = p.sub(wake.xy)
+    const radius = N.length(rel).toVar()
+    const wakeEnv = N.exp(N.float(-0.92).mul(radius)).mul(wake.z).toVar()
+    const wakeWave = N.cos(radius.mul(15.5).sub(t.mul(7.2))).mul(wakeEnv)
+    const wakeRing = N.sin(radius.mul(15.5).sub(t.mul(7.2))).mul(wakeEnv)
+    const wakeDir = rel.div(N.max(0.04, radius))
+    grad.addAssign(wakeDir.mul(wakeWave.mul(0.32)))
+
+    // Dynamic raindrop impact rings during storms.
+    const cell = N.vec2(p.mul(1.85)).toVar()
+    const cellId = N.floor(cell)
+    const age = N.fract(
+      t.mul(1.55).add(N.fract(N.sin(N.dot(cellId, N.vec2(41.7, 71.3))).mul(2737.5))),
     ).toVar()
-    drift.x.subAssign(bankSlope.mul(0.22).mul(N.sin(p.y.mul(2.7).add(t))))
-    const edge = N.float(
-      N.select(
-        p.x.greaterThan(40).and(N.abs(p.y.add(39)).lessThan(6)),
-        N.length(p.sub(N.vec2(49, -39)).div(N.vec2(6, 4))),
-        shore.mul(0.24),
-      ),
-    ).toVar()
-    const radius = N.float(N.length(p.sub(wake.xy))).toVar()
-    const circle = N.float(
-      N.sin(radius.mul(18).sub(t.mul(7)))
-        .mul(N.exp(N.float(-1.3).mul(radius)))
-        .mul(wake.z),
-    ).toVar()
-    const cell = N.vec2(p.mul(2.1)).toVar()
-    const age = N.float(
-      N.fract(time.mul(1.67).add(N.fract(N.sin(N.dot(N.floor(cell), N.vec2(41, 71))).mul(2737)))),
-    ).toVar()
-    const rain = N.float(
-      N.sub(
-        1,
-        N.smoothstep(0.01, 0.055, N.abs(N.length(N.fract(cell).sub(0.5)).sub(age.mul(0.44)))),
-      )
-        .mul(N.sub(1, age))
-        .mul(storm),
-    ).toVar()
-    const normal = N.vec3(
-      N.normalize(
-        N.vec3(
-          N.mul(0.088, N.sin(drift.x.mul(9).add(wave))).add(circle),
-          0.99,
-          N.mul(0.081, wave).add(rain.mul(0.39)).add(circle),
-        ),
-      ),
-    ).toVar()
-    const bed = N.vec2(p.mul(5.3).add(normal.xz.mul(0.58))).toVar()
-    const gravel = N.vec2(N.fract(bed.add(N.mul(0.17, N.sin(bed.yx.mul(1.72))))).sub(0.5)).toVar()
-    const pebble = N.float(
-      N.sub(1, N.smoothstep(0.25, 0.48, N.length(gravel.mul(N.vec2(0.92, 1.22))))),
-    ).toVar()
-    const shoal = N.float(
-      N.smoothstep(0.48, 0.96, edge).mul(N.sub(1, N.smoothstep(0.04, 0.22, N.fwidth(bed.y)))),
-    ).toVar()
-    const caustic = N.float(
-      N.abs(
-        N.sin(N.mul(8.7, drift.x).add(wave.mul(0.41))).add(
-          N.sin(drift.y.mul(5.14).add(N.sin(N.mul(11, p.x).add(t)))),
-        ),
-      ),
-    ).toVar()
-    const fres = N.float(N.pow(N.max(0, N.sub(1, N.abs(N.dot(eye, normal)))), 3)).toVar()
-    const reflection = N.vec3(N.reflect(eye.negate(), normal)).toVar()
-    const tree = N.float(
-      N.smoothstep(
-        0.16,
-        0.39,
-        reflection.y
-          .add(N.mul(0.064, N.sin(reflection.x.mul(46))))
-          .add(N.mul(0.12, N.cos(reflection.z.mul(13)))),
-      ),
-    ).toVar()
-    const mist = N.float(N.exp(N.float(-7).mul(N.abs(reflection.y.sub(0.32))))).toVar()
-    const windLine = N.float(N.sin(N.dot(drift, N.vec2(24, 3)).add(wave.mul(0.71)))).toVar()
-    const streak = N.float(
-      N.smoothstep(0.94, 1, windLine).mul(
-        N.smoothstep(0.42, 0.82, N.sin(drift.y.mul(2.2).sub(t).add(wave.mul(0.27)))),
-      ),
-    ).toVar()
-    const sky = N.vec3(N.mix(N.vec3(0.026, 0.105, 0.105), N.vec3(0.59, 0.84, 1), tree)).toVar()
-    const c = N.vec3(
-      N.mix(N.vec3(0.012, 0.128, 0.158), N.vec3(0.102, 0.52, 0.355), N.smoothstep(0.19, 1.1, edge)),
-    ).toVar()
-    c.addAssign(
+    const localCell = N.fract(cell).sub(0.5)
+    const cellDist = N.length(localCell)
+    const rainMask = N.float(1)
+      .sub(N.smoothstep(0.0, 0.06, N.abs(cellDist.sub(age.mul(0.42)))))
+      .mul(N.float(1).sub(age))
+      .mul(storm)
+      .toVar()
+    grad.addAssign(localCell.div(N.max(0.04, cellDist)).mul(rainMask.mul(0.28)))
+
+    // Soften high-frequency normals with distance to avoid sparkling aliasing.
+    const normFade = N.float(1).sub(N.smoothstep(28, 125, dist)).mul(0.58).add(0.42)
+    const nrm = N.normalize(N.vec3(grad.x.negate().mul(normFade), 1.0, grad.y.negate().mul(normFade))).toVar()
+    const ndv = N.clamp(N.dot(eye, nrm), 0, 1)
+    // Physical Schlick Fresnel (water F0 = 0.02), slightly enriched for anime clarity.
+    const fres = N.float(0.04).add(N.float(0.96).mul(N.pow(N.float(1).sub(ndv), 4.0))).clamp(0, 1).toVar()
+
+    // Crisp 5-tap HDR planar reflection with organic wave distortion.
+    const distScale = N.mix(N.float(0.036), N.float(0.018), isPool).mul(N.mix(1.0, 0.42, N.smoothstep(18, 95, dist)))
+    const stBase = N.vec2(0.5).add(N.vec2(0.5).mul(projected.xy).div(N.max(0.001, projected.w)))
+    const st = stBase.add(nrm.xz.mul(distScale)).toVar()
+    const tapOff = N.float(0.0014).add(N.float(0.0018).mul(N.smoothstep(0.05, 0.45, N.length(nrm.xz))))
+    const sampleUV = (uv) => N.vec2(N.clamp(uv.x, 0.002, 0.998), N.sub(1.0, N.clamp(uv.y, 0.002, 0.998)))
+    const reflCenter = mirrorMap.sample(sampleUV(st)).rgb
+    const reflBlur = reflCenter
+      .mul(0.44)
+      .add(mirrorMap.sample(sampleUV(st.add(N.vec2(tapOff, 0)))).rgb.mul(0.14))
+      .add(mirrorMap.sample(sampleUV(st.sub(N.vec2(tapOff, 0)))).rgb.mul(0.14))
+      .add(mirrorMap.sample(sampleUV(st.add(N.vec2(0, tapOff)))).rgb.mul(0.14))
+      .add(mirrorMap.sample(sampleUV(st.sub(N.vec2(0, tapOff)))).rgb.mul(0.14))
+
+    // Gate planar reflection strictly to the active flat water plane (river y=-0.44 or pool y=-0.36).
+    const flatPlane = N.smoothstep(0.045, 0.0, N.abs(pos.y.sub(mirrorLevel)))
+    const riverFlat = N.mix(N.float(1).sub(N.smoothstep(45, 53, p.y)), N.float(1), isPool)
+    const edgeValid = N.smoothstep(0.0, 0.045, N.min(N.min(st.x, st.y), N.min(N.sub(1, st.x), N.sub(1, st.y))))
+    const planarWeight = edgeValid.mul(mirroring).mul(flatPlane).mul(riverFlat).toVar()
+
+    // Fallback sky/canopy reflection for upstream mountain slope or off-screen edge pixels.
+    const reflDir = N.reflect(eye.negate(), nrm).toVar()
+    const canopy = N.smoothstep(
+      0.14,
+      0.42,
+      reflDir.y.add(N.mx_noise_float(reflDir.mul(5.0)).mul(0.16)),
+    )
+    const skyDay = N.mix(N.vec3(0.035, 0.145, 0.135), N.vec3(0.42, 0.68, 0.84), canopy)
+    const skyNight = N.mix(N.vec3(0.01, 0.02, 0.05), N.vec3(0.08, 0.14, 0.28), canopy)
+    const fallbackRefl = N.mix(skyDay, skyNight, night)
+    const envRefl = N.mix(fallbackRefl, reflBlur, planarWeight).toVar()
+
+    // Fast crisp 2-octave riverbed pebbles & Voronoi-like refracted caustics near shallow banks.
+    const bedUV = p.mul(3.8).add(nrm.xz.mul(0.45))
+    const bedNoise = N.sin(bedUV.x.mul(2.7).add(N.sin(bedUV.y.mul(2.1)))).mul(0.5).add(0.5)
+    const bedDetail = N.cos(bedUV.y.mul(5.2).sub(bedUV.x.mul(3.4))).mul(0.5).add(0.5)
+    const shoal = N.smoothstep(0.45, 0.95, edge).mul(N.float(1).sub(N.smoothstep(0.05, 0.28, N.fwidth(bedUV.y))))
+    const cA = N.sin(p.x.mul(3.1).add(N.sin(p.y.mul(2.4).add(t.mul(0.95))).mul(1.8)).add(nrm.xz.x.mul(2.2)))
+    const cB = N.cos(p.y.mul(3.4).add(N.sin(p.x.mul(2.7).sub(t.mul(0.75))).mul(1.6)).add(nrm.xz.y.mul(2.2)))
+    const caustic = N.pow(N.clamp(N.float(1).sub(N.abs(cA.add(cB)).mul(0.82)), 0, 1), 3.4)
+
+    // Beer-Lambert mountain jade-teal water absorption (warmer turquoise in hot spring!).
+    const shallowCol = N.mix(N.vec3(0.08, 0.37, 0.32), N.vec3(0.11, 0.44, 0.46), isPool)
+    const deepCol = N.mix(N.vec3(0.014, 0.115, 0.145), N.vec3(0.025, 0.17, 0.21), isPool)
+    const waterBody = N.mix(shallowCol, deepCol, deep).toVar()
+    waterBody.addAssign(
       shoal
         .mul(
-          N.vec3(0.12, 0.096, 0.061)
-            .mul(pebble)
-            .add(N.vec3(0.092, 0.21, 0.17).mul(N.sub(1, N.smoothstep(0.01, 0.14, caustic)))),
+          N.vec3(0.10, 0.085, 0.062).mul(bedNoise.mul(0.6).add(bedDetail.mul(0.4)))
+            .add(N.vec3(0.16, 0.38, 0.34).mul(caustic.mul(0.76))),
         )
-        .mul(N.sub(1, storm)),
+        .mul(N.float(1).sub(storm.mul(0.65)))
+        .mul(N.float(1).sub(night.mul(0.76))),
     )
-    c.assign(N.mix(c, sky, N.add(0.16, N.mul(0.66, fres)).mul(N.sub(1, N.mul(0.52, shoal)))))
-    const seam = N.float(
-      shore.add(N.mul(0.12, N.sin(p.y.mul(2.3).add(t)))).add(N.mul(0.06, wave)),
-    ).toVar()
-    const eddy = N.float(
-      N.exp(N.float(-11).mul(N.abs(seam.sub(3.42)))).mul(
-        N.smoothstep(-0.4, 0.64, N.sin(drift.y.mul(3.2).add(wave.mul(0.34)))),
-      ),
-    ).toVar()
-    const lace = N.float(
-      N.exp(N.float(-15).mul(N.abs(seam.sub(4.11)))).mul(
-        N.smoothstep(-0.36, 0.54, N.sin(N.mul(3.8, drift.y).add(wave.mul(0.33)))),
-      ),
-    ).toVar()
-    c.addAssign(N.vec3(0.42, 0.65, 0.61).mul(lace))
-    c.addAssign(N.vec3(0.32, 0.57, 0.59).mul(eddy))
-    c.addAssign(
-      N.vec3(0.49, 0.76, 0.86).mul(
-        N.mul(0.16, mist)
-          .mul(fres)
-          .add(N.mul(0.21, streak).mul(N.sub(1, storm))),
-      ),
-    )
-    const glint = N.float(
-      N.pow(N.max(0, N.dot(reflection, N.normalize(N.vec3(-0.69, 0.78, 0.49)))), 118),
-    ).toVar()
-    const strand = N.float(
-      N.sin(drift.x.mul(17).add(wave.mul(0.64))).add(
-        N.cos(drift.y.mul(11).add(N.sin(drift.x.mul(9)))),
-      ),
-    ).toVar()
-    const foam = N.float(
-      N.smoothstep(0.77, 1.05, edge).mul(
-        N.smoothstep(0.17, 0.88, strand.mul(0.44).add(wave.mul(0.32))),
-      ),
-    ).toVar()
-    c.addAssign(
-      N.vec3(0.57, 0.88, 0.92).mul(
-        N.mul(0.29, foam)
-          .add(N.mul(0.19, rain))
-          .add(N.mul(0.58, N.abs(circle)))
-          .add(N.mul(0.12, N.smoothstep(1.83, 2, strand))),
-      ),
-    )
-    c.addAssign(N.vec3(1, 0.87, 0.59).mul(glint).mul(1.9).mul(N.sub(1, storm)))
-    gl_FragColor.assign(
-      N.vec4(
-        c.mul(N.mix(N.vec3(1), N.vec3(0.19, 0.25, 0.43), night)),
-        N.clamp(
-          N.sub(0.91, N.mul(0.39, edge)).add(N.mul(0.4, fres)).add(N.mul(0.33, foam)),
-          0.48,
-          1,
-        ),
-      ),
-    )
+    waterBody.mulAssign(N.mix(N.vec3(1), N.vec3(0.22, 0.28, 0.46), night))
 
-    return gl_FragColor
+    // Blend subsurface water body with crisp real planar reflection via Schlick Fresnel.
+    const reflectAmt = N.clamp(N.mix(N.float(0.18), N.float(0.90), fres).add(isPool.mul(0.16)), 0.16, 0.94)
+    const col = N.mix(waterBody, envRefl, reflectAmt).toVar()
+
+    // Dual-lobe solar/lunar specular sheen & sparkling water glints.
+    const lightDir = N.normalize(N.mix(N.vec3(-0.69, 0.78, 0.49), N.vec3(-0.45, 0.56, -0.68), night))
+    const halfVec = N.normalize(eye.add(lightDir))
+    const ndh = N.max(0, N.dot(nrm, halfVec))
+    const specTight = N.pow(ndh, 240.0).mul(2.4)
+    const specBroad = N.pow(ndh, 28.0).mul(0.22)
+    const specCol = N.mix(N.vec3(1.0, 0.91, 0.72), N.vec3(0.68, 0.82, 1.0), night)
+    col.addAssign(specCol.mul(specTight.add(specBroad)).mul(N.float(1).sub(storm.mul(0.78))))
+
+    // Organic lacy shore foam broken up by wave & noise + wake ring crests.
+    const foamNoise = organic.mul(0.5).add(0.5)
+    const foamMask = N.smoothstep(0.84, 1.02, edge).mul(N.smoothstep(0.34, 0.78, foamNoise.add(hC.mul(0.22))))
+    const wakeCrest = N.smoothstep(0.35, 0.96, wakeRing).mul(N.smoothstep(0.1, 0.65, wakeEnv))
+    const foamCol = N.mix(N.vec3(0.76, 0.92, 0.93), N.vec3(0.26, 0.36, 0.50), night)
+    col.addAssign(foamCol.mul(foamMask.mul(0.38).add(wakeCrest.mul(0.52)).add(rainMask.mul(0.24))))
+
+    // Depth-based smooth transparency so shore pebbles & player's submerged body read cleanly.
+    const alpha = N.clamp(
+      N.mix(N.float(0.52), N.float(0.95), deep.mul(0.65).add(fres.mul(0.55))).add(foamMask.mul(0.25)),
+      0.46,
+      0.98,
+    )
+    return N.vec4(col, alpha)
   })
+
   m.vertexNode = placeVertex()
   m.fragmentNode = paintSurface()
   return m

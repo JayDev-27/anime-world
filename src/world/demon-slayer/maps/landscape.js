@@ -2,6 +2,9 @@ import { forestCover, coverOrigin, coverScale } from './woodland.js'
 import * as nodes from './material-nodes.js'
 import { courtyard } from './courtyard.js'
 import { highlands } from './highlands.js'
+import { mirrorLens } from '../../../render/mirror.js'
+import { waterView } from '../../../render/water-view.ts'
+import { onRealmExit } from '../../../shared/realm-life.js'
 import * as T from 'three/webgpu'
 import { ground, lamps, path, plateau, river, span } from './route.js'
 function grain() {
@@ -111,12 +114,29 @@ export function landscape(scene) {
   })
   stones.receiveShadow = true
   scene.add(stones)
+  // Real HDR oblique-clipped planar reflection for the valley river (y=-0.44) & Mistwater Springs (y=-0.36).
+  const mirrorTarget = new T.RenderTarget(640, 360, { type: T.HalfFloatType })
+  mirrorTarget.texture.generateMipmaps = false
+  mirrorTarget.texture.wrapS = mirrorTarget.texture.wrapT = T.ClampToEdgeWrapping
+  onRealmExit(() => mirrorTarget.dispose())
+  const mirrorCam = new T.PerspectiveCamera()
+  const reflectLens = mirrorLens(mirrorCam)
+  const cadence = waterView(mirrorTarget, 0.065)
+  const frustum = new T.Frustum()
+  const clipMatrix = new T.Matrix4()
+  const riverBox = new T.Box3(new T.Vector3(18, -0.9, -150), new T.Vector3(44, 0.2, 56))
+  const poolBox = new T.Box3(new T.Vector3(41, -0.6, -45), new T.Vector3(57, -0.1, -33))
+
   const water = nodes.mountainRunoff({
     uniforms: {
       time: { value: 0 },
       night: { value: 0 },
       storm: { value: 0 },
       wake: { value: new T.Vector3() },
+      mirrorMap: { value: mirrorTarget.texture },
+      toMirror: { value: new T.Matrix4() },
+      mirroring: { value: 0 },
+      mirrorLevel: { value: -0.44 },
     },
     fog: true,
     transparent: true,
@@ -137,12 +157,67 @@ export function landscape(scene) {
     v.needsUpdate = true
     flow.computeBoundingSphere()
   }
-  scene.add(new T.Mesh(flow, water))
+  const flowMesh = new T.Mesh(flow, water)
+  flowMesh.name = 'Demon Slayer / valley river'
+  scene.add(flowMesh)
   const pool = new T.Mesh(new T.CircleGeometry(1, 64).rotateX(-Math.PI / 2), water)
+  pool.name = 'Demon Slayer / Mistwater Springs'
   pool.position.set(49, -0.36, -39)
   pool.scale.set(6.8, 1, 4.5)
   scene.add(pool)
-  return (t, n, player, shower = 0) => {
+
+  let lastLevel = -0.44
+  function reflect(renderer, camera, t, actor) {
+    camera.updateWorldMatrix(true, false)
+    const { x, y, z } = camera.position
+    const poolDist = Math.hypot(x - 49, z + 39)
+    const riverDist = Math.hypot(x - river(Math.max(-150, Math.min(52, z))), 0)
+    if (poolDist > 26 && (riverDist > 95 || z > 105 || z < -220)) {
+      water.uniforms.mirroring.value = 0
+      return
+    }
+    clipMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(clipMatrix, camera.coordinateSystem)
+    const seePool = frustum.intersectsBox(poolBox) && y > -0.31 && poolDist < 24
+    const seeRiver = frustum.intersectsBox(riverBox) && y > -0.39
+    if (!seePool && !seeRiver) {
+      water.uniforms.mirroring.value = 0
+      return
+    }
+    const level = seePool && (poolDist < 19 || !seeRiver) ? -0.36 : -0.44
+    const force = !water.uniforms.mirroring.value || level !== lastLevel
+    if (!cadence.due(camera, t, force)) return
+    lastLevel = level
+    water.uniforms.mirrorLevel.value = level
+    reflectLens(renderer, camera, level, water.uniforms.toMirror.value)
+    const prevTarget = renderer.getRenderTarget()
+    const prevShadow = renderer.shadowMap.needsUpdate
+    const prevAuto = renderer.shadowMap.autoUpdate
+    const flowVis = flowMesh.visible
+    const poolVis = pool.visible
+    const actorVis = actor?.visible
+    try {
+      flowMesh.visible = false
+      pool.visible = false
+      // Three.js WebGPURenderer 0.188 can desync SkinnedMesh vs bone-child Mesh (hair)
+      // when the same actor renders in both the mirror pass and main pass in one frame.
+      if (actor) actor.visible = false
+      renderer.shadowMap.needsUpdate = false
+      renderer.shadowMap.autoUpdate = false
+      renderer.setRenderTarget(mirrorTarget)
+      renderer.render(scene, mirrorCam)
+      water.uniforms.mirroring.value = 1
+    } finally {
+      if (actor) actor.visible = actorVis
+      flowMesh.visible = flowVis
+      pool.visible = poolVis
+      renderer.shadowMap.autoUpdate = prevAuto
+      renderer.shadowMap.needsUpdate = prevShadow
+      renderer.setRenderTarget(prevTarget)
+    }
+  }
+
+  const updateLandscape = (t, n, player, shower = 0) => {
     wetClock.value = t
     rain.value = shower
     dusk.value = n
@@ -157,4 +232,7 @@ export function landscape(scene) {
       (player?.swim ?? 0) * (0.42 + 0.58 * (player?.gait ?? 0)),
     )
   }
+  updateLandscape.reflect = reflect
+  updateLandscape.configureWater = cadence.configure
+  return updateLandscape
 }

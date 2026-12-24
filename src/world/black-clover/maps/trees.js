@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { noise, random } from './plan.js'
+import { noise, random } from '../../../shared/terrain-math.js'
 
 // Trees grow the way real ones do: a flared trunk forks into limbs, limbs
 // into boughs, boughs into twigs, and every twig carries sprays of leaves.
@@ -324,13 +324,14 @@ function skeleton(name, seed) {
   return { ...s, wood, twigs, rng: random(seed + 5) }
 }
 const grown = new Map()
-export function broadleaf(name, seed, level) {
+/** `tones` recolours the leaves: low, middle and high. */
+export function broadleaf(name, seed, level, tones = greens[name]) {
   const key = name + seed
   if (!grown.has(key)) grown.set(key, skeleton(name, seed))
   const tree = grown.get(key),
     rng = random(seed + 5),
     plant = new Plant()
-  const shade = tone(greens[name])
+  const shade = tone(tones)
   const box = new T.Box3()
   for (const { curve } of tree.twigs) box.expandByPoint(curve.points[2])
   const heart = box.getCenter(V()),
@@ -405,7 +406,7 @@ export function broadleaf(name, seed, level) {
       const p = tree.twigs[i].curve.points[0].clone().lerp(heart, 0.3)
       blobs.push({ x: p.x, y: p.y, z: p.z, r: min(half.x, half.y) * [0, 0, 0.2, 0.32][level] })
     }
-    puffs(plant, blobs, greens[name], 0)
+    puffs(plant, blobs, tones, 0)
   }
   return plant.build()
 }

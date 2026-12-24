@@ -158,7 +158,8 @@ export function forest(scene, material, plain, list) {
   }
 }
 
-function tuft(kind) {
+/** A clump of grass, with a flower of one of three colours when `kind` is set. */
+export function tuft(kind) {
   const plant = new Plant(),
     rng = random(kind * 7 + 3)
   const base = new T.Color(0x4d6a22),

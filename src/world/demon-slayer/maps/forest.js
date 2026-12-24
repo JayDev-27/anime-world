@@ -89,6 +89,82 @@ function specimen(species, detail) {
     }
   }
 
+  // Sakura-grade sculpted 3D leaf cluster: slender, asymmetrical arching blades
+  // with a raised midrib fold, shaded inner petioles, and sunlit drooping tips.
+  function leafCluster(p, radius, dir, darkCol, midCol, tipCol, blades = 6, bend = 0.7, flower = 0) {
+    const axis = dir.clone().normalize()
+    const u = Math.abs(axis.y) > 0.92 ? v(1, 0, 0).cross(axis).normalize() : v(0, 1, 0).cross(axis).normalize()
+    const w = axis.clone().cross(u)
+    const rootIdx = vertex(p, axis, darkCol, 0.44, bend * 0.5, flower, 0)
+    for (let k = 0; k < blades; k++) {
+      const a = (tau * k) / blades + (rand() - 0.5) * 0.62
+      const ca = Math.cos(a),
+        sa = Math.sin(a)
+      const radial = u.clone().multiplyScalar(ca).addScaledVector(w, sa)
+      const side = u.clone().multiplyScalar(-sa).addScaledVector(w, ca)
+      const len = radius * (0.58 + rand() * 0.62)
+      const wid = len * (0.17 + rand() * 0.09)
+      const lift = len * (0.24 + rand() * 0.24)
+      const midP = p.clone().addScaledVector(radial, len * 0.5).addScaledVector(axis, lift)
+      const tipP = p.clone().addScaledVector(radial, len).addScaledVector(axis, lift * 0.12 - len * 0.24)
+      const ridgeP = midP.clone().addScaledVector(axis, wid * 0.36)
+      const shade = 0.74 + rand() * 0.5
+      const bladeN = axis.clone().addScaledVector(radial, 0.48).normalize()
+      const leftId = vertex(midP.clone().addScaledVector(side, wid), bladeN, midCol, 0.74 * shade, bend * 0.75, flower, 0)
+      const ridgeId = vertex(ridgeP, bladeN, midCol, 1.08 * shade, bend * 0.8, flower, 0)
+      const rightId = vertex(midP.clone().addScaledVector(side, -wid), bladeN, midCol, 0.66 * shade, bend * 0.75, flower, 0)
+      const tipId = vertex(tipP, bladeN, tipCol, 1.26 * shade, bend, flower, 0.48)
+      faces.push(
+        rootIdx,
+        ridgeId,
+        leftId,
+        rootIdx,
+        rightId,
+        ridgeId,
+        leftId,
+        ridgeId,
+        tipId,
+        ridgeId,
+        rightId,
+        tipId,
+      )
+    }
+  }
+
+  // Tiny delicate 5-petal woodland wildflower floret for shrub shoot tips.
+  function tinyBlossom(p, r, hue, bend = 0.85) {
+    const n = v(rand() * 2 - 1, 0.8 + rand() * 0.9, rand() * 2 - 1).normalize()
+    const u = v(0, 1, 0).cross(n).normalize(),
+      w = n.clone().cross(u)
+    const centerCol = new T.Color(0xffc84a)
+    const cId = vertex(p, n, centerCol, 1.15, bend, 0.9, 0)
+    const sides = 5
+    for (let j = 0; j < sides; j++) {
+      const a = (tau * j) / sides
+      const ca = Math.cos(a),
+        sa = Math.sin(a)
+      const rad = u.clone().multiplyScalar(ca).addScaledVector(w, sa)
+      const tipP = p.clone().addScaledVector(rad, r).addScaledVector(n, r * 0.28)
+      vertex(tipP, n, hue, 1.18, bend, 0.95, 0)
+    }
+    for (let j = 0; j < sides; j++) faces.push(cId, cId + 1 + j, cId + 1 + ((j + 1) % sides))
+  }
+
+  // Feathered evergreen needle spray fanning gently from a drooping twig.
+  function needleSpray(p, heading, len, wid, drop, darkCol, midCol, tipCol, bend = 0.72) {
+    const count = 4
+    for (let k = 0; k < count; k++) {
+      const t = (k + 0.3) / count
+      const a = heading + (k % 2 ? -0.62 : 0.62) * (1 - 0.35 * t)
+      const origin = offset(p, heading, len * t * 0.72, drop * t)
+      const l = len * (0.48 + 0.3 * (1 - t))
+      const dir = v(Math.cos(a), -0.18 + 0.14 * (1 - t), Math.sin(a))
+      leafCluster(origin, l * 0.72, dir, darkCol, midCol, tipCol, 3, bend, 0)
+    }
+    const end = offset(p, heading, len * 0.85, drop * 0.9)
+    leafCluster(end, wid * 1.15, v(Math.cos(heading), -0.05, Math.sin(heading)), darkCol, midCol, tipCol, 4, bend * 1.1, 0)
+  }
+
   function crown(p, radius, h, color, pointsAround, fringe) {
     const peak = vertex(offset(p, 0, radius * 0.13, h), up, snow ? frost : color, 1.55, 0.3)
     const bottom = vertex(offset(p, 0, 0, -h * 0.39), up, color, 0.3)
@@ -170,45 +246,52 @@ function specimen(species, detail) {
       )
     }
   } else if (species === 'shrub' || species === 'juniper') {
-    for (let i = 0; i < 5; i++) {
-      const p = offset(v(0, 0.17, 0), i * 2.4, plan() * 0.73, plan() * 0.37)
-      crown(
-        p,
-        0.42 + plan() * 0.38,
-        0.25 + plan() * 0.37,
-        new T.Color(snow ? 0x365552 : i % 2 ? 0x83b334 : 0x51924a),
-        fine ? 9 : 6,
-        fine ? 12 : 0,
-      )
-    }
-    // The upper shoots break up the low mound. Keep their geometry in the
-    // nearest band and consume no random samples from the tree scaffold.
-    if (fine && !snow) {
-      const tip = new T.Color(0x98c64d)
-      const shade = new T.Color(0x398252)
-      for (let i = 0; i < 16; i++) {
-        const a = 2.4 * i
-        const root = offset(v(0, 0.24, 0), a, 0.24 + 0.14 * Math.cos(i), 0.093 * Math.sin(i))
-        const top = offset(root, a, 0.44 + 0.15 * Math.sin(i), 0.49 + 0.17 * Math.cos(i * 3.3))
-        const spine = vertex(root, up, shade, 0.5)
-        const flank = vertex(offset(root, a + 1.57, 0.029, 0), up, shade, 0.55)
-        const end = vertex(top, up, tip, 0.84, 0.25)
-        faces.push(spine, flank, end)
-        for (let k = 0; k < 3; k++) {
-          const p = root.clone().lerp(top, 0.38 + k * 0.23)
-          const dir = a + (k % 2 ? -0.81 : 0.81)
-          spray(
-            p,
-            dir,
-            0.205 - 0.026 * k,
-            0.061,
-            0.102 + 0.035 * k,
-            k === 2 ? tip : shade,
-            0.62 + k * 0.28,
-            0.81,
-            2,
-          )
+    const deep = new T.Color(snow ? 0x1e3f3b : 0x1c522c)
+    const mid = new T.Color(snow ? 0x365b55 : 0x3f8d3e)
+    const tipCol = new T.Color(snow ? 0xd9efff : 0x8cc642)
+    const wildHues = [new T.Color(0xfff4e0), new T.Color(0xffc0d0), new T.Color(0xd2c4ff)]
+    if (detail === 2) {
+      // Real multi-stem woody branching shrub clothed in cupped 3D leaf rosettes & wild buds.
+      const stems = snow ? 7 : 8
+      for (let i = 0; i < stems; i++) {
+        const a = i * 2.4 + plan() * 0.35
+        const reach = (snow ? 0.85 : 0.72) + plan() * 0.42
+        const rise = (snow ? 0.48 : 0.62) + plan() * 0.48
+        const root = offset(v(0, -0.04, 0), a, 0.08 + plan() * 0.14, 0)
+        const elbow = offset(root, a, reach * 0.5, rise * 0.62)
+        const end = offset(root, a, reach, rise)
+        stem(root, elbow, 0.042, 0.024, 4)
+        stem(elbow, end, 0.024, 0.009, 3)
+        for (let k = 0; k < (snow ? 5 : 7); k++) {
+          const t = 0.2 + k * 0.13
+          const p = root.clone().lerp(elbow, Math.min(1, t * 1.4)).lerp(end, Math.max(0, t * 1.2 - 0.35))
+          const dir = v(Math.cos(a + (k % 2 ? -0.62 : 0.62)), 0.48 + k * 0.14, Math.sin(a + (k % 2 ? -0.62 : 0.62)))
+          const rad = (0.21 + 0.08 * (1 - t * 0.35)) * (snow ? 1.08 : 1)
+          if (snow) {
+            needleSpray(p, a + (k % 2 ? -0.4 : 0.4), rad * 1.35, rad * 0.75, -0.06, deep, mid, k > 3 ? frost : tipCol, 0.62)
+          } else {
+            leafCluster(p, rad, dir, deep, k % 2 ? mid : new T.Color(0x5ea33a), k > 3 ? tipCol : mid, 6, 0.68 + k * 0.06)
+          }
         }
+        if (!snow && i % 3 !== 0) {
+          for (let f = 0; f < 3; f++) {
+            const fp = offset(end, a + f * 2.1, 0.06 + rand() * 0.14, 0.04 + rand() * 0.1)
+            tinyBlossom(fp, 0.036 + rand() * 0.022, wildHues[(i + f) % 3], 0.9)
+          }
+        }
+      }
+      // Dense shaded interior leaf heart so shrubs look lush from every angle.
+      for (let i = 0; i < 6; i++) {
+        const p = offset(v(0, 0.24 + rand() * 0.24, 0), i * 1.05, 0.16 + rand() * 0.22, 0)
+        leafCluster(p, 0.34 + rand() * 0.14, v(Math.cos(i), 0.75, Math.sin(i)), deep, mid, snow ? frost : tipCol, 5, 0.45)
+      }
+    } else {
+      // Mid-distance feathery multi-rosette shrub (zero blobby polygon pillows!).
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.4
+        const p = offset(v(0, 0.2 + plan() * 0.28, 0), a, 0.22 + plan() * 0.45, 0)
+        const dir = v(Math.cos(a) * 0.6, 0.85, Math.sin(a) * 0.6)
+        leafCluster(p, 0.42 + plan() * 0.22, dir, deep, i % 2 ? new T.Color(0x6da638) : mid, tipCol, 5, 0.55)
       }
     }
   } else if (species === 'cedar' || snow) {
@@ -224,11 +307,11 @@ function specimen(species, detail) {
         stem(knee, offset(base, a + 0.18, 0.87, 0.53), 0.126, 0.042, 5)
       }
     }
-    const tint = new T.Color(snow ? 0x315260 : 0x34734b)
-    const sunlit = snow ? frost : new T.Color(0x609148)
-    const dark = new T.Color(snow ? 0x243e47 : 0x234734)
+    const tint = new T.Color(snow ? 0x315260 : 0x2e6c45)
+    const sunlit = snow ? frost : new T.Color(0x679d47)
+    const dark = new T.Color(snow ? 0x1f3a43 : 0x1b3f2b)
     // A spiral of individual evergreen limbs. Each has a dark underside,
-    // light-catching spine and serrated fans on both sides.
+    // light-catching spine and dense feathered 3D needle sprays up close.
     for (let i = 0; i < 32; i++) {
       const t = i / 32
       const a = i * 2.4 + plan() * 0.57
@@ -239,14 +322,36 @@ function specimen(species, detail) {
       if ((!detail && i % 2 === 0) || (detail === 1 && i % 6 === 2)) continue
       const half = offset(joint, a, size * 0.54, drop * 0.88)
       const tip = offset(joint, a, size, drop)
+      if (fine) {
+        stem(joint, half, 0.082 * (1.1 - t * 0.4), 0.048, 5)
+        stem(half, tip, 0.052, 0.014, 4)
+        // Lush feathered 3D needle fans radiating along every drooping evergreen bough.
+        for (let s = 0; s < 3; s++) {
+          const u = 0.2 + s * 0.3
+          const org = joint.clone().lerp(tip, u)
+          const reach = size * (0.48 - 0.14 * u)
+          for (const side of [-1, 1]) {
+            const ang = a + side * (1.08 - 0.42 * u)
+            needleSpray(
+              offset(org, a, 0, 0.12 * (1 - u)),
+              ang,
+              reach,
+              reach * 0.52,
+              -0.18 - u * 0.12,
+              dark,
+              tint,
+              snow && s > 0 ? frost : sunlit,
+              0.55 + u * 0.35,
+            )
+          }
+        }
+        needleSpray(half, a, size * 0.52, size * 0.34, -0.18, dark, tint, snow ? frost : sunlit, 0.85)
+        continue
+      }
       const peak = vertex(offset(joint, a, size * 0.13, h), up, sunlit, 1.12, 0.22, 0, 0.36)
       const root = vertex(joint, up, dark, 0.48)
       const edge = vertex(tip, up, tint, 0.85, 0.72, 0, 0.77)
       const middle = vertex(offset(half, a, 0, h * 0.5), up, sunlit, 1.16, 0.41, 0, 0.06)
-      if (fine) {
-        stem(joint, half, 0.078 * (1.1 - t * 0.4), 0.047, 4)
-        stem(half, tip, 0.053, 0.014, 3)
-      }
       for (const side of [-1, 1]) {
         const outward = a + Math.PI * 0.5 * side
         const width = size * (0.27 + rand() * 0.22)
@@ -302,58 +407,72 @@ function specimen(species, detail) {
           const forkId = vertex(tuft, n, sunlit, 1.05, 0.92, 0, 0.93)
           faces.push(middle, flank, tipId, flank, tipId, forkId)
         }
-        if (!fine) continue
-        for (let j = 0; j < 5; j++) {
-          const u = 0.12 + j * 0.18
-          const center = joint.clone().lerp(tip, u)
-          const y = (j % 2 ? 0.85 : 0.37) * h * (1 - u)
-          const reach = Math.sin(u * Math.PI) * width
-          const origin = offset(center, outward, reach * (j % 2 ? 0.21 : 0.56), y)
-          const heading = a + side * (1.29 - u * 0.68)
-          const length = reach * (j % 2 ? 0.76 : 0.56) + 0.11
-          spray(
-            origin,
-            heading,
-            length,
-            length * 0.14,
-            -0.11 - y * 0.27,
-            snow && j > 0 ? frost : tint,
-            0.94 + rand() * 0.34,
-            0.77,
-            2,
-          )
-        }
       }
-      if (fine)
-        spray(
-          offset(half, a, size * 0.31, 0.09),
-          a,
-          size * 0.23,
-          size * 0.038,
-          -0.07,
-          tint,
-          1.14,
-          0.9,
-          3,
-        )
     }
   } else {
-    const fork = v(-0.22, 3.18, 0.17)
-    stem(base, fork, 0.42, 0.152, fine ? 11 : 6)
+    // Broadleaf maple & wisteria: gracefully curved multi-segment trunk + flared limbs
+    // + sakura-level dense layered 3D cupped leaf rosettes (zero octagonal umbrella domes!).
+    const deepLeaf = new T.Color(bloom ? 0x3b3d6e : 0x225a2e)
+    const midLeaf = new T.Color(bloom ? 0x624d8f : 0x4b9333)
+    const tipLeaf = new T.Color(bloom ? 0x9b7bc4 : 0x99ca44)
+    let fork = base.clone()
+    if (fine) {
+      const segs = 4
+      for (let k = 0; k < segs; k++) {
+        const next = v(-0.08 * (k + 1) + 0.14 * Math.sin(k * 1.4), (k + 1) * 0.98 - 0.55, 0.12 * Math.cos(k * 1.5))
+        stem(fork, next, 0.41 - k * 0.06, 0.35 - k * 0.06, 12)
+        fork = next
+      }
+    } else {
+      fork = v(-0.22, 3.18, 0.17)
+      stem(base, fork, 0.42, 0.152, 6)
+    }
     const tint = new T.Color(bloom ? 0x745697 : 0x70a735)
     for (let i = 0; i < 10; i++) {
       const a = i * 2.4,
         t = i / 10
-      const joint = base.clone().lerp(fork, 0.59 + t * 0.45)
+      const joint = base.clone().lerp(fork, 0.59 + t * 0.41)
       const elbow = offset(joint, a, 0.43 + 0.78 * plan(), 0.95 + t * 0.47)
       const center = offset(elbow, a, 0.48 + (1 - t) * 1.37, 0.96 + plan() * 0.78)
       const size = (detail ? 1.15 : 1.32) + plan() * 0.87
       if (!detail && i % 3 === 1) continue
       if (fine) {
-        stem(joint, elbow, 0.154, 0.109)
-        stem(elbow, center, 0.14, 0.038)
-      } else stem(joint, center, 0.14, 0.045)
-      crown(center, size, size * 0.61, tint, 5 + 3 * detail, fine ? 20 : 0)
+        stem(joint, elbow, 0.154, 0.104, 7)
+        stem(elbow, center, 0.11, 0.044, 6)
+        // Secondary spreading sub-branches & fine drooping twigs draped in cupped leaf rosettes.
+        const subs = bloom ? 4 : 5
+        for (let j = 0; j < subs; j++) {
+          const sa = a + (j - (subs - 1) * 0.5) * 0.82 + rand() * 0.25
+          const reach = size * (0.58 + rand() * 0.48)
+          const subEnd = offset(center, sa, reach, (rand() - 0.18) * size * 0.55)
+          stem(center, subEnd, 0.042, 0.014, 4)
+          for (let r = 0; r < 7; r++) {
+            const u = 0.2 + r * 0.15
+            const lp = center.clone().lerp(subEnd, Math.min(1, u)).add(
+              v((rand() - 0.5) * 0.48, (rand() - 0.38) * 0.38, (rand() - 0.5) * 0.48),
+            )
+            const dir = v(Math.cos(sa + rand() * 1.6 - 0.8), 0.32 + rand() * 0.88, Math.sin(sa + rand() * 1.6 - 0.8))
+            leafCluster(lp, 0.26 + rand() * 0.22, dir, deepLeaf, midLeaf, tipLeaf, 6, 0.62 + r * 0.05)
+          }
+        }
+        // Rich shaded inner leaf clusters anchoring the canopy core.
+        for (let r = 0; r < 5; r++) {
+          const lp = offset(center, r * 1.26, size * (0.18 + rand() * 0.26), (rand() - 0.4) * 0.42)
+          leafCluster(lp, 0.44 + rand() * 0.18, v(Math.cos(r * 1.26), 0.7, Math.sin(r * 1.26)), deepLeaf, midLeaf, tipLeaf, 5, 0.4)
+        }
+      } else if (detail === 1) {
+        stem(joint, center, 0.14, 0.045)
+        // Lush mid-distance multi-rosette crown (no flat octagonal umbrella domes!).
+        for (let r = 0; r < 8; r++) {
+          const ra = r * 2.4 + a
+          const lp = offset(center, ra, size * (0.28 + 0.52 * rand()), (rand() - 0.25) * size * 0.48)
+          const dir = v(Math.cos(ra) * 0.65, 0.72 + 0.3 * rand(), Math.sin(ra) * 0.65)
+          leafCluster(lp, size * (0.36 + 0.16 * rand()), dir, deepLeaf, midLeaf, tipLeaf, 5, 0.5)
+        }
+      } else {
+        stem(joint, center, 0.14, 0.045)
+        crown(center, size, size * 0.61, tint, 5, 0)
+      }
       if (bloom) {
         const count = [3, 8, 14][detail]
         for (let j = 0; j < count; j++) {

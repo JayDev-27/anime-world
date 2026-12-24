@@ -66,11 +66,12 @@ function hud() {
 }
 
 // The atlas shortcut and the physical arch must produce the same landing.
-export function depart(dest) {
+// `stop` names the place to arrive at when it is not the realm's own gate.
+export function depart(dest, stop) {
   if (leaving || document.getElementById('crossing-veil')) return
   leaving = true
   if (menu) menu.hidden = true
-  const href = passageURL(dest, travelerSlot())
+  const href = passageURL(dest, travelerSlot()) + (stop ? '&stop=' + stop : '')
   seal(dest)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const timer = setTimeout(() => crossRealm(href), reduced || steadyPassage() ? 0 : 510)
@@ -123,7 +124,9 @@ export function realmGate(scene, { id, x, y, z, yaw = 0 }) {
       })
     },
     go() {
-      if (current === controller) depart(choices[index])
+      const dest = choices[index]
+      const back = id === 'castle' && dest === 'swordsmith' ? 'castlegate' : undefined
+      if (current === controller) depart(dest, back)
     },
     update(player, dt, enabled = true) {
       time += Math.min(0.1, dt)

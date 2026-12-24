@@ -15,6 +15,8 @@ const themes = {
   enies: [0xb2b1a7, 0x38867b, 6],
   swordsmith: [0x403049, 0x936194, 5],
   clover: [0xb9b09c, 0x4f9a4a, 4],
+  bleach: [0x3a3f48, 0xe9d7a0, 5],
+  castle: [0x6a3a24, 0xff8a2a, 6],
   ocean: [0x22364b, 0x5fbcca, 8],
 }
 

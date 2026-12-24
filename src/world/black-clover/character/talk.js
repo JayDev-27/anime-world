@@ -1,11 +1,12 @@
 import { plain } from '../../../entry/touch.js'
-import { wordsOf } from './words.js'
+import { wordsOf as kingdom } from './words.js'
 
 /**
  * Conversations with residents. F opens one, the digits answer. `show(id)`
- * gives back what happens when somebody with a talent is asked for it.
+ * gives back what happens when somebody with a talent is asked for it. Another
+ * realm passes its own `wordsOf`.
  */
-export function talks(ui, keys, find = () => null, show = () => null) {
+export function talks(ui, keys, find = () => null, show = () => null, wordsOf = kingdom) {
   const hail = ui.querySelector('#talk'),
     sheet = ui.querySelector('#speech')
   let active = null,

@@ -221,12 +221,16 @@ export function finish(renderer: WebGPURenderer, valley = false) {
       e.warm.value.copy(light.color).multiplyScalar(1.05)
       if (e.shafts) {
         e.shafts.matrix.value.copy(light.shadow.matrix)
-        e.shafts.energy.value = light.intensity / 3.45
+        e.shafts.energy.value = scene.userData.sunless ? 0 : light.intensity / 3.45
       }
     }
     const fog = scene.fog
     e.fog.value = fog ? ('isFogExp2' in fog ? 0.0007 : 0.0014) : 0
-    if (fog) e.haze.value.copy(fog.color).lerp(white, 0.18)
+    // Daylight whitens distant air. A scene without a sky keeps its own dark,
+    // with no sun to warm its haze and no lift in its shadows.
+    e.dark.value = scene.userData.sunless ? 1 : 0
+    if (fog && scene.userData.sunless) e.warm.value.copy(fog.color)
+    if (fog) e.haze.value.copy(fog.color).lerp(white, scene.userData.sunless ? 0 : 0.18)
     pipeline.render()
     report?.(view)
     if (still.capture) expose(renderer.domElement as HTMLCanvasElement)

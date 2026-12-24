@@ -62,6 +62,7 @@ To talk to a visitor, play as a different hero and walk up to them. Naruto is by
 | F or the doorway prompt | Talk to a visitor, enter or leave a room, or take the trail at Hokage Rock. |
 | Space | Jump freely and steer in the air. Walk off a roof to drop to the street. |
 | T | In Water Seven, talk to a person who stands beside a door. F uses the door. |
+| Torn banner | In the Swordsmith valley, walk into the banner in the ruined hall to enter the Infinity Castle. There, stand in a drifting room to ride it, and F talks to people. |
 | B | In the Clover Kingdom, call the broom or land it. Fly toward where you look. Space climbs, C sinks and Shift flies faster. |
 | U, O | Leap to a roof in view or descend to its door. |
 | 1–4 or a portrait | Switch to that party member. |

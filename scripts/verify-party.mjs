@@ -13,6 +13,7 @@ const realms = {
   sea: '?realm=water-seven',
   valley: '?realm=demon-slayer',
   clover: '?realm=black-clover',
+  castle: '?realm=infinity-castle',
 }
 const only = env.ONLY?.split(',') ?? Object.keys(realms)
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })

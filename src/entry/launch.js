@@ -203,7 +203,14 @@ async function start() {
   }
   const slot = chosen === 'female' || (!chosen && saved === 'female') ? 'female' : 'male'
   const destination = params.get('realm')
-  const direct = ['sand', 'demon-slayer', 'black-clover', 'water-seven'].includes(destination)
+  const direct = [
+    'sand',
+    'demon-slayer',
+    'infinity-castle',
+    'black-clover',
+    'bleach',
+    'water-seven',
+  ].includes(destination)
   const title = !direct && !skip
   // The story begins as the chosen traveler.
   if (title) setAlly(null)
@@ -220,8 +227,12 @@ async function start() {
         ? 'sand'
         : destination === 'demon-slayer'
           ? 'swordsmith'
+          : destination === 'infinity-castle'
+            ? 'castle'
           : destination === 'black-clover'
             ? 'clover'
+          : destination === 'bleach'
+            ? 'bleach'
           : params.get('gate') === 'ocean'
             ? 'ocean'
             : 'water'
@@ -231,8 +242,12 @@ async function start() {
         ? 'Crossing the Land of Wind'
         : gate === 'swordsmith'
           ? 'Entering Swordsmith Village'
+          : gate === 'castle'
+            ? 'The biwa is playing'
           : gate === 'clover'
             ? 'Flying to the Clover Kingdom'
+          : gate === 'bleach'
+            ? 'Walking up to the Seireitei gate'
           : gate === 'ocean'
             ? 'Reaching the open sea'
             : 'Approaching Water Seven',
@@ -243,7 +258,7 @@ async function start() {
       document.title = 'Anime World · Hidden Sand'
       return game.start()
     }
-    if (gate === 'swordsmith' || gate === 'clover') return game.explore()
+    if (['swordsmith', 'castle', 'clover', 'bleach'].includes(gate)) return game.explore()
     return game.sail()
   }
   progress(12, title ? 'Opening the realms' : 'Preparing the village')
@@ -318,8 +333,12 @@ async function preflight(id, slot) {
         ? import('../world/naruto/maps/sand/game.js')
         : id === 'swordsmith'
           ? import('../world/demon-slayer/game.js')
+          : id === 'castle'
+            ? import('../world/demon-slayer/infinity-castle.js')
           : id === 'clover'
             ? import('../world/black-clover/game.js')
+          : id === 'bleach'
+            ? import('../world/bleach/game.js')
           : import('../world/one-piece/game.js')
   const [game] = await Promise.all([
     module,
@@ -393,7 +412,8 @@ async function transfer(href, back = false) {
     configureSettings()
     if (id === 'leaf') await open(await game.village())
     else if (id === 'sand') await game.start()
-    else if (id === 'swordsmith' || id === 'clover') await game.explore()
+    else if (['swordsmith', 'castle', 'clover', 'bleach'].includes(id))
+      await game.explore()
     else await game.sail()
     await reveal(veil)
   } catch (error) {

@@ -10,6 +10,7 @@ const realms = {
   'water-seven': '?realm=water-seven',
   'demon-slayer': '?realm=demon-slayer',
   clover: '?realm=black-clover',
+  castle: '?realm=infinity-castle',
 }
 const only = process.argv.slice(2)
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })

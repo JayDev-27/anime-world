@@ -81,6 +81,19 @@ Walk the lantern street, train at the Hashira estates and climb to the snowy rid
 
 [Map study and route checks](docs/swordsmith.md) · [Cast plan](docs/cast-plan.md)
 
+#### Infinity Castle
+
+Walk into the torn banner in the ruined hall near Wisteria Hollow (`?realm=infinity-castle` opens it directly). Ten marked places include the Lotus Temple across its pond, the Lantern Cube Hall, the Biwa Chamber and a corridor that never ends. Two rooms slide across the gaps and carry you.
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/infinity-castle-gate.webp" width="480" alt="The Threshold Room of the Infinity Castle looking into endless lit storeys"></td>
+    <td width="50%"><img src="assets/infinity-castle-temple.webp" width="480" alt="The red Lotus Temple across its pond"></td>
+  </tr>
+</table>
+
+[Study](docs/infinity-castle-study.md) · [Build plan](docs/infinity-castle-plan.md) · [Review](docs/infinity-castle-review.md)
+
 ### Black Clover · Clover Kingdom
 
 Take the road from Hage to the walled capital, or press **B** and fly a broom over it. Thirteen marked places include the Grimoire Tower, Clover Castle, the Black Bulls base and the beach at Raque.
@@ -104,7 +117,7 @@ Outside the story all 21 characters are unlocked. Pick any four, switch with **1
 
 See the [ten world folders](src/world/README.md) for map and character ownership.
 
-The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Naruto has a playable campaign, and the next three realms are open for free roam. Expand a realm for its status.
+The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Naruto has a playable campaign, and the next four realms are open for free roam. Expand a realm for its status.
 
 **01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
 
@@ -138,11 +151,11 @@ Open for free roam. [See the Clover Kingdom](#black-clover--clover-kingdom)
 <details>
 <summary><strong>05 · Bleach</strong> — Traditional districts and spirit realms</summary>
 
-Explore the streets on either side of the boundary between worlds.
+Slot open. Not built yet.
 
 [Track realm 05 · #63](https://github.com/JayDev-27/anime-world/issues/63)
 
-<!-- Bleach map gallery, then cast lineup -->
+<!-- cast lineup -->
 </details>
 
 <details>

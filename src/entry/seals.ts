@@ -11,6 +11,10 @@ const seals = {
     'M36 1L43 13L37 44L31 14ZM4 18Q24 21 29 41Q9 40 4 18ZM68 18Q65 40 44 41Q49 21 68 18ZM5 39Q19 49 36 43Q53 49 67 39L59 53L40 50L43 60L36 70L29 60L32 50L13 53ZM17 8L25 13L26 24L17 16ZM55 8L55 16L46 24L47 13Z',
   clover:
     'M36 34C24 34 14 26 18 15C21 6 32 8 36 16C40 8 51 6 54 15C58 26 48 34 36 34ZM34 38C34 50 26 60 15 56C6 53 8 42 16 38C8 34 6 27 12 24C20 27 31 28 34 38ZM38 38C41 28 52 27 60 24C66 27 64 34 56 38C64 42 66 53 57 56C46 60 38 50 38 38ZM34 47L38 47L41 70L36 66L31 70Z',
+  bleach:
+    'M4 62V18L14 8H58L68 18V62H52V32H20V62ZM14 14H58V20H14ZM26 42H46V62H26Z',
+  castle:
+    'M36 3L52 15H45V21L60 29H51V38L68 48H59V68H43V55Q36 46 29 55V68H13V48H4L21 38V29H12L27 21V15H20ZM27 40H33V47H27ZM39 40H45V47H39Z',
   enies:
     'M36 2L42 9L36 16L30 9ZM6 26L27 11L32 17L20 24L52 24L40 17L45 11L66 26L60 31H12ZM13 34H23L22 49L16 54ZM49 34H59L56 54L50 49ZM27 34H45L42 51L36 57L30 51ZM6 57L23 53L36 62L49 53L66 57L36 70Z',
   origin:
@@ -32,9 +36,11 @@ const tips = {
   sand: 'Follow the canyon between the sandstone cliffs to reach the city.',
   swordsmith: 'Follow the lanterns to the workshops. Wooden stairs lead to the upper floors.',
   clover: 'Press B for a broom. The road north to south passes every town on the way to the castle.',
+  bleach: 'Walk to the north gate. The wall opens to the centre, where the hill and the white prison tower stand.',
+  castle: 'Two rooms slide across the gaps. Every deck can also be reached on foot.',
   enies: 'Use the map to find a crossing between the court and the waterfront.',
 }
-const order = ['ocean', 'sand', 'leaf', 'origin', 'water', 'swordsmith', 'clover', 'enies'] as const
+const order = ['ocean', 'sand', 'leaf', 'origin', 'water', 'swordsmith', 'clover', 'bleach', 'enies'] as const
 
 export function passageArt(id: keyof typeof tips, name: string) {
   const corners = Array.from(

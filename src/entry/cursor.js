@@ -74,6 +74,9 @@ export function captureMouse(canvas, { turn, blocked = () => false }) {
     }
   }
   tick = requestAnimationFrame(frame)
+  // A menu can open and shut between two frames and still have freed the mouse.
+  const menus = new MutationObserver(() => (menued = performance.now()))
+  menus.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
   // The Escape that closes a menu would also release a mouse taken back
   // during the same key press, so wait until it is over.
   const escape = (e) => {
@@ -124,6 +127,7 @@ export function captureMouse(canvas, { turn, blocked = () => false }) {
   document.addEventListener('mousemove', move)
   onRealmExit(() => {
     cancelAnimationFrame(tick)
+    menus.disconnect()
     free()
     tip.remove()
     canvas.removeEventListener('pointerdown', click)

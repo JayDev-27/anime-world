@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { random } from './plan.js'
+import { random } from '../../../shared/terrain-math.js'
 
 // Leaves as pictures worked out once from their outlines. Three cells side by
 // side: a bough of broad leaves, a spruce bough, and a whole clump of leaves

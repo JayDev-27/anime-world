@@ -8,13 +8,14 @@ import { eyeView, firstPerson } from '../../shared/view.js'
 import { timeline } from '../../render/timeline.ts'
 import { device } from '../../render/device.ts'
 import { activatesControl, listenRealm, ownRenderer, onRealmExit } from '../../shared/realm-life.js'
-import { explorationFov } from '../../entry/options.js'
+import { explorationFov, resolve } from '../../entry/options.js'
 import { onPreferences, preferences } from '../../entry/settings.js'
 import { atlas, drawValley, nearestStop } from './maps/atlas.js'
 import { explorer } from '../../entry/explorer.js'
 import { dress, keyButton, sprinting, stick, touchControls } from '../../entry/touch.js'
 import { captureMouse } from '../../entry/cursor.js'
-import { realmGate, arriving, travelerSlot } from '../../shared/realm-gate.js'
+import { realmGate, arriving, depart, travelerSlot } from '../../shared/realm-gate.js'
+import { banner, hallObstacle, castlegate } from './maps/castlegate.js'
 import { shrine, shrineSetting, shrineObstacle } from './maps/shrine.js'
 import { grove } from './maps/orchard.js'
 import { practice } from './character/practice.js'
@@ -71,10 +72,12 @@ export async function explore() {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
   }
-  let renderScale
+  let renderScale,
+    configureWater = () => {}
   onPreferences((q) => {
     camera.fov = explorationFov(q.fov, 'demon-slayer')
     camera.updateProjectionMatrix()
+    configureWater(resolve(q))
     if (renderScale === q.renderScale) return
     renderScale = q.renderScale
     resize()
@@ -85,8 +88,11 @@ export async function explore() {
   const architecture = buildArchitecture(scene, buildings)
   const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
   const artisans = buildArtisans(scene, camera, folk)
+  const terrain = landscape(scene)
+  configureWater = terrain.configureWater
+  configureWater(resolve(preferences))
   const effects = [
-    landscape(scene),
+    terrain,
     shrineSetting(scene),
     grove(scene),
     buildStreet(scene),
@@ -95,6 +101,7 @@ export async function explore() {
     wildlife(scene),
     verge(scene),
     landmarks(scene),
+    castlegate(scene, ground),
   ]
   forest.prepareStops()
 
@@ -288,7 +295,8 @@ export async function explore() {
     history.replaceState(null, '', url)
     menu(false)
   }
-  const arrival = arriving(shrine.id)
+  // Whoever leaves the Infinity Castle comes out of the ruined hall, not the shrine.
+  const arrival = arriving(shrine.id) && url.searchParams.get('stop') !== 'castlegate'
   travel(arrival ? 'shrine' : url.searchParams.get('stop'), arrival)
   function clock() {
     light.textContent = dark ? 'Daylight' : 'Dusk'
@@ -583,6 +591,7 @@ export async function explore() {
     const obstacle = (u, v) =>
       screeObstacle(u, v, 0.15) ||
       shrineObstacle(u, v, 0.16) ||
+      hallObstacle(u, v, 0.16) ||
       overlaps(u, v, 0.19) ||
       nearSite(u, v, 0.16) ||
       courtWall(u, v, 0.12) ||
@@ -684,6 +693,18 @@ export async function explore() {
       artisans(t, night, body, chat.id, shower)
       for (const effect of effects) effect(t, night, body, shower)
     }
+    // Walking through the torn banner leads into the Infinity Castle.
+    if (
+      !room &&
+      !crossing &&
+      !chat.id &&
+      !duel.state &&
+      panel.hidden &&
+      Math.abs(x - banner.x) < banner.half &&
+      b < banner.z - 0.35 &&
+      z >= banner.z - 0.35
+    )
+      depart('castle')
     drill.update(
       dt,
       x,
@@ -756,6 +777,7 @@ export async function explore() {
         indoors: !!room,
       },
     )
+    if (!room && !crossing) terrain.reflect(renderer, camera, t, traveler)
     frames.screen.submit(
       world,
       camera,

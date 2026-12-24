@@ -23,7 +23,7 @@ Alex, Anya and the nine valley fighters who use a sword carry one on the hip. Ea
 | Rule | Shared code | Check |
 | --- | --- | --- |
 | The attacks work on the same keys and buttons: click, Q, E, Z and X. No other feature may use those keys while the attacks are shown. F interacts | `combat()` | `realm-rules.test.js` |
-| Residents can be hit, fall, leave and come back. Call `folk.begin` right before drawing the crowd | `bystanders()` | `realm-rules.test.js`, `bystanders.test.js` |
+| Residents can be hit, fall, leave and come back. Call `folk.begin` right before drawing the crowd. The Infinity Castle is the one exception: nobody lives there | `bystanders()` | `realm-rules.test.js`, `bystanders.test.js` |
 | V changes between third and first person. No other feature may use V | `eyeView()` | `realm-rules.test.js` |
 | The round map, heading strip and party rail are in the same place | `explorer()` | `realm-rules.test.js` |
 | Touch controls cover everything the keyboard can do, in landscape | `touchControls()` | `realm-rules.test.js`, `scripts/verify-mobile.mjs` |

@@ -19,7 +19,7 @@ const ui = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)
 
 function currentGate(): Gate {
-  if (ui('#valley')) return ui('#valley')!.dataset.gate === 'clover' ? 'clover' : 'swordsmith'
+  if (ui('#valley')) return (ui('#valley')!.dataset.gate as Gate) ?? 'swordsmith'
   if (ui('.sand-tools')) return 'sand'
   if (ui('#seaway')) {
     const data = ui('body > canvas')?.dataset
@@ -150,6 +150,14 @@ function details(action: string) {
           ['Ride or land the broom', 'B'],
           ['Climb, sink', 'Space, C'],
           ['Talk, receive', 'F'],
+        ],
+        bleach: [
+          ['Jump', 'Space'],
+          ['Talk', 'F'],
+        ],
+        castle: [
+          ['Jump', 'Space'],
+          ['Ride a drifting room', 'Step aboard and wait'],
         ],
         water: [
           ['Jump, dive or climb out', 'Space'],
