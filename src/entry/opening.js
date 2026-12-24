@@ -29,6 +29,21 @@ function syncControls() {
   label(read, summary.hidden ? 'Read opening' : 'Back to film')
 }
 
+function filmUrl() {
+  return new URL('media/arrival.mp4', document.baseURI).href
+}
+
+// Start buffering the opening film while the village builds so playback begins
+// immediately in full quality without flashing a black loading screen.
+export function preloadOpening() {
+  if (preferences.steady || !preferences.flashes) return
+  const src = filmUrl()
+  if (video.getAttribute('src') === src || video.src === src) return
+  video.preload = 'auto'
+  video.src = src
+  video.load()
+}
+
 // The dialog owns input only while it is visible. Each showing gets its own
 // listeners so a late media error cannot interrupt a later replay or the game.
 export function showOpening() {
@@ -36,6 +51,9 @@ export function showOpening() {
     const events = new AbortController()
     const { signal } = events
     let timeout
+    function markReady() {
+      dialog.classList.add('ready')
+    }
     function finish() {
       if (signal.aborted) return
       events.abort()
@@ -43,13 +61,14 @@ export function showOpening() {
       video.pause()
       video.removeAttribute('src')
       video.load()
+      dialog.classList.remove('ready', 'manual', 'reading')
       dialog.close()
       replay.hidden = false
       resolve()
     }
     function buffering() {
       clearTimeout(timeout)
-      status.textContent = 'Loading opening…'
+      status.textContent = ''
       timeout = setTimeout(() => finish(), 15000)
     }
     async function resume() {
@@ -60,6 +79,7 @@ export function showOpening() {
         if (signal.aborted || error.name === 'AbortError') return
         if (error.name !== 'NotAllowedError') return finish()
         clearTimeout(timeout)
+        dialog.classList.add('manual')
         status.textContent = 'Press play to watch'
         syncControls()
         play.focus()
@@ -68,6 +88,7 @@ export function showOpening() {
     function synopsis(show) {
       if (show) video.pause()
       summary.hidden = !show
+      dialog.classList.toggle('reading', show)
       video.style.visibility = show ? 'hidden' : ''
       status.hidden = show
       syncControls()
@@ -99,6 +120,8 @@ export function showOpening() {
         if (!e.repeat) toggle()
       }
     })
+    on(video, 'loadeddata', markReady)
+    on(video, 'canplay', markReady)
     on(video, 'ended', () => finish())
     on(video, 'error', () => finish())
     on(video, 'waiting', () => {
@@ -106,6 +129,7 @@ export function showOpening() {
     })
     on(video, 'playing', () => {
       clearTimeout(timeout)
+      markReady()
       status.textContent = ''
       syncControls()
     })
@@ -129,13 +153,20 @@ export function showOpening() {
     progress.value = 0
     summary.hidden = true
     status.hidden = false
+    status.textContent = ''
     video.style.visibility = ''
     video.muted = true
+    const manual = preferences.steady || !preferences.flashes
+    dialog.classList.remove('ready', 'reading')
+    dialog.classList.toggle('manual', manual)
     syncControls()
     dialog.showModal()
-    const manual = preferences.steady || !preferences.flashes
+    const src = filmUrl()
+    const preloaded = video.getAttribute('src') === src || video.src === src
+    if (preloaded && video.error && !manual) return finish()
     video.preload = manual ? 'metadata' : 'auto'
-    video.src = new URL('media/arrival.mp4', document.baseURI).href
+    if (!preloaded) video.src = src
+    if (video.readyState >= 2) markReady()
     if (manual) {
       status.textContent = 'Contains flashes and fast motion. Play, read or skip the opening.'
       play.focus()

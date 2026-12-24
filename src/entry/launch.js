@@ -7,7 +7,7 @@ import { prepareModel } from '../shared/morphora.js'
 import { preferences, configureSettings } from './settings.js'
 import { leaveRealm } from '../shared/realm-life.js'
 import { realms, passageURL } from '../shared/realm-path.js'
-import { showOpening } from './opening.js'
+import { preloadOpening, showOpening } from './opening.js'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/manrope/latin-500.css'
 import '@fontsource/manrope/latin-700.css'
@@ -261,6 +261,13 @@ async function start() {
     if (['swordsmith', 'castle', 'clover', 'bleach'].includes(gate)) return game.explore()
     return game.sail()
   }
+  let seen = false
+  try {
+    seen = sessionStorage.getItem('aw:opening') === '1'
+  } catch {
+    /* Storage is optional */
+  }
+  if (title && !seen && !params.has('rehearse')) preloadOpening()
   progress(12, title ? 'Opening the realms' : 'Preparing the village')
   const preview = title
     ? Promise.all([
@@ -308,12 +315,6 @@ async function start() {
   find('progress').style.width = '100%'
   find('status').textContent = 'Village ready'
   await paint()
-  let seen = false
-  try {
-    seen = sessionStorage.getItem('aw:opening') === '1'
-  } catch {
-    /* Storage is optional */
-  }
   if (!seen && !params.has('rehearse')) {
     await showOpening()
     try {

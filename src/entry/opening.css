@@ -1,8 +1,8 @@
 #launch #opening {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100dvh;
+  width: 100%;
+  height: 100%;
   max-width: none;
   max-height: none;
   padding: 0;
@@ -10,35 +10,45 @@
   border: 0;
   border-radius: 0;
   color: #fff3d6;
-  background: #03060b;
+  background: transparent;
   overflow: hidden;
-  animation: film-in 0.45s both;
   color-scheme: dark;
+  transition: background-color 0.45s ease;
 }
-@keyframes film-in {
-  from {
-    opacity: 0;
-  }
+#launch #opening:is(.ready, .manual, .reading) {
+  background: #03060b;
 }
 #opening::backdrop {
-  background: #03060b;
+  background: transparent;
   backdrop-filter: none;
+  transition: background-color 0.45s ease;
+}
+#opening:is(.ready, .manual, .reading)::backdrop {
+  background: #03060b;
 }
 #opening video {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
   cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+#opening.ready video {
+  opacity: 1;
 }
 #film-status {
   position: absolute;
-  inset: 50% 0 auto;
-  font:
-    600 clamp(14px, 1.6vw, 22px) Cinzel,
-    serif;
-  letter-spacing: 0.1em;
-  text-shadow: 0 2px 6px black;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
   pointer-events: none;
 }
 #opening .film-controls {
@@ -157,20 +167,6 @@
   color: #292f58;
   background: #fff2cd;
   box-shadow: inset 0 -4px #cfac64;
-}
-#launch #opening #film-status:not(:empty) {
-  margin: auto;
-  width: min(90vw, 39em);
-  color: white;
-  background: #111531ed;
-  padding: 0.75em 1.4em;
-  border: 1px solid #f5d6949c;
-  border-radius: 0.65rem;
-  font:
-    600 clamp(15px, 2.15dvh, 24px)/1.55 Manrope,
-    sans-serif;
-  letter-spacing: 0.02em;
-  transform: translateY(-50%);
 }
 #film-summary {
   position: absolute;
