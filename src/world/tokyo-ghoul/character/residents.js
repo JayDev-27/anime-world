@@ -9,5 +9,13 @@ export const people = [
  ['Hana',-91,-89,'The last lift goes down to the flood channel. The other end opens on Twentieth Avenue.'],
  ['Tomo',-85,91,'The pots along the windows are growing new leaves. Two months since we moved in.'],
  ['Nao',-90,97,'Ask for a pour-over. They roast small batches in the back.'],
- ['Hisao',19,198,'I used to see the ferry lights from my apartment. Now I come down here at night.']
+ ['Hisao',19,198,'I used to see the ferry lights from my apartment. Now I come down here at night.'],
+ ["Ken Kaneki",92,-76,"The building goes quiet between passing trains. That’s when you can hear the doors.",undefined,'ken-kaneki'],
+ ["Touka Kirishima",-2.7,1.5,"Sit wherever you like. Just leave the way to the counter clear.",undefined,'touka-kirishima'],
+ ["Hideyoshi Nagachika",3,14,"I’ve been calling my friend all day. Have you seen him near the café?",undefined,'hideyoshi-nagachika'],
+ ["Shuu Tsukiyama",-48,18,"The best table in this alley is the one that catches the evening light.",undefined,'shuu-tsukiyama'],
+ ["Koutarou Amon",80,19,"We’re still taking statements. Use the front desk if you saw something.",undefined,'koutarou-amon'],
+ ["Juuzou Suzuya",91,7,"Watch those tiles. I can count the broken ones from here.",undefined,'juuzou-suzuya'],
+ ["Hinami Fueguchi",-91,101,"I’m looking for a word in this book. Will you sit with me for a while?",undefined,'hinami-fueguchi'],
+ ["Rize Kamishiro",19,14,"I like to read on the pier. You can see the whole bay from there.",undefined,'rize-kamishiro'],
 ]

@@ -116,8 +116,15 @@ export function tailor({ t, pelvis, limbs }, d) {
       [398, 63 * b, 74 * b, s * 4, -12], [454, 54 * b, 62 * b, 0, -4],
       [513, 56 * b, 64 * b, 0, 5], [538, 52 * b, 53 * b, 0, 5],
     ]
-    if (baggy) {
-      upperLeg.splice(2, 0, [527, 72 * b, 76 * b, s * 4], [544, 64 * b, 68 * b])
+    if (baggy) upperLeg.splice(2, 0, [527, 72 * b, 76 * b, s * 4], [544, 64 * b, 68 * b])
+    // A rolled cuff ends a loose trouser leg. Its folds and extra width
+    // must not reappear on the bare calf or sock below it.
+    if (d.leggings) {
+      for (const r of lowerLeg) if (r[0] !== 94) {
+        r[1] /= b
+        r[2] /= b
+      }
+    } else if (baggy) {
       lowerLeg.splice(3, 0, [199, 59 * b, 62 * b, -s * 9], [221, 54 * b, 56 * b], [244, 63 * b, 67 * b])
     }
     if (d.tucked) for (const r of lowerLeg) {
@@ -128,7 +135,7 @@ export function tailor({ t, pelvis, limbs }, d) {
     }
     const folds = { folds: baggy ? 7 : 0, seam: 0.041 * baggy }
     thigh.loft(d.thighColor || pants, upperLeg, 24, folds)
-    shin.loft(d.leggings || pants, lowerLeg, 24, folds)
+    shin.loft(d.leggings || pants, lowerLeg, 24, d.leggings ? {} : folds)
     if (d.stitch) seam(thigh, d.stitch, upperLeg, s * 1.28, 2)
     if (bootY > 138) {
       const rings = lowerLeg.filter(([h]) => h < bootY - 17)

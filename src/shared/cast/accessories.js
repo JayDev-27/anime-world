@@ -52,7 +52,8 @@ export function tie(t, c, length = 292, width = 25, knot = c) {
 }
 
 export function jacket(t, c, { lining = tone(c, 0.72), lapel = c, open = 1, trim, hem = 895, button = ink } = {}) {
-  const rows = [[hem, 181, 131], [Math.max(hem + 16, 989), 168, 117], [1087, 151, 106],
+  const rows = [[hem, 181, 131], [Math.max(hem + 16, 989), 168, 117],
+    ...(hem + 16 < 1087 ? [[1087, 151, 106]] : []),
     [1169, 158, 109], [1289, 187, 126], [1369, 190, 117], [1407, 146, 94], [1434, 86, 79]]
   for (const s of sides) {
     const seam = []
@@ -69,7 +70,7 @@ export function jacket(t, c, { lining = tone(c, 0.72), lapel = c, open = 1, trim
     }
     t.link(start, n, rows.length, false, false)
     if (trim) t.tube(trim, seam, 4)
-    const e = seam[3]
+    const e = seam.find((v) => v[1] === 1169)
     t.tube(lapel, [[s * 58, 1432, 59, 33, 12], [s * 103, 1389, 100, 34, 10],
       [s * 87, 1332, 116, 24, 9], [s * 103, 1325, 111, 39, 10],
       [s * 68, 1257, 124, 21, 8], [e[0], e[1], e[2] + 3, 2, 6]], 1, 10, { square: 0.36 })

@@ -35,7 +35,7 @@ export function portrait(design) {
   function oval(x, y, rx, ry, fill, stroke, weight, rot = 0) {
     const p = new Path2D()
     p.ellipse(x, y, rx, ry, rot, 0, tau)
-    if (typeof fill === 'object' && fill.addColorStop) {
+    if (fill?.addColorStop) {
       ctx.fillStyle = fill
       ctx.fill(p)
       shape(p, null, stroke, weight)

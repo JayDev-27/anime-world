@@ -9,4 +9,13 @@ export const people = [
   ['Clara',6,-10,'The clock keeps good time again. It took a whole summer to mend.'],
   ['Linus',72,-92,'The horses know the gates better than I do. They stop until the chains are still.'],
   ['Gus',-4,-112,'The road beyond this gate winds through the hills.'],
+ ["Eren Yeager",-3.5,31,"Past the houses, you’ll see the southern gate. I used to watch the Scouts come through there.",undefined,'eren-yeager'],
+ ["Mikasa Ackerman",3,32,"If the market gets crowded, keep to the side streets. They lead back home.",undefined,'mikasa-ackerman'],
+ ["Armin Arlert",3.4,12,"From the high walk you can follow the course of the river for miles.",undefined,'armin-arlert'],
+ ["Levi Ackerman",-4,-98,"Check the lines on your gear before you go beyond that gate.",undefined,'levi-ackerman'],
+ ["Erwin Smith",19,-130,"Our next route follows the valley north. Study it while the sun is up.",50,'erwin-smith'],
+ ["Hange Zoe",28,-115,"You can hear the counterweight singing when that lift moves. I’d love to see the mechanism.",undefined,'hange-zoe'],
+ ["Jean Kirstein",3.4,113,"The watch has the south road covered. Give the horses room at the gate.",undefined,'jean-kirstein'],
+ ["Reiner Braun",-3,124,"These packs are heavy. Tighten your shoulder straps before the next march.",undefined,'reiner-braun'],
+ ["Annie Leonhart",-3.1,115,"Meet me here when training is over. We’ll see how your footwork holds up.",undefined,'annie-leonhart'],
 ]

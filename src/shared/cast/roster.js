@@ -5,6 +5,8 @@ export const galleries = [
   { number: 14, id: 'frieren', load: () => import('../../world/frieren/character/cast.js') },
   { number: 13, id: 'tempest', load: () => import('../../world/tensura/character/cast.js') },
   { number: 12, id: 'alchemy', load: () => import('../../world/fullmetal-alchemist/character/cast.js') },
+  { number: 11, id: 'ghoul', load: () => import('../../world/tokyo-ghoul/character/cast.js') },
+  { number: 10, id: 'titan', load: () => import('../../world/attack-on-titan/character/cast.js') },
 ]
 export async function loadCast(realm) {
   const gallery = galleries.find((entry) => entry.id === realm)

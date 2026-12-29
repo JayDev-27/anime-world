@@ -52,10 +52,15 @@ function rigFor(actor, d) {
   const skirt = ['KneeFront', 'KneeBack', 'HemFront', 'HemBack'].map((name) =>
     joint(hip, name, 0, 0))
   const train = joint(body, 'Mantle', 0, bind.shoulder - bind.hip, -76)
+  // A few designs have independently animated costume extensions. Give
+  // each a pivot on the chest and keep the vertices in the same skin.
+  const attachments = (d.anchors || []).map(([x, y, z], i) =>
+    joint(body, 'Extension' + i, x * build, (y - 950) * (bind.shoulder - bind.hip) / 410, z * depth))
   actor.updateMatrixWorld(true)
   const { part, finish } = sculpt(bones)
   const torso = [build, (bind.shoulder - bind.hip) / 410, depth]
   const parts = {
+    extensions: attachments.map((bone) => part(bone)),
     t: part(body, 950, torso),
     pelvis: part(hip, 950, [Math.max(build, leg), 1, depth]),
     skirt: part(hip, 950, [Math.max(build, leg), 1, depth], undefined, (x, y, z) => {
@@ -96,7 +101,7 @@ function rigFor(actor, d) {
       }
     }),
   }
-  return { bind, bones, parts, finish, rig: { actor, body, hip, head, limbs, train, skirt } }
+  return { bind, bones, parts, finish, rig: { actor, body, hip, head, limbs, train, skirt, attachments } }
 }
 
 function attach(actor, bones, g, paint) {
