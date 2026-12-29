@@ -20,6 +20,7 @@ export function realmCast(dialog, stage, back) {
         `<option value="${id}">${pad(number)} · ${realms[id][0]}</option>`).join('')}</select>
       <div class="cast-grid" role="group" aria-label="Realm characters"></div>
     </div>
+    <div class="cast-window" aria-hidden="true"></div>
     <div class="cast-about" aria-live="polite">
       <small></small>
       <h3></h3>
@@ -38,7 +39,19 @@ export function realmCast(dialog, stage, back) {
   const $ = (s) => page.querySelector(s)
   const chooser = $('select')
   const grid = $('.cast-grid')
-  const opts = { face: false, motion: 0 }
+  const windowBox = $('.cast-window')
+  const opts = { face: false, motion: 0, aperture: {} }
+  // The grid changes from rows to a horizontal strip on a narrow screen.
+  // Keep both the selected card and the whole model inside the new layout.
+  const layout = new ResizeObserver(() => {
+    const area = opts.aperture
+    area.width = windowBox.clientWidth
+    area.height = windowBox.clientHeight
+    area.top = windowBox.offsetTop
+    grid.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
+  layout.observe(windowBox)
+  layout.observe(grid)
   function choose(n, focus = false, alternate = false) {
     const entry = collection.cast[n]
     if (!entry || closed) return
@@ -53,8 +66,8 @@ export function realmCast(dialog, stage, back) {
     if (focus) card.focus({ preventScroll: true })
     $('.cast-about small').textContent = pad(n + 1) + ' / ' + pad(collection.cast.length) + '   ·   ' + realms[chooser.value][0]
     $('.cast-about h3').textContent = entry.name
-    $('.cast-about p').textContent = entry.role
     const form = alternate ? entry.alternate : entry
+    $('.cast-about p').textContent = form.role ?? entry.role
     $('.cast-size strong').textContent = form.cm + ' cm'
     $('.cast-size span').textContent = form.measure || 'Model height'
     $('.cast-forms').innerHTML = entry.alternate ?
@@ -104,6 +117,7 @@ export function realmCast(dialog, stage, back) {
   }
   function stop() {
     closed = true
+    layout.disconnect()
     stage.betweenFrames(undefined)
     page.remove()
     dialog.classList.remove('browsing')

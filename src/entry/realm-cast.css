@@ -251,44 +251,114 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 480px) {
-  #characters button.open-cast {
-    padding: 4px 10px;
-    font-size: 12px;
-  }
-  #characters .cast-index {
-    right: var(--inset);
-    width: auto;
-    bottom: auto;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    padding-right: 54px;
-  }
-  #characters .cast-grid {
-    grid-column: 1 / -1;
-    width: calc(100% + 54px);
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    grid-auto-columns: 64px;
-    padding-bottom: 5px;
-  }
-  #characters .cast-about {
-    top: auto;
-    bottom: 16px;
-    left: var(--inset);
-    transform: none;
-  }
-  #characters .cast-arrows {
-    bottom: 17%;
-  }
-}
-
 #characters .cast-forms:not(:empty) {
   display: flex;
   gap: 6px;
   margin-top: 15px;
 }
+#characters .cast-forms button {
+  min-width: 0;
+  padding-inline: 10px;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
 #characters .cast-forms button[aria-pressed=true] {
   border-color: var(--cast-color);
   color: var(--cast-color);
+}
+#characters .cast-window {
+  position: absolute;
+  inset: 1vh calc(var(--inset) + var(--side) + 8px) max(44px, 7vh);
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  #characters button.open-cast {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  #characters.browsing .leave {
+    top: 12px;
+    padding: 10px;
+  }
+  #characters .cast-page {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    padding: 12px var(--inset) max(12px, env(safe-area-inset-bottom));
+    row-gap: 6px;
+    background: linear-gradient(0deg, #151833e6, transparent 32%);
+  }
+  #characters :is(.cast-index, .cast-window, .cast-about, .cast-controls, .cast-arrows) {
+    position: static;
+    width: auto;
+    min-width: 0;
+    transform: none;
+  }
+  #characters .cast-index {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+    align-items: center;
+  }
+  #characters .cast-index :is(select, button[data-back]) {
+    min-height: 40px;
+  }
+  #characters .cast-grid {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: clamp(62px, 17vw, 88px);
+    padding-bottom: 5px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  #characters .cast-window {
+    grid-area: 2 / 1;
+    margin-inline: 23px;
+  }
+  #characters .cast-arrows {
+    grid-area: 2 / 1;
+    align-self: center;
+    justify-content: space-between;
+    margin-inline: -6px;
+  }
+  #characters .cast-about {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 6px;
+  }
+  #characters .cast-about h3 {
+    font-size: clamp(17px, 5vw, 25px);
+    margin: 2px 0;
+  }
+  #characters .cast-size {
+    grid-area: 1 / 2 / span 2;
+    display: grid;
+    text-align: right;
+    row-gap: 0;
+    margin-top: 0;
+    padding: 0;
+    border: none;
+  }
+  #characters .cast-size span {
+    font-size: 11px;
+  }
+  #characters .cast-forms:not(:empty) {
+    grid-column: 1 / -1;
+    margin-top: 6px;
+  }
+  #characters .cast-forms button {
+    flex: 1;
+    padding-inline: 5px;
+  }
+  #characters .cast-controls {
+    display: grid;
+    grid-template-columns: 0.91fr 1fr;
+    gap: 5px;
+  }
+  #characters .cast-controls button {
+    padding-inline: 2px;
+    white-space: nowrap;
+  }
+  #characters .cast-page button:not(.cast-grid button) {
+    min-height: clamp(34px, 5vh, 44px);
+  }
 }

@@ -86,6 +86,7 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     sample,
     clip = 0,
     closeUp = false,
+    aperture,
     slot,
     pose = 'idle',
     turn = views[view][2],
@@ -114,10 +115,11 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     if (!study) return
     study.dispose()
     study = undefined
+    aperture = undefined
     turn = views[view][2]
     zoom = 1
   }
-  function examine(model, { motion, face }) {
+  function examine(model, { motion, face, aperture: area }) {
     if (current) current(scene, null)
     current = undefined
     slot = undefined
@@ -130,6 +132,7 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     }
     if (closeUp !== face) zoom = 1
     closeUp = face
+    aperture = area
     clip = motion
   }
   async function show(id) {
@@ -198,9 +201,10 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     if (study) {
       const { min, max } = study.bounds
       const width = 2 * Math.max(-min.x, max.x, -min.z, max.z)
-      const aspect = Math.max(0.25, camera.aspect * (canvas.clientWidth <= 760 ? 0.59 : 0.39))
-      framing = closeUp ? (study.portraitDistance ?? study.size * 1.59) * Math.max(1, 0.62 / aspect) :
-        Math.max(max.y * (clip ? 3.39 : 3.02), width * 2.62 / aspect)
+      const aspect = Math.max(0.14, (aperture?.width || canvas.clientWidth * 0.39) / canvas.clientHeight)
+      const vertical = canvas.clientHeight / (aperture?.height || canvas.clientHeight)
+      framing = closeUp ? (study.portraitDistance ?? study.size * 1.59) * Math.max(vertical, 0.69 / aspect) :
+        Math.max(max.y * (clip ? 2.99 : 2.68) * vertical, width * 2.54 / aspect)
     }
     distance += (framing * zoom - distance) * k
     const move = pose === 'idle' ? 0 : 1
@@ -214,12 +218,16 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     camera.lookAt(focusX, height, focusZ)
     shift += ((study ? 0 : gap()) - shift) * k
     sphere.material.color.lerp(mood, k)
+    // Giant models can move the camera beyond the radius of the backdrop
+    // on narrow displays. Keep its back faces between the model and far plane.
+    camera.far = Math.max(40, distance + 24)
+    sphere.scale.setScalar(Math.max(1, (distance + 3) / 18))
     // Center the traveler in the space beside the panel.
     camera.setViewOffset(
       canvas.clientWidth,
       canvas.clientHeight,
       (shift * canvas.clientWidth) / 2,
-      0,
+      aperture?.height ? (canvas.clientHeight - aperture.height) / 2 - aperture.top : 0,
       canvas.clientWidth,
       canvas.clientHeight,
     )
