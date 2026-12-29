@@ -1,5 +1,6 @@
 import { lay } from '../combat/bystanders.js'
 import { loadCast } from './roster.js'
+import { activeAlly } from '../allies.js'
 
 // Keep named models independent from the ordinary crowd. The library is
 // lazy and a realm switch can cancel it before it touches the scene. At
@@ -21,9 +22,10 @@ export function visitors(scene, folk, realm, rows, floor = () => 0, load = loadC
     near = undefined
     if (closed || !list.length) return
     let pending, next = 65, range = 3.4
+    const hero = activeAlly()
     // Cache the distance for both selection and rendering.
     for (const s of list) {
-      const d = hidden ? Infinity : Math.hypot(player.x - s.x, player.y - s.y, player.z - s.z)
+      const d = hidden || hero === s.design || (hero === 'annie' && s.design === 'annie-leonhart') ? Infinity : Math.hypot(player.x - s.x, player.y - s.y, player.z - s.z)
       s.distance = d
       if (!s.model && !s.failed && d < next) {
         pending = s

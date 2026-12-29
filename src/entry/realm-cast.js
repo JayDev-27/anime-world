@@ -1,4 +1,5 @@
 import './realm-cast.css'
+import { castRealm } from '../shared/cast/techniques.js'
 import { galleries, loadCast } from '../shared/cast/roster.js'
 import { realms } from '../shared/realm-path.js'
 
@@ -28,6 +29,7 @@ export function realmCast(dialog, stage, back) {
       <div class="cast-size"><strong></strong> <span></span></div>
       <div class="cast-forms"></div>
     </div>
+    <button type="button" data-powers hidden>Powers &amp; party</button>
     <div class="cast-controls">
       <div role="group" aria-label="Framing">${button('Full body', 'frame', 0, true)}${button('Face', 'frame', 1, false)}</div>
       <div role="group" aria-label="Motion">${['Idle', 'Walk', 'Run'].map((label, i) => button(label, 'clip', i, i === 0)).join('')}</div>
@@ -66,6 +68,7 @@ export function realmCast(dialog, stage, back) {
     if (focus) card.focus({ preventScroll: true })
     $('.cast-about small').textContent = pad(n + 1) + ' / ' + pad(collection.cast.length) + '   ·   ' + realms[chooser.value][0]
     $('.cast-about h3').textContent = entry.name
+    $('[data-powers]').hidden = !castRealm.has(entry.id)
     const form = alternate ? entry.alternate : entry
     $('.cast-about p').textContent = form.role ?? entry.role
     $('.cast-size strong').textContent = form.cm + ' cm'
@@ -79,6 +82,7 @@ export function realmCast(dialog, stage, back) {
     grid.textContent = 'Loading cast…'
     selected = undefined
     collection = undefined
+    $('[data-powers]').hidden = true
     const realm = realms[id]
     try {
       const shelf = await loadCast(id)
@@ -130,6 +134,7 @@ export function realmCast(dialog, stage, back) {
     const { back: exit, spin, figure, frame, clip, form } = found.dataset
     if (exit !== undefined) return back()
     if (!collection) return
+    if (found.hasAttribute('data-powers')) return back(collection.cast[selected].id)
     if (form !== undefined) {
       choose(selected, false, form === '1')
       $('[data-form="' + form + '"]').focus()

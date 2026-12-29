@@ -82,8 +82,9 @@ export function openCharacters(playable = true) {
   let gallery
   const $ = (q) => dialog.querySelector(q)
   const cards = [...dialog.querySelectorAll('.people button')]
-  const frames = () => {
+  const frames = (id) => {
     for (const card of cards) {
+      if (id && card.dataset.id !== id) continue
       const p = found(card.dataset.id)
       card.firstElementChild.innerHTML = bust(p.id)
     }
@@ -116,6 +117,7 @@ export function openCharacters(playable = true) {
       acts.push('<button type="button" data-act="customize">Customize look</button>')
     if (at >= 0 && members.length > 1)
       acts.push('<button type="button" data-act="drop">Remove from party</button>')
+    $('section').classList.toggle('field-ally', !!person.realm)
     $('section').innerHTML =
       `<small>${person.home}</small><h3>${person.name}</h3><p>${person.note}</p>
       <ul class="kit" aria-label="Attacks">${kitFor(person.id)
@@ -173,9 +175,11 @@ export function openCharacters(playable = true) {
         await show()
         dialog.classList.add('ready')
         $('.open-cast').disabled = false
-        // Everyone unlocked gets a portrait, then the locked ones.
-        await drawBusts(people.filter((p) => p.open).map((p) => p.id))
-        if (screen === dialog) drawBusts(people.map((p) => p.id))
+        // Keep the original party thumbnails ready. The additional cast
+        // loads only on approach to a card or when assigned to a slot.
+        const core = people.filter((p) => !p.realm)
+        await drawBusts(core.filter((p) => p.open).map((p) => p.id))
+        if (screen === dialog) drawBusts(core.map((p) => p.id))
       })
       .catch((error) => {
         console.warn('Character preview unavailable', error)
@@ -206,11 +210,14 @@ export function openCharacters(playable = true) {
       await playAs(person.id).catch((error) => console.warn('Could not switch character', error))
       details()
     } else if (act === 'cast') {
-      gallery = realmCast(dialog, stage, () => {
+      gallery = realmCast(dialog, stage, (id) => {
         gallery.stop()
         gallery = undefined
+        if (id) person = found(id)
         show()
-        button.focus({ preventScroll: true })
+        const target = id ? cards.find((card) => card.dataset.id === id) : button
+        if (id) target.scrollIntoView({ block: 'center', inline: 'center' })
+        target.focus({ preventScroll: true })
       })
     } else if (act === 'customize') {
       // One preview renderer at a time. The stage returns with the new look.
@@ -256,9 +263,21 @@ export function openCharacters(playable = true) {
     next.focus()
     next.click()
   }
-  const quiet = [onBust(() => (frames(), details()))]
+  const observer = new IntersectionObserver((entries) => {
+    const ids = entries.filter((e) => e.isIntersecting).map((e) => {
+      observer.unobserve(e.target)
+      return e.target.dataset.id
+    })
+    if (ids.length && screen === dialog) drawBusts(ids)
+  }, { root: $('.people'), rootMargin: '120px' })
+  for (const card of cards) if (found(card.dataset.id).realm) observer.observe(card)
+  const quiet = [onBust((id) => {
+    frames(id)
+    if (party(open).includes(id)) details()
+  })]
   dialog.onclose = () => {
     screen = undefined
+    observer.disconnect()
     gallery?.stop()
     for (const stop of quiet) stop()
     stage?.dispose()

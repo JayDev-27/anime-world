@@ -644,3 +644,33 @@
     transition: none;
   }
 }
+
+/* Full names and five technique names should not cover the close button
+   or the party rail, even with multiple-line labels in a short window. */
+#characters .field-ally h3 {
+  font-size: clamp(26px, 3.05vw, 48px);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+#characters .field-ally .kit span {
+  overflow-wrap: anywhere;
+}
+#characters .field-ally {
+  max-height: calc(100% - var(--team) - 116px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+@media (min-width: 761px) and (min-height: 521px) {
+  #characters .field-ally {
+    top: 45%;
+    transform: translateY(-50%);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #characters .field-ally {
+    max-height: calc(100% - 78px);
+  }
+  #characters .field-ally h3 {
+    font-size: clamp(18px, 2.5vw, 24px);
+  }
+}

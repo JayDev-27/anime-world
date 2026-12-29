@@ -6,6 +6,8 @@ import { clothLight } from '../world/naruto/character/material-nodes.js'
 import { corps } from '../world/demon-slayer/character/corps-cast.js'
 import { handBones, handPose } from './morphora.js'
 import { weave } from './weave.js'
+import { castRealm } from './cast/techniques.js'
+import { prepareFighter } from './cast/playable.js'
 
 // Morphora bodies for the cast. scripts/slim-model.mjs makes each file from the
 // authored one: a merged cloth mesh with painted corners and a skin with a face.
@@ -47,6 +49,7 @@ const pending = new Map()
 let loader
 const fetchModel = (url) => (loader ??= new GLTFLoader()).loadAsync(url.href)
 export function prepareFigure(id, read = fetchModel) {
+  if (castRealm.has(id)) return prepareFighter(id)
   if (!hasFigure(id)) return Promise.resolve()
   if (!pending.has(id))
     pending.set(

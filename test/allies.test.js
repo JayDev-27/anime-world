@@ -11,6 +11,7 @@ import {
   travelers,
   unlocked,
 } from '../src/shared/allies.js'
+import { fighters } from '../src/shared/cast/techniques.js'
 import { leaveRealm } from '../src/shared/realm-life.js'
 import { trackCampaign } from '../src/story/record.ts'
 
@@ -63,7 +64,10 @@ test('the campaign locks people and hands them back when it ends', () => {
   setAlly(null)
 })
 test('every ally says who they are and how they join', () => {
-  assert.equal(new Set([...travelers, ...allies].map((a) => a.id)).size, 21)
+  const original = [...travelers, ...allies.filter((a) => !a.realm)]
+  assert.equal(new Set(original.map((a) => a.id)).size, 21)
+  assert.deepEqual(allies.filter((a) => a.realm), fighters)
+  assert.equal(new Set([...travelers, ...allies].map((a) => a.id)).size, 21 + fighters.length)
   for (const a of allies)
     for (const k of ['name', 'home', 'note', 'hint', 'skill']) assert.ok(a[k], a.id + ' ' + k)
 })

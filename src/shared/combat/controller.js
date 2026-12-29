@@ -22,7 +22,7 @@ const early = new Set(['gather', 'birds', 'chime', 'poof', 'rumble'])
 //   aim(range, yaw)   something worth hitting, as { x, y, z }, or nothing
 //   land(attack, point, slot)   what the hit does in this realm
 export function combat(scene, { open = () => true, floor, aim, land } = {}) {
-  const fx = stage(scene)
+  const fx = stage(scene, true, preferences)
   const bar = document.createElement('div')
   bar.className = 'skills kit'
   bar.hidden = true
@@ -48,7 +48,13 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
   function wear(next) {
     if (id === next) return
     // A cooldown stays with the character it belongs to.
-    if (id) rested.set(id, { ready, left: now })
+    if (id) {
+      rested.set(id, { ready, left: now })
+      // Do not transfer a queued attack or a travelling effect to the new body.
+      want = -1
+      undo()
+      stop()
+    }
     id = next
     kit = kitFor(id)
     const old = rested.get(id)

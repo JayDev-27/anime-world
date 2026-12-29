@@ -1,6 +1,8 @@
 import { contactShade } from '../../../render/contact.ts'
 import { aimBoom, glideBoom, lensRadius, settleBoom } from '../../../render/boom.ts'
-import { listenRealm } from '../../../shared/realm-life.js'
+import { fighters } from '../../../shared/cast/techniques.js'
+import { fighterModel } from '../../../shared/cast/playable.js'
+import { listenRealm, onRealmExit } from '../../../shared/realm-life.js'
 import { wayfarer } from './wayfarer.js'
 import { travelerSlot } from '../../../shared/realm-gate.js'
 import { activeAlly, unlocked } from '../../../shared/allies.js'
@@ -111,6 +113,14 @@ export function forms(onActivate) {
     { id: 'annie', name: 'Annie', color: 0x9fd0ff, create: () => performer('Annie') },
     ...slayers.map((hero) => ({ ...hero, create: () => original(hero) })),
   ]
+  for (const { id, name, color } of fighters) {
+    defaults.push({ id, name, create: () => ({
+      ...fighterModel(id), color: Number.parseInt(color.slice(1), 16),
+    }) })
+  }
+  onRealmExit(() => {
+    for (const actor of defaults) if (actor.appearance) actor.dispose()
+  })
   const place = (id) => defaults.findIndex((hero) => hero.id === id)
   const pick = (i) => playAs(defaults[i]?.id ?? travelerSlot())
   // The party rail lives at the end of setup, once a body is on stage.

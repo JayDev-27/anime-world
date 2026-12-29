@@ -1,3 +1,4 @@
+import { castEffects } from './cast-effects.js'
 import { originalEffects } from './original-effects.js'
 import { slayerEffects } from './slayer-effects.js'
 import {
@@ -25,6 +26,7 @@ import {
 // s.wind and s.hit are the release and the moment it lands, s.put() shows one
 // piece between two times and hands back 0 to 1.
 export const effects = {
+  ...castEffects,
   'realm-blade'(s) {
     const tone = s.color
     s.saber('katana-male', 0, s.end)

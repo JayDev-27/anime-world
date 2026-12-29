@@ -1,3 +1,5 @@
+import { castRealm } from '../shared/cast/techniques.js'
+import { fighterModel, prepareFighter } from '../shared/cast/playable.js'
 import { slayers } from '../shared/original.js'
 import * as T from 'three/webgpu'
 import { device } from '../render/device.ts'
@@ -136,8 +138,17 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     clip = motion
   }
   async function show(id) {
+    if (study?.appearance && study.id === id) return
     endStudy()
     slot = id
+    if (castRealm.has(id)) {
+      await prepareFighter(id)
+      if (closed || slot !== id) return
+      const hero = fighterModel(id)
+      hero.contact.visible = true
+      examine(hero, { motion: 0, face: false })
+      return
+    }
     const next = await avatarOf(id)
     if (closed || slot !== id) return
     if (current && current !== next) current(scene, null)
@@ -202,7 +213,7 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
       const { min, max } = study.bounds
       const width = 2 * Math.max(-min.x, max.x, -min.z, max.z)
       const aspect = Math.max(0.14, (aperture?.width || canvas.clientWidth * 0.39) / canvas.clientHeight)
-      const vertical = canvas.clientHeight / (aperture?.height || canvas.clientHeight)
+      const vertical = aperture ? canvas.clientHeight / (aperture.height || canvas.clientHeight) : 1.28
       framing = closeUp ? (study.portraitDistance ?? study.size * 1.59) * Math.max(vertical, 0.69 / aspect) :
         Math.max(max.y * (clip ? 2.99 : 2.68) * vertical, width * 2.54 / aspect)
     }
@@ -216,7 +227,7 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     focusX += (front * Math.sin(turn) - focusX) * k
     camera.position.set(focusX, height + distance * 0.035, distance + focusZ)
     camera.lookAt(focusX, height, focusZ)
-    shift += ((study ? 0 : gap()) - shift) * k
+    shift += ((study && aperture ? 0 : gap()) - shift) * k
     sphere.material.color.lerp(mood, k)
     // Giant models can move the camera beyond the radius of the backdrop
     // on narrow displays. Keep its back faces between the model and far plane.
@@ -227,7 +238,8 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
       canvas.clientWidth,
       canvas.clientHeight,
       (shift * canvas.clientWidth) / 2,
-      aperture?.height ? (canvas.clientHeight - aperture.height) / 2 - aperture.top : 0,
+      aperture?.height ? (canvas.clientHeight - aperture.height) / 2 - aperture.top :
+        study && !aperture ? canvas.clientHeight * 0.07 : 0,
       canvas.clientWidth,
       canvas.clientHeight,
     )

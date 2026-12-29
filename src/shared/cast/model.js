@@ -6,6 +6,7 @@ import templates from './morphora.json' with { type: 'json' }
 import { sculpt, sides } from './sculpt.js'
 import { portrait, headShape } from './portrait.js'
 import { hair } from './hair.js'
+import { mount } from './anchors.js'
 import { tailor } from './tailor.js'
 
 // All dimensions use a 172 cm working scale. Height in the roster is the
@@ -237,6 +238,8 @@ export function castModel(design) {
   const portraitDistance = d.portraitDistance ? d.portraitDistance * size : undefined
   const focusZ = (d.focusZ ?? 0) * 0.001 * size
   if (d.contact) resources.contact.scale.set(d.contact[0], d.contact[1], 1)
+  actor.updateMatrixWorld(true)
+  const eyeOffset = rig.head.worldToLocal(new T.Vector3(0, eye, focusZ + 0.105 * size))
   const bounds = geometry.boundingBox.clone()
   bounds.min.multiplyScalar(size)
   bounds.max.multiplyScalar(size)
@@ -258,9 +261,12 @@ export function castModel(design) {
     },
   })
   animate(0, 0, false)
-  return {
-    id: d.id, name: d.name, cm: d.cm, size, eye, bounds, actor, rig, clips, portraitDistance, focusZ,
+  const model = {
+    id: d.id, name: d.name, cm: d.cm, size, eye, eyeOffset, bounds, actor, rig, clips, portraitDistance, focusZ,
+    creature: !!d.creature, contact: resources.contact,
     animate, distance: resources.distance, damp: [resources.moisture], dispose: resources.dispose,
     triangles: geometry.index.count / 3,
   }
+  mount(actor, model)
+  return model
 }

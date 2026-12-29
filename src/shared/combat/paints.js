@@ -653,7 +653,55 @@ function boulder() {
 }
 
 // kind: [geometry, material]
+// A continuous swept cord. Its two attachment points remain fixed while a
+// traveling wave tightens along the span. A flat section gives a fabric strip.
+function tether() {
+  const m = lit(false)
+  const t = positionGeometry.z
+  const phase = t.mul(own('spin')).add(own('seed')).sub(own('k').mul(5))
+  const swell = sin(t.mul(Math.PI)).max(0)
+  const envelope = swell.mul(own('sway'))
+  const angle = t.mul(own('fan')).add(own('seed'))
+  const x = positionGeometry.x.mul(own('wide'))
+  const y = positionGeometry.y.mul(own('size'))
+  m.positionNode = vec3(
+    cos(phase).mul(envelope).add(x.mul(cos(angle))).sub(y.mul(sin(angle))),
+    sin(phase).mul(envelope).add(y.mul(cos(angle))).add(x.mul(sin(angle))).add(swell.mul(own('rise'))),
+    t.mul(own('len')),
+  )
+  const strip = smoothstep(0.46, 0.99, abs(positionGeometry.x))
+  const light = sin(phase.mul(2)).mul(0.1).add(0.13)
+  m.colorNode = mix(ownColor('tone'), ownColor('edge'), strip.mul(0.87).add(light).min(1))
+    .mul(own('hot').add(0.74))
+  m.opacityNode = own('alpha')
+  return m
+}
+
+// Layered polar geometry drawn analytically on one plane. The inner spokes
+// and rotating marks can be resolved up close without a texture atlas.
+function sigil() {
+  const m = lit()
+  const p = uv().sub(0.5).mul(2)
+  const r = p.length()
+  const angle = atan(p.y, p.x).add(own('seed'))
+  const spin = own('k').mul(own('spin'))
+  const band = (x, span) => inv(smoothstep(span, span * 1.75, abs(x)))
+  const arcs = band(r.sub(0.91), 0.009).add(band(r.sub(0.83), 0.013))
+  const notches = smoothstep(0.38, 0.67, cos(angle.mul(42).sub(spin)))
+  const glyphs = band(r.sub(0.87), 0.023).mul(notches)
+  const spokes = angle.add(spin.mul(0.18)).mul(own('fan'))
+  const blade = r.sub(abs(cos(spokes)).mul(0.43).add(0.34))
+  const star = band(blade, 0.014).add(band(r.sub(0.31), 0.018))
+  const inner = band(r.sub(0.69), 0.01).mul(smoothstep(0.18, 0.43, cos(spokes.add(spin))))
+  const intensity = arcs.add(glyphs).add(star).add(inner).min(1)
+  m.colorNode = mix(ownColor('tone'), ownColor('edge'), star.mul(0.55)).mul(1.74)
+  m.opacityNode = intensity.mul(own('alpha')).mul(gain)
+  return m
+}
+
 const recipes = {
+  tether: [() => new T.CylinderGeometry(1, 1, 1, 10, 40, false).rotateX(Math.PI / 2).translate(0, 0, 0.5), tether],
+  sigil: [flat, sigil],
   glow: [card, glow],
   orb: [() => new T.SphereGeometry(1, 40, 26), orb],
   ring: [flat, ring],

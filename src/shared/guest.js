@@ -2,8 +2,13 @@ import { performer } from '../world/naruto/character/ensemble.js'
 import { cast, shinobi } from '../world/naruto/character/shinobi.js'
 import { original, slayers } from './original.js'
 import { onRealmExit } from './realm-life.js'
+import { mount } from './cast/anchors.js'
+import { fighterModel } from './cast/playable.js'
+import { party } from './allies.js'
 
 export function createAlly(id) {
+  const fighter = fighterModel(id)
+  if (fighter) return fighter
   const hero = cast.find((a) => a.id === id)
   if (hero) return shinobi(hero)
   const slayer = slayers.find((a) => a.id === id)
@@ -20,6 +25,14 @@ export function ready(id) {
         for (const hero of pool.values()) hero.dispose?.()
         pool.clear()
       })
+    // Replacing party members must not leave the entire gallery in memory.
+    const keep = new Set([...party(), id])
+    for (const [old, hero] of pool) {
+      if (hero.appearance && !keep.has(old) && !hero.actor.parent) {
+        hero.dispose()
+        pool.delete(old)
+      }
+    }
     pool.set(id, createAlly(id))
   }
   return pool.get(id)
@@ -32,6 +45,7 @@ export function embody(id, rig, standing, shared = false) {
   const { actor, rig: own } = hero
   const size = actor.scale.y
   const rest = own.hip.position.y
+  const detach = hero.appearance ? mount(rig.root, hero) : null
   const pairs = [
     [own.hip, rig.hips],
     [own.body, rig.chest],
@@ -65,6 +79,16 @@ export function embody(id, rig, standing, shared = false) {
       z = m[14]
       hero.animate(dt, speed, false, -1, { water: { swim: 0, damp, line: m[13] + 1.3 } })
     }
+    if (hero.appearance) {
+      for (const wet of hero.damp) wet.value.set(m[13] + 1.3, damp, 0)
+    }
+    // Keep the four-paw stride. Forcing human arm rotations onto front
+    // legs would fold them into the chest on every step.
+    if (hero.creature) {
+      own.body.rotation.y = rig.chest.rotation.y * 0.28
+      own.head.rotation.y = rig.head.rotation.y * 0.56
+      return
+    }
     for (const [dst, src] of pairs) dst.quaternion.copy(src.quaternion)
     const { hips } = rig
     own.hip.position.set(
@@ -83,6 +107,7 @@ export function embody(id, rig, standing, shared = false) {
     model: actor,
     wet: (amount) => (damp = amount),
     dispose() {
+      detach?.()
       delete actor.updateMatrixWorld
       actor.removeFromParent()
       if (!shared) hero.dispose?.()

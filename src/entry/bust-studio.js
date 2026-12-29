@@ -1,5 +1,7 @@
 import * as T from 'three/webgpu'
 import { device } from '../render/device.ts'
+import { castRealm } from '../shared/cast/techniques.js'
+import { prepareFighter, fighterModel } from '../shared/cast/playable.js'
 import { isTraveler } from '../shared/allies.js'
 import { prepareModel } from '../shared/morphora.js'
 import { corps } from '../world/demon-slayer/character/corps-cast.js'
@@ -39,9 +41,39 @@ export async function bustStudio() {
   scene.add(key, rim, new T.HemisphereLight('#ffffff', '#a08a94', 2.5))
   const lens = new T.PerspectiveCamera(20, 1, 0.1, 8)
   const face = new T.Vector3()
+  function thumbnail() {
+    const sheet = Object.assign(document.createElement('canvas'), { width: small, height: small })
+    const ink = sheet.getContext('2d')
+    ink.imageSmoothingQuality = 'high'
+    ink.drawImage(canvas, 0, 0, small, small)
+    return sheet.toDataURL('image/webp', 0.92)
+  }
 
   return {
     async shoot(id) {
+      if (castRealm.has(id)) {
+        await prepareFighter(id)
+        const model = fighterModel(id)
+        try {
+          model.actor.rotation.y = -0.65
+          scene.add(model.actor)
+          const offset = Math.sin(-0.65) * model.focusZ
+          const depth = Math.cos(-0.65) * model.focusZ
+          const away = model.portraitDistance ?? model.size * 1.82
+          const y = model.eye - 0.018 * model.size
+          lens.far = Math.max(8, away * 3)
+          lens.position.set(offset, y + 0.045, depth + away)
+          lens.lookAt(offset, y, depth)
+          lens.updateProjectionMatrix()
+          await renderer.compileAsync(scene, lens)
+          renderer.render(scene, lens)
+          return thumbnail()
+        } finally {
+          lens.far = 8
+          lens.updateProjectionMatrix()
+          model.dispose()
+        }
+      }
       const base = isTraveler(id) ? id : 'male'
       await prepareModel(base)
       const avatar = travelerAvatar(base, isTraveler(id) ? undefined : id)
@@ -67,14 +99,7 @@ export async function bustStudio() {
         renderer.render(scene, lens)
         await new Promise(requestAnimationFrame)
         renderer.render(scene, lens)
-        const sheet = Object.assign(document.createElement('canvas'), {
-          width: small,
-          height: small,
-        })
-        const ink = sheet.getContext('2d')
-        ink.imageSmoothingQuality = 'high'
-        ink.drawImage(canvas, 0, 0, small, small)
-        return sheet.toDataURL('image/webp', 0.92)
+        return thumbnail()
       } finally {
         avatar(scene, null)
         avatar.dispose()

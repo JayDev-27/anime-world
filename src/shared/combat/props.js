@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { fighters } from '../cast/techniques.js'
 import { femaleTitan } from '../../world/attack-on-titan/character/annie.js'
 import { guardian } from '../../world/naruto/character/aura.js'
 import { greatToad } from '../../world/naruto/character/toad.js'
@@ -202,6 +203,11 @@ const builders = {
   susanoo,
   windmill,
   giant,
+  'steel-beam': () => metal(({ add }, root) => {
+    add(root, 0x5a5364, new T.BoxGeometry(0.053, 0.25, 2.75).translate(0, 0, 1.09))
+    for (const side of [-1, 1])
+      add(root, 0xbbacb3, new T.BoxGeometry(0.24, 0.045, 2.76).translate(0, side * 0.12, 1.09))
+  }),
   ...originalProps,
   ...slayerProps,
 }
@@ -214,6 +220,9 @@ export const makeProp = (name) => {
 }
 // What each character brings, so a realm prepares only its own party.
 export const carried = {
+  // Most realm weapons are skinned to the figure. Only removable props
+  // need a second mesh from the stage pool.
+  ...Object.fromEntries(fighters.map(({ id }) => [id, []])),
   male: ['katana-male', 'katana-male', 'golem'],
   female: ['katana-female', 'katana-female'],
   naruto: ['windmill', 'toad'],
@@ -222,6 +231,7 @@ export const carried = {
   kakashi: ['kunai', 'kunai', 'kunai'],
   itachi: ['shuriken', 'shuriken', 'shuriken', 'shuriken', 'shuriken', 'susanoo'],
   annie: ['cutter', 'cutter', 'giant'],
+  'ochaco-uraraka': ['steel-beam'],
   ...originalCarried,
   ...slayerCarried,
 }

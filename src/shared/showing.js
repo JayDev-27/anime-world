@@ -2,6 +2,7 @@ import { Vector3 } from 'three/webgpu'
 import { shows, moveOf } from './combat/kits.js'
 import { lengthOf, strike } from './combat/poses.js'
 import { bones, stage } from './combat/stage.js'
+import { preferences } from '../entry/settings.js'
 import { foley } from './sound.ts'
 
 const early = new Set(['gather', 'birds', 'chime', 'poof', 'rumble'])
@@ -17,7 +18,7 @@ const { sin, cos, atan2 } = Math
  *   open(x, z)       is there room here
  */
 export function showing(scene, { floor, open = () => true }) {
-  const fx = stage(scene, false)
+  const fx = stage(scene, false, preferences)
   const ready = new Set()
   const turns = new Map()
   const from = new Vector3(),

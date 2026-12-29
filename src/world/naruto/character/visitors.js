@@ -91,7 +91,7 @@ export function encounters(scene, folk, caption = document.getElementById('conve
         a.model.dispose()
         a.model = undefined
       }
-      if (!a.model && !a.failed && a.id !== hero && distance < closest) {
+      if (!a.model && !a.failed && a.id !== hero && a.design !== hero && distance < closest) {
         candidate = a
         closest = distance
       }
@@ -122,7 +122,7 @@ export function encounters(scene, folk, caption = document.getElementById('conve
       const distance = pos ? Math.hypot(a.x - pos.x, a.z - pos.z) : Infinity
       // Changing heroes while standing on a meeting point must never
       // surround the player with a newly spawned collision circle.
-      a.present = a.id !== follow.hero && (!a.design || !!a.model) && distance < 30 && distance >= 0.53
+      a.present = a.id !== follow.hero && (!a.design || (a.design !== follow.hero && !!a.model)) && distance < 30 && distance >= 0.53
       if (!a.present) {
         a.shade?.removeFromParent()
         if (a.design || a.id !== follow.hero) a.model?.actor.removeFromParent()

@@ -1,0 +1,13 @@
+import { realms } from '../realm-path.js'
+import { techniques as academy } from '../../world/my-hero-academia/character/techniques.js'
+
+// Plain cards and move descriptions are independent of meshes and shaders.
+// Only the body of a selected guest and the local residents are constructed.
+const books = { academy }
+export const fighters = Object.entries(books).flatMap(([realm, rows]) =>
+  rows.map(({ id, name, color, skill, note }) => ({
+    id, name, color, skill, note, realm, home: realms[realm][0], hint: 'Plays in free roam',
+  })),
+)
+export const disciplines = Object.values(books).flat()
+export const castRealm = new Map(fighters.map(({ id, realm }) => [id, realm]))

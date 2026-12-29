@@ -1,0 +1,107 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Group, PerspectiveCamera, Scene, Vector3 } from 'three/webgpu'
+import { prepareFighter, fighterModel } from '../src/shared/cast/playable.js'
+import { galleries } from '../src/shared/cast/roster.js'
+import { fighters } from '../src/shared/cast/techniques.js'
+import { castKits } from '../src/shared/combat/cast-kits.js'
+import { bones, stage } from '../src/shared/combat/stage.js'
+import { strike, lengthOf } from '../src/shared/combat/poses.js'
+import { activeAlly, party, setParty, setAlly, unlocked } from '../src/shared/allies.js'
+import { untilAborted } from '../src/shared/realm-life.js'
+import { mount, mounted } from '../src/shared/cast/anchors.js'
+
+test('free-roam appearances never create a story bond or enlarge a party', () => {
+  const members = fighters.map(({ id }) => id)
+  const story = () => ({ data: { bonds: Object.fromEntries(members.map((id) => [id, 2])) } })
+  assert.equal(unlocked(story, true).size, 0)
+  assert.deepEqual(setParty(members), members.slice(0, 4))
+  setAlly(members[0])
+  assert.equal(activeAlly(), party()[0])
+  setAlly(null)
+})
+
+test('a stale model release cannot detach the next fighter from a moving rig', () => {
+  const root = new Group(), current = {}
+  const stale = mount(root, {})
+  const release = mount(root, current)
+  stale()
+  assert.equal(mounted(root), current)
+  release()
+  assert.equal(mounted(root), undefined)
+})
+
+for (const gallery of galleries) {
+  if (!fighters.some((f) => f.realm === gallery.id)) continue
+  test(gallery.id + ' plays every combo beat and power, including effects and interruption', async () => {
+    const actors = fighters.filter((f) => f.realm === gallery.id)
+    const { cast } = await gallery.load()
+    const names = ({ id, name }) => [id, name]
+    assert.deepEqual(actors.map(names), cast.map(names))
+    const scene = new Scene()
+    const camera = new PerspectiveCamera()
+    camera.position.set(2, 4, 7)
+    const scope = new globalThis.AbortController()
+    const fx = untilAborted(scope.signal, () => stage(scene, false))
+    const root = scene.getObjectByName('Combat effects')
+    const from = new Vector3(8, 4, 12), to = new Vector3(8, 4, 17)
+    const aim = { from, to, yaw: 0, floor: () => 4 }
+    for (const { id } of actors) {
+      await prepareFighter(id)
+      const model = fighterModel(id)
+      assert.equal(model.id, id)
+      assert.equal(model.contact.visible, false)
+      const actor = model.actor
+      const body = { root: actor, rig: bones(model.rig) }
+      scene.add(actor)
+      const kit = castKits[id]
+      assert.equal(kit.length, 5)
+      for (const attack of kit) {
+        assert.ok(attack.cool > 0 && attack.fly >= 0 && attack.rest > 0)
+        const clips = [attack.move].flat()
+        if (!attack.slot) assert.ok(clips.length >= 3)
+        for (const [step, key] of clips.entries()) {
+          const run = fx.play(attack, { ...aim, step })
+          assert.ok(run.pieces.length, attack.id)
+          assert.ok(lengthOf(key) >= run.hit)
+          let shown = false
+          for (let i = 0; i < 8; i++) {
+            const age = run.wind * [0.12, 0.45, 0.81, 1][i] ||
+              [run.wind + (run.hit - run.wind) * 0.5, run.hit + 0.04,
+                run.hit + attack.rest * 0.45, run.end + 0.13][i - 4]
+            const dt = age - run.age
+            actor.position.copy(from)
+            model.animate(Math.min(dt, 1 / 30), 0)
+            const pose = strike(body.rig, key, Math.min(age, lengthOf(key)))
+            actor.rotation.y = pose.spin * 2 * Math.PI
+            actor.position.y += pose.lift
+            actor.updateMatrixWorld(true)
+            fx.draw(dt, camera, body)
+            for (const node of root.children) {
+              shown ||= node.visible
+              node.updateMatrix()
+              assert.ok(node.matrix.elements.every(Number.isFinite), attack.id + ' effect placement')
+              for (const value of Object.values(node.userData.fx || {})) {
+                if (typeof value === 'number') assert.ok(Number.isFinite(value), attack.id + ' shader')
+                if (value.isColor) assert.ok(value.toArray().every(Number.isFinite), attack.id + ' color')
+              }
+            }
+            for (const v of [run.hand, run.off, run.heel, run.toe, run.eye])
+              assert.ok(v.toArray().every(Number.isFinite), id + ' attachment')
+          }
+          assert.ok(shown, attack.id)
+          assert.equal(fx.runs.size, 0)
+          assert.equal(root.children.length, 0)
+        }
+        fx.play(attack, aim)
+        fx.draw(attack.wind * 0.65, camera, body)
+        fx.clear()
+        assert.equal(fx.hiding, false)
+        assert.equal(root.children.length, 0)
+      }
+      model.dispose()
+    }
+    scope.abort()
+    assert.equal(root.parent, null)
+  })
+}

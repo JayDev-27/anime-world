@@ -1,3 +1,4 @@
+import { fighters } from './cast/techniques.js'
 import { chapters, errands, skills } from '../story/quest.js'
 import { inStory, readCampaign } from '../story/record.ts'
 import { onRealmExit } from './realm-life.js'
@@ -154,6 +155,7 @@ export const allies = [
   ].map(([id, name, color, note, skill]) =>
     ally(id, name, 'Swordsmith Village', color, note, 'Plays in free roam', skill),
   ),
+  ...fighters,
 ]
 
 // Everyone is free to play. Only the campaign holds people back until the
@@ -164,7 +166,7 @@ export function unlocked(read = readCampaign, story = inStory()) {
   for (const { id } of travelers) {
     try {
       const { bonds } = read(id).data
-      for (const a of allies) if (bonds[a.id] >= 2) open.add(a.id)
+      for (const a of allies) if (!a.realm && bonds[a.id] >= 2) open.add(a.id)
     } catch {
       /* Storage is optional */
     }
@@ -178,6 +180,7 @@ export function unlocked(read = readCampaign, story = inStory()) {
 const phone = !!globalThis.matchMedia?.('(pointer: coarse)').matches
 export const partySize = phone ? 2 : 4
 export const everyone = [...travelers, ...allies]
+const freeAllyIds = new Set(allies.map((a) => a.id))
 export const isTraveler = (id) => travelers.some((t) => t.id === id)
 // Each keeps its own list, so playing on a phone never cuts a party of four.
 const partyKey = 'anime-world:party'
@@ -239,7 +242,8 @@ export function activeAlly() {
       current = null
     }
   }
-  return unlocked().has(current) ? current : null
+  if (!current) return null
+  return (inStory() ? unlocked() : freeAllyIds).has(current) ? current : null
 }
 const listeners = new Set()
 export function onParty(fn) {

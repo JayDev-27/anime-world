@@ -1,5 +1,5 @@
 import { Color, Euler, Group, MathUtils, Matrix4, Quaternion, Vector3 } from 'three/webgpu'
-import { preferences } from '../../entry/settings.js'
+import { locate } from '../cast/anchors.js'
 import { createAlly } from '../guest.js'
 import { onRealmExit } from '../realm-life.js'
 import { effects } from './effects.js'
@@ -33,7 +33,7 @@ const turn = new Quaternion(),
 // Runs the effects of any number of attacks. It knows nothing about keys,
 // cooldowns or enemies, so a duel or a cutscene can use it as well.
 // Only the traveler's own stage may say whether their sword is drawn.
-export function stage(scene, traveler = true) {
+export function stage(scene, traveler = true, preferences = { flashes: true }) {
   const root = new Group()
   root.name = 'Combat effects'
   // A held backdrop must not freeze these.
@@ -134,6 +134,8 @@ export function stage(scene, traveler = true) {
       hand: from.clone().setY(from.y + 1.2),
       off: from.clone().setY(from.y + 1.2),
       heel: from.clone(),
+      toe: from.clone(),
+      scale: 1,
       eye: from.clone().setY(from.y + 1.6),
       seed: Math.random() * 40,
       soil: new Color('#7d6248'),
@@ -266,12 +268,15 @@ export function stage(scene, traveler = true) {
         const [a, b] = body.rig.limbs
         const right = a.s < 0 ? a : b,
           left = a.s < 0 ? b : a
-        hand(right, s.hand)
-        hand(left, s.off)
-        right.foot.getWorldPosition(s.heel)
-        body.rig.head.localToWorld(s.eye.set(0, 0.12, 0.06))
+        if (!locate(body.root, s)) {
+          hand(right, s.hand)
+          hand(left, s.off)
+          right.foot.getWorldPosition(s.heel)
+          left.foot.getWorldPosition(s.toe)
+          body.rig.head.localToWorld(s.eye.set(0, 0.12, 0.06))
+        }
       }
-      if (!s.release && s.age >= s.wind) s.release = s.hand.clone()
+      if (!s.release && s.age >= s.wind) s.release = s[s.attack.hand || 'hand'].clone()
       for (const p of s.pieces) {
         const on = s.age >= p.t0 && s.age < p.t1
         if (!on) {

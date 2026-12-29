@@ -1,4 +1,5 @@
 import { Euler, MathUtils, Quaternion } from 'three'
+import { castMoves } from './cast-poses.js'
 import { slayerMoves } from './slayer-poses.js'
 
 // Attack animations for the skeleton that every character shares. A pose is
@@ -1352,16 +1353,20 @@ export const moves = {
 }
 
 // Turn the frames into one list per joint, so a frame names only what changes.
-const channels = Object.fromEntries(
-  Object.entries(moves).map(([id, frames]) => {
+Object.defineProperties(moves, Object.getOwnPropertyDescriptors(castMoves))
+const channels = new Map()
+function channel(id) {
+  if (!channels.has(id)) {
+    const frames = moves[id]
     const tracks = {}
     for (const [t, pose] of frames)
       for (const [k, v] of Object.entries(pose))
         (tracks[k] ??= []).push([t, typeof v === 'number' ? [v] : v])
-    return [id, { tracks, length: frames.at(-1)[0] }]
-  }),
-)
-export const lengthOf = (id) => channels[id].length
+    channels.set(id, { tracks, length: frames.at(-1)[0] })
+  }
+  return channels.get(id)
+}
+export const lengthOf = (id) => channel(id).length
 
 const out = [0, 0, 0, 0]
 function sample(track, t) {
@@ -1385,7 +1390,7 @@ const set = (joint, x, y, z, w) => joint.quaternion.slerp(turn.setFromEuler(eule
 // Lay the animation over a solved skeleton. Returns what the whole body does:
 // metres up and forward, turns, and how strongly the pose applies.
 export function strike({ hips, chest, head, limbs }, id, t, whole = lengthOf(id)) {
-  const { tracks } = channels[id]
+  const { tracks } = channel(id)
   const weight = clamp(t / 0.06, 0, 1) * clamp((whole - t) / 0.2, 0, 1)
   const w = weight * weight * (3 - 2 * weight)
   if (tracks.hips) {
