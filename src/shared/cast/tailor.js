@@ -94,9 +94,9 @@ export function tailor({ t, pelvis, limbs }, d) {
     [1534, 54, 55, 0, 11]], 20)
   if (athletic) {
     for (const s of sides) {
-      t.ball(top, [s * 75, 1292, 80], [90, 72, 37 * athletic], [0, s * 0.18, -0.18 * s], 18)
+      t.ball(top, [s * 75, 1292, 69], [91, 68, 38 * athletic], [0, s * 0.18, -0.18 * s], 18)
       for (let j = 0; j < 3; j++)
-        t.ball(top, [s * 37, 1203 - 67 * j, 83], [37, 38, 24 * athletic], [0, 0.15 * s, 0], 14)
+        t.ball(top, [s * 43, 1202 - 65 * j, 79 - 3 * j], [46, 41, 19 * athletic], [0, 0.22 * s, s * 0.13], 18)
     }
   }
   pelvis.loft(d.hips || pants, [[839, 91, 72, 0, -12], [872, 138, 97, 0, -10],

@@ -7,7 +7,7 @@ import templates from '../src/shared/cast/morphora.json' with { type: 'json' }
 
 const referenceRoot = 'references/Character-References/'
 const roster = [
-  [15, 'academy', 8], [14, 'frieren', 8],
+  [15, 'academy', 8], [14, 'frieren', 8],  [13, 'tempest', 8],  [12, 'alchemy', 8],
 ]
 test('the character viewer starts with the newest realm, without changing the campaign', async () => {
   assert.deepEqual(galleries.map(({ number, id }) => [number, id]), roster.map(([n, id]) => [n, id]))

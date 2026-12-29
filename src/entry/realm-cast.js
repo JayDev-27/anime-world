@@ -25,6 +25,7 @@ export function realmCast(dialog, stage, back) {
       <h3></h3>
       <p></p>
       <div class="cast-size"><strong></strong> <span></span></div>
+      <div class="cast-forms"></div>
     </div>
     <div class="cast-controls">
       <div role="group" aria-label="Framing">${button('Full body', 'frame', 0, true)}${button('Face', 'frame', 1, false)}</div>
@@ -38,10 +39,10 @@ export function realmCast(dialog, stage, back) {
   const chooser = $('select')
   const grid = $('.cast-grid')
   const opts = { face: false, motion: 0 }
-  function choose(n, focus = false) {
+  function choose(n, focus = false, alternate = false) {
     const entry = collection.cast[n]
     if (!entry || closed) return
-    const next = collection.create(entry.id)
+    const next = collection.create(entry.id, alternate)
     selected = n
     model = next
     stage.examine(model, opts)
@@ -53,8 +54,11 @@ export function realmCast(dialog, stage, back) {
     $('.cast-about small').textContent = pad(n + 1) + ' / ' + pad(collection.cast.length) + '   ·   ' + realms[chooser.value][0]
     $('.cast-about h3').textContent = entry.name
     $('.cast-about p').textContent = entry.role
-    $('.cast-size strong').textContent = entry.cm + ' cm'
-    $('.cast-size span').textContent = entry.measure || 'Model height'
+    const form = alternate ? entry.alternate : entry
+    $('.cast-size strong').textContent = form.cm + ' cm'
+    $('.cast-size span').textContent = form.measure || 'Model height'
+    $('.cast-forms').innerHTML = entry.alternate ?
+      button(entry.form, 'form', 0, !alternate) + button(entry.alternate.form, 'form', 1, alternate) : ''
   }
 
   async function open(id) {
@@ -86,7 +90,7 @@ export function realmCast(dialog, stage, back) {
       let i = 0
       function sample() {
         if (closed || version !== ticket) return
-        const temp = i === selected ? model : shelf.create(shelf.cast[i].id)
+        const temp = model.id === shelf.cast[i].id ? model : shelf.create(shelf.cast[i].id)
         try { stage.portraitOf(temp, shots[i]) }
         finally { if (temp !== model) temp.dispose() }
         if (++i < shots.length) stage.betweenFrames(sample)
@@ -109,10 +113,13 @@ export function realmCast(dialog, stage, back) {
     event.stopPropagation()
     const found = event.target.closest('button')
     if (!found) return
-    const { back: exit, spin, figure, frame, clip } = found.dataset
+    const { back: exit, spin, figure, frame, clip, form } = found.dataset
     if (exit !== undefined) return back()
     if (!collection) return
-    if (figure !== undefined) {
+    if (form !== undefined) {
+      choose(selected, false, form === '1')
+      $('[data-form="' + form + '"]').focus()
+    } else if (figure !== undefined) {
       if (selected !== Number(figure)) choose(Number(figure))
     } else if (spin) stage.spin(Number(spin) * Math.PI / 4)
     else if (frame !== undefined || clip !== undefined) {

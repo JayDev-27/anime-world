@@ -57,6 +57,14 @@ try {
       await $('.cast-grid button').nth(n).click()
       assert.equal(await $('.cast-about h3').innerText(), entry.name)
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+      if (entry.alternate) {
+        await $('[data-form="1"]').click()
+        assert.equal(await $('.cast-size strong').innerText(), entry.alternate.cm + ' cm')
+        await page.waitForTimeout(750)
+        await shot(entry.alternate.id)
+        await $('[data-form="0"]').click()
+        assert.equal(await $('.cast-size strong').innerText(), entry.cm + ' cm')
+      }
       count++
     }
     console.log(realm.id, cast.length, 'portraits')

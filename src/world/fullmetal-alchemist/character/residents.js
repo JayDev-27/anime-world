@@ -10,5 +10,13 @@ export const people=[
  ['Edna',-253,274,'That pier once held twelve fishing boats. I kept the mooring posts.'],
  ['Mina',-3,269,'People are coming back to rebuild. Watch for loose stones beside the pillars.'],
  ['Lev',260,264,'Follow the shade from the columns. The market opens at sunrise.'],
- ['Ona',251,16,'Only the foundation remains of the eastern library.']
+ ['Ona',251,16,'Only the foundation remains of the eastern library.'],
+ ["Edward Elric",-5,29,"If your automail starts clicking, head west. Winry can hear a loose pin a mile off.",undefined,'edward-elric'],
+ ["Alphonse Elric",-3,28,"When the westbound train goes by, you can see our old road through the orchard.",undefined,'alphonse-elric'],
+ ["Winry Rockbell",-254,-8,"Leave those parts on the bench. I’m still fitting the knuckles on this hand.",undefined,'winry-rockbell'],
+ ["Roy Mustang",2,-17,"Central Command keeps the rail schedules in the staff office.",undefined,'roy-mustang'],
+ ["Riza Hawkeye",-3,-53,"Leave a clear path to the arch. I need a view of the court from here.",3,'riza-hawkeye'],
+ ["Scar",3,273,"The stones can be replaced. Remember the people who lived here.",undefined,'scar'],
+ ["Ling Yao",259,19,"I crossed the desert for answers. I could really use a bowl of rice first.",undefined,'ling-yao'],
+ ["Alex Louis Armstrong",-4,-225,"My family has sent supplies north for generations. Take a coat before you go.",undefined,'alex-louis-armstrong'],
 ]

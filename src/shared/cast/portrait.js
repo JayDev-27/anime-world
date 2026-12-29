@@ -92,7 +92,7 @@ export function portrait(design) {
     ctx.translate(0, lid - 5)
     line(top, heavy ? dark : hollow, heavy ? 7 : 1.25)
     ctx.restore()
-    const sclera = shape(top + bottom + 'Z', face.sclera || '#fffaf6')
+    const sclera = shape(top + bottom + 'Z', (s === 1 ? face.rightSclera : null) || face.sclera || '#fffaf6')
     ctx.save()
     ctx.clip(sclera)
     const x = -w * 0.13, y = -(face.lookUp || 0)
@@ -162,10 +162,13 @@ export function portrait(design) {
 export function headShape(p, d) {
   const { skin, jaw = 1, chin = 1, nose = 1, elf = 0 } = d
   const rings = [
-    [-113, 7, 12, 53], [-107, 25, 29, 40], [-97, 44, 43, 31],
-    [-80, 65 * jaw, 62, 16], [-65, 76 * jaw, 74, 8], [-51, 83 * jaw, 83, 1],
-    [-44, 87, 87, -1], [-39, 90, 89, -2], [-35, 91, 91, -3],
-    [-27, 94, 95, -5], [-13, 96, 99, -7], [1, 97, 101, -8],
+    [-113, 7 * jaw, 12, 53], [-107, 25 * jaw, 29, 40], [-97, 44 * jaw, 43, 31],
+    // Blend angular jaws up into the cheek. A jump at -44 mm leaves
+    // a protruding rim just below the ears on broad faces.
+    [-80, 65 * jaw, 62, 16], [-65, 76 + 64 * (jaw - 1), 74, 8],
+    [-51, 83 + 51 * (jaw - 1), 83, 1], [-44, 87 + 40 * (jaw - 1), 87, -1],
+    [-39, 90 + 32 * (jaw - 1), 89, -2], [-35, 91 + 26 * (jaw - 1), 91, -3],
+    [-27, 94 + 16 * (jaw - 1), 95, -5], [-13, 96 + 5 * (jaw - 1), 99, -7], [1, 97, 101, -8],
     [15, 98, 103, -8], [33, 100, 107, -9], [55, 99, 108, -10],
     [85, 91, 100, -10], [110, 74, 81, -10], [130, 45, 54, -10], [140, 5, 7, -8],
   ]

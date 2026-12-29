@@ -3,15 +3,18 @@
 export const galleries = [
   { number: 15, id: 'academy', load: () => import('../../world/my-hero-academia/character/cast.js') },
   { number: 14, id: 'frieren', load: () => import('../../world/frieren/character/cast.js') },
+  { number: 13, id: 'tempest', load: () => import('../../world/tensura/character/cast.js') },
+  { number: 12, id: 'alchemy', load: () => import('../../world/fullmetal-alchemist/character/cast.js') },
 ]
 export async function loadCast(realm) {
   const gallery = galleries.find((entry) => entry.id === realm)
   if (!gallery) throw new RangeError('Unknown cast ' + realm)
   const [{ cast }, { castModel }] = await Promise.all([gallery.load(), import('./model.js')])
-  function create(id) {
+  function create(id, alternate = false) {
     const design = cast.find((d) => d.id === id)
     if (!design) throw new RangeError('Unknown portrait ' + id)
-    return castModel(design)
+    if (alternate && !design.alternate) throw new RangeError('Unknown form ' + id)
+    return castModel(alternate ? { name: design.name, ...design.alternate } : design)
   }
   return { cast, create }
 }

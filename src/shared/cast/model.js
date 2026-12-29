@@ -78,9 +78,10 @@ function rigFor(actor, d) {
       const curl = d.curlHand ?? 0.17
       const fold = Array.isArray(curl) ? curl[s > 0 ? 1 : 0] : curl
       if (!d.noHands) {
-        palm.hand(bind.hand, d.glove || d.skin, s, fold)
+        const glove = (s === -1 ? d.rightGlove : d.leftGlove) || d.glove || d.skin
+        palm.hand(bind.hand, glove, s, fold)
         // Close the gap left by the wrist ring when a glove curls into a fist.
-        if (fold > 0.62) palm.ball(d.glove || d.skin,
+        if (fold > 0.62) palm.ball(glove,
           [-s * 14, fem ? -91 : -51, 2], [33, 42, 44], null, 14)
       }
       return {
@@ -182,23 +183,25 @@ export function castModel(design) {
   const d = { skin: 0xffd0ab, hair: 0x261f32, top: 0x36405c, ...design }
   const actor = new T.Group()
   actor.name = d.id
-  const { bind, bones, parts, finish, rig } = rigFor(actor, d)
-  if (d.special) d.special(parts, d)
-  else {
+  const { bind, bones, parts, finish, rig, move } = d.creature ? d.creature(actor, d) : rigFor(actor, d)
+  if (!d.creature) {
     tailor(parts, d)
-    headShape(parts.h, d)
-    if (!d.bald) hair(parts.h, d)
+    if (!d.helmet) headShape(parts.h, d)
+    if (!d.bald && !d.helmet) hair(parts.h, d)
     d.detail?.(parts, d)
   }
   const geometry = finish()
-  const resources = attach(actor, bones, geometry, d.special ? null : portrait(d))
+  const resources = attach(actor, bones, geometry, d.creature || d.helmet ? null : portrait(d))
   const size = d.cm / 172
   actor.scale.setScalar(size)
-  const eye = (1720 - (1720 - bind.eye) * (d.headSize || 1)) * 0.001 * size
+  const eye = (d.eye ?? (1720 - (1720 - bind.eye) * (d.headSize || 1))) * 0.001 * size
+  const portraitDistance = d.portraitDistance ? d.portraitDistance * size : undefined
+  const focusZ = (d.focusZ ?? 0) * 0.001 * size
+  if (d.contact) resources.contact.scale.set(d.contact[0], d.contact[1], 1)
   const bounds = geometry.boundingBox.clone()
   bounds.min.multiplyScalar(size)
   bounds.max.multiplyScalar(size)
-  const animate = strideDriver({
+  const animate = move || strideDriver({
     ...rig, pump: true, legLength: (bind.hip - bind.ankle) / 1000, hipHeight: bind.hip / 1000,
     update(state) {
       rig.hip.position.y -= 0.103 - bind.ankle / 1000
@@ -217,7 +220,7 @@ export function castModel(design) {
   })
   animate(0, 0, false)
   return {
-    id: d.id, name: d.name, cm: d.cm, size, eye, bounds, actor, rig, clips,
+    id: d.id, name: d.name, cm: d.cm, size, eye, bounds, actor, rig, clips, portraitDistance, focusZ,
     animate, distance: resources.distance, damp: [resources.moisture], dispose: resources.dispose,
     triangles: geometry.index.count / 3,
   }

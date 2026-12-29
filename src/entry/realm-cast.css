@@ -282,3 +282,13 @@
     bottom: 17%;
   }
 }
+
+#characters .cast-forms:not(:empty) {
+  display: flex;
+  gap: 6px;
+  margin-top: 15px;
+}
+#characters .cast-forms button[aria-pressed=true] {
+  border-color: var(--cast-color);
+  color: var(--cast-color);
+}

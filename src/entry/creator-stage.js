@@ -91,6 +91,8 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     turn = views[view][2],
     zoom = 1,
     height = views[view][0],
+    focusZ = 0,
+    focusX = 0,
     distance = views[view][1],
     stride = 0,
     gait = 0,
@@ -205,8 +207,11 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     gait += (move - gait) * ease(7, dt)
     run += ((pose === 'run' ? 1 : 0) - run) * ease(5, dt)
     stride += gait * dt * (1.45 + 3.6 * run)
-    camera.position.set(0, height + distance * 0.035, distance)
-    camera.lookAt(0, height, 0)
+    const front = study && closeUp ? study.focusZ : 0
+    focusZ += (front * Math.cos(turn) - focusZ) * k
+    focusX += (front * Math.sin(turn) - focusX) * k
+    camera.position.set(focusX, height + distance * 0.035, distance + focusZ)
+    camera.lookAt(focusX, height, focusZ)
     shift += ((study ? 0 : gap()) - shift) * k
     sphere.material.color.lerp(mood, k)
     // Center the traveler in the space beside the panel.
@@ -331,8 +336,10 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     const distance = (model.portraitDistance ?? 1.69 * model.size) * Math.max(1, h / w)
     lens.aspect = w / h
     lens.far = Math.max(6, distance * 3)
-    lens.position.set(0, model.eye, distance)
-    lens.lookAt(0, model.eye, 0)
+    const cx = Math.sin(group.rotation.y) * model.focusZ
+    const cz = Math.cos(group.rotation.y) * model.focusZ
+    lens.position.set(cx, model.eye, distance + cz)
+    lens.lookAt(cx, model.eye, cz)
     lens.updateProjectionMatrix()
     renderer.render(booth, lens)
     const size = Math.min(w, h)

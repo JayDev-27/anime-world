@@ -12,5 +12,13 @@ export const people=[
  ['Alva',253,-243,'At sunset you can see every colour in the rose window.'],
  ['Ivo',260,29,'Go right past the first wall. The crystal at the centre is your way back.'],
  ['Enid',253,278,'The lion market used to meet at the feet of these pillars.'],
- ['Linn',124,-110,'Turn south at the last arch and follow the ridge into the forest.']
+ ['Linn',124,-110,'Turn south at the last arch and follow the ridge into the forest.'],
+ ["Rimuru Tempest",0.5,10,"I like walking the city before the stalls open. Meet me by the lake after the council.",undefined,'rimuru-tempest'],
+ ["Veldora Tempest",-254,-251,"This is a fine spot for training. Mind the crystal shelves when you turn.",undefined,'veldora-tempest'],
+ ["Shion",2,-51,"The hall is open. Leave a clear path for the visitors.",5.11,'shion'],
+ ["Benimaru",84,60,"The upper stands have the best view of the ring. Train below when you are ready.",undefined,'benimaru'],
+ ["Shuna",2,67,"Follow the bunting all the way down the market. The cloth sellers are at the far end.",undefined,'shuna'],
+ ["Milim Nava",130,-108,"The arch looks tiny from the air. Want to race me to the next one?",undefined,'milim-nava'],
+ ["Ranga",-254,13,"Ranga raises his ears toward the trail through the great forest.",undefined,'ranga'],
+ ["Diablo",-2,-25,"The council meets at the hall. I can show you the garden route.",undefined,'diablo'],
 ]
