@@ -1,3 +1,5 @@
+import { guestPosts } from './guest-posts.js'
+import { loadCast } from '../../../shared/cast/roster.js'
 import { lay } from '../../../shared/combat/bystanders.js'
 import { contactShade } from '../../../render/contact.ts'
 import * as T from 'three'
@@ -29,6 +31,7 @@ export const meetings = [
   },
   {
     id: 'sasuke',
+    design: 'sasuke-uchiha',
     x: 92.81,
     z: 11.9,
     yaw: -0.4,
@@ -42,24 +45,26 @@ export const meetings = [
     line: 'The shrine is east of here. If the road seems familiar, look again at the shadows.',
   },
 ]
-export function encounters(scene, folk) {
-  let elapsed = 0
-  const caption = document.getElementById('conversation')
-  const pool = meetings.map((a) => ({ ...a, heading: a.yaw }))
+export function encounters(scene, folk, caption = document.getElementById('conversation')) {
+  let elapsed = 0, closed = false, fetching = false, library
+  const pool = [...meetings, ...guestPosts].map((a) => ({
+    ...a, heading: a.yaw, y: groundLevel(a.x, a.z), bond: meetings.includes(a),
+  }))
   const shadow = new T.CircleGeometry(0.48, 22).rotateX(-Math.PI / 2)
   const ink = contactShade(0x291f23, 0.53)
   const portrait = new T.PerspectiveCamera()
   let near, speaking
   function frame(view) {
     if (!speaking) return view
-    const { model, x, z, yaw } = speaking
+    const { model, x, y, z, yaw, design } = speaking
     const scale = model.size
-    const distance = scale * Math.max(1.27, 0.875 / view.aspect)
+    const eye = y + (design ? model.eye : 1.6 * scale)
+    const distance = Math.max(scale * 1.27, (model.portraitDistance || 0) * 0.68, 0.875 * scale / view.aspect)
     const dx = Math.sin(yaw),
       dz = Math.cos(yaw)
     portrait.copy(view, false)
-    portrait.position.set(x + dx * distance, 1.6 * scale, z + dz * distance)
-    portrait.lookAt(x, 1.48 * scale, z)
+    portrait.position.set(x + dx * distance, eye, z + dz * distance)
+    portrait.lookAt(x, eye - 0.12 * scale, z)
     return portrait
   }
   function clear(x, z) {
@@ -67,7 +72,7 @@ export function encounters(scene, folk) {
   }
   function talk() {
     if (!near) return
-    if (speaking === near) api.onBond?.(near.id)
+    if (speaking === near && near.bond) api.onBond?.(near.id)
     speaking = speaking === near ? null : near
     caption.hidden = !speaking
     if (speaking) {
@@ -75,21 +80,55 @@ export function encounters(scene, folk) {
       caption.dataset.speaker = speaking.model.name
     }
   }
+  // Preload the library on approach and build at most one nearby skin
+  // per frame. Old campaign companions remain owned by the party controller.
+  function prepare(pos, hero) {
+    let candidate, closest = 45
+    for (const a of pool) {
+      if (!a.design) continue
+      const distance = Math.hypot(a.x - pos.x, a.z - pos.z)
+      if (a.model && distance > 99) {
+        a.model.dispose()
+        a.model = undefined
+      }
+      if (!a.model && !a.failed && a.id !== hero && distance < closest) {
+        candidate = a
+        closest = distance
+      }
+    }
+    if (!candidate) return
+    if (!fetching) {
+      fetching = true
+      loadCast('leaf').then((result) => {
+        if (!closed) library = result
+      }).catch((error) => console.warn('Could not prepare the village cast', error))
+    }
+    if (!library) return
+    try {
+      candidate.model = library.create(candidate.design)
+    } catch (error) {
+      candidate.failed = true
+      console.warn('Could not prepare ' + candidate.id, error)
+    }
+  }
   function update(pos, dt, follow) {
+    if (closed) return
+    if (pos) prepare(pos, follow.hero)
     near = null
+    let nearest = 3.05
     elapsed += dt
     const visible = []
     for (const a of pool) {
       const distance = pos ? Math.hypot(a.x - pos.x, a.z - pos.z) : Infinity
       // Changing heroes while standing on a meeting point must never
       // surround the player with a newly spawned collision circle.
-      a.present = a.id !== follow.hero && distance < 30 && distance >= 0.53
+      a.present = a.id !== follow.hero && (!a.design || !!a.model) && distance < 30 && distance >= 0.53
       if (!a.present) {
         a.shade?.removeFromParent()
-        if (a.id !== follow.hero) a.model?.actor.removeFromParent()
+        if (a.design || a.id !== follow.hero) a.model?.actor.removeFromParent()
         continue
       }
-      // Reuse the portrait rig. Only one actor of each identity exists.
+      // The legacy actor already has its own scale inside its root group.
       if (!a.model) {
         a.model = follow.companion(a.id)
         a.shade = new T.Mesh(shadow, ink)
@@ -97,22 +136,37 @@ export function encounters(scene, folk) {
       }
       const { actor, animate } = a.model
       if (actor.parent !== scene) scene.add(actor)
-      if (!a.shade.parent) scene.add(a.shade)
+      if (a.shade && !a.shade.parent) scene.add(a.shade)
       const at = 'visitor-' + a.id
-      a.laid = folk?.meet(at, a.x, groundLevel(a.x, a.z), a.z)
-      if (distance < 3.05 && (!folk || folk.speaks(at))) near = a
+      a.laid = folk?.meet(at, a.x, a.y, a.z)
+      actor.visible = a.present = a.laid !== null
+      if (a.shade) a.shade.visible = a.present
+      if (!a.present) continue
+      if (distance < nearest && (!folk || folk.speaks(at))) {
+        nearest = distance
+        near = a
+      }
       visible.push(a.id)
       const face = distance < 5.6 ? Math.atan2(pos.x - a.x, pos.z - a.z) : a.heading
       const turn = face - a.yaw
       a.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 6))
-      actor.position.set(a.x, groundLevel(a.x, a.z), a.z)
+      actor.position.set(a.x, a.y, a.z)
       lay(actor, a.yaw, a.laid)
-      actor.visible = a.shade.visible = a.laid !== null
-      actor.scale.setScalar(a.laid?.scale ?? 1)
-      a.shade.position.copy(actor.position)
-      a.shade.position.y += 0.029
+      actor.scale.setScalar((a.design ? a.model.size : 1) * (a.laid?.scale ?? 1))
+      if (a.shade) {
+        a.shade.position.copy(actor.position)
+        a.shade.position.y += 0.029
+      } else a.model.distance(distance > 23, false)
       animate(dt, 0, false)
-      if (speaking === a && a.model.face) {
+      if (a.design && !a.laid?.still) {
+        const { head, limbs } = a.model.rig
+        head.rotation.y += 0.077 * Math.sin(elapsed * 0.99 + a.x)
+        if (speaking === a) {
+          head.rotation.x += 0.053 * Math.sin(elapsed * 3.08)
+          limbs[1].arm.rotation.x -= 0.21 + 0.09 * Math.cos(elapsed * 3)
+          limbs[1].elbow.rotation.x -= 0.62
+        }
+      } else if (speaking === a && a.model.face) {
         a.model.face(elapsed, false, 0, {
           open: 0.35 + 0.32 * Math.sin(elapsed * 17),
           smile: 0.56,
@@ -130,8 +184,24 @@ export function encounters(scene, folk) {
     const ids = visible.join(' ')
     if (caption.dataset.nearby !== ids) caption.dataset.nearby = ids
   }
+  function dispose() {
+    if (closed) return
+    closed = true
+    library = speaking = near = null
+    for (const a of pool) {
+      a.shade?.removeFromParent()
+      if (a.design) a.model?.dispose()
+      a.model = undefined
+      a.present = false
+    }
+    shadow.dispose()
+    ink.dispose()
+    caption.hidden = true
+    caption.dataset.nearby = ''
+  }
   const api = {
     update,
+    dispose,
     clear,
     talk,
     frame,

@@ -7,24 +7,48 @@ import templates from '../src/shared/cast/morphora.json' with { type: 'json' }
 
 const referenceRoot = 'references/Character-References/'
 const roster = [
-  [15, 'academy', 8], [14, 'frieren', 8],  [13, 'tempest', 8],  [12, 'alchemy', 8],  [11, 'ghoul', 8],  [10, 'titan', 9],  [9, 'dragon', 8],  [8, 'chainsaw', 8],  [7, 'solo', 8],  [6, 'jjk', 10],  [5, 'bleach', 12],  [4, 'clover', 10],  [2, 'water', 9],
+  // Realm order, internal key, individual designs, equipment or body variants.
+  [15, 'academy', 8, 0],
+  [14, 'frieren', 8, 0],
+  [13, 'tempest', 8, 1],
+  [12, 'alchemy', 8, 0],
+  [11, 'ghoul', 8, 1],
+  [10, 'titan', 9, 1],
+  [9, 'dragon', 8, 0],
+  [8, 'chainsaw', 8, 1],
+  [7, 'solo', 8, 2],
+  [6, 'jjk', 10, 2],
+  [5, 'bleach', 12, 3],
+  [4, 'clover', 10, 5],
+  [2, 'water', 9, 6],
+  [1, 'leaf', 8, 6],
 ]
 test('the character viewer starts with the newest realm, without changing the campaign', async () => {
   assert.deepEqual(galleries.map(({ number, id }) => [number, id]), roster.map(([n, id]) => [n, id]))
   await assert.rejects(loadCast('never-a-realm'), RangeError)
   const ids = new Set()
-  for (const [, realm, count] of roster) {
+  const forms = new Set()
+  for (const [, realm, count, alts] of roster) {
     assert.ok(realms[realm])
     const library = await loadCast(realm)
     assert.equal(library.cast.length, count)
+    assert.equal(library.cast.filter((d) => d.alternate).length, alts, realm)
     assert.throws(() => library.create('never-a-character'), RangeError)
     for (const d of library.cast) {
       assert.match(d.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
       assert.ok(!ids.has(d.id), d.id)
       ids.add(d.id)
       assert.ok(d.name && d.role && d.cm > 0)
+      if (d.alternate) {
+        assert.match(d.alternate.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+        assert.ok(!forms.has(d.alternate.id))
+        forms.add(d.alternate.id)
+      }
     }
   }
+  assert.equal(ids.size, 122)
+  assert.equal(forms.size, 28)
+  assert.equal(new Set([...ids, ...forms]).size, 150)
 })
 
 test('Morphora extraction has two different complete finger poses and valid indices', () => {

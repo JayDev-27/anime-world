@@ -14,6 +14,7 @@ export const galleries = [
   { number: 5, id: 'bleach', load: () => import('../../world/bleach/character/cast.js') },
   { number: 4, id: 'clover', load: () => import('../../world/black-clover/character/reference-cast.js') },
   { number: 2, id: 'water', load: () => import('../../world/one-piece/character/cast.js') },
+  { number: 1, id: 'leaf', load: () => import('../../world/naruto/character/cast.js') },
 ]
 export async function loadCast(realm) {
   const gallery = galleries.find((entry) => entry.id === realm)

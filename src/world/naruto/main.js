@@ -7,7 +7,7 @@ import { combat } from '../../shared/combat/controller.js'
 import { impact, reactions } from '../../render/reactions.ts'
 import { timeline } from '../../render/timeline.ts'
 import { device } from '../../render/device.ts'
-import { listenRealm, ownRenderer } from '../../shared/realm-life.js'
+import { listenRealm, onRealmExit, ownRenderer } from '../../shared/realm-life.js'
 import { sightline } from './maps/sightline.js'
 import { villageViews } from './maps/sun-screen.js'
 import { realmGate, arriving } from '../../shared/realm-gate.js'
@@ -115,6 +115,7 @@ export async function village() {
   const gates = entrances(b, kit)
   const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
   const visitors = encounters(scene, folk)
+  onRealmExit(visitors.dispose)
   const population = new T.Group()
   scene.add(population)
   const pedestrians = traffic()

@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three/webgpu'
@@ -27,7 +28,7 @@ test('all nine crew posts support an approach, a correctly framed conversation a
     }
     const p = { x: x + Math.sin(yaw), y, z: z + Math.cos(yaw) }
     tick(p)
-    await new Promise((resolve) => setImmediate(resolve))
+    await setImmediate()
     const person = tick(p)
     const model = scene.getObjectByName(id)
     assert.ok(model?.visible, name)
