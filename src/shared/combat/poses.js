@@ -1389,10 +1389,15 @@ const set = (joint, x, y, z, w) => joint.quaternion.slerp(turn.setFromEuler(eule
 
 // Lay the animation over a solved skeleton. Returns what the whole body does:
 // metres up and forward, turns, and how strongly the pose applies.
-export function strike({ hips, chest, head, limbs }, id, t, whole = lengthOf(id)) {
+export function strike({ hips, chest, head, limbs, beast }, id, t, whole = lengthOf(id)) {
   const { tracks } = channel(id)
   const weight = clamp(t / 0.06, 0, 1) * clamp((whole - t) / 0.2, 0, 1)
   const w = weight * weight * (3 - 2 * weight)
+  if (beast) {
+    // The quadruped's gait and contact pose have their own joint constraints.
+    const rise = tracks.lift ? sample(tracks.lift, t)[0] * w : 0
+    return { weight: w, lift: rise, spin: tracks.spin ? sample(tracks.spin, t)[0] : 0 }
+  }
   if (tracks.hips) {
     const [x, y, z] = sample(tracks.hips, t)
     set(hips, x, y, z, w)

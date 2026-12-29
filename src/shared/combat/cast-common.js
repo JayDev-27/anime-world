@@ -77,7 +77,7 @@ export function spray(s, { tone = s.color, count = 1, width = 0.023,
       a.lerpVectors(p, b, Math.max(0, t - 0.29))
       b.lerpVectors(p, b, Math.max(0.025, t))
       span(m, f, a, b, width * fade(u))
-      Object.assign(f, { k: u, sway: 0, rise, hot: 1.53, alpha: fade(u, 0.04, 0.69) })
+      Object.assign(f, { k: u, sway: 0, rise, core: 1, hot: 1.08, alpha: fade(u, 0.04, 0.69) })
       f.tone.set(tone)
       f.edge.set(edge)
     })
@@ -151,4 +151,34 @@ export const common = {
     flame(s, { radius: s.radius * 0.79, dark: !!s.attack.dark })
     boom(s, s.to, s.radius)
   },
+}
+
+export function sphere(s, { tone = s.color, edge = '#0e091e', radius = s.radius * 0.75,
+  at = 'to', high = radius * 0.72, from = 0.05, until = s.hit + 0.24, alpha = 0.95 } = {}) {
+  s.put('eclipse', from, until, (u, _, m, f) => {
+    m.position.copy(s[at])
+    m.position.y += high
+    m.rotation.y = u * 2
+    m.scale.setScalar(Math.max(0.002, radius * fade(u, 0.49, 0.74)))
+    Object.assign(f, { k: u, seed: s.seed, spin: 13, alpha: fade(u, 0.12, 0.86) * alpha })
+    f.tone.set(tone)
+    f.edge.set(edge)
+  })
+}
+export function whirl(s, tone = s.color, height = 0.071, radius = s.radius) {
+  s.put('swirl', 0, s.end, (u, _, m, f) => {
+    m.position.copy(s.to)
+    m.position.y += height
+    m.rotation.set(-pi / 2, 0, -u * 3.3)
+    m.scale.setScalar(Math.max(0.005, radius * 2.53 * fade(u, 0.29, 0.74)))
+    Object.assign(f, { k: 0.41 + 0.35 * u, alpha: 0.79 * fade(u, 0.13, 0.75) })
+    f.tone.set(tone)
+  })
+}
+export function auraBurst(s, tone = s.color, edge = light) {
+  aura(s, 'hand', 0.32, tone)
+  aura(s, 'off', 0.32, tone)
+  arcs(s, 'feet', tone, 1.21, s.wind * 0.24, s.hit + 0.39)
+  pillar(s, { tone, target: 'feet', height: 3.69, width: 0.97, alpha: 0.51, from: 0.12 })
+  boom(s, s.to, s.radius, { tone, edge, dirt: 0.23, dome: 0.33 })
 }

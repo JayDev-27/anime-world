@@ -97,7 +97,7 @@ export function beam(s, { tone = s.color, edge = '#ffffff', width = 0.2, nerves 
     a.lerpVectors(origin, up(s.to, high), progress)
     const scale = width * fade(u, 0.08, 0.73)
     span(m, f, origin, a, scale)
-    Object.assign(f, { sway: scatter, seed: s.seed, alpha: fade(u, 0.06, 0.75), k: u })
+    Object.assign(f, { sway: scatter, seed: s.seed, alpha: fade(u, 0.06, 0.75), core: 1, k: u })
     f.tone.set(tone)
     f.edge.set(edge)
   }

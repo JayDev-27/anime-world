@@ -3,10 +3,11 @@ import { techniques } from './cast-kits.js'
 import { common } from './cast-common.js'
 import { schoolEffects as academy } from '../../world/my-hero-academia/character/effects.js'
 import { effects as frieren } from '../../world/frieren/character/effects.js'
+import { effects as tempest } from '../../world/tensura/character/effects.js'
 
 // Realm namespacing lets two casts use the same move name without stealing
 // one another's choreography. Shared effects still read the individual attack.
-const libraries = { academy, frieren }
+const libraries = { academy, frieren, tempest }
 export const castEffects = Object.fromEntries(techniques.map(({ id, hero, effect }) => {
   const library = libraries[castRealm.get(hero)]
   return [id, library[effect] ?? common[effect]]

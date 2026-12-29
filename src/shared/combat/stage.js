@@ -10,6 +10,7 @@ import { carried, makeProp } from './props.js'
 
 // Every rig in the game under one set of names.
 export const bones = (rig) => ({
+  beast: !!rig.action,
   hips: rig.hips ?? rig.hip,
   chest: rig.chest ?? rig.body,
   head: rig.head,
@@ -45,6 +46,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   let camera,
     body,
     rollingGrip = null,
+    beast = null,
     hiding = 0,
     warming = [],
     // The run whose sword is in the hand. A combo passes it on.
@@ -265,8 +267,17 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     const model = body && mounted(body.root)
     let active
     if (rollingGrip && (rollingGrip !== model || !runs.size)) resetGrip()
-    if (model?.grip) {
+    if (model?.grip || model?.rig?.action)
       for (const run of runs) if (!run.loose) active = run
+    if (beast && (model !== beast || !active)) {
+      beast.rig.action(null)
+      beast = null
+    }
+    if (active && model.rig?.action) {
+      beast = model
+      beast.rig.action(active, active.age + dt)
+    }
+    if (model?.grip) {
       if (active) {
         const elapsed = active.age + dt
         const ease = MathUtils.smoothstep(elapsed, 0, Math.min(0.28, active.wind * 0.85))
@@ -324,6 +335,8 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   }
   function clear() {
     resetGrip()
+    beast?.rig.action(null)
+    beast = null
     for (const s of [...runs]) s.stop()
     if (traveler) unsheathed(false)
   }

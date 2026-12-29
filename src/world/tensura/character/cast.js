@@ -4,13 +4,14 @@ import { belt, collar, ink, gold, pearl, steel } from '../../../shared/cast/tail
 import { scarf, robe, cape, binding } from '../../../shared/cast/layers.js'
 import { jacket, tie, gem, ascot } from '../../../shared/cast/accessories.js'
 import { ponytail } from '../../../shared/cast/hair.js'
-import { sword } from '../../../shared/cast/arms.js'
+import * as cuts from './hair.js'
+import { blade, carry, sword } from '../../../shared/cast/arms.js'
 import { crossover, hakama, sandals, sleeves, obi, horn } from '../../../shared/cast/eastern.js'
 import { ranga } from './ranga.js'
 
 const wolf = {
   id: 'ranga', name: 'Ranga', cm: 176, measure: 'Horn height', role: 'Tempest star wolf',
-  creature: ranga, eye: 1281, focusZ: 1056, portraitDistance: 3.77, contact: [1.25, 2.42],
+  creature: ranga, tip: [0, 0.439, 0.536], eye: 1281, focusZ: 1056, portraitDistance: 3.77, contact: [1.25, 2.42],
 }
 
 const dusk = 0x24263b, sea = 0x384877, frost = 0x9aabdc, sand = 0xe4ce99
@@ -22,7 +23,7 @@ function rime({ h, t, skirt, cloak, limbs }) {
   for (const s of sides) {
     t.tube(0x27355a, [[s * 50, 1412, 96], [s * 37, 1254, 103],
       [s * 19, 1176, 100], [s * 9, 1011, 104]], 3)
-    h.lock(0x9dcee5, [[s * 59, 81, 90, 19, 13], [s * 86, 11, 64, 22, 17],
+    h.tress(0x9dcee5, [[s * 59, 81, 90, 19, 13], [s * 86, 11, 64, 22, 17],
       [s * 79, -103, 51, 15, 12], [s * 92, -143, 51]])
     cloak.tube(sand, [[s * 99, 1397, -86, 54, 45], [s * 125, 1268, -137, 39, 42],
       [s * 115, 1115, -157, 37, 37], [s * 83, 979, -178, 45, 33], [s * 107, 882, -208, 34, 14]], 1, 12)
@@ -99,7 +100,7 @@ function dragon({ t, h, pelvis, cloak, limbs }, d) {
   scarf(t, 0x28222e, { n: 5, size: 1.4, y: 1335 })
   belt(pelvis, ink, steel, 978, 82, 176, 113)
   for (const { s, arm, fore } of limbs) {
-    h.lock(d.hair, [[s * 67, 132, 52, 38, 28], [s * 85, 84, 84, 28, 16],
+    h.tress(d.hair, [[s * 67, 132, 52, 38, 28], [s * 85, 84, 84, 28, 16],
       [s * 84, 14, 79, 12, 11], [s * 95, -51, 66]])
     t.tube(0x2c2335, [[s * 77, 1410, 77, 39, 24], [s * 153, 1414, 46, 58, 38],
       [s * 206, 1381, -26, 53, 49], [s * 235, 1343, -91, 47, 47]], 1, 11)
@@ -122,7 +123,7 @@ function marks({ line }, layer) {
 
 function secretary({ h, t, limbs }, d) {
   ponytail(h, d.hair, [0, 158, -48], 828, 73, 125, 0xbe86d6)
-  h.lock(d.hair, [[-19, 136, -48, 38, 49], [-25, 199, -119, 51, 55],
+  h.tress(d.hair, [[-19, 136, -48, 38, 49], [-25, 199, -119, 51, 55],
     [2, 98, -193, 47, 42], [23, -186, -183, 28, 20], [82, -407, -191]])
   horn(h, 0x281d37, 0, { x: 0, y: 66, z: 105, size: 1.11, curl: 8 })
   jacket(t, violet, { lapel: 0x342139, open: 0.19, button: gold, hem: 866 })
@@ -133,10 +134,14 @@ function secretary({ h, t, limbs }, d) {
     binding(fore, 0xb7d79a, 794, 846, 45, 2)
     t.ball(0xe2c572, [s * 41, 1126, 110], [7, 7, 5])
   }
-  sword(t, { s: -1, x: 185, z: -76, lean: 0.59, c: 0x69505c, grip: 0x84624c })
+  if (d.battle) blade(limbs.find((l) => l.s < 0).held, {
+    edge: 0x53435f, inlay: 0xbca3cd, trim: brass, grip: 0x65402b, length: 994,
+    width: 93, guard: 139, dir: 1, swept: 41,
+  })
+  else sword(t, { s: -1, x: 185, z: -76, lean: 0.59, c: 0x69505c, grip: 0x84624c })
 }
 
-function marshal({ t, h, cloak, skirt, limbs }) {
+function marshal({ t, h, cloak, skirt, limbs }, d) {
   for (const s of sides) horn(h, 0x2b2936, s, { x: 73, y: 78, z: 68, size: 0.95 })
   collar(t, 0x7b2132, 73, brass, 119, 109)
   crossover(t, ink, 0x6b2543)
@@ -158,14 +163,17 @@ function marshal({ t, h, cloak, skirt, limbs }) {
     sandals(foot)
   }
   gem(t, 0xb04d48, [0, 1012, 144], 52)
-  sword(t, { x: 279, y: 935, z: 37, c: 0x352d39, metal: gold, lean: 1.24, grip: black })
+  if (d.battle) blade(limbs.find((l) => l.s < 0).held, {
+    edge: 0x463543, inlay: 0xbcc1cb, grip: black, length: 809, swept: 76, dir: 1,
+  })
+  else sword(t, { x: 279, y: 935, z: 37, c: 0x352d39, metal: gold, lean: 1.24, grip: black })
 }
 
 function shrine({ h, t, skirt, limbs }, d) {
   ponytail(h, d.hair, [0, -171, -145], 561, 99, 64, 0xdf636c, red)
   for (const s of sides) {
     horn(h, 0xffeee1, s, { x: 35, y: 69, z: 109, size: 0.9 })
-    h.lock(d.hair, [[s * 88, 67, 61, 29, 20], [s * 91, -52, 61, 26, 14],
+    h.tress(d.hair, [[s * 88, 67, 61, 29, 20], [s * 91, -52, 61, 26, 14],
       [s * 114, -219, 113, 26, 15], [s * 96, -374, 122]])
   }
   crossover(t, pearl, red)
@@ -225,8 +233,8 @@ function butler({ t, h, cloak, limbs }) {
   collar(t, pearl, 45)
   tie(t, black, 207, 14)
   ascot(t, black, 0x1d1d22, 0.55, 1351)
-  h.lock(0xb73131, [[37, 142, 53, 9, 9], [55, 84, 107, 7, 6], [69, 12, 92]])
-  h.lock(0xf1b346, [[40, 140, 65, 6, 4], [57, 78, 112, 4, 3], [68, 26, 97]])
+  h.tress(0xb73131, [[37, 142, 53, 9, 9], [55, 84, 107, 7, 6], [69, 12, 92]])
+  h.tress(0xf1b346, [[40, 140, 65, 6, 4], [57, 78, 112, 4, 3], [68, 26, 97]])
   for (const { s, fore } of limbs) {
     fore.loft(pearl, [[785, 39, 45], [831, 42, 47]], 16)
     t.tube(red, [[s * 126, 991, 78], [s * 61, 932, 106], [0, 967, 125]], 6)
@@ -237,7 +245,7 @@ function butler({ t, h, cloak, limbs }) {
 export const cast = [
   {
     id: 'rimuru-tempest', name: 'Rimuru Tempest', role: 'Ruler · Jura Tempest Federation', cm: 145,
-    body: 'f', skin: 0xffdfc9, hair: 0x97cdea, tips: 0x78abdc, volume: 1.025,
+    body: 'f', skin: 0xffdfc9, bangs: cuts.rimuru, hair: 0x97cdea, tips: 0x78abdc, volume: 1.025,
     length: 185, wave: 0.31, headSize: 1.1, chin: 0.928, nose: 0.62, jaw: 0.976, part: -21,
     face: { iris: 0xd59c31, width: 25, height: 13, size: 13, smile: 5, mouth: 16, lashes: true, brow: 3 },
     top: sea, pants: dusk, drape: 0.63, baggy: 0.92, tucked: 326, armOut: 0.12,
@@ -247,7 +255,7 @@ export const cast = [
   },
   {
     id: 'veldora-tempest', name: 'Veldora Tempest', role: 'Storm Dragon · Human form', cm: 193,
-    hair: 0xffde95, skin: 0xe5ad83, length: 145, volume: 1.08, sweep: 0.66, spikes: 67, part: 31,
+    bangs: cuts.veldora, hair: 0xffde95, skin: 0xe5ad83, length: 145, volume: 1.08, sweep: 0.66, spikes: 52, part: 31,
     headSize: 0.99, jaw: 1.01, build: 1.21, bulk: 1.32, athletic: 1.16, spread: 0.115,
     face: { iris: 0xe5bb38, width: 25, height: 11, tilt: 0.22, size: 7, pupil: 0.28,
       brow: 4, brows: 0x84502f, fierce: 0.15, teeth: 12, smile: 9, mouth: 35 },
@@ -260,22 +268,24 @@ export const cast = [
     face: { iris: 0x8a53b2, width: 25, height: 11.5, size: 11, lashes: true, tilt: 0.105, mouth: 19, smile: 4 },
     top: 0xc6dca5, sleeves: violet, pants: 0x4e315c, shoe: black, bootY: 462, stance: 0.99, armOut: 0.04,
     detail: secretary,
+    equip: { grip: [1.17, 2.57], pose: carry(-1, 0.77), curlHand: [0.92, 0.22] },
   },
   {
     id: 'benimaru', name: 'Benimaru', role: 'Commander · Tempest', cm: 182, hair: 0xc4233d,
-    spikes: 64, sweep: 0.28, volume: 1.09, length: 134, chin: 1.016, headWidth: 0.968,
+    spikes: 52, sweep: 0.28, volume: 1.09, length: 134, chin: 1.016, headWidth: 0.968,
     face: { iris: 0xd58027, size: 8.3, width: 24.8, height: 8.1, tilt: 0.22, browY: 17, fierce: 0.11, smile: 2 },
     top: dusk, sleeves: red, pants: 0x373041, shoe: pearl, armOut: 0.16, stance: 1.085, spread: 0.09, detail: marshal,
+    equip: { grip: [1.17, 2.57], pose: carry(-1, 0.77), curlHand: [0.92, 0.22] },
   },
   {
-    id: 'shuna', name: 'Shuna', role: 'Shrine princess · Tempest', cm: 155, body: 'f', hair: 0xf7a2a2,
+    id: 'shuna', name: 'Shuna', role: 'Shrine princess · Tempest', cm: 155, body: 'f', bangs: cuts.shuna, hair: 0xf7a2a2,
     skin: 0xffdcc6, headSize: 1.062, chin: 0.953, nose: 0.61, volume: 1.09, length: 287,
     face: { iris: 0xb94b63, size: 13, width: 25, height: 14, tilt: 0, lashes: true, blush: 0.23, smile: 5, mouth: 17 },
     top: pearl, pants: pearl, shoe: pearl, armOut: 0.16, detail: shrine,
   },
   {
     id: 'milim-nava', name: 'Milim Nava', role: 'Demon lord · Dragon armor', cm: 139, body: 'f',
-    hair: rose, skin: 0xffd7bb, spikes: 31, length: 87, headSize: 1.107, chin: 0.89, nose: 0.58,
+    bangs: cuts.milim, hair: rose, skin: 0xffd7bb, spikes: 18, length: 87, headSize: 1.107, chin: 0.89, nose: 0.58,
     face: { iris: 0x4a97bb, width: 26, height: 14, size: 12, tilt: 0.16, smile: 7, mouth: 24, teeth: 8, lashes: true },
     top: violet, sleeves: dusk, glove: 0x241e33, pants: 0x502b47, shoe: black, bootY: 472,
     curlHand: 0.71, armOut: 0.104, detail: wings,

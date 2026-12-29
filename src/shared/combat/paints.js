@@ -54,6 +54,7 @@ export const defaults = () => ({
   hollow: 0,
   spin: 4,
   hot: 0.5,
+  core: 0,
   tone: new T.Color(1, 1, 1),
   edge: new T.Color(1, 1, 1),
 })
@@ -94,6 +95,21 @@ function glow() {
   const soft = pow(inv(smoothstep(0, 1, r)), 2.2)
   m.colorNode = mix(ownColor('tone'), vec3(1), soft.mul(own('hot'))).mul(1.6)
   m.opacityNode = soft.mul(own('alpha')).mul(gain)
+  return m
+}
+// A dark volume needs ordinary alpha compositing. An additive particle
+// cannot occlude the sunlit street behind an absorbing spell.
+function eclipse() {
+  const m = lit(false)
+  m.side = T.FrontSide
+  const p = positionGeometry.normalize()
+  const rim = pow(inv(facing()), 2.6)
+  const texture = mx_noise_float(p.mul(3.7).add(vec3(0, own('k').mul(2), own('seed'))))
+  const swirl = atan(p.y, p.x).mul(7).add(p.z.mul(12)).add(texture.mul(2.4)).add(own('k').mul(own('spin')))
+  const lines = pow(cos(swirl).mul(0.5).add(0.5), 7)
+  const band = rim.mul(1.56).add(lines.mul(0.13).mul(rim.add(0.35)))
+  m.colorNode = mix(ownColor('edge'), ownColor('tone').mul(1.8), band.min(1))
+  m.opacityNode = own('alpha').mul(lines.mul(0.11).add(0.85))
   return m
 }
 function orb() {
@@ -662,8 +678,17 @@ function tether() {
   const swell = sin(t.mul(Math.PI)).max(0)
   const envelope = swell.mul(own('sway'))
   const angle = t.mul(own('fan')).add(own('seed'))
-  const x = positionGeometry.x.mul(own('wide'))
-  const y = positionGeometry.y.mul(own('size'))
+  const ray = own('core')
+  // Give a moving beam a rounded nose independent of its world length.
+  // The energy bands travel down the axis, unlike the bound ends of cloth.
+  const length = own('len').max(0.01)
+  const cap = own('wide').mul(1.53).div(length).clamp(0.073, 0.38)
+  const nose = t.oneMinus().div(cap).clamp(0, 1)
+  const flow = sin(t.mul(32).sub(own('k').mul(38)).add(positionGeometry.x.mul(2)))
+  const end = inv(nose.oneMinus().pow(2)).max(0.0001).sqrt()
+  const girth = mix(float(1), end.mul(flow.mul(0.043).add(0.95)), ray)
+  const x = positionGeometry.x.mul(own('wide')).mul(girth)
+  const y = positionGeometry.y.mul(own('size')).mul(girth)
   m.positionNode = vec3(
     cos(phase).mul(envelope).add(x.mul(cos(angle))).sub(y.mul(sin(angle))),
     sin(phase).mul(envelope).add(y.mul(cos(angle))).add(x.mul(sin(angle))).add(swell.mul(own('rise'))),
@@ -671,9 +696,12 @@ function tether() {
   )
   const strip = smoothstep(0.46, 0.99, abs(positionGeometry.x))
   const light = sin(phase.mul(2)).mul(0.1).add(0.13)
-  m.colorNode = mix(ownColor('tone'), ownColor('edge'), strip.mul(0.87).add(light).min(1))
-    .mul(own('hot').add(0.74))
-  m.opacityNode = own('alpha')
+  const energy = flow.mul(0.11).add(inv(nose).mul(0.57))
+  const fresnel = pow(inv(facing()), 1.3)
+  const lip = mix(strip, fresnel, ray).mul(0.87).add(light)
+  m.colorNode = mix(ownColor('tone'), ownColor('edge'), lip.min(1))
+    .mul(own('hot').add(0.74).add(energy.mul(ray)))
+  m.opacityNode = own('alpha').mul(mix(float(1), gain, ray))
   return m
 }
 
@@ -727,6 +755,7 @@ const recipes = {
   cells: [flat, honeycomb],
   glow: [card, glow],
   orb: [() => new T.SphereGeometry(1, 40, 26), orb],
+  eclipse: ['orb', eclipse],
   ring: [flat, ring],
   slash: [() => arc(3.9), slash],
   bolt: [() => seeded(strand(), 7), bolt],

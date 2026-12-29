@@ -48,7 +48,25 @@ export function beast(actor, { front, rear, shoulder, neck, tail, build, walk = 
   })
   actor.updateMatrixWorld(true)
   const { part, finish } = sculpt(bones)
-  const rig = { actor, hip, body, head, limbs, brush }
+  // Keep the four feet on the same leg solver while a strike is active.
+  // A running beast can slide into a crouch or reach with just one paw.
+  let lunge = 0, crouch = 0, roar = 0, lead = 0
+  function action(shot, age = 0) {
+    if (!shot) {
+      lunge = crouch = roar = lead = 0
+    } else {
+      const push = MathUtils.smoothstep(age, 0, shot.wind)
+      const weight = MathUtils.smoothstep(age, 0, shot.wind * 0.43) *
+        (1 - MathUtils.smoothstep(age, shot.hit + 0.07, shot.hit + 0.31))
+      const calling = shot.attack.motion === 'howl' || shot.attack.motion === 'raise'
+      lunge = calling ? 0 : push * weight
+      crouch = weight * (1 - 0.63 * push)
+      roar = calling ? push * weight : 0
+      lead = shot.step === 1 ? 1 : -1
+    }
+    move(0, gait * 2)
+  }
+  const rig = { actor, hip, body, head, limbs, brush, action }
   build({ head: part(head), t: part(body, 0, undefined, [0, -shoulder[0], -shoulder[1]]),
     back: part(hip), tail: part(brush), legs: limbs.map(({ s, thigh, shin, foot, arm, elbow, hand }) =>
       ({ s, thigh: part(thigh), shin: part(shin), foot: part(foot, rear[5]), arm: part(arm), elbow: part(elbow), hand: part(hand, front[5]) })) })
@@ -59,11 +77,14 @@ export function beast(actor, { front, rear, shoulder, neck, tail, build, walk = 
     gait += (Math.min(1, velocity / 2) - gait) * (1 - Math.exp(-12 * dt))
     time += dt
     phase = (phase + dt * (1.31 + run * 0.93) * gait * walk) % 1
-    const bob = (16 + run * 29) * (Math.cos(phase * tau * 2) - 0.8) * gait
+    const bob = (16 + run * 29) * (Math.cos(phase * tau * 2) - 0.8) * gait - front[1] * 0.105 * crouch
     hip.position.y = bob / 1000
     body.rotation.x = 0.018 * Math.sin(time * 2.9) + gait * Math.sin(2 * tau * phase) * 0.058
     head.rotation.set(-body.rotation.x * 0.7 + Math.sin(time * 2.35) * 0.04,
       0.12 * Math.sin(time * 1.1) * (1 - gait), 0.022 * Math.sin(time * 1.65))
+    body.rotation.x += 0.11 * crouch - 0.13 * roar
+    head.rotation.x += 0.15 * crouch - 0.39 * roar + 0.13 * lunge
+    head.rotation.y += lead * 0.18 * lunge
     brush.rotation.y = Math.sin(time * 2.9 + gait * 3) * 0.21 * wag
     brush.rotation.x = (0.066 * Math.sin(time * 3.63) - 0.22 * gait) * wag
     for (const { f, side, solve } of legs) {
@@ -72,7 +93,8 @@ export function beast(actor, { front, rear, shoulder, neck, tail, build, walk = 
       const length = (f ? front : rear)[1]
       const reach = (0.255 - t + u * u * (3 - 2 * u)) * (0.87 + run * 0.75)
       const rise = Math.sin(Math.PI * u) ** 1.4 * (0.16 + run * 0.13)
-      solve(length * reach * gait, length * rise * gait, bob)
+      const paw = f && side === lead ? lunge : 0
+      solve(length * (reach * gait + paw * 0.39), length * (rise * gait + paw * 0.31), bob)
     }
   }
   return { bones, finish, rig, move }

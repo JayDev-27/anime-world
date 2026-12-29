@@ -30,6 +30,7 @@ export function locate(root, shot) {
       side.held.localToWorld(shot.tip.fromArray(model.tip))
   }
   rig.head.localToWorld(shot.eye.copy(model.eyeOffset))
+  if (model.tip && !model.grip) rig.head.localToWorld(shot.tip.fromArray(model.tip))
   shot.scale = size
   shot.faceHeight = eye
   shot.snout = focusZ

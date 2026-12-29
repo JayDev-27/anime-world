@@ -138,7 +138,7 @@ export function rail(s, tone, edge = '#ffffff', width = 0.29, electrified = fals
       const start = s.release ?? s[origin]
       end.lerpVectors(start, up(s.to, 0.96), t)
       span(m, f, start, end, (i === 0 ? width : Math.min(0.033, width * 0.16)) * fade(u, 0.09, 0.62))
-      Object.assign(f, { k: u, sway: i ? width * 1.45 : 0, spin: 13, seed: i * pi,
+      Object.assign(f, { k: u, sway: i ? width * 1.45 : 0, spin: 13, core: 1, seed: i * pi,
         hot: i === 0 ? 0.46 : 0.18, alpha: fade(u, 0.06, 0.76) * (i ? 0.71 : 0.98) })
       f.tone.set(i === 0 ? edge : tone)
       f.edge.set(tone).multiplyScalar(i === 0 ? 0.41 : 0.68)
