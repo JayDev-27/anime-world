@@ -1,6 +1,7 @@
 import { planters, keep, onKeep, pierPlanter } from './greens.js'
 
-export const courtX = 760
+import { courtX } from './enies/layout.js'
+export { courtX }
 // Half-plan, in local metres. Split the longitudinal boards at the crosspiece
 // so their surfaces meet without overlapping or leaving a seam.
 export const piers = [
@@ -29,6 +30,7 @@ export function tidalWater(x, z, clearance = 0.72) {
   if (Math.hypot(u, z + 128) < 150 + clearance + 1.1) return false
   if (z < -260) {
     if (z >= -319 && u < 7.25 + clearance) return false
+    if(Math.abs(x-courtX-14)<3+clearance && z< -377+clearance && z> -401-clearance) return false
     return !onKeep(u, z, -clearance)
   }
   if (z < 16 || z > 93 + clearance || u > 48 + clearance) return true
@@ -73,6 +75,10 @@ export function shoreTarget(p, leaving, walkable, wet, dx = 0, dz = 0) {
       best = leaving ? { x: wx, z: wz } : { x: lx, z: lz }
       break
     }
+  }
+  if(side>0 && p.z< -378 && p.z> -405 && u>7 && u<21) {
+    for(const a of [11,17]) edge(a,Math.max(-400.2,p.z),Math.sign(a-14),0)
+    edge(Math.max(11.6,Math.min(16.4,u)),-401,0,-1)
   }
   if (p.z < -308 && p.z >= -386 && u < 52) {
     const angle = Math.atan2(u / keep.rx, (p.z - keep.z) / keep.rz)

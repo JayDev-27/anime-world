@@ -1,18 +1,18 @@
+import { crossing, paving as floor } from './enies/layout.js'
 export const gallery = {
   axis: 22.75,
   outer: 54.75,
-  start: -186,
+  start: crossing.start,
   steps: 26,
   tread: 0.5,
   rise: 0.18,
   width: 6.5,
   depth: 10,
-  end: -226,
+  end: crossing.end,
 }
 const { axis, outer, start, steps, tread, rise, width, depth, end } = gallery
 const top = start - steps * tread
 const landing = end + steps * tread
-const floor = 2.54
 export function galleryWalk(x, z) {
   if (z > start || z < end) return false
   const u = Math.abs(x)

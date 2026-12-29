@@ -1,3 +1,4 @@
+import { falls } from './enies/layout.js'
 import * as nodes from './material-nodes.js'
 import * as T from 'three/webgpu'
 import { random } from '../../../shared/math.js'
@@ -29,6 +30,6 @@ export function rimSpray(clock) {
   mesh.boundingSphere = new T.Sphere(new T.Vector3(0, -9, 0), 155)
   const material = nodes.spray({uniforms: { time: clock },})
   const spray = new T.Mesh(mesh, material)
-  spray.position.z = -128
+  spray.position.z = falls.z
   return spray
 }

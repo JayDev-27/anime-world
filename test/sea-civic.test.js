@@ -142,9 +142,9 @@ test('each planted verge is walkable between solid trees, with no route over a d
     assert.ok(!walkable(courtX + 20 * side, -36))
     assert.ok(!walkable(courtX + 38 * side, -28))
   }
-  for (let z = -319; z >= -385; z--)
+  for (let z = -319; z >= -403; z--)
     for (let x = -51; x <= 51; x++) {
-      if (walkable(courtX + x, z)) assert.ok(onKeep(x, z))
+      if (walkable(courtX + x, z)) assert.ok(onKeep(x, z) || (x>=12 && x<=16 && z<=-377 && z>=-400))
     }
 })
 

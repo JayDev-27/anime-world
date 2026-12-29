@@ -1,8 +1,9 @@
+import { hesitation } from './enies/layout.js'
 import { cream, gold, iron, pi } from './kit.js'
 
 // Vertical ledges set outside the walking envelope. Keep the central path open.
 export function escarpment(k) {
-  const { part, box, post, ball, beam, rand, pick } = k
+  const { part, box, post, ball, rand, pick } = k
   function bluff(x, z, w, d, deep, cap) {
     const rock = pick([0x947658, 0x73624e, 0x645a50, 0x877159])
     part('cone', rock, x, cap - deep * 0.5, z, w, deep, d, rand() * 0.31, pi, 0.12 * (rand() - 0.5))
@@ -52,26 +53,25 @@ export function escarpment(k) {
         j,
       )
     }
-    // Rope rails, suspension cable hangers and brass shoes.
-    for (let j = 0; j < 20; j++) {
-      const x = s * 5.62,
-        z = -186 - j * 2
-      post(iron, x, 3.213, z, 0.115, 1.38, 0.115)
-      post(gold, x, 3.81, z, 0.173, 0.175, 0.173)
-      box(iron, x, 3.793, z - 1, 0.114, 0.1, 2.1)
-      const y = 4.11 + 9.04 * ((z + 206) / 20) ** 2
-      beam(iron, [x, 3.58, z], [x, y, z], 0.071)
-      beam(iron, [x, y, z], [x, 4.11 + 9.04 * ((z + 204) / 20) ** 2, z - 2], 0.173)
-    }
-    for (const z of [-186, -226]) {
-      post(iron, 5.62 * s, 8, z, 0.421, 11, 0.421)
-      post(gold, 5.62 * s, 13.27, z, 0.648, 0.421, 0.648)
-      ball(cream, 5.62 * s, 13.81, z, 0.666, 0.86, 0.666)
-    }
     for (let j = 0; j < 4; j++) {
       const x = s * (9.03 + j * 3.51)
       post(cream, x, 8.28, -237.85, 0.612, 11.57, 0.612)
       for (const y of [3.16, 12.99]) post(gold, x, y, -237.85, 0.784, 0.436, 0.784)
+    }
+  }
+  // Bedded limestone below the promenade. Vary the ledges in courses,
+  // leaving the complete width of both gallery flights unobstructed.
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 13; j++) {
+      const z = -227.4 - j * 2.78
+      for (let layer = 0; layer < 4; layer++) {
+        const wave = Math.sin(j * 1.3 + layer + side)
+        const x = side * (28.8 - layer * 0.42 + wave * 0.55)
+        const y = -5.7 - 9 * layer + 0.65 * wave
+        part('cone', [0x907c67,0x766556,0x8b7864,0x62584f][layer],
+          x,y,z,5.6 + wave,11.4,5.3,j * 0.48,pi,side * 0.08)
+        if (layer === 0) ball(0x617b40,x,-0.54,z,4.62,1.24,4.7)
+      }
     }
   }
   // Ringed arch recesses and stained glass on the tower facade.
@@ -97,11 +97,19 @@ export function rearCrossing(k) {
   const { box, post, part, ball, sign } = k
   const stone = 0xefeddf,
     ash = 0x7991a0
-  box(ash, 0, 1.701, -287.51, 14, 1.55, 62.03)
+  const rear=hesitation.center-hesitation.length/2
+  for(const [a,b] of [[rear,-300.5],[-288.5,-274.5]]) box(ash,0,hesitation.beamY,(a+b)/2,hesitation.width,hesitation.thickness,b-a)
+  for(const [a,b] of [[-7,-5.49],[-1.83,7]])
+    box(ash,(a+b)/2,hesitation.beamY,-268.25,b-a,hesitation.thickness,12.5)
   for (let j = 3; j < 31; j++) {
+    if(j>=16 && j<=21) continue
     const z = -257.5 - j * 2
     for (let i = -3; i <= 3; i++)
-      box((i + j) % 2 ? 0xc4ccd1 : 0xb8c2ca, i * 1.83, 2.5, z, 1.825, 0.08, 1.994)
+      if(j>8 || (i!==-2 && i!==-1)) box((i + j) % 2 ? 0xc4ccd1 : 0xb8c2ca, i * 1.83, 2.5, z, 1.825, 0.08, 1.994)
+    if(j<=8) {
+      box(stone,-5.945,2.5,z,0.91,0.08,1.994)
+      box(stone,-1.3725,2.5,z,0.915,0.08,1.994)
+    }
     for (const s of [-1, 1]) {
       box(stone, s * 6.68, 2.592, z, 0.618, 0.426, 2.003)
       box(ash, s * 6.68, 2.824, z, 0.64, 0.068, 1.981)

@@ -26,7 +26,7 @@ const easeAngle = (a, b, k) => a + wrap(b - a) * k
 
 // Owns the Going Merry between scenes: her berth, the walk aboard, the deck
 // underfoot, the helm and both cameras.
-export function voyager(scene, { ship: hull, animate, sails, moored }, clock) {
+export function voyager(scene, { ship: hull, animate, sails, moored }, clock, channel) {
   const ship = { ...berths[0], speed: 0, rudder: 0 }
   let berth = berths[0],
     aboard = false,
@@ -154,6 +154,7 @@ export function voyager(scene, { ship: hull, animate, sails, moored }, clock) {
   settle()
   return {
     traveler,
+    get position(){return ship},
     get helming() {
       return helming
     },
@@ -286,10 +287,10 @@ export function voyager(scene, { ship: hull, animate, sails, moored }, clock) {
         }
       } else if (helming) {
         turning = clamp(input.x, -1, 1)
-        steer(ship, { throttle: clamp(input.y, -1, 1), turn: turning, boost: input.boost }, dt)
+        steer(ship, { throttle: clamp(input.y, -1, 1), turn: turning, boost: input.boost }, dt,channel)
       } else {
         // Nobody at the helm: she loses way and stays put.
-        steer(ship, { throttle: 0, turn: 0 }, dt)
+        steer(ship, { throttle: 0, turn: 0 }, dt,channel)
       }
       const way = clamp(ship.speed / 13, -0.2, 1.6)
       const sail =

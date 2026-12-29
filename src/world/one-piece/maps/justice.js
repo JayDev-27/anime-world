@@ -1,3 +1,17 @@
+import { bombardment } from './enies/bombardment.js'
+import { security } from './enies/security.js'
+import { wardens } from '../character/wardens.js'
+import { escapeRoute } from './enies/escape.js'
+import { breakables } from './enies/damage.js'
+import { footing } from './enies/basement.js'
+import { halls, shell } from './enies/buildings.js'
+import { drawbridge } from './enies/drawbridge.js'
+import { facades } from './enies/facades.js'
+import { townRoofs } from './enies/roofs.js'
+import { portals } from './enies/portals.js'
+import { levels } from './enies/levels.js'
+import { watchWalks } from './enies/watch.js'
+import { falls, gates } from './enies/layout.js'
 import * as nodes from './material-nodes.js'
 import { courtVisibility } from './courtVisibility.js'
 import { rimSpray } from './spray.js'
@@ -16,20 +30,20 @@ import { watch } from '../character/people.js'
 
 function abyss(parent, clock, grain) {
   const sheet = new T.Mesh(
-    new T.CylinderGeometry(151, 137, 114, 384, 48, true),
+    new T.CylinderGeometry(falls.radius, 137, falls.depth, 384, 48, true),
     nodes.waterfall({uniforms: { time: clock, grain: { value: grain } },side: T.BackSide,}),
   )
-  sheet.position.set(0, -56.75, -128)
+  sheet.position.set(0, 0.25 - falls.depth / 2, falls.z)
   // The vertex shader curls the rim out over the sea.
   sheet.geometry.computeBoundingSphere()
   sheet.geometry.boundingSphere.radius += 4
   parent.add(sheet, rimSpray(clock))
   const bottom = new T.Mesh(
-    new T.CircleGeometry(152, 128),
+    new T.CircleGeometry(falls.radius + 1, 128),
     nodes.whiteWater({uniforms: { time: clock, grain: { value: grain } },}),
   )
   bottom.rotation.x = -pi / 2
-  bottom.position.set(0, -112, -128)
+  bottom.position.set(0, 2 - falls.depth, falls.z)
   parent.add(bottom)
 }
 
@@ -93,8 +107,8 @@ export function justice(scene, clock, grain, folk) {
     }
   }
   terrace(-114, 144, 144, 39)
-  terrace(-206, 11.8, 40, 1.85)
-  terrace(-244, 58, 36, 68)
+  const strata = levels()
+  footing(k,strata)
   for (const side of [-1, 1]) {
     for (let j = 0; j < 23; j++) {
       const v = -45 - 6.22 * j
@@ -200,8 +214,8 @@ export function justice(scene, clock, grain, folk) {
         box(stone, (i * w) / 18, h + 2, z + dir * 4.47, 1.39, 1.17, 1.37)
     }
   }
-  portal(13, 53, 26, 6)
-  portal(-36, 36, 19, 6.6)
+  portal(gates[0].z, gates[0].half * 2, 26, 6)
+  portal(gates[1].z, gates[1].half * 2, 19, 6.6)
   for (const z of [-239, -243, -247, -251, -255]) {
     part('arch', cream, 0, 8, z, 10.9, 10.25, 6)
     for (const s of [-1, 1]) {
@@ -213,24 +227,8 @@ export function justice(scene, clock, grain, folk) {
       part('cone', azure, x * 0.9, 7.22, z, 0.74, 0.36, 0.74)
     }
   }
-  const doors = []
-  for (const side of [-1, 1]) {
-    const panel = new T.Group()
-    const b = kit(panel)
-    b.box(0x13684d, side * 3, 11.51, 0, 6, 18, 0.72)
-    for (let i = 0; i < 8; i++)
-      b.box(i % 2 ? 0x24577d : 0x306991, side * (i * 0.714 + 0.5), 11.5, 0, 0.63, 17.87, 0.791)
-    for (const dir of [-1, 1]) {
-      for (const y of [4.15, 10.05, 17.51]) b.box(gold, side * 3, y, dir * 0.42, 6, 0.185, 0.138)
-      for (const u of [0.19, 5.82]) b.box(gold, side * u, 11.53, dir * 0.42, 0.2, 17.93, 0.142)
-      b.part('arch', gold, side * 0.98, 10.05, dir * 0.61, 0.79, 1.36, 2.13, 0, 0, -pi / 2)
-    }
-    b.finish()
-    panel.position.z = 15
-    panel.traverse((o) => (o.castShadow = false))
-    town.add(panel)
-    doors.push({ side, panel })
-  }
+  const bridge = drawbridge(town,k,strata)
+  const entry = portals(town,k,strata)
   for (const f of avenueFixtures) if (!f.tree) lamp(k, f.x, 2.54, f.z, true)
   for (const side of [-1, 1]) {
     for (let i = 0; i < 48; i++) {
@@ -364,10 +362,6 @@ export function justice(scene, clock, grain, folk) {
     }
     if (i % 3 === 1) {
       box(0xe8bd91, 0, h + 0.19, 0, w, 0.41, d)
-      for (const side of [-1, 1]) {
-        box(cream, (side * w) / 2, h + 0.61, 0, 0.46, 0.89, d)
-        box(cream, 0, h + 0.61, (side * d) / 2, w, 0.89, 0.46)
-      }
       box(paint, -w * 0.18, h + 1.41, 1.36, w * 0.51, 2.57, d * 0.52)
       box(roof, -w * 0.18, h + 2.73, 1.36, w * 0.54, 0.32, d * 0.56)
     } else {
@@ -411,14 +405,14 @@ export function justice(scene, clock, grain, folk) {
     for (let j = 0; j < 6; j++) arcade(s * (10.11 + j * 4.88), 19, -145.38, 3.04, 5.32)
     for (let j = 0; j < 8; j++) box(gold, s * 6.85, 6.31, -147 - j * 3.89, 0.32, 8, 0.31)
   }
-  box(stone, 0, 19, -161, 14, 18, 31)
+  shell(k,stone,-161,25.6,31,12,16)
   for (let j = 0; j < 3; j++) {
     const y = 28 + j * 9.7,
       w = 74 - 14 * j
-    box(stone, 0, y + 4.34, -161, w, 9, 26 - 4 * j)
+    shell(k,stone,-161,w,26-4*j,y-0.16,9.48)
     box(jade, 0, y + 4.7, -147.94 - 2 * j, w - 1, 7.54, 0.24)
     for (let a = -5; a <= 5; a++) arcade((a * (w - 5)) / 11, y + 3.76, -147.68 - 2 * j, 2.43, 4.12)
-    box(cream, 0, y + 9, -161, w + 1.5, 0.814, 28 - 4 * j)
+    shell(k,cream,-161,w+1.5,28-4*j,y+8.59,0.814)
   }
   box(gold, 0, 19, -145.16, 15.35, 2.95, 0.32)
   sign('COURT  OF  JUSTICE', 0, 19, -144.98, 15.07, 2.67)
@@ -435,8 +429,9 @@ export function justice(scene, clock, grain, folk) {
   part('arch', gold, 0, 9.71, -145.03, 14, 11, 17)
   for (const s of [-1, 1]) {
     flag(16 * s, 57.41, -161)
-    tower(14 * s, -247, 8.14, 72)
-    box(jade, s * 12.5, 20, -247, 14, 40, 17)
+    tower(18.5 * s, -247, 5.65, 72)
+    box(jade, s * 16.15, 7, -247, 6.7, 14, 17)
+    box(jade,s*9.2,7,-255.65,7.4,14,0.3)
     // South-facing cloister seen from the last gallery flight.
     for (const y of [2.85, 3.17, 12.86, 13.28]) {
       box(y === 3.17 || y === 12.86 ? gold : stone, 12.5 * s, y, -238.36, 13.84, 0.162, 0.39)
@@ -464,8 +459,8 @@ export function justice(scene, clock, grain, folk) {
   for (let i = 0; i < 5; i++) {
     const w = 44 - i * 4,
       y = 14 + i * 13
-    box(i % 2 ? jade : stone, 0, y + 6.33, -247, w, 13, 21)
-    box(cream, 0, y + 12.45, -247, w + 1.7, 0.84, 22)
+    shell(k,i%2 ? jade : stone,-247,w,21,y-0.17,13)
+    shell(k,cream,-247,w+1.7,22,y+12.03,0.84)
     for (let j = -3; j <= 3; j++) arcade((j * (w - 3)) / 7, y + 5.92, -236.31, 2.36, 7.22)
   }
   // Cantilevered stone balcony beneath the tower inscription.
@@ -532,27 +527,48 @@ export function justice(scene, clock, grain, folk) {
       }
     }
   }
+  watchWalks(strata,k)
+  townRoofs(strata,k)
+  facades(k,strata)
+  const roomVisibility=halls(town,k,strata)
   waterfront(k)
   gatehouse(k, flag)
   rearKeep(k, tower, flag)
   rearCrossing(k)
+  const escape=escapeRoute(town,k,strata)
   escarpment(k)
   const grass = gardens(town, k, clock)
   const detail = k.finish(true)
-  const guards = watch(town, folk)
+  const watchState=security(entry,bridge,escape)
+  const giants=wardens(town)
+  const guards = watch(town, folk,watchState.state,escape)
   const viewBounds = courtVisibility()
   function update(camera, p, time, show, active, chat, dt, shadows) {
     town.visible = show
     if (!show) return
-    const open = 1 - T.MathUtils.smoothstep(Math.abs(p.z - 15), 4.2, 15)
-    for (const { side, panel } of doors) panel.position.x = side * open * 6.08
     update.detail(camera, false, shadows)
-    return guards(time, active, p, chat, dt, camera)
+    const giant=giants(time,p,chat,dt,watchState.state.level,active)
+    const localGuard=guards(time,active,p,chat,dt,camera)
+    return giant??localGuard
   }
-  update.free = guards.free
+  update.damage=breakables(town,strata)
+  let event
+  update.bombard=(state,time,p)=>{
+    if(state.phase && !event) event=bombardment(town,update.damage)
+    event?.(state,time,p)
+  }
+  update.strata = strata
+  update.security=watchState
+  update.escape=escape
+  update.bridge = bridge
+  update.obstacle = (x,z,y,r) => entry.blocks(x,z,y,r) || bridge.hit(x,z,y,r)
+  update.entry = entry
+  update.free = (x,z,p,y) => escape.pass(x,z) && bridge.pass(x,z) && !entry.blocks(x,z,y) && (y > 9 || y<2 || (giants.free(x,z,p) && guards.free(x,z,p)))
   update.detail = (camera, mirror = false, shadows = false) => {
     if (!town.visible) return
     local.copy(camera.position).sub(town.position)
+    update.damage.detail(local)
+    roomVisibility(local,mirror)
     grass(local, mirror)
     detail({ position: local }, mirror, false, mirror || shadows ? null : viewBounds(camera))
   }

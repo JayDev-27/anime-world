@@ -1,3 +1,4 @@
+import { courtStep } from './enies/surfaces.js'
 import { insideKeelhouse } from './keelhouse-plot.js'
 import { galleryHeight } from './steps.js'
 import { courtStops, courtX, judicialWalk } from './precinct.js'
@@ -33,6 +34,11 @@ export const points = [
   // Append new stops. Saved menus and tests address earlier entries by index.
   { name: 'Keelhouse', x: -87, z: 84, yaw: Math.PI / 2, pitch: 0.1 },
   { name: 'Going Merry', x: -45, z: 89.6, yaw: Math.PI, pitch: 0.16 },
+  { name: 'East Watch Stairs', x: courtX + 18, z: -13, yaw: Math.PI, pitch: 0.12 },
+  { name: 'Dispatch Ladder', x: courtX + 47.7, z: -56, yaw: Math.PI/2, pitch: 0.3 },
+  { name: 'High Court Stairs', x: courtX, z: -154.1, yaw: 0, pitch: -0.08 },
+  { name: 'Island Watch', x:courtX, z:-12, yaw:0, pitch:0.21 },
+  { name: 'Justice Stairs', x: courtX, z: -240.1, yaw: 0, pitch: -0.08 },
 ]
 export const rings = Array.from({ length: 7 }, (_, i) => ({ radius: 210 - i * 24, y: 22 + i * 12 }))
 export const axis = -248
@@ -176,13 +182,18 @@ export function walkable(x, z) {
   if (u > 42 && u < 78) return !(x < -34 && x > -54 && z > 73)
   return (u > 86 && u < 95) || u > 103
 }
+function canStep(p, x, z, free) {
+  if (!walkable(x, z)) return false
+  if (x > 600 && !courtStep(x - courtX, z, streetHeight(p.x, p.z))) return false
+  return !free || free(x, z, p)
+}
 export function move(p, dx, dz, free) {
   const count = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2))
   for (let i = 0; i < count; i++) {
     const x = p.x + dx / count,
       z = p.z + dz / count
-    if (walkable(x, p.z) && (!free || free(x, p.z, p))) p.x = x
-    if (walkable(p.x, z) && (!free || free(p.x, z, p))) p.z = z
+    if (canStep(p, x, p.z, free)) p.x = x
+    if (canStep(p, p.x, z, free)) p.z = z
   }
 }
 export function aboard(p, stop) {

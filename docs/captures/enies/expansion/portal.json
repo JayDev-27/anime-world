@@ -1,0 +1,111 @@
+{
+  "gpu": [
+    "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Version 26.5.2 (Build 25F84))"
+  ],
+  "finished": {
+    "time": "2026-12-29T16:05:36.280Z",
+    "load1m": 7.71,
+    "lowPower": true,
+    "source": "Battery Power"
+  },
+  "samples": [
+    {
+      "lap": 1,
+      "id": "enies",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 1920,
+        "height": 1080
+      },
+      "load1m": 14.92,
+      "readyMs": 9414,
+      "loadingFrames": 45,
+      "cold": {
+        "intervals": 45,
+        "ms": 1974.3,
+        "fps": 22.79,
+        "worstSecond": 22,
+        "median": 39.7,
+        "p95": 73.3,
+        "p99": 77.2,
+        "max": 77.2,
+        "over60HzBudget": 45,
+        "over50": 10,
+        "over100": 0
+      },
+      "warm": {
+        "intervals": 131,
+        "ms": 5199.8,
+        "fps": 25.19,
+        "worstSecond": 20,
+        "median": 33.3,
+        "p95": 83.2,
+        "p99": 83.4,
+        "max": 100.1,
+        "over60HzBudget": 104,
+        "over50": 25,
+        "over100": 1
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 1091,
+      "peakTriangles": 4340226,
+      "geometries": 407,
+      "textures": 118,
+      "trackedGpuMB": 258.26,
+      "cameraExcursion": 8.96,
+      "heapMB": 249.38,
+      "postGcMB": 97.8,
+      "backingMB": 297.89
+    },
+    {
+      "lap": 2,
+      "id": "enies",
+      "surface": {
+        "backend": "webgpu",
+        "adapter": "apple metal-3",
+        "width": 1920,
+        "height": 1080
+      },
+      "load1m": 8.27,
+      "readyMs": 4625,
+      "loadingFrames": 48,
+      "cold": {
+        "intervals": 55,
+        "ms": 1723.6,
+        "fps": 31.91,
+        "worstSecond": 28.87,
+        "median": 27.4,
+        "p95": 68.2,
+        "p99": 75.1,
+        "max": 75.1,
+        "over60HzBudget": 45,
+        "over50": 6,
+        "over100": 0
+      },
+      "warm": {
+        "intervals": 146,
+        "ms": 5083.1,
+        "fps": 28.72,
+        "worstSecond": 25,
+        "median": 33.3,
+        "p95": 50.1,
+        "p99": 66.7,
+        "max": 83.3,
+        "over60HzBudget": 124,
+        "over50": 9,
+        "over100": 0
+      },
+      "peakDispatches": 1,
+      "peakDrawCalls": 1091,
+      "peakTriangles": 4348151,
+      "geometries": 407,
+      "textures": 118,
+      "trackedGpuMB": 258.26,
+      "cameraExcursion": 8.44,
+      "heapMB": 246.62,
+      "postGcMB": 105.97,
+      "backingMB": 243.82
+    }
+  ]
+}

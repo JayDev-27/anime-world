@@ -228,6 +228,7 @@ export function advanceDuty(g, dt, visitor = null, speaker = null) {
 // A player returned from fast travel can always move out of an overlap.
 export function clearDuty(people, x, z, p) {
   for (const g of people) {
+    if(g.offDuty) continue
     const dx = x - courtX - g.x,
       dz = z - g.z
     if (Math.abs(dx) > 0.74 || Math.abs(dz) > 0.74) continue

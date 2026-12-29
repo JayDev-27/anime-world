@@ -79,6 +79,7 @@ export const berths = [
     yaw: Math.PI,
     shore: { x: courtX + 46, z: 56 },
   },
+  { name:'Transfer Pier', stop:1, x:courtX+22, z:-393, yaw:Math.PI, shore:{x:courtX+15,z:-393} },
 ]
 export function berthNear(ship, range = 30) {
   return berths.find((b) => Math.hypot(b.x - ship.x, b.z - ship.z) < range)
@@ -108,11 +109,11 @@ const keel = [
   [-3.4, 8],
   [3.4, 8],
 ]
-export function aground(ship) {
+export function aground(ship,channel) {
   let n = 0
   for (const [u, v] of keel) {
     const { x, z } = toWorld(ship, u, v)
-    if (!deep(x, z)) n++
+    if (!deep(x, z) || (channel && !channel.sea(x,z,1))) n++
   }
   return n
 }
@@ -120,28 +121,30 @@ export function aground(ship) {
 export const cruise = 13,
   fullSail = 22
 // Sails pull, the rudder needs way on, and a hull that touches ground stops.
-export function steer(ship, { throttle, turn, boost }, dt) {
+export function steer(ship, { throttle, turn, boost }, dt, channel) {
   const target = throttle > 0 ? throttle * (boost ? fullSail : cruise) : throttle * 3.2
   ship.speed += (target - ship.speed) * (1 - Math.exp(-dt * (throttle ? 0.6 : 0.34)))
   if (!throttle && Math.abs(ship.speed) < 0.04) ship.speed = 0
   ship.rudder += (turn - ship.rudder) * (1 - Math.exp(-dt * 2.6))
   const way = Math.max(0.3, Math.min(1, Math.abs(ship.speed) / 8))
   const swing = -ship.rudder * 0.44 * way * (ship.speed < -0.2 ? -1 : 1) * dt
-  const now = aground(ship)
+  const ground=hull=>aground(hull,channel)
+  const drift=channel?.flow(ship,dt)
+  const now = ground(ship)
   const turned = { ...ship, yaw: ship.yaw + swing }
-  if (aground(turned) <= now) ship.yaw = turned.yaw
-  const x = ship.x - Math.sin(ship.yaw) * ship.speed * dt,
-    z = ship.z - Math.cos(ship.yaw) * ship.speed * dt
+  if (ground(turned) <= now) ship.yaw = turned.yaw
+  const x = ship.x + (drift?.x??0) - Math.sin(ship.yaw) * ship.speed * dt,
+    z = ship.z + (drift?.z??0) - Math.cos(ship.yaw) * ship.speed * dt
   const moved = { ...ship, x, z }
-  if (aground(moved) <= now) {
+  if (ground(moved) <= now) {
     ship.x = x
     ship.z = z
     return false
   }
   // Slide along the shore rather than sticking to it.
   const hit = Math.abs(ship.speed) > 2
-  if (aground({ ...ship, x }) <= now) ship.x = x
-  else if (aground({ ...ship, z }) <= now) ship.z = z
+  if (ground({ ...ship, x }) <= now) ship.x = x
+  else if (ground({ ...ship, z }) <= now) ship.z = z
   ship.speed *= Math.exp(-dt * 5)
   return hit
 }
