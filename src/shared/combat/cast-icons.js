@@ -1,6 +1,7 @@
 // Drawn on the party bar's 24-unit grid. Leave a 2-unit margin for the
 // round button and a clear central silhouette for the narrow phone rail.
 export const castIcons = {
+  shardsIcon: 'M3 17L8 4L12 10L3 17ZM10 18L14 4L19 9ZM15 19L22 11L21 17ZM4 21L8 20',
   spanner: 'M14 4A5 5 0 0 0 9 10L3 16Q1 19 4 21Q6 22 8 20L14 14A6 6 0 0 0 21 7L17 10L14 7L17 3ZM6 17L6 18',
   alchemy: 'M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2ZM12 4L5 16H19ZM5 8L12 20L19 8ZM10 12H14',
   anvil: 'M3 6H21V11H18L15 14V17L19 19H6L9 17V13Q3 12 3 6ZM5 9H18M10 14H14',

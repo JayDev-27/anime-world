@@ -3,10 +3,11 @@ import { techniques as academy } from '../../world/my-hero-academia/character/te
 import { techniques as frieren } from '../../world/frieren/character/techniques.js'
 import { techniques as tempest } from '../../world/tensura/character/techniques.js'
 import { techniques as alchemy } from '../../world/fullmetal-alchemist/character/techniques.js'
+import { techniques as ghoul } from '../../world/tokyo-ghoul/character/techniques.js'
 
 // Plain cards and move descriptions are independent of meshes and shaders.
 // Only the body of a selected guest and the local residents are constructed.
-const books = { academy, frieren, tempest, alchemy }
+const books = { academy, frieren, tempest, alchemy, ghoul }
 export const fighters = Object.entries(books).flatMap(([realm, rows]) =>
   rows.map(({ id, name, color, skill, note }) => ({
     id, name, color, skill, note, realm, home: realms[realm][0], hint: 'Plays in free roam',

@@ -671,6 +671,31 @@ function boulder() {
 // kind: [geometry, material]
 // A continuous swept cord. Its two attachment points remain fixed while a
 // traveling wave tightens along the span. A flat section gives a fabric strip.
+// Tapered biological lashes with a ridged edge. The root and the target
+// stay fixed, while the bend travels from the shoulder towards the tip.
+function tendril() {
+  const m = lit(false)
+  m.side = T.FrontSide
+  const t = positionGeometry.z
+  const p = positionGeometry.xy
+  const angle = atan(p.y, p.x)
+  const roll = own('seed').add(t.mul(own('spin'))).sub(own('k').mul(4))
+  const spine = t.mul(66).add(roll).sin()
+  const rib = cos(angle.mul(5).add(t.mul(17)))
+  const radial = pow(t.oneMinus(), 0.47).mul(spine.mul(0.081).add(rib.mul(0.13)).add(0.98))
+  const envelope = sin(t.mul(Math.PI)).max(0)
+  const curl = envelope.mul(own('sway'))
+  m.positionNode = vec3(
+    p.x.mul(own('wide')).mul(radial).add(cos(roll).mul(curl)),
+    p.y.mul(own('size')).mul(radial).add(sin(roll).mul(curl)).add(own('rise').mul(envelope)),
+    t.mul(own('len')),
+  )
+  const veins = smoothstep(0.5, 0.97, rib).mul(spine.mul(0.23).add(0.56))
+  const shine = veins.add(t.mul(0.24)).add(pow(inv(facing()), 3).mul(0.39))
+  m.colorNode = mix(ownColor('edge'), ownColor('tone'), shine.min(1)).mul(1.32)
+  m.opacityNode = own('alpha')
+  return m
+}
 function tether() {
   const m = lit(false)
   const t = positionGeometry.z
@@ -751,6 +776,7 @@ function sigil() {
 
 const recipes = {
   tether: [() => new T.CylinderGeometry(1, 1, 1, 10, 40, false).rotateX(Math.PI / 2).translate(0, 0, 0.5), tether],
+  tendril: ['tether', tendril],
   sigil: [flat, sigil],
   cells: [flat, honeycomb],
   glow: [card, glow],

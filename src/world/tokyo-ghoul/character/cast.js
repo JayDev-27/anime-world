@@ -3,7 +3,8 @@ import { collar, belt, ink, pearl, steel, pleats } from '../../../shared/cast/ta
 import { robe, binding, scarf } from '../../../shared/cast/layers.js'
 import { spectacles, jacket, studs, ascot } from '../../../shared/cast/accessories.js'
 import { shirt, suit, caseHandle, zipper, shorts } from '../../../shared/cast/street.js'
-import { carry } from '../../../shared/cast/arms.js'
+import * as cuts from './hair.js'
+import { bladeGrip, carry } from '../../../shared/cast/arms.js'
 
 const tar = 0x12101e, red = 0xa11132, wine = 0x63122d, navy = 0x221e39, plum = 0x393159
 const amber = 0xffb225, denim = 0x50698b, pin = 0xee3c41, cool = 0xd8dfe8
@@ -53,14 +54,12 @@ function student({ t, limbs }) {
   }
 }
 
-function centipede({ t, h, pelvis, limbs, extensions }, d) {
+function centipede({ t, pelvis, limbs, extensions }) {
   rinkaku({ extensions })
   collar(t, tar, 84, 0x676676)
   zipper(t, 0x9998ac, 1011, 1415, 32)
   belt(pelvis, tar, 0x383842, 968, 52, 162, 112)
   for (const { s, arm, fore, thigh, shin } of limbs) {
-    h.lock(d.hair, [[-28 + s * 14, 110, 65, 23, 13], [s * 25, 52, 116, 21, 11],
-      [s * 16, -18, 110]])
     arm.loft(cool, [[1307, 71, 77], [1360, 75, 79], [1399, 57, 63], [1422, 11, 14]], 16)
     t.tube(0xbac4da, [[s * 23, 1303, 115], [s * 109, 1311, 96], [s * 166, 1299, 58]], 5)
     t.tube(0x626375, [[s * 18, 1288, 116], [s * 98, 1294, 101], [s * 157, 1289, 63]], 4)
@@ -76,7 +75,7 @@ function centipede({ t, h, pelvis, limbs, extensions }, d) {
 function asymmetric(h, c, s, reach = 83) {
   for (let j = 0; j < 6; j++) {
     const x = (j - 2.5) * 12
-    h.lock(tone(c, 0.84 + 0.056 * j), [[-s * (35 + x), 122 - j * 3, 43, 23, 19],
+    h.tress(tone(c, 0.84 + 0.056 * j), [[-s * (35 + x), 122 - j * 3, 43, 23, 19],
       [s * (16 + x * 1.31), 76 - j, 101 - 0.24 * x, 26, 17],
       [s * (48 + x), 12 + j * 3, 97 - 0.5 * x, 24, 13],
       [s * (69 + x * 0.83), -reach * (1 - j * 0.088 + 0.07 * Math.sin(j * 3.9)), 77 - 0.56 * x]])
@@ -103,7 +102,7 @@ function hide({ t, h, limbs, pelvis }) {
   const grass = 0x388452
   h.ball(0x673b23, [0, 152, 7], [72, 30, 76])
   for (let j = -4; j <= 4; j++) {
-    h.lock(0x592f21, [[j * 7, 157, 13, 17, 14], [j * 13, 161, 60, 14, 10], [j * 22, 98 + (j % 3) * 17, 115]])
+    h.tress(0x592f21, [[j * 7, 157, 13, 17, 14], [j * 13, 161, 60, 14, 10], [j * 22, 98 + (j % 3) * 17, 115]])
   }
   collar(t, amber, 44)
   zipper(t, pearl, 988, 1373)
@@ -146,6 +145,18 @@ function gourmet({ h, t, limbs, pelvis }, d) {
 function investigator(parts, d) {
   suit(parts, d.pants, 0x273248, { button: 0x525a64, open: 0.74, kerchief: pearl })
   const { held } = parts.limbs[0]
+  if (d.battle) {
+    held.loft(0x272538, [[-236, 21], [370, 22], [415, 64], [1090, 79], [1130, 72]], 12)
+    for (let j = 0; j < 8; j++) {
+      const y = 391 + j * 92
+      held.loft(j % 2 ? 0x455062 : 0x393a4e,
+        [[y, 77], [y + 53, 108], [y + 77, 85]], 9, { square: 0.72 })
+      held.loop(0x8d96a4, [0, y + 58, 0], 103, 103, 5, 'xz', 12, 6)
+      held.ball(red, [0, y + 37, 98], [11, 18, 7])
+    }
+    held.loft(steel, [[-268, 6], [-231, 42], [-204, 31]], 10)
+    return
+  }
   caseHandle(held, 0x737985, steel, { w: 136, h: 329, d: 521, inset: -14 })
   held.box(0x3d4251, [-88, -197, 0], [8, 69, 121], 3)
   for (const x of [-29, 0, 29]) held.box(0xb8c4d6, [-95, -198, x], [8, 41, 16], 2, [0.35, 0, 0])
@@ -196,7 +207,7 @@ function braces({ h, t, limbs, pelvis }) {
     [0, 1023 + j * 101, 107 + j * 4], [11, 11, 8])
 }
 
-function reader({ h, t, limbs, skirt }) {
+function reader({ h, t, limbs, skirt }, d) {
   h.tube(0x5d4735, [[-109, 26, 35], [-104, 104, 41], [-66, 149, 44], [14, 165, 42],
     [76, 138, 44], [112, 71, 28], [111, 11, 21]], 9)
   for (let i = 0; i < 8; i++) {
@@ -221,6 +232,7 @@ function reader({ h, t, limbs, skirt }) {
   t.loft(0xf3e1c8, [[851, 218, 149], [888, 206, 139], [925, 189, 134], [1018, 157, 104],
     [1157, 147, 106]], 28, { folds: 11, seam: 0.039 })
   pleats(skirt, 0x7098ba, 674, 236, 0xa9d4db, 15, 941, 182)
+  if (d.battle) return
   const { held } = limbs[1]
   held.box(0xeacfa8, [42, -83, 0], [43, 238, 187], 3)
   for (const s of sides) held.box(0x804435, [42 + s * 24, -83, 0], [8, 246, 194], 2)
@@ -247,7 +259,7 @@ function librarian({ t, h, pelvis, skirt, limbs }) {
 export const cast = [
   {
     id: 'ken-kaneki', name: 'Ken Kaneki', role: 'One-eyed ghoul · 20th Ward', cm: 169,
-    hair: 0xebeaf2, skin: 0xf7d3bf, length: 113, part: -22, sweep: 0.54, volume: 1.03, spikes: 14, bangY: 3,
+    bangs: cuts.white, hair: 0xebeaf2, skin: 0xf7d3bf, length: 113, part: -22, sweep: 0.54, volume: 1.03, spikes: 0, bangY: 3,
     face: { iris: 0x615e67, right: 0xed0a30, rightSclera: '#281326', size: 10.8, width: 25,
       height: 12, pupil: 0.47, brow: 2.6, brows: 0x473740, tired: true, smile: -2, mouth: 18 },
     paintEye({ s, oval, x, y, line }) {
@@ -257,7 +269,8 @@ export const cast = [
     },
     build: 0.942, bulk: 0.95, headWidth: 0.963, jaw: 0.931, top: tar, pants: tar,
     shoe: 0x24212b, bootY: 291, armOut: 0.125, bend: 0.134, curlHand: 0.59, spread: 0.087,
-    detail: centipede, pose: ripple, anchors: roots, form: 'Rinkaku',
+    detail: centipede, pose: ripple, anchors: roots,
+    tipsOfArms: [[-0.378, 0.895, 0.103], [0.378, 0.895, 0.103], [-0.676, 0.028, 0.148], [0.676, 0.028, 0.148]], form: 'Rinkaku',
     alternate: { id: 'kaneki-student', form: 'Student', cm: 169, skin: 0xffdcc3, hair: 0x181721, length: 101,
       jaw: 0.922, build: 0.89, bulk: 0.926, part: 27, sweep: -0.42, bangY: -9, top: 0x59545b, pants: tar,
       face: { iris: 0x4b4549, width: 25, height: 13, size: 13, brow: 3, smile: 3 },
@@ -291,11 +304,11 @@ export const cast = [
     face: { iris: 0x423939, size: 7.1, height: 7, width: 23, browY: 18, tilt: 0.143,
       brow: 6, fierce: 0.125, mouth: 23, smile: -3 },
     top: pearl, sleeves: 0x36414e, pants: 0x36414e, shoe: 0x26242a, curlHand: [0.97, 0.31],
-    spread: 0.069, pose: carry(-1, -0.09), detail: investigator,
+    spread: 0.069, pose: carry(-1, -0.09), detail: investigator, equip: bladeGrip,
   },
   {
     id: 'juuzou-suzuya', name: 'Juuzou Suzuya', role: 'Investigator · CCG', cm: 160,
-    hair: 0xe8e2e6, skin: 0xffd8c6, part: 28, length: 163, curl: 26, wave: 0.8, bangY: -14,
+    bangs: cuts.juuzou, hair: 0xe8e2e6, skin: 0xffd8c6, part: 28, length: 163, curl: 26, wave: 0.8, bangY: -14,
     face: { iris: 0xab394a, width: 25.2, height: 13, size: 12, tilt: 0, brow: 2, lashes: true,
       brows: 0x965959, smile: 5, mouth: 18, tired: true },
     chin: 0.92, headSize: 1.068, jaw: 0.93, build: 0.876, leg: 0.948, armOut: 0.029,
@@ -308,11 +321,11 @@ export const cast = [
     volume: 1.071, headSize: 1.123, nose: 0.66, build: 0.831, bulk: 0.863,
     face: { iris: 0x895842, width: 26, height: 14, size: 14.1, tilt: -0.021, brow: 3, lashes: true, smile: 4, blush: 0.25 },
     top: 0xf3e1c8, hips: 0x7098ba, thighColor: 0xeabc52, leg: 0.864, pants: 0xeabc52, shoe: 0xc29979, sole: 0x634332, drape: 0.46, bootY: 338,
-    curlHand: [0.18, 0.53], pose: carry(1, -0.18), detail: reader,
+    curlHand: [0.18, 0.53], pose: carry(1, -0.18), detail: reader, equip: { pose: undefined, curlHand: 0.18 },
   },
   {
     id: 'rize-kamishiro', name: 'Rize Kamishiro', role: 'Binge Eater · 20th Ward', cm: 164, body: 'f',
-    hair: 0x672851, tips: 0x873a67, length: 518, wave: 0.52, part: -29, sweep: 0.714,
+    bangs: cuts.rize, hair: 0x672851, tips: 0x873a67, length: 518, wave: 0.52, part: -29, sweep: 0.714,
     face: { iris: 0x86405f, height: 9.5, width: 24, size: 10, tilt: 0.122, brow: 3, lashes: true, smile: 6, mouth: 26 },
     jaw: 0.931, chin: 1.061, leg: 0.902, skin: 0xffd2ba, pants: 0xe1d4ad, top: 0x433977, sleeve: 'rolled',
     shoe: 0xb93355, sole: navy, armOut: 0.037, detail: librarian,

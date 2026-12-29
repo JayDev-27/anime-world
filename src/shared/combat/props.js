@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import { gear as alchemyGear } from '../../world/fullmetal-alchemist/character/gear.js'
+import { gear as ghoulGear } from '../../world/tokyo-ghoul/character/gear.js'
 import { fighters } from '../cast/techniques.js'
 import { femaleTitan } from '../../world/attack-on-titan/character/annie.js'
 import { guardian } from '../../world/naruto/character/aura.js'
@@ -195,6 +196,7 @@ function giant() {
 
 const builders = {
   ...alchemyGear.items,
+  ...ghoulGear.items,
   kunai,
   shuriken,
   katana: blade(0.86, 0.036, 0.24, 0xd8dbe6),
@@ -226,6 +228,7 @@ export const carried = {
   // need a second mesh from the stage pool.
   ...Object.fromEntries(fighters.map(({ id }) => [id, []])),
   ...alchemyGear.bags,
+  ...ghoulGear.bags,
   male: ['katana-male', 'katana-male', 'golem'],
   female: ['katana-female', 'katana-female'],
   naruto: ['windmill', 'toad'],
