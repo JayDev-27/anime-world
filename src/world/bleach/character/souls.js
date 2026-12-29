@@ -1,4 +1,7 @@
 import * as T from 'three/webgpu'
+import { visitors } from '../../../shared/cast/visitors.js'
+import { footing } from '../maps/plan.js'
+import { encounters } from './encounters.js'
 import { lay } from '../../../shared/combat/bystanders.js'
 import { person } from '../../black-clover/character/figure.js'
 import { greetings, locals } from './community.js'
@@ -23,6 +26,7 @@ function contacts() {
 }
 
 export function souls(scene, folk) {
+  const guests = visitors(scene, folk, 'bleach', encounters, footing)
   const list = locals.map((s, i) => ({ ...s, phase: i * 2.4, angle: s.yaw }))
   const everyone = new Map(list.map((s) => [s.id, s]))
   // Sew during loading so the first flight into a district never builds a costume.
@@ -69,7 +73,7 @@ export function souls(scene, folk) {
       return near
     },
     update(t, dt, player) {
-      near = null
+      near = guests.update(t, dt, player) ?? null
       shadow.count = 0
       const nearby = []
       for (const s of list) {
@@ -128,6 +132,7 @@ export function souls(scene, folk) {
       return { residents: list.length, bodies: pool.length, shown: shadow.count }
     },
     dispose() {
+      guests.dispose()
       shadow.removeFromParent()
       shadow.dispose()
       shadow.geometry.dispose()
