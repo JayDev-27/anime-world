@@ -153,7 +153,8 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
       },
       // `worn` is for a weapon that also hangs on the body. It leaves its place
       // there, and the next attack takes it over.
-      hold(name, t0, t1, left = false, worn = false) {
+      hold(name, t0, t1, left = false, worn = false, pitch) {
+        const tilt = pitch === undefined ? grip : new Quaternion().setFromEuler(new Euler(pitch, 0, 0))
         if (worn) armed = s
         s.prop(name, t0, t1, (u, _, m) => {
           if (!body) return
@@ -163,7 +164,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
           }
           const { fore } = body.rig.limbs.find((l) => l.s < 0 !== left)
           m.position.copy(left ? s.off : s.hand)
-          m.quaternion.copy(fore.getWorldQuaternion(turn)).multiply(grip)
+          m.quaternion.copy(fore.getWorldQuaternion(turn)).multiply(tilt)
           m.scale.setScalar(worn ? 1 : Math.min(1, u * 14, (1 - u) * 14))
         })
         pieces.at(-1).saber = worn

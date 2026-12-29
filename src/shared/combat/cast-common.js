@@ -182,3 +182,32 @@ export function auraBurst(s, tone = s.color, edge = light) {
   pillar(s, { tone, target: 'feet', height: 3.69, width: 0.97, alpha: 0.51, from: 0.12 })
   boom(s, s.to, s.radius, { tone, edge, dirt: 0.23, dome: 0.33 })
 }
+
+export function marksman(s) {
+  const { count = 1, size = 0.021, spread = 0.14 } = s.attack
+  spray(s, { count, width: size, spread })
+  for (let i = 0; i < count; i++) {
+    const t = s.wind + i * 0.023
+    s.put('glow', t, t + 0.062, (u, _, m, f) => {
+      m.position.copy(s.release ?? s.hand)
+      s.face(m)
+      m.scale.setScalar(0.58 - 0.37 * u)
+      f.tone.set(s.color)
+      f.alpha = fade(u, 0.06, 0.21) * 0.71
+    })
+  }
+  if (s.attack.slot) shock(s, s.color, 0.88 + 0.079 * count)
+}
+
+export function throwTool(s, id, { size = 1, turns = 1, height = 1,
+  side = 0, rise = 1, from = s.wind, end = s.hit, pitch = 0, roll = 0,
+  origin = effectHand(s), offset = 0 } = {}) {
+  s.prop(id, from, end + 0.17, (u, age, m) => {
+    const t = clamp((age - from) / Math.max(0.05, end - from))
+    a.lerpVectors(s.release ?? s[origin], up(s.to, height), t)
+    const arc = Math.sin(t * pi)
+    placement(m.position, s, a, side * arc + offset * t, arc * rise, 0)
+    m.rotation.set(pitch, s.yaw + turns * pi * 2 * t, roll, 'YXZ')
+    m.scale.setScalar(size * fade(u, 0.07, 0.85))
+  })
+}

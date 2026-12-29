@@ -356,6 +356,63 @@ const recipes = {
       }
     },
   ],
+  // Short physical transients for cast combat. They share the variant,
+  // envelope, peak normalization and preferences of every other cue.
+  snap: [0.33, (s) => {
+    s.wash(0, 0.029, 2100, 9600, 2.07, hit)
+    s.wash(0.009, 0.067, 620, 3200, 1.51, hit)
+    s.ring(0.009, s.between(592, 628), 0.031, 0.58, 0.76)
+    s.grains(0.03, 0.25, 7, 2800, 8400, 0.32, settle)
+  }],
+  transmute: [0.83, (s) => {
+    s.wash(0, 0.15, 810, 5100, 1.42, hit)
+    s.wash(0.04, 0.52, 74, 387, 2.38, settle)
+    for (let i = 0; i < 7; i++) {
+      const t = s.between(0.05, 0.43)
+      s.ring(t, s.between(880, 1623), 0.023, 0.33, 1.36)
+      s.wash(t, 0.056, 2300, 8300, 1.22, hit)
+    }
+    s.grains(0.13, 0.52, 33, 300, 2460, 0.57, settle)
+  }],
+  ringsteel: [0.85, (s) => {
+    s.wash(0, 0.11, 650, 8900, 1.48, hit)
+    for (const hz of [337, 819, 1437, 2784, 4216])
+      s.ring(0, hz * s.between(0.98, 1.02), 0.125, 0.21 * (337 / hz) ** 0.35)
+    s.wash(0.01, 0.38, 90, 730, 0.78, settle)
+  }],
+  report: [0.56, (s) => {
+    s.wash(0, 0.048, 1400, 9120, 2.42, hit)
+    s.wash(0.002, 0.17, 170, 2480, 2.64, hit)
+    s.ring(0.001, s.between(141, 164), 0.045, 0.8, 0.32)
+    s.wash(0.079, 0.38, 186, 1295, 0.71, settle)
+    s.ring(0.1, 2270, 0.043, 0.13)
+  }],
+  recoil: [0.36, (s) => {
+    s.wash(0, 0.028, 600, 3400, 1.37, hit)
+    s.wash(0.05, 0.13, 880, 6600, 0.8, hit)
+    s.ring(0.051, s.between(1330, 1740), 0.053, 0.43, 1.7)
+    s.ring(0.048, 573, 0.027, 0.36, 0.77)
+  }],
+  chainsaw: [0.81, (s) => {
+    s.wash(0, 0.63, 77, 673, 1.59, settle)
+    for (let j = 0; j < 58; j++) {
+      const u = j / 58, t = 0.72 * u ** 0.81
+      s.wash(t, 0.016, 371, s.between(3700, 7120), 1.23 * (1 - u ** 4), hit)
+      s.ring(t, 123 + 104 * u, 0.014, 0.51 * (1 - u ** 3), 1.1)
+    }
+  }],
+  pressure: [0.87, (s) => {
+    s.ring(0, 115, 0.24, 0.75, 0.48)
+    s.wash(0, 0.089, 630, 5010, 1.9, hit)
+    s.wash(0.029, 0.79, 58, 777, 2.74, settle)
+    s.wash(0.05, 0.68, 1140, 4100, 0.56, settle)
+  }],
+  pulse: [0.76, (s) => {
+    s.ring(0, s.between(713, 836), 0.124, 0.17, 0.52)
+    s.ring(0, 210, 0.17, 0.53, 0.34)
+    s.wash(0, 0.6, 200, 1320, 1.71, settle)
+    s.wash(0.017, 0.46, 1510, 8220, 0.83, settle)
+  }],
   wire: [
     0.8,
     (s) => {

@@ -16,7 +16,7 @@ const motions = {
   bolts: technique(0.17, 0.25, 17, 1.44, 'chime', 'zap'),
   claws: technique(0.16, 0, 3.25, 1.86, 'cloth', 'slash', 0.91, 1.36),
   staffShots: technique(0.205, 0.205, 18, 1.35, 'chime', 'zap'),
-  marksman: technique(0.21, 0.108, 22, 1.48, 'wire', 'punch'),
+  marksman: technique(0.21, 0.108, 22, 1.48, 'report', 'recoil'),
   paws: technique(0.185, 0, 3, 1.61, 'cloth', 'slash', 0.98),
   beam: technique(0.77, 0.34, 26, 4.2, 'gather', 'boom'),
   focus: technique(0.52, 0.24, 27, 2.8, 'chime', 'zap'),
@@ -31,8 +31,8 @@ const motions = {
   heavy: technique(0.58, 0, 5.45, 3.55, 'whoosh', 'boom', 1.75, 1.36),
   split: technique(0.86, 0, 9, 5.62, 'rumble', 'thunder', 5.04, 1.61),
   cut: technique(0.51, 0.43, 21, 3.62, 'whoosh', 'slash'),
-  shoot: technique(0.245, 0.145, 25, 2.03, 'wire', 'punch'),
-  snipe: technique(0.62, 0.155, 32, 2.87, 'wire', 'boom'),
+  shoot: technique(0.245, 0.145, 25, 2.03, 'report', 'recoil'),
+  snipe: technique(0.62, 0.155, 32, 2.87, 'report', 'ringsteel'),
   arrow: technique(0.5, 0.315, 27, 2.37, 'wire', 'slash'),
   pour: technique(0.46, 0.54, 19, 3.78, 'stroke', 'splash'),
   toss: technique(0.395, 0.515, 17, 3.23, 'whoosh', 'boom'),
@@ -97,6 +97,7 @@ function compile({ id, color, attacks }) {
       cool: [0.05, 3.3, 5, 7.5, 12][slot],
       rest: [0.51, 0.87, 1.05, 1.12, 1.48][slot],
       ...profile, ...extra,
+      sound: [extra?.cue ?? profile.sound[0], extra?.impact ?? profile.sound[1]],
     }
   })
 }

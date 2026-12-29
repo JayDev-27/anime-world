@@ -4,7 +4,8 @@ import { braid, clasp, binding, bandolier, drape, robe } from '../../../shared/c
 import { jacket, studs, gem } from '../../../shared/cast/accessories.js'
 import { knuckles, pauldron, lames, greave } from '../../../shared/cast/plate.js'
 import { ponytail } from '../../../shared/cast/hair.js'
-import { carry, earring, sword } from '../../../shared/cast/arms.js'
+import * as hair from './hair.js'
+import { blade, bladeGrip, carry, earring, sidearm, sidearmGrip, sword } from '../../../shared/cast/arms.js'
 
 const vermilion = 0xb52826, carbon = 0x191a22, navy = 0x284574, blue = 0x273a63
 const brass = 0xc59a4e, braidGold = 0xe1b14f, mail = 0x97a7be, coldiron = 0x63728c
@@ -17,7 +18,7 @@ function coatTail(skirt, color) {
 
 function alchemist({ t, h, skirt, limbs, pelvis }, d) {
   braid(h, braidGold, Array.from({ length: 9 }, (_, i) => [0, -28 - i * 49, -132 - i * 8]), 34, 0xa8352a)
-  h.lock(d.hair, [[0, 145, 18, 8, 7], [15, 192, 29, 9, 6], [51, 219, 18, 4, 3], [103, 202, 0]])
+  h.tress(d.hair, [[0, 145, 18, 8, 7], [15, 192, 29, 9, 6], [51, 219, 18, 4, 3], [103, 202, 0]])
   collar(t, carbon, 70, pearl, 86, 77)
   belt(pelvis, 0x574137, steel, 981, 53, 158, 113)
   jacket(t, vermilion, { lapel: 0xa92427, open: 1.31, button: null, hem: 963 })
@@ -28,9 +29,9 @@ function alchemist({ t, h, skirt, limbs, pelvis }, d) {
   t.tube(carbon, [[0, 942, -153], [0, 1111, -138], [0, 1216, -151]], 8)
   t.tube(carbon, [[-69, 1131, -127], [0, 1129, -146], [69, 1131, -127]], 7)
   for (const { s, fore, arm, hand, shin } of limbs) {
-    h.lock(d.hair, [[s * 11, 127, 64, 19, 14], [s * 35, 69, 114, 22, 12],
+    h.tress(d.hair, [[s * 11, 127, 64, 19, 14], [s * 35, 69, 114, 22, 12],
       [s * 50, 36, 114, 15, 9], [s * 81, -39, 91]])
-    h.lock(d.hair, [[s * 53, 116, 66, 21, 13], [s * 82, 49, 75, 23, 14],
+    h.tress(d.hair, [[s * 53, 116, 66, 21, 13], [s * 82, 49, 75, 23, 14],
       [s * 77, -28, 78, 17, 9], [s * 94, -102, 42]])
     t.tube(0xc12e30, [[s * 121, 1330, 124, 28, 14], [s * 151, 1416, 71, 47, 27],
       [s * 158, 1434, -7, 55, 29], [s * 103, 1402, -99, 46, 29]], 1, 12)
@@ -106,7 +107,7 @@ function mechanic({ h, t, pelvis, limbs }, d) {
   ponytail(h, d.hair, [0, 78, -108], 396, 68, 65, 0xfde192, ink)
   h.ball(d.hair, [0, 91, -133], [75, 65, 64], null, 16)
   for (const s of sides) {
-    h.lock(d.hair, [[s * 63, 84, 69, 28, 15], [s * 89, 7, 59, 18, 15],
+    h.tress(d.hair, [[s * 63, 84, 69, 28, 15], [s * 89, 7, 59, 18, 15],
       [s * 79, -67, 63, 12, 11], [s * 90, -219, 104]])
     earring(h, s, 0x7194ab, { drop: 14, metal: steel })
   }
@@ -118,6 +119,17 @@ function mechanic({ h, t, pelvis, limbs }, d) {
     binding(fore, 0x533342, 810, 909, 48, 2)
     shin.loft(0x343341, [[405, 69, 77], [446, 72, 82], [481, 68, 78]], 20)
     if (s !== -1) continue
+    if (d.battle) {
+      // The shaft narrows inside the fist. Two polished jaws surround a
+      // real opening so the spanner remains legible against the ground.
+      held.box(mail, [0, 77, 0], [53, 417, 22], 8)
+      held.box(coldiron, [0, 69, 12], [29, 317, 4], 2)
+      held.loop(steel, [0, -142, 0], 37, 37, 13, 'xy', 18, 7)
+      for (const side of sides)
+        held.tube(steel, [[0, 272, 0, 27, 13], [side * 49, 291, 0, 22, 13],
+          [side * 61, 334, 0, 21, 13], [side * 52, 389, 0, 13, 12]], 1, 9, { square: 0.65 })
+      continue
+    }
     held.tube(blackBoot, [[0, -97, -73], [0, 1, -58], [0, 1, 64], [0, -97, 81]], 13)
     held.box(0x463833, [0, -261, 0], [157, 358, 486], 19)
     for (const f of sides) {
@@ -164,18 +176,17 @@ function uniform({ h, t, skirt, pelvis, limbs }, d) {
       [-188, 1201 - j * 11, 39], [-195, 1313, -66], [-134, 1406, -62]], 5)
   }
   if (d.body === 'f') {
-    h.lock(d.hair, [[-41, 124, 69, 34, 18], [-13, 82, 106, 36, 17], [38, 45, 110, 29, 12], [82, -18, 86]])
-    h.lock(d.hair, [[-23, 93, 102, 25, 16], [5, 54, 115, 18, 11], [31, -14, 111]])
+    if (d.battle) sidearm(limbs.find((l) => l.s < 0).held)
     h.ball(d.hair, [0, 59, -113], [77, 69, 65], null, 18)
-    for (let j = -3; j <= 3; j++) h.lock(d.hair, [[j * 15, 39, -121, 25, 19],
+    for (let j = -3; j <= 3; j++) h.tress(d.hair, [[j * 15, 39, -121, 25, 19],
       [j * 24, 86, -148, 29, 24], [j * 34, 146 - Math.abs(j) * 12, -164]])
     h.box(0x373344, [0, 57, -172], [119, 33, 18], 4)
     pouch(pelvis, 0x474035, [154, 935, 37], [95, 135, 51], 1.36, steel)
   }
   if (d.bald) {
-    h.lock(0xf7dc7a, [[0, 119, 51, 17, 14], [0, 169, 67, 12, 14],
+    h.tress(0xf7dc7a, [[0, 119, 51, 17, 14], [0, 169, 67, 12, 14],
       [0, 157, 115, 12, 11], [0, 106, 118, 7, 8], [0, 113, 101]])
-    for (const s of sides) h.lock(0xf9d776, [[0, -49, 97, 13, 10], [s * 31, -45, 89, 15, 12],
+    for (const s of sides) h.tress(0xf9d776, [[0, -49, 97, 13, 10], [s * 31, -45, 89, 15, 12],
       [s * 53, -58, 85, 14, 12], [s * 72, -62, 78, 10, 10], [s * 81, -46, 76, 6, 6], [s * 75, -39, 77]])
   }
 }
@@ -185,7 +196,7 @@ function ishvalan({ h, t, pelvis, limbs }, d) {
   t.tube(0xd9c6ac, [[86, 1462, 70], [43, 1388, 112], [-114, 1232, 88]], 14)
   belt(pelvis, 0x793031, 0x4a3430, 995, 103, 162, 119)
   for (const { s, arm, fore, hand, shin } of limbs) {
-    h.lock(d.hair, [[s * 24, 132, 48, 27, 12], [s * 31, 92, 91, 12, 8], [s * 54, 38, 83]])
+    h.tress(d.hair, [[s * 24, 132, 48, 27, 12], [s * 31, 92, 91, 12, 8], [s * 54, 38, 83]])
     binding(shin, 0x47423c, 153, 288, 62, 4, { taper: 9 })
     if (s !== -1) continue
     const pigment = 0x342f35
@@ -211,7 +222,7 @@ function scar({ shape, line }, layer) {
 function prince({ t, h, skirt, pelvis, limbs }, d) {
   const amber = 0xd99c37
   ponytail(h, d.hair, [0, -45, -107], 511, 52, 79, 0x252335, ivory)
-  h.lock(d.hair, [[27, 123, 78, 25, 16], [-33, 64, 109, 29, 12],
+  h.tress(d.hair, [[27, 123, 78, 25, 16], [-33, 64, 109, 29, 12],
     [-80, -5, 79, 14, 12], [-104, -93, 69]])
   jacket(t, amber, { lapel: 0xc07f29, open: 1.74, hem: 1078, button: null, trim: gold })
   clasp(t, steel, 1382, 2, 35, 44)
@@ -220,7 +231,9 @@ function prince({ t, h, skirt, pelvis, limbs }, d) {
   belt(pelvis, ivory, steel, 994, 121, 161, 121)
   drape(skirt, ivory, [[643, 192, 172, 2.72], [852, 184, 133, 2.9], [1007, 158, 136, 3.07]],
     { fold: 3, lining: 0xc8bab2, wave: 13 })
-  sword(pelvis, { c: 0x26232b, grip: 0x5c3124, metal: brass, lean: 1.05, guard: 78, z: 49 })
+  if (d.battle) blade(limbs.find((l) => l.s < 0).held,
+    { trim: brass, grip: 0x5c3124, swept: 109, length: 782, guard: 77, dir: 1 })
+  else sword(pelvis, { c: 0x26232b, grip: 0x5c3124, metal: brass, lean: 1.05, guard: 78, z: 49 })
   for (const { arm, fore, shin } of limbs) {
     arm.loft(amber, [[1141, 87, 93], [1186, 84, 90], [1248, 78, 84]], 18, { folds: 8, seam: 0.07 })
     binding(fore, ivory, 797, 1092, 43, 8, { taper: 21 })
@@ -232,7 +245,7 @@ const officer = { top: navy, pants: blue, glove, shoe: blackBoot, bootY: 394, tu
 export const cast = [
   {
     id: 'edward-elric', name: 'Edward Elric', role: 'State Alchemist · Fullmetal', cm: 153,
-    hair: 0xf1c458, skin: 0xffd1a3, fringe: 'parted', part: -6, length: 85, headSize: 1.08,
+    bangs: hair.ed, hair: 0xf1c458, skin: 0xffd1a3, fringe: 'parted', part: -6, length: 85, headSize: 1.08,
     jaw: 0.944, chin: 0.944, build: 0.956, nose: 0.82, volume: 1.042,
     face: { iris: 0xc38818, size: 10, width: 23.9, height: 11, tilt: 0.255, browY: 19, brow: 4.4,
       brows: 0x754626, fierce: 0.16, smile: -2, mouth: 19 },
@@ -246,20 +259,20 @@ export const cast = [
   },
   {
     id: 'winry-rockbell', name: 'Winry Rockbell', role: 'Automail mechanic · Resembool', cm: 163, body: 'f',
-    hair: 0xf2c66b, skin: 0xffd7b6, part: -42, sweep: 0.64, length: 82, chin: 0.95, jaw: 0.942, headSize: 1.046,
+    bangs: hair.winry, equip: bladeGrip, hair: 0xf2c66b, skin: 0xffd7b6, part: -42, sweep: 0.64, length: 82, chin: 0.95, jaw: 0.942, headSize: 1.046,
     face: { iris: 0x357aaa, height: 14.7, width: 24, size: 14, lashes: true, blush: 0.16, smile: 6, mouth: 21 },
     top: pearl, pants: 0x292536, sleeves: 0x742f40, shoe: ivory, sole: 0x49372e, bootY: 428, tucked: 442,
     armOut: 0.13, curlHand: [0.88, 0.1], pose: carry(-1, -0.2), detail: mechanic,
   },
   {
     ...officer, id: 'roy-mustang', name: 'Roy Mustang', role: 'Colonel · Flame Alchemist', cm: 173,
-    hair: 0x171620, skin: 0xf2c5a3, length: 108, part: 28, sweep: -0.57, chin: 1.057, jaw: 1.035,
+    bangs: hair.roy, hair: 0x171620, skin: 0xf2c5a3, length: 108, part: 28, sweep: -0.57, chin: 1.057, jaw: 1.035,
     face: { iris: 0x393643, height: 8.4, width: 23, size: 8, brow: 5, tilt: 0.165, fierce: 0.14, smile: 3 },
     glove: pearl, build: 1.065, armOut: 0.052,
   },
   {
     ...officer, id: 'riza-hawkeye', name: 'Riza Hawkeye', role: 'First lieutenant · Eastern Command', cm: 168,
-    body: 'f', hair: 0xe4bf76, skin: 0xf6c9a4, fringe: 'parted', part: -44, sweep: 0.77, length: 63,
+    body: 'f', bangs: hair.riza, equip: sidearmGrip, hair: 0xe4bf76, skin: 0xf6c9a4, fringe: 'parted', part: -44, sweep: 0.77, length: 63,
     face: { iris: 0x89523a, size: 9, height: 9.5, width: 24, brow: 3.2, tilt: 0.1, lashes: true, smile: -2 },
     jaw: 0.934, chin: 1.031, build: 0.941, armOut: 0.046,
   },
@@ -277,7 +290,7 @@ export const cast = [
     hair: 0x161623, skin: 0xf1bd8e, sweep: -0.74, part: 49, fringe: 'parted', length: 97, jaw: 0.94,
     face: { iris: 0x282126, width: 26, height: 3, size: 4.5, tilt: 0.089, brow: 3.9, smile: 9, mouth: 31 },
     top: 0xf1bd8e, athletic: 0.92, sleeves: 0xd99c37, forearm: ivory, pants: 0x292830, shoe: 0x232129,
-    armOut: 0.12, spread: 0.073, baggy: 0.73, detail: prince,
+    armOut: 0.12, spread: 0.073, baggy: 0.73, detail: prince, equip: bladeGrip,
   },
   {
     ...officer, id: 'alex-louis-armstrong', name: 'Alex Louis Armstrong', role: 'Major · Strong Arm Alchemist',

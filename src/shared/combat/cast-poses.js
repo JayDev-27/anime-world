@@ -94,7 +94,7 @@ const shapes = {
   split: [spring, dive, body(-0.35, high, high, -0.21, bend, step, 1.28)],
   cut: [twist, slash, body(-0.85, high, back, 0.07, brace, step)],
   shoot: [draw, aim],
-  snap: [reverse(coil), reverse(punch)],
+  snap: [coil, body(0.21, [1.6, -0.13, -0.12, 0.12], ready, 0.17)],
   snipe: [body(-0.17, [0.94, 0.44, 0.15, 1.61], ready, 0.17, bend, step),
     body(0.18, [1.42, -0.11, 0, 0.29], [1.26, -0.44, 0, 0.44], 0.25, bend, step)],
   arrow: [hands, body(-1.13, [0.54, 1.52, 0.11, 1.97], [1.5, 0.93, 0.26, 0.08], -0.06, guard, step)],

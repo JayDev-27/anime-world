@@ -97,3 +97,28 @@ export function blade(p, { edge = steel, inlay = pearl, grip = ink, trim = gold,
     p.tube(inlay, shape.map(([f, w]) => point(f, width * w * s * 0.87, 0.16 * width * w, 4 * w)), 1, 7, { axis })
   p.ball(trim, point(0.024), [width * 0.72, 26, 22])
 }
+
+// Compact gear has a local +Z sight line and an open space around the
+// fingers. The muzzle is also the particle attachment used by marksmen.
+export function sidearm(p, slide = 0x536075, grip = 0x4c3329, trim = steel) {
+  p.box(grip, [0, -3, -12], [37, 132, 58], 10, [0.14, 0, 0])
+  p.box(0x272534, [0, 57, 25], [42, 44, 201], 6)
+  p.box(slide, [0, 76, 36], [39, 36, 227], 6)
+  p.box(ink, [0, 98, 124], [9, 10, 17], 2)
+  p.tube(trim, [[0, 76, 139], [0, 76, 159]], 14, 12)
+  p.tube(ink, [[0, 76, 157], [0, 76, 161]], 9, 12)
+  p.tube(0x343440, [[0, 46, 19], [0, 9, 32], [0, 10, 66], [0, 45, 71]], 5, 8)
+  for (const side of sides) {
+    p.ball(trim, [side * 18, -41, -13], [3, 6, 6])
+    for (let j = 0; j < 6; j++)
+      p.box(0x272432, [side * 20, 76, -60 + 7 * j], [3, 24, 3], 1, [0.15, 0, 0])
+  }
+}
+
+export const sidearmGrip = {
+  grip: [0.31, 1.73], tip: [0, 0.076, 0.163],
+  pose: carry(-1, -0.09), curlHand: [0.93, 0.36],
+}
+export const bladeGrip = {
+  grip: [1.18, 2.51], pose: carry(-1, 0.78), curlHand: [0.93, 0.22],
+}

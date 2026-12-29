@@ -148,6 +148,14 @@ const levels: Record<string, number> = {
   poof: 0.28,
   wings: 0.24,
   wire: 0.24,
+  snap: 0.26,
+  transmute: 0.28,
+  ringsteel: 0.22,
+  report: 0.24,
+  recoil: 0.2,
+  chainsaw: 0.23,
+  pressure: 0.32,
+  pulse: 0.26,
 }
 type Surface = 'grass' | 'earth' | 'sand' | 'stone' | 'metal' | 'water' | 'wood'
 type Mix = { gain?: number; pan?: number; rate?: number; indoors?: boolean }
