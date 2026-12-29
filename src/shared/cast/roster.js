@@ -12,6 +12,7 @@ export const galleries = [
   { number: 7, id: 'solo', load: () => import('../../world/solo-leveling/character/cast.js') },
   { number: 6, id: 'jjk', load: () => import('../../world/jujutsu-kaisen/character/cast.js') },
   { number: 5, id: 'bleach', load: () => import('../../world/bleach/character/cast.js') },
+  { number: 4, id: 'clover', load: () => import('../../world/black-clover/character/reference-cast.js') },
 ]
 export async function loadCast(realm) {
   const gallery = galleries.find((entry) => entry.id === realm)

@@ -14,6 +14,7 @@ import {
 } from '../maps/plan.js'
 import { astride, broomGeometry } from './broom.js'
 import { cast, shapeOf } from './cast.js'
+import { squadKey, squadModel } from './squad-model.js'
 import { person } from './figure.js'
 import { glance, seated, strike } from './poses.js'
 
@@ -32,6 +33,8 @@ export const speakers = [
   ['asta', -319, -294, 1.2, 'pushups'],
   ['luck', -321, -305.4, 0.2, 'hips'],
   ['magna', -320.6, -302.6, 2.9, 'fold'],
+  ['nacht', -313, -290, -1.76, 'stand', 'soldier'],
+  ['mimosa', -296, 104, 1.04, 'clasp', 'dawnB'],
   ['sentry', -293, 109, PI / 2, 'fold', 'dawnB'],
   ['villager', 262.5, -353, 0.3, 'clasp', 'farmwife'],
   ['warden', 513, -66, PI, 'hips', 'guard'],
@@ -268,18 +271,22 @@ export function townsfolk(scene, folk, material) {
   function body(p, now) {
     let held = live.get(p)
     if (!held) {
-      const pool = spare.get(p.who)
+      const key = squadKey(p.id) ?? p.who
+      const pool = spare.get(key)
       let one = pool?.pop()
       if (!one) {
         if (budget < 1) return null
-        budget -= sewn.has(p.who) ? 0.34 : 1
-        sewn.add(p.who)
-        const shape = shapeOf(p.who)
-        one = person(shape, { height: cast[p.who].height })
-        one.bones.head.scale.setScalar(shape.head)
+        budget -= sewn.has(key) ? 0.34 : 1
+        sewn.add(key)
+        one = squadModel(p.id)
+        if (!one) {
+          const shape = shapeOf(p.who)
+          one = person(shape, { height: cast[p.who].height })
+          one.bones.head.scale.setScalar(shape.head)
+        }
         scene.add(one.actor)
       }
-      live.set(p, (held = { one }))
+      live.set(p, (held = { one, key }))
       p.look = 0
       p.fresh = true
       const reads = p.pose === 'read' || p.pose === 'hold'
@@ -326,6 +333,7 @@ export function townsfolk(scene, folk, material) {
     p.fresh = false
     one.bones.hips.position.z = 0
     if (!hurt) act?.(one)
+    one.finishPose?.()
     settle(one.actor, at, state)
     return true
   }
@@ -438,9 +446,19 @@ export function townsfolk(scene, folk, material) {
         if (held.used === frame) continue
         held.one.show(0)
         live.delete(p)
-        if (!spare.has(p.who)) spare.set(p.who, [])
-        spare.get(p.who).push(held.one)
+        if (!spare.has(held.key)) spare.set(held.key, [])
+        spare.get(held.key).push(held.one)
       }
+    },
+    dispose() {
+      for (const { one } of live.values()) one.dispose()
+      for (const pool of spare.values()) for (const one of pool) one.dispose()
+      live.clear()
+      spare.clear()
+      brooms.removeFromParent()
+      brooms.geometry.dispose()
+      brooms.dispose()
+      pages.dispose()
     },
     count: {
       speakers: residents.length,

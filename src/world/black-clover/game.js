@@ -123,6 +123,7 @@ export async function explore() {
   const plainWood = new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.8 })
   const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
   const town = townsfolk(scene, folk, plainWood)
+  onRealmExit(town.dispose)
   const mages = locals(scene, folk, residents, {
     floor: footing,
     open: (u, v) => !blocked(u, v, 0.4) && ground(u, v) > -0.2,

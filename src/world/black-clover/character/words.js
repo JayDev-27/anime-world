@@ -1,5 +1,15 @@
 // Who has something to say, and what. Every line is written for this game.
 export const words = {
+  nacht: {
+    name: 'Nacht Faust · Black Bulls',
+    line: 'I can hear them training from the far side of the hideout.',
+    topics: [['What are you watching?', 'The shadows at the edge of the clearing. Watch where they end.']],
+  },
+  mimosa: {
+    name: 'Mimosa Vermillion · Golden Dawn',
+    line: 'There are new shoots by the gate. Mind them on your way in.',
+    topics: [['Can I help?', 'A little water at the roots will do. I can take care of the rest.']],
+  },
   father: {
     name: 'Father Orsi · Church of Hage',
     line: 'Come in, come in. Mind the potatoes. We have more potatoes than chairs, and more children than either.',
