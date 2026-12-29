@@ -45,7 +45,8 @@ export function sightline({ compactInstances = true, stableCoverage = false } = 
     )
       material.alphaToCoverage = true
   }
-  const batches = [],
+  const casters = [],
+    batches = [],
     edited = []
   const frustum = new T.Frustum(),
     matrix = new T.Matrix4(),
@@ -129,6 +130,8 @@ export function sightline({ compactInstances = true, stableCoverage = false } = 
   }
   function track(mesh, envelope) {
     cover(mesh.material)
+    // The workshop supplies fixed world cells with bounds for all LODs and wind.
+    if (mesh.castShadow && mesh.boundingBox) casters.push(mesh)
     if (mesh.count < 2 || !mesh.instanceColor) return
     const count = mesh.count
     const bounds = new Float32Array(count * 6)
@@ -304,5 +307,5 @@ export function sightline({ compactInstances = true, stableCoverage = false } = 
     }
     edited.length = 0
   }
-  return { compactInstances, cover, building, ground, track, aim, person, screen, restore }
+  return { compactInstances, casters, cover, building, ground, track, aim, person, screen, restore }
 }

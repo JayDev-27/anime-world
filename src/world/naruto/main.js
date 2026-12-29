@@ -9,6 +9,7 @@ import { timeline } from '../../render/timeline.ts'
 import { device } from '../../render/device.ts'
 import { listenRealm, ownRenderer } from '../../shared/realm-life.js'
 import { sightline } from './maps/sightline.js'
+import { villageViews } from './maps/sun-screen.js'
 import { realmGate, arriving } from '../../shared/realm-gate.js'
 import { leafGate, approachGate } from './maps/crossroads.js'
 import { eye as travelerEye } from './maps/route.js'
@@ -100,6 +101,7 @@ export async function village() {
   banks(b)
   wharfFront(b, kit)
   const forestVisibility = woodland(b, kit)
+  const views = villageViews(scene, sun, sight, forestVisibility)
   b.finish()
   const cherries = cherryGrove(scene, plant.cherries)
   const water = waterways(b, renderer)
@@ -215,12 +217,13 @@ export async function village() {
   function present(world, view) {
     particles.draw()
     hud.tick(performance.now(), view)
-    if (world === scene) water.reflect(view)
-    if (world === scene && !renderer.shadowMap.needsUpdate) {
-      forestVisibility.screen(view.position)
-      sight.screen(view, portal.visible)
-    }
     try {
+      if (world === scene) {
+        const mirror = mirrorLevel(view.position) !== null
+        if (views.stale(view, mirror)) renderer.shadowMap.needsUpdate = true
+        water.reflect(view)
+        views.begin(view, portal.visible, villageClock.waiting && !mirror)
+      }
       const [traveler, contact] = follow.subjects()
       render(
         world,
@@ -228,8 +231,7 @@ export async function village() {
         world === scene && contact?.visible && traveler?.parent === scene ? traveler : undefined,
       )
     } finally {
-      sight.restore()
-      forestVisibility.restore()
+      views.end()
     }
   }
   function draw(t, dt) {
