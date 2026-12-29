@@ -1,0 +1,284 @@
+#characters button.open-cast {
+  position: absolute;
+  top: clamp(16px, 3.6vh, 36px);
+  right: calc(var(--inset) + 56px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 17px;
+  border: 1px solid #e4c8847a;
+  border-radius: 24px;
+  background: #202344b5;
+  color: var(--gold);
+}
+#characters button.open-cast:hover {
+  background: #424769;
+}
+#characters.browsing > :is(.open-cast, header, .team, .people, section) {
+  display: none;
+}
+#characters .cast-page {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --cast-color: #ffdf9e;
+  --side: clamp(218px, 23.5vw, 370px);
+}
+#characters .cast-page :is(button, select, .cast-grid) {
+  pointer-events: auto;
+}
+#characters .cast-page button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #252949db;
+  border: 1px solid #eee4ff33;
+  border-radius: 19px;
+  padding: 7px 15px;
+  min-height: 38px;
+}
+#characters .cast-page button:hover {
+  background: #3c436a;
+}
+#characters .cast-index {
+  position: absolute;
+  top: clamp(16px, 3.6vh, 36px);
+  bottom: var(--inset);
+  left: var(--inset);
+  width: var(--side);
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 12px;
+}
+#characters .cast-index h2 {
+  margin-top: 10px;
+  font-size: clamp(23px, 2.43vw, 36px);
+}
+#characters .cast-index select {
+  appearance: auto;
+  box-sizing: border-box;
+  background: #222647;
+  color: #fff5df;
+  border: 1px solid #d5e3ff4a;
+  border-radius: 9px;
+  min-height: 44px;
+  width: 100%;
+  font: inherit;
+  padding: 0 8px;
+}
+#characters .cast-grid {
+  display: grid;
+  align-content: start;
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: clamp(5px, 0.7vw, 11px);
+  box-sizing: border-box;
+  padding: 4px 2px 24px;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #e8dfca8c transparent;
+}
+#characters .cast-grid button {
+  display: block;
+  padding: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #e1dbfe40;
+  background: #212645c7;
+}
+#characters .cast-grid button:hover {
+  transform: translateY(-2px);
+}
+#characters .cast-grid button[aria-pressed=true] {
+  outline: 2px solid var(--cast-color);
+  outline-offset: -1px;
+}
+#characters .cast-grid canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+#characters .cast-grid span {
+  padding: 5px 3px 7px;
+  min-height: 2.4em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  box-sizing: content-box;
+  display: grid;
+  place-items: center;
+  font-size: clamp(12px, 1vw, 15px);
+  line-height: 1.2;
+}
+#characters .cast-about {
+  position: absolute;
+  right: var(--inset);
+  width: var(--side);
+  top: 44%;
+  transform: translateY(-50%);
+}
+#characters .cast-about small {
+  font-weight: 800;
+  font-size: clamp(11px, 1vw, 14px);
+  color: var(--cast-color);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+#characters .cast-about h3 {
+  font-size: clamp(30px, 3.15vw, 52px);
+  line-height: 1.12;
+  margin: 12px 0 8px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+#characters .cast-about p {
+  margin: 0;
+  color: #fff4df;
+  text-wrap: balance;
+}
+#characters .cast-size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid #ffdfbc55;
+}
+#characters .cast-size strong {
+  font: 600 26px Cinzel, Georgia, serif;
+}
+#characters .cast-size span {
+  font-size: 13px;
+  color: #f2eafc;
+}
+#characters .cast-controls {
+  position: absolute;
+  bottom: max(4.5vh, 15px);
+  right: var(--inset);
+  width: var(--side);
+  display: grid;
+  gap: 8px;
+}
+#characters .cast-controls > div {
+  display: flex;
+  gap: 3px;
+  border-radius: 26px;
+  background: #1318399c;
+  padding: 4px;
+}
+#characters .cast-controls button {
+  flex: 1;
+  border: 0;
+  padding: 6px;
+  background: transparent;
+}
+#characters .cast-controls button[aria-pressed=true] {
+  background: var(--cast-color);
+  color: #1a1b33;
+}
+#characters .cast-arrows {
+  position: absolute;
+  bottom: 2vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  font-size: 13px;
+}
+#characters .cast-arrows button {
+  padding: 0;
+  width: 40px;
+  font: 22px/1 sans-serif;
+}
+@media (max-width: 1070px) {
+  #characters .cast-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 590px), (max-width: 780px) {
+  #characters .cast-page {
+    --side: clamp(148px, 25vw, 226px);
+    font-size: 12px;
+  }
+  #characters .cast-index {
+    gap: 6px;
+    bottom: 4px;
+  }
+  #characters .cast-index h2,
+  #characters .cast-arrows span,
+  #characters .cast-about small {
+    display: none;
+  }
+  #characters .cast-page button:not(.cast-grid button),
+  #characters .cast-index select {
+    min-height: 32px;
+    padding-block: 3px;
+  }
+  #characters .cast-about {
+    top: 43%;
+  }
+  #characters .cast-about h3 {
+    margin: 4px 0;
+    font-size: clamp(18px, 3vw, 28px);
+  }
+  #characters .cast-size {
+    margin-top: 6px;
+    padding-top: 4px;
+  }
+  #characters .cast-size strong {
+    font-size: 18px;
+  }
+  #characters .cast-controls {
+    gap: 3px;
+    bottom: 10px;
+  }
+  #characters .cast-controls > div {
+    padding: 2px;
+  }
+  #characters .cast-grid span {
+    padding-block: 2px;
+    font-size: 11px;
+  }
+  #characters .cast-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  #characters button.open-cast {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  #characters .cast-index {
+    right: var(--inset);
+    width: auto;
+    bottom: auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-right: 54px;
+  }
+  #characters .cast-grid {
+    grid-column: 1 / -1;
+    width: calc(100% + 54px);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: 64px;
+    padding-bottom: 5px;
+  }
+  #characters .cast-about {
+    top: auto;
+    bottom: 16px;
+    left: var(--inset);
+    transform: none;
+  }
+  #characters .cast-arrows {
+    bottom: 17%;
+  }
+}

@@ -12,5 +12,13 @@ export const people=[
  ['Jin',265,-4,'We change the rubble pattern between rescue drills. Find a clear line to the central plaza.'],
  ['Shun',5,231,'The train goes right past the school. The platform is up on the viaduct.'],
  ['Koh',-3,187,'Stand behind the yellow line. The next train runs through without stopping.',13.53],
- ['Akari',3,348,'The street lamps come on just as the tide turns.']
+ ['Akari',3,348,'The street lamps come on just as the tide turns.'],
+ ['Izuku Midoriya',1,52,'I drew a shortcut to the rescue dome in my notebook. Follow the road east past the school.',undefined,'izuku-midoriya'],
+ ['Katsuki Bakugo',20,-136,'The pipes are the fast route across Ground Gamma. Keep moving.',undefined,'katsuki-bakugo'],
+ ['Shoto Todoroki',276,-21,'Look above the fire line. The high walkway stays clear of the flames.',undefined,'shoto-todoroki'],
+ ['Ochaco Uraraka',-174,19,'The dorms are just behind me. We have a clear view of the towers from here.',undefined,'ochaco-uraraka'],
+ ['Tenya Ida',-174,-140,'Start in the outside lane. We will meet at the far end of the track.',undefined,'tenya-ida'],
+ ['All Might',-4,90,'Welcome to the academy! The path ahead leads straight to the training grounds.',undefined,'all-might'],
+ ['Shota Aizawa',-1.1,1.5,'Take your seat. Today we are studying how to make a safe landing.',25,'shota-aizawa'],
+ ['Tsuyu Asui',-87,-49,'I test my breathing between laps here. Take the steps when you want to get out.',undefined,'tsuyu-asui'],
 ]

@@ -10,5 +10,13 @@ export const people=[
  ['Elm',4,-239,'The refuge is west of the road. Look for a white roof under the firs.'],
  ['Fleur',252,24,'Stand by the reeds. The lake goes still before a spell breaks.'],
  ['Soren',259,-232,'Remember the green lights and you will find your way back to the entrance.'],
- ['Elin',131,-332,'Some petals stay bright after the sun has set.']
+ ['Elin',131,-332,'Some petals stay bright after the sun has set.'],
+ ["Frieren",0.42,296,"Even a spell for finding lost buttons has a story. I want to read the old collections in Äußerst.",undefined,'frieren'],
+ ["Fern",-2.1,48,"The library is ahead. I asked for the oldest shelf, and now I have a whole gallery to search.",undefined,'fern'],
+ ["Stark",253,271,"The village is quiet this morning. I can hear the hammer at the forge from here.",undefined,'stark'],
+ ["Himmel",0,235,"The best meeting place in the capital is the one everyone can find. I chose the fountain.",undefined,'himmel'],
+ ["Heiter",-64,228,"Take a moment at the chapel before the next leg of your journey.",4,'heiter'],
+ ["Eisen",254,207,"Watch where the snow has settled. There is a path down to the grotto.",undefined,'eisen'],
+ ["Sein",-254,-258,"Come inside and warm up. Your boots will last longer if you dry them by the hearth.",undefined,'sein'],
+ ["Flamme",129,-328,"Try looking for the smaller flowers first. Magic hides in ordinary places.",undefined,'flamme'],
 ]

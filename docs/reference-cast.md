@@ -1,0 +1,56 @@
+# Realm cast and model studies
+
+[Campaign continuity #25](https://github.com/JayDev-27/anime-world/issues/25) · [Costume and rig conventions](cast-plan.md) · [Gameplay rules](realm-rules.md)
+
+The owner supplied `references/Character-References/` on 29 December 2026. The index lists 122 character folders and 1,173 images. Character study order goes from realm 15 back to 01. The 13 existing Demon Slayer figures have no new reference folders. A character's identity is independent of the traveler, campaign bonds, quest checks, ring IDs and the four retained powers. Keep both traveler models untouched.
+
+## Construction plan
+
+Use one metre per scene unit. Fit the anatomical crown to the height in the record, then measure the hair, horns or helmet separately. A 172 cm design uses the following approximate dimensions, in millimetres. Change shoulder width, facial structure, eye shape, length of the limbs and bulk according to each study.
+
+```text
+1720   crown           hair and headgear can extend above this
+1580   eye line        aim camera here for expressions
+1490   head pivot      jaw clears the raised collar
+1370   shoulder        sleeve, elbow guard and wrist follow the arms
+ 950   hips            separate torso and leg weights at the belt
+ 510   knee            avoid rigid costume bridges over the joint
+  90   ankle           toe rolls with the foot
+   0   ground          contact at the outer sole
+```
+
+Derive the human template from [Morphora v2 and the humanoid rig](https://github.com/Arxana04/Morphora/tree/56d55796fa3a61c5bfece3b1273946a370263929), Mahi and contributors, checked 29 December 2026. Validate both skeletons, fit proportions and extract the articulation and glove geometry separately from the game travelers. Build the individual faces, hair masses, panels, trim, equipment and boots with Three.js. Use vertex colors, procedural face paint on a rounded skull, tapered locks and rigged details. Keep the source paintings and screenshots outside the game.
+
+Review a straight front, quarter turn, profile and back in the same camera and a close portrait. Rendered reverses are modeling studies where no clear reference exists. Check idle breathing, running, shoulder and knee bends, floor contact, the outline against dark and light backgrounds and a return to the previous character. Track triangle counts, disposal and load on the existing party and realm views. Keep collision and movement with the shared controller. Keep previews separate from any new playable slots until each playable kit meets the gameplay rules.
+
+## 15 · My Hero Academia
+
+Use the school-era hero outfits in the owner's design sheets. Measurements come from the anime production committee's profiles, accessed 29 December 2026, publication dates unspecified. Image attribution, gallery file URLs, dates and fallback angles are recorded in the owner's local `SOURCES.csv` and individual profiles. Studio artists are uncredited where unspecified. Read the reference filenames as suggestions and verify the actual framing.
+
+| Design and height | Supplied views | Shape and materials | Inference |
+| --- | --- | --- | --- |
+| [Izuku Midoriya](https://heroaca.com/character/chara_group01/01-01/) · 166 cm | Beta front and rear, training sheet, Air Force close-up, face | Freckled round eyes, green and black broken curls, dark green suit, silver mouth guard, utility boxes, red high-tops | Combine the visible face and reinforced glove version |
+| [Katsuki Bakugo](https://heroaca.com/character/chara_group01/01-02/) · 172 cm | Hero front and rear, costume expressions | Pale pointed mane and black eye mask, orange X harness, vents, grenade bracers and metal kneecaps | Depth of shell plating |
+| [Shoto Todoroki](https://heroaca.com/character/chara_group01/01-05/) · 176 cm | Side, back, expression and full body | Red hair and scar on his left, white on his right, dark suit, five raised bars, white boots and tan pouches | Wear on boot plates |
+| [Ochaco Uraraka](https://heroaca.com/character/chara_group01/01-03/) · 156 cm | Turnaround with headgear and uncovered face | Chestnut bob with front curls, rose cheeks, dark undersuit and round pale gauntlets, flared white and rose boots | Inside seam of the cuffs |
+| [Tenya Ida](https://heroaca.com/character/chara_group01/01-04/) · 179 cm | White armor rotation, unmasked head and helmet | Angular dark hair, glasses, high white throat guard, dark slotted plating, shoulder fins and calf engines | Show the glasses in the unhelmeted version |
+| [All Might](https://heroaca.com/character/chara_group04/04-01/) · 220 cm | Hero front, back, profile and expression | Massive shoulders, blond antenna locks, dark eye sockets, broad grin and a layered red, white, blue and gold suit | Use the muscular hero silhouette |
+| [Shota Aizawa](https://heroaca.com/character/chara_group04/04-02/) · 183 cm | Adult rotation and close expression | Heavy black waves, tired eyes, stubble, loose dark clothing and overlapping gray binding cloth | Keep adult and student designs distinct |
+| [Tsuyu Asui](https://heroaca.com/character/chara_group01/01-06/) · 150 cm | Hero front and rear, face and gear | Green looped tail, wide eyes, gold goggle rims, cream gloves, green flippers | Infer the tied hair's hidden inner curve |
+
+## 14 · Frieren
+
+The official [Frieren](https://frieren-anime.jp/character/chara_group1/1-1/), [Fern](https://frieren-anime.jp/character/chara2.html), [Stark](https://frieren-anime.jp/character/chara_group1/1-6/), [Eisen](https://frieren-anime.jp/character/chara_group1/1-4/) and [Heiter](https://frieren-anime.jp/character/chara5.html) profiles and [design announcement](https://frieren-anime.jp/news/230807_1/) by the anime production committee, viewed 29 December 2026, establish their roles and era. The announcement dates to 7 August 2023. The character pages are undated. The owner’s front, rear, side and equipment folders include character turnarounds and group size comparisons. Some files tagged face or side depict other people. Use the corresponding full figure for those details. No direct measurement chart was available for all eight, so the centimetre values are working scale choices.
+
+| Character | cm | Supplied reference and design |
+| --- | ---: | --- |
+| [Frieren](https://frieren.fandom.com/wiki/Frieren) | 150 | Front staff plate and rear layout. Silver twin tails, sideways ears, red drops, black stockings, gold edging and orb staff |
+| [Fern](https://frieren.fandom.com/wiki/Fern) | 162 | Robe turnaround and staff sketch. Straight violet fringe, gathered half ponytail, charcoal coat over a cream pleated dress |
+| [Stark](https://frieren.fandom.com/wiki/Stark) | 174 | Jacket turnaround and axe profiles. Red overshirt with a white cuff, wrist wraps, wide black axe strapped diagonally |
+| [Himmel](https://frieren.fandom.com/wiki/Himmel) | 172 | Younger blue-haired frontal and sword sheets. Blue tunic, raised white piping, ivory cloak and sword at hip |
+| [Heiter](https://frieren.fandom.com/wiki/Heiter) | 185 | Younger side and back. Green swept hair, narrow glasses, long black gown edged in gold |
+| [Eisen](https://frieren.fandom.com/wiki/Eisen) | 137 | Helmet profile and seated axe sheet. Broad heavy frame, metal horns, long ochre beard and rust cape |
+| [Sein](https://frieren.fandom.com/wiki/Sein) | 180 | Facial and three-quarter robe sheets. Tied hair, short beard, tall collar, gold motifs on a navy stole |
+| [Flamme](https://frieren.fandom.com/wiki/Flamme) | 171 | Full length side view and expressions. Swept ginger bangs and long braided hair, cinched ivory wrap, bronze cuff |
+
+Fit each lower garment around the waist at 950 mm working height. Let both knees drive the hem across their respective sides, with gradual weights near the middle. Attach the cloak at the shoulder, with follow-through when accelerating. The underside of the cape, fastener backs, lengths of the weapons and assignment of a few less visible colors are inferred. Check the gait from both sides as well as with the standard portrait camera.

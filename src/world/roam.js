@@ -3,6 +3,7 @@ import { lights } from '../render/lighting-cycle.js'
 // combat consistent. Maps own their scenery, ground and local transport.
 import { atlasPins, tracePins } from '../shared/atlas-pins.js'
 import { roamMotion } from '../shared/roam-motion.js'
+import { loadCast } from '../shared/cast/roster.js'
 import { citizen } from '../shared/citizens.js'
 import { prepareFigure } from '../shared/figure.js'
 import { original } from '../shared/original.js'
@@ -55,7 +56,9 @@ function residents(scene, world, folk) {
     const shape = { near: uniform(style, true), far: uniform(style, false) }
     const one = person(shape)
     scene.add(one.actor)
-    return { id, name, shape, one, x, y, z, line, angle: 0, look:citizen(world,i,look) }
+    const featured = typeof look === 'string'
+    return { id, name, shape, one, x, y, z, line, angle: 0, featured,
+      look: featured ? { id: look } : citizen(world, i, look) }
   })
   onRealmExit(() => {
     closed=true
@@ -76,12 +79,16 @@ function residents(scene, world, folk) {
       // canceled trip must never attach a late model to the next scene.
       if (!s.pending && d<46){
         s.pending=true
-        prepareFigure(s.look.id).then(()=>{
-          if (closed)return
-          s.model=original(s.look)
-          s.model.actor.visible=false
+        const loaded = s.featured ? loadCast(world.id) : prepareFigure(s.look.id)
+        loaded.then((shelf) => {
+          if (closed) return
+          s.model = s.featured ? shelf.create(s.look.id) : original(s.look)
+          s.model.actor.visible = false
           scene.add(s.model.actor)
-        }).catch(()=>{ s.missing=true })
+        }).catch((error) => {
+          s.missing = true
+          if (s.featured) console.warn('Could not load ' + s.name, error)
+        })
       }
       const state = folk.meet(id, x, y, z)
       if (!state || d > 55) {
@@ -101,7 +108,7 @@ function residents(scene, world, folk) {
         const {actor, rig, animate, distance}=s.model
         actor.visible=true
         actor.position.set(x,y,z)
-        actor.scale.setScalar(s.look.size*(state.scale??1))
+        actor.scale.setScalar((s.featured ? s.model.size : s.look.size) * (state.scale ?? 1))
         // The moving silhouettes have a contact patch, never a frozen
         // copy in the static sun cache when a resident steps away.
         distance(d>23,false)

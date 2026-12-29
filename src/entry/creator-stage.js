@@ -82,6 +82,10 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
 
   const avatars = new Map()
   let current,
+    study,
+    sample,
+    clip = 0,
+    closeUp = false,
     slot,
     pose = 'idle',
     turn = views[view][2],
@@ -104,7 +108,30 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     await avatar.ready
     return avatar
   }
+  function endStudy() {
+    if (!study) return
+    study.dispose()
+    study = undefined
+    turn = views[view][2]
+    zoom = 1
+  }
+  function examine(model, { motion, face }) {
+    if (current) current(scene, null)
+    current = undefined
+    slot = undefined
+    if (study !== model) {
+      endStudy()
+      study = model
+      turn = -0.25
+      zoom = 1
+      scene.add(model.actor)
+    }
+    if (closeUp !== face) zoom = 1
+    closeUp = face
+    clip = motion
+  }
   async function show(id) {
+    endStudy()
     slot = id
     const next = await avatarOf(id)
     if (closed || slot !== id) return
@@ -152,7 +179,7 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
   function frame(now) {
     const dt = Math.min(0.05, (now - (last ?? now)) / 1000)
     last = now
-    if (!current) return
+    if (!current && !study) return
     resize()
     const [h, d] = views[view]
     const k = reduced.matches ? 1 : ease(6, dt)
@@ -160,17 +187,27 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     // A giant needs a step back, but only half of one: he should tower here too.
     const size = view === 'full' ? Math.max(1, statures[slot] ?? 1) : 1
     const back = 1 + (size - 1) * 0.5
-    height += (h * (1 + (size - 1) * 0.92) + tall - height) * k
+    const target = study ? (closeUp ? study.eye : study.bounds.max.y * 0.5)
+      : h * (1 + (size - 1) * 0.92) + tall
+    height += (target - height) * k
     // Narrow windows need more distance to keep the shoulders in frame.
     const fit = Math.max(1, 0.72 / (camera.aspect * (1 - gap())))
-    distance += (d * back * zoom * fit - distance) * k
+    let framing = d * back * fit
+    if (study) {
+      const { min, max } = study.bounds
+      const width = 2 * Math.max(-min.x, max.x, -min.z, max.z)
+      const aspect = Math.max(0.25, camera.aspect * (canvas.clientWidth <= 760 ? 0.59 : 0.39))
+      framing = closeUp ? (study.portraitDistance ?? study.size * 1.59) * Math.max(1, 0.62 / aspect) :
+        Math.max(max.y * (clip ? 3.39 : 3.02), width * 2.62 / aspect)
+    }
+    distance += (framing * zoom - distance) * k
     const move = pose === 'idle' ? 0 : 1
     gait += (move - gait) * ease(7, dt)
     run += ((pose === 'run' ? 1 : 0) - run) * ease(5, dt)
     stride += gait * dt * (1.45 + 3.6 * run)
     camera.position.set(0, height + distance * 0.035, distance)
     camera.lookAt(0, height, 0)
-    shift += (gap() - shift) * k
+    shift += ((study ? 0 : gap()) - shift) * k
     sphere.material.color.lerp(mood, k)
     // Center the traveler in the space beside the panel.
     camera.setViewOffset(
@@ -182,7 +219,15 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
       canvas.clientHeight,
     )
     camera.updateProjectionMatrix()
-    current(
+    if (study && sample) {
+      const draw = sample
+      sample = undefined
+      draw()
+    }
+    if (study) {
+      study.actor.rotation.y = turn
+      study.animate(dt, 0, false, clip)
+    } else current(
       scene,
       { x: 0, y: 0, z: 0, yaw: turn, stride, gait, run, air: 0, altitude: 0 },
       now / 1000,
@@ -272,8 +317,39 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     geometry?.dispose()
   }
 
+  // Draw portrait cards with this stage's renderer between full-size frames.
+  // Only one preview skin is attached to the showcase at once.
+  function portraitOf(model, sheet) {
+    if (closed || !canvas.width || !canvas.height) return
+    const w = canvas.width, h = canvas.height
+    const group = model.actor
+    const old = group.rotation.y
+    const parent = group.parent
+    group.rotation.y = -0.19
+    booth.add(group)
+    bust.visible = false
+    const distance = (model.portraitDistance ?? 1.69 * model.size) * Math.max(1, h / w)
+    lens.aspect = w / h
+    lens.far = Math.max(6, distance * 3)
+    lens.position.set(0, model.eye, distance)
+    lens.lookAt(0, model.eye, 0)
+    lens.updateProjectionMatrix()
+    renderer.render(booth, lens)
+    const size = Math.min(w, h)
+    sheet.getContext('2d').drawImage(canvas, (w - size) / 2, (h - size) / 2,
+      size, size, 0, 0, sheet.width, sheet.height)
+    group.removeFromParent()
+    group.rotation.y = old
+    parent?.add(group)
+    bust.visible = true
+    lens.far = 5
+    lens.position.set(0, 0.13, 1.28)
+    lens.lookAt(0, 0.085, 0)
+  }
+
   return {
-    show,
+    show, examine, portraitOf,
+    betweenFrames(draw) { sample = draw },
     focus(name) {
       if (name === view) return
       view = name
@@ -295,6 +371,7 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     dispose() {
       closed = true
       signal.abort()
+      endStudy()
       renderer.setAnimationLoop(null)
       for (const avatar of avatars.values()) avatar.dispose()
       for (const x of owned) x.dispose()

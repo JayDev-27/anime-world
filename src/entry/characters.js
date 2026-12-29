@@ -1,4 +1,5 @@
 import './characters.css'
+import { realmCast } from './realm-cast.js'
 import { bust, drawBusts, onBust } from './busts.js'
 import { openCreator } from './creator.js'
 import { leader } from './party.js'
@@ -68,6 +69,7 @@ export function openCharacters(playable = true) {
   dialog.innerHTML = `<canvas aria-label="Character preview. Drag to turn."></canvas>
     <p class="status" role="status">Preparing the stage…</p>
     <header><h2 id="characters-title">Characters</h2><p>${people.filter((p) => p.open).length} of ${people.length} unlocked</p></header>
+    <button type="button" class="open-cast" data-act="cast" disabled>${svg('M3 5h6l3 2 3-2h6v14h-6l-3 2-3-2H3zM12 7v14')}Realm cast</button>
     <div class="people" role="group" aria-label="Characters">${people
       .map(
         (p, i) =>
@@ -77,6 +79,7 @@ export function openCharacters(playable = true) {
     <section aria-live="polite"></section>
     <div class="team" role="group" aria-label="Party"></div>
     <button type="button" class="leave" aria-label="Close characters">${svg('M5 5l14 14M19 5L5 19')}</button>`
+  let gallery
   const $ = (q) => dialog.querySelector(q)
   const cards = [...dialog.querySelectorAll('.people button')]
   const frames = () => {
@@ -152,6 +155,7 @@ export function openCharacters(playable = true) {
     return field()
   }
   function start() {
+    $('.open-cast').disabled = true
     dialog.classList.remove('ready')
     import('./creator-stage.js')
       .then(({ creatorStage }) =>
@@ -168,6 +172,7 @@ export function openCharacters(playable = true) {
         stage = ready
         await show()
         dialog.classList.add('ready')
+        $('.open-cast').disabled = false
         // Everyone unlocked gets a portrait, then the locked ones.
         await drawBusts(people.filter((p) => p.open).map((p) => p.id))
         if (screen === dialog) drawBusts(people.map((p) => p.id))
@@ -200,6 +205,13 @@ export function openCharacters(playable = true) {
       button.disabled = true
       await playAs(person.id).catch((error) => console.warn('Could not switch character', error))
       details()
+    } else if (act === 'cast') {
+      gallery = realmCast(dialog, stage, () => {
+        gallery.stop()
+        gallery = undefined
+        show()
+        button.focus({ preventScroll: true })
+      })
     } else if (act === 'customize') {
       // One preview renderer at a time. The stage returns with the new look.
       stage?.dispose()
@@ -234,6 +246,7 @@ export function openCharacters(playable = true) {
   }
   dialog.onkeydown = (event) => {
     event.stopPropagation()
+    if (gallery) return gallery.key(event)
     const n = /^Digit([1-4])$/.exec(event.code)?.[1]
     if (n && n <= partySize && person.open && !event.repeat) return seat(person.id, n - 1)
     const at = cards.indexOf(event.target)
@@ -246,6 +259,7 @@ export function openCharacters(playable = true) {
   const quiet = [onBust(() => (frames(), details()))]
   dialog.onclose = () => {
     screen = undefined
+    gallery?.stop()
     for (const stop of quiet) stop()
     stage?.dispose()
     dialog.remove()

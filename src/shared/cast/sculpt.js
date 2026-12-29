@@ -1,0 +1,187 @@
+import * as T from 'three/webgpu'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+
+// Author in millimetres in the upright bind pose, bake into a single indexed
+// skin. A bone's local axes always follow the character (+Z forward).
+export const sides = [-1, 1]
+export const tau = Math.PI * 2
+const { sin, cos, sign, abs } = Math
+const V = T.Vector3
+const hues = new Map()
+function linear(c) {
+  if (c.isColor) return c
+  if (!hues.has(c)) hues.set(c, new T.Color(c))
+  return hues.get(c)
+}
+export const tone = (c, factor) => linear(c).clone().multiplyScalar(factor)
+export const mix = (a, b, blend) => linear(a).clone().lerp(linear(b), blend)
+const power = (v, e) => sign(v) * abs(v) ** e
+const tmp = new V()
+const spin = new T.Quaternion()
+
+export function sculpt(bones) {
+  const position = [], color = [], uv = [], ink = [], joints = [], weights = [], index = []
+  // Only immutable primitives are cached, and only during one build.
+  const primitives = new Map()
+  function part(bone, at = 0, scales = [1, 1, 1], offset = [0, 0, 0], skin) {
+    const origin = bone.getWorldPosition(new V()).multiplyScalar(1000)
+    const joint = bones.indexOf(bone)
+    const [sx, sy, sz] = scales
+    const [ox, oy, oz] = offset
+    const start = () => position.length / 3
+    function vertex(x, y, z, shade, edge = 1, u = 0, v = 0) {
+      const c = linear(shade)
+      position.push(
+        (origin.x + x * sx + ox) / 1000,
+        (origin.y + (y - at) * sy + oy) / 1000,
+        (origin.z + z * sz + oz) / 1000,
+      )
+      color.push(c.r, c.g, c.b)
+      uv.push(u, v)
+      ink.push(edge)
+      const other = skin?.(x, y, z)
+      if (other?.length === 8) {
+        for (let i = 0; i < 8; i += 2) {
+          joints.push(bones.indexOf(other[i]))
+          weights.push(other[i + 1])
+        }
+      } else {
+        const weight = other ? other[1] : 0
+        joints.push(joint, other ? bones.indexOf(other[0]) : 0, 0, 0)
+        weights.push(1 - weight, weight, 0, 0)
+      }
+    }
+    function link(first, n, m, capped = true, wrap = true) {
+      for (let a = 0; a < m - 1; a++) {
+        for (let b = 0; b < n - (wrap ? 0 : 1); b++) {
+          const i = first + a * n + b
+          const j = b === n - 1 ? i + 1 - n : i + 1
+          index.push(i, j, i + n, j, j + n, i + n)
+        }
+      }
+      if (capped) {
+        const end = first + (m - 1) * n
+        for (let k = 1; k < n - 1; k++)
+          index.push(first, first + k + 1, first + k, end, end + k, end + k + 1)
+      }
+    }
+    function solid(geom, c, [x, y, z], [rx, ry, rz], rot, edge) {
+      const p = geom.attributes.position
+      const first = start()
+      if (rot) spin.setFromEuler(new T.Euler(...rot))
+      for (let i = 0; i < p.count; i++) {
+        tmp.set(rx * p.getX(i), ry * p.getY(i), rz * p.getZ(i))
+        if (rot) tmp.applyQuaternion(spin)
+        vertex(x + tmp.x, y + tmp.y, z + tmp.z, c, edge)
+      }
+      if (geom.index) for (const i of geom.index.array) index.push(first + i)
+      else for (let i = 0; i < p.count; i++) index.push(first + i)
+    }
+    function ball(c, center, radii, rot, n = 12, edge = 0.8) {
+      if (!primitives.has(n)) primitives.set(n, new T.SphereGeometry(1, n, Math.ceil(n / 2)))
+      solid(primitives.get(n), c, center, radii, rot, edge)
+    }
+    function box(c, center, size, bevel = 0, rot, edge = 1) {
+      const key = bevel ? size.join() + ':' + bevel : 'box'
+      if (!primitives.has(key)) primitives.set(key, bevel ?
+        new RoundedBoxGeometry(...size, 1, bevel) : new T.BoxGeometry(1, 1, 1))
+      solid(primitives.get(key), c, center, bevel ? [1, 1, 1] : size, rot, edge)
+    }
+    // Section controls are height, radii, centre offset and optional shade.
+    // Exponents below one square off the corners of armor and shoe lasts.
+    function loft(c, rings, n = 20, { square = 1, folds = 0, seam = 0, edge = 1, turn = 0, cap = true } = {}) {
+      const first = start()
+      const rows = rings[0][0] > rings.at(-1)[0] ? rings.slice().reverse() : rings
+      for (const [y, rx, rz = rx, x = 0, z = 0, shade = c] of rows) {
+        for (let j = 0; j < n; j++) {
+          const a = tau * j / n + turn
+          const pleat = folds ? cos(a * folds + 0.004 * y) : 0
+          const radius = 1 + seam * pleat
+          const paint = folds ? tone(shade, 0.94 + 0.085 * pleat) : shade
+          vertex(x + rx * radius * power(sin(a), square), y, z + rz * radius * power(cos(a), square), paint, edge)
+        }
+      }
+      link(first, n, rows.length, cap)
+    }
+    // Parallel transport keeps the broad side of a ribbon continuous
+    // through near-vertical paths and curved locks of hair.
+    function tube(c, path, radius = 2, n = 8, { edge = 0.65, axis, lock = false, cap = true, square = 1 } = {}) {
+      const points = path.map(([x, y, z]) => new V(x, y, z))
+      const looped = !cap && points.length > 3 && points[0].distanceToSquared(points.at(-1)) < 1e-5
+      const first = start()
+      const w = new V(), d = new V(), normal = new V()
+      for (let i = 0; i < points.length; i++) {
+        const q = points[i]
+        if (looped && (i === 0 || i === points.length - 1))
+          normal.subVectors(points[1], points.at(-2)).normalize()
+        else normal.subVectors(points[Math.min(points.length - 1, i + 1)], points[Math.max(i - 1, 0)]).normalize()
+        if (i === 0 || (looped && axis)) {
+          if (axis) w.fromArray(axis)
+          else w.set(normal.y, -normal.x, 0)
+        }
+        w.addScaledVector(normal, -w.dot(normal))
+        if (w.lengthSq() < 1e-6) w.set(1, 0, 0).addScaledVector(normal, -normal.x)
+        if (w.lengthSq() < 1e-6) w.set(0, 1, 0)
+        w.normalize()
+        d.crossVectors(w, normal).normalize()
+        const [, , , rx = radius, rz = rx, shade = c] = path[i]
+        for (let j = 0; j < n; j++) {
+          const a = tau * j / n
+          tmp.copy(q).addScaledVector(w, rx * power(sin(a), square)).addScaledVector(d, rz * power(cos(a), square))
+          const light = lock ? (i === 0 ? 0.68 : 1) * (0.77 + 0.36 * abs(cos(a)) + 0.08 * sin(2 * a)) : 1
+          vertex(tmp.x, tmp.y, tmp.z, lock ? tone(shade, light) : shade, edge)
+        }
+      }
+      link(first, n, path.length, cap)
+    }
+    function lock(c, path, axis, n = 8) {
+      const curve = []
+      for (let j = 0; j < path.length; j++) {
+        const a = path[j], b = path[j + 1]
+        curve.push(a)
+        if (!b || path.length < 3) continue
+        const left = path[j - 1] || a, right = path[j + 2] || b
+        const pt = [0, 1, 2].map((k) => (9 * (a[k] + b[k]) - left[k] - right[k]) / 16)
+        curve.push([...pt, ((a[3] ?? 0.55) + (b[3] ?? 0.55)) / 2,
+          ((a[4] ?? a[3] ?? 0.55) + (b[4] ?? b[3] ?? 0.55)) / 2, a[5]])
+      }
+      tube(c, curve, 0.55, n, { edge: 0.82, axis, lock: true })
+    }
+    function loop(c, [x, y, z], rx, ry, radius, plane = 'xy', n = 28, corners = 7) {
+      const path = []
+      for (let j = 0; j <= n; j++) {
+        const a = tau * j / n
+        const u = rx * cos(a), v = ry * sin(a)
+        path.push(plane === 'xy' ? [x + u, y + v, z] :
+          plane === 'yz' ? [x, y + u, z + v] : [x + u, y, z + v])
+      }
+      tube(c, path, radius, corners, { axis: plane === 'xy' ? [0, 0, 1] :
+        plane === 'yz' ? [1, 0, 0] : [0, 1, 0], cap: false })
+    }
+    function hand(hand, c, s, curl) {
+      const first = start()
+      const { open, grip, indices } = hand
+      const value = (i) => (open[i] + (grip[i] - open[i]) * curl) / 10
+      for (let i = 0; i < open.length; i += 3)
+        vertex(s * value(i), value(i + 1), value(i + 2), c, 0.47)
+      for (let i = 0; i < indices.length; i += 3)
+        index.push(first + indices[i], first + indices[i + (s === 1 ? 1 : 2)], first + indices[i + (s === 1 ? 2 : 1)])
+    }
+    return { vertex, link, start, ball, box, loft, tube, lock, loop, hand }
+  }
+  function finish() {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+    g.setAttribute('color', new T.Float32BufferAttribute(color, 3))
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    g.setAttribute('lineWidth', new T.Float32BufferAttribute(ink, 1))
+    g.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4))
+    g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
+    g.setIndex(index)
+    g.computeVertexNormals()
+    g.computeBoundingBox()
+    g.computeBoundingSphere()
+    return g
+  }
+  return { part, finish }
+}
