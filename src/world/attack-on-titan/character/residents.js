@@ -15,7 +15,7 @@ export const people = [
  ["Levi Ackerman",-4,-98,"Check the lines on your gear before you go beyond that gate.",undefined,'levi-ackerman'],
  ["Erwin Smith",19,-130,"Our next route follows the valley north. Study it while the sun is up.",50,'erwin-smith'],
  ["Hange Zoe",28,-115,"You can hear the counterweight singing when that lift moves. I’d love to see the mechanism.",undefined,'hange-zoe'],
- ["Jean Kirstein",3.4,113,"The watch has the south road covered. Give the horses room at the gate.",undefined,'jean-kirstein'],
+ ["Jean Kirstein",3.4,106,"The watch has the south road covered. Give the horses room at the gate.",undefined,'jean-kirstein'],
  ["Reiner Braun",-3,124,"These packs are heavy. Tighten your shoulder straps before the next march.",undefined,'reiner-braun'],
  ["Annie Leonhart",-3.1,115,"Meet me here when training is over. We’ll see how your footwork holds up.",undefined,'annie-leonhart'],
 ]

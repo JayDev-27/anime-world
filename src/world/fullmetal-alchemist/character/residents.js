@@ -13,7 +13,7 @@ export const people=[
  ['Ona',251,16,'Only the foundation remains of the eastern library.'],
  ["Edward Elric",-5,29,"If your automail starts clicking, head west. Winry can hear a loose pin a mile off.",undefined,'edward-elric'],
  ["Alphonse Elric",-3,28,"When the westbound train goes by, you can see our old road through the orchard.",undefined,'alphonse-elric'],
- ["Winry Rockbell",-254,-8,"Leave those parts on the bench. I’m still fitting the knuckles on this hand.",undefined,'winry-rockbell'],
+ ["Winry Rockbell",-252.8,-7.6,"Leave those parts on the bench. I’m still fitting the knuckles on this hand.",undefined,'winry-rockbell'],
  ["Roy Mustang",2,-17,"Central Command keeps the rail schedules in the staff office.",undefined,'roy-mustang'],
  ["Riza Hawkeye",-3,-53,"Leave a clear path to the arch. I need a view of the court from here.",3,'riza-hawkeye'],
  ["Scar",3,273,"The stones can be replaced. Remember the people who lived here.",undefined,'scar'],
