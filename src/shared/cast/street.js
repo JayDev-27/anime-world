@@ -21,11 +21,11 @@ export function suit({ t, pelvis, limbs }, cloth, neck = ink,
     t.box(lapel, [s * 114, 1002, 93], [91, 29, 13], 3, [0.03, s * 0.49, 0])
     fore.loft(lining, [[779, 39, 44], [815, 41, 46]], 16)
     fore.loft(cloth, [[802, 43, 50], [866, 46, 53]], 18)
-    studs(fore, button, [s * 42, 819, -8], [s * 46, 865, -9], 3, 5)
+    if (button) studs(fore, button, [s * 42, 819, -8], [s * 46, 865, -9], 3, 5)
   }
   if (kerchief) t.box(kerchief, [103, 1287, 110], [71, 12, 9], 2, [0, 0.4, 0.078])
   t.box(lapel, [103, 1272, 111], [79, 19, 12], 2, [0, 0.4, 0.078])
-  pelvis.box(button, [0, 974, 107], [41, 32, 14], 3)
+  if (button) pelvis.box(button, [0, 974, 107], [41, 32, 14], 3)
 }
 
 export function caseHandle(held, c = 0x4f5062, trim = steel, { w = 113, h = 323, d = 446, inset = 0 } = {}) {

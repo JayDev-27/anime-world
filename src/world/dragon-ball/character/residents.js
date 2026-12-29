@@ -16,4 +16,12 @@ export const people = [
   ['Bo', 142, 10, 'Follow the river of stone north to the dry valley.'],
   ['Kito', -171, -34, 'The shuttles run all day.'],
   ['Finn', -156, -177, 'The radar dishes picked up something above the canyon.'],
+ ["Son Goku",3.2,26,"There’s room to spar in the valley. After that, let’s get something to eat.",undefined,'son-goku'],
+ ["Vegeta",147,-88,"The wasteland is the only place I can train without putting holes in the buildings.",undefined,'vegeta'],
+ ["Gohan",149,13,"When I was little I used to study by the stream. I still come here when I need to think.",undefined,'gohan'],
+ ["Piccolo",4,-52,"Stand at the edge of the Lookout and listen. You can feel the whole world below you.",132,'piccolo'],
+ ["Future Trunks",-171,25,"I’m trying to find the lab. Is the road through the Capsule District open?",undefined,'future-trunks'],
+ ["Krillin",181,177,"If you’re here for training, start with a swim out to the pier.",undefined,'krillin'],
+ ["Bulma",-178,-28,"Leave the shuttle running a little longer. I need one more reading from the engine.",undefined,'bulma'],
+ ["Frieza",193,-194,"An entire lagoon, and no one here can point me to the village.",undefined,'frieza'],
 ]

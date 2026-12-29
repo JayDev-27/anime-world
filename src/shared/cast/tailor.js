@@ -145,7 +145,7 @@ export function tailor({ t, pelvis, limbs }, d) {
         [bootY, r[1] + 5, r[2] + 5, r[3], r[4]])
       shin.loft(boot, rings.map(([y, x, z, ox, oz]) => [y, x + 6, z + 6, ox, oz]), 20)
     }
-    boots(foot, s, shoe, sole, shoes)
+    if (!d.noShoes) boots(foot, s, shoe, sole, shoes)
     const bare = sleeve === 'none'
     const upper = [
       [1041, 37 * a, 38 * a], [1080, 46 * a, 51 * a], [1136, 49 * a, 57 * a, 0, 3],

@@ -81,9 +81,11 @@ export function portrait(design) {
     ctx.rotate(-tilt)
     const w = width, h = height
     const corner = h * (0.35 + arch)
-    const top = 'M' + -w + ' ' + corner + ' C' + -w * 0.65 + ' ' + -1.5*h +
+    const top = face.angular ? 'M' + -w + ' ' + corner + ' L' + w + ' ' + -h * 0.95 :
+      'M' + -w + ' ' + corner + ' C' + -w * 0.65 + ' ' + -1.5*h +
       ' ' + 0.53*w + ' ' + -1.47*h + ' ' + w + ' ' + -0.32*h
-    const bottom = ' C' + (w * 0.98) + ' ' + 1.41*h + ' ' + -0.74*w + ' ' + 1.23*h + ' ' + -w + ' ' + corner
+    const bottom = face.angular ? ' L' + w * 0.84 + ' ' + h * 0.59 + ' L' + -w * 0.71 + ' ' + h * 0.87 + 'Z' :
+      ' C' + (w * 0.98) + ' ' + 1.41*h + ' ' + -0.74*w + ' ' + 1.23*h + ' ' + -w + ' ' + corner
     if (tired) {
       shape('M-22 7 Q6 14 31 3 Q27 16 4 19 Q-15 18 -22 7', hollow)
       line('M-14 15 Q5 26 26 11 M8 22 L20 18', lip, 1.1)
@@ -121,7 +123,8 @@ export function portrait(design) {
     design.paintEye?.({ ...tools, s, x, y, rx, size })
     ctx.restore()
     line(top, dark, lash)
-    line('M' + w + ' ' + -0.32*h + bottom, dark, 1.32)
+    if (face.angular) shape(top + bottom, null, dark, 1.44)
+    else line('M' + w + ' ' + -0.32*h + bottom, dark, 1.32)
     if (lashes) {
       shape('M' + (w - 9) + ' ' + -0.81*h + ' l15 -1 -4 6 5 -2 -9 8Z', dark)
       line('M' + (w - 5) + ' ' + -0.66*h + ' l5 -6', dark, 1.5)
@@ -130,12 +133,16 @@ export function portrait(design) {
     ctx.rotate(-fierce)
     const browShape = 'M-29 3 Q-5 -4 13 -3 Q23 -2 34 2 Q14 0 10 ' + (-3 + brow * 0.7) +
       ' Q-8 ' + (-4 + brow) + ' -27 ' + (3 + brow) + 'Z'
-    if (brow) shape(browShape, brows, dark, 0.88)
+    if (brow && face.angular) {
+      shape('M-32 7 L28 -12 L36 -15 L25 ' + (-10 + brow) + ' L-25 ' + (6 + brow) + 'Z', brows, dark, 0.88)
+    } else if (brow) shape(browShape, brows, dark, 0.88)
     ctx.restore()
   }
-  shape('M0 13 Q-0.8 29 -6 39 L1 44 L6 41 Q2 30 0 13', shadow)
-  line('M-4 39 l3 2.2 m3 0 l1.8 -1.2', lip, 1.1)
-  line('M-1 34 l1.2 -2', mix(skin, 0xffffff, 0.64), 1.95)
+  if (design.nose !== 0) {
+    shape('M0 13 Q-0.8 29 -6 39 L1 44 L6 41 Q2 30 0 13', shadow)
+    line('M-4 39 l3 2.2 m3 0 l1.8 -1.2', lip, 1.1)
+    line('M-1 34 l1.2 -2', mix(skin, 0xffffff, 0.64), 1.95)
+  }
   if (stubble) for (let i = 0; i < 67; i++) {
     const x = 79 * Math.sin(i * 4.654)
     const y = 95 - 31 * Math.abs(x / 79) + 9 * Math.sin(i * 17.8)

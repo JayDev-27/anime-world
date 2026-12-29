@@ -14,4 +14,12 @@ export const people = [
   ['Kyo', -91, 188, 'The vermilion gates mark the path home.'],
   ['Ren', 87, -81, 'Tonight both reels end on the same empty field.'],
   ['Yuri', -129, -75, 'There is a name here for each missing hunter.'],
+ ["Denji",2,16,"I could go for breakfast. Do you think they still have toast at the café?",undefined,'denji'],
+ ["Makima",-2.1,2.4,"The hotel investigation is still open. Bring your report to dispatch.",undefined,'makima'],
+ ["Power",-42,-27,"These alleys are my territory. Even the cats know it.",undefined,'power'],
+ ["Aki Hayakawa",-48,-28,"Take the main road to the bureau. The back entrance is a dead end.",undefined,'aki-hayakawa'],
+ ["Pochita",4.3,15,"Pochita wags his tail and nudges your hand.",undefined,'pochita'],
+ ["Kobeni Higashiyama",2,-31,"It’s the same corridor again. I’m sure I passed that sign already.",undefined,'kobeni-higashiyama'],
+ ["Himeno",-41,14,"The last train’s a long way off. We have time for another coffee.",undefined,'himeno'],
+ ["Kishibe",-128,-71,"This place gets quieter every year. Leave the flowers where they are.",undefined,'kishibe'],
 ]

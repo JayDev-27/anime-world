@@ -7,7 +7,7 @@ import templates from '../src/shared/cast/morphora.json' with { type: 'json' }
 
 const referenceRoot = 'references/Character-References/'
 const roster = [
-  [15, 'academy', 8], [14, 'frieren', 8],  [13, 'tempest', 8],  [12, 'alchemy', 8],  [11, 'ghoul', 8],  [10, 'titan', 9],
+  [15, 'academy', 8], [14, 'frieren', 8],  [13, 'tempest', 8],  [12, 'alchemy', 8],  [11, 'ghoul', 8],  [10, 'titan', 9],  [9, 'dragon', 8],  [8, 'chainsaw', 8],
 ]
 test('the character viewer starts with the newest realm, without changing the campaign', async () => {
   assert.deepEqual(galleries.map(({ number, id }) => [number, id]), roster.map(([n, id]) => [n, id]))
@@ -46,6 +46,34 @@ for (const [n, realm] of roster) {
       .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort().map((entry) => entry.slice(3))
     const { cast } = await loadCast(realm)
     assert.deepEqual(cast.map(({ name }) => name), names)
+  })
+
+  test(realm + ' forms retain the source identity with independently disposable rigs', async () => {
+    const { cast, create } = await loadCast(realm)
+    for (const d of cast) {
+      if (!d.alternate) {
+        assert.throws(() => create(d.id, true), /Unknown form/)
+        continue
+      }
+      const one = create(d.id), other = create(d.id, true)
+      assert.equal(other.name, one.name)
+      assert.notEqual(one.id, other.id)
+      assert.equal(other.cm, d.alternate.cm)
+      const main = one.actor.getObjectByName('Costume')
+      const alt = other.actor.getObjectByName('Costume')
+      assert.notEqual(main.geometry, alt.geometry)
+      assert.notEqual(main.skeleton, alt.skeleton)
+      assert.ok(other.triangles > 1000 && other.triangles < 85000, other.id)
+      one.dispose()
+      for (const clip of [0, 1, 2, 0]) {
+        for (let i = 0; i < 32; i++) other.animate(1 / 60, 0, false, clip)
+        other.actor.updateMatrixWorld(true)
+        alt.computeBoundingBox()
+        assert.ok(alt.boundingBox.min.toArray().every(Number.isFinite))
+        assert.ok(alt.boundingBox.max.toArray().every(Number.isFinite))
+      }
+      other.dispose()
+    }
   })
 
   test(realm + ' models keep their proportions, skin weights and poses through a return trip', async () => {
