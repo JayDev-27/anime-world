@@ -679,6 +679,28 @@ function tether() {
 
 // Layered polar geometry drawn analytically on one plane. The inner spokes
 // and rotating marks can be resolved up close without a texture atlas.
+// Seven hexagons share one material. Alternate cells in offset columns
+// appear on successive beats, giving the shield a readable assembly order.
+function honeycomb() {
+  const m = lit()
+  const p = uv().sub(0.5).mul(4.6)
+  const x = p.x, y = p.y
+  const grid = (v, w) => {
+    const a = abs(v.sub(floor(v.add(0.5)))).mul(3)
+    const b = abs(w.sub(floor(w.add(0.5)))).mul(1.73205)
+    return b.max(a.mul(0.866025).add(b.mul(0.5)))
+  }
+  const a = x.div(3), b = y.div(1.73205)
+  const d = grid(a, b).min(grid(a.add(0.5), b.add(0.5)))
+  const line = smoothstep(0.786, 0.846, d)
+  const inner = inv(smoothstep(0.015, 0.065, abs(d.sub(0.68))))
+  const light = line.add(inner.mul(0.37)).add(0.115)
+  const grow = smoothstep(0, 0.29, own('k')).mul(3.1).sub(p.length())
+  m.colorNode = mix(ownColor('tone'), ownColor('edge'), line.mul(0.9)).mul(1.56)
+  m.opacityNode = smoothstep(0.04, 0.48, grow).mul(light).mul(own('alpha')).mul(gain)
+    .mul(inv(smoothstep(2, 2.29, p.length())))
+  return m
+}
 function sigil() {
   const m = lit()
   const p = uv().sub(0.5).mul(2)
@@ -702,6 +724,7 @@ function sigil() {
 const recipes = {
   tether: [() => new T.CylinderGeometry(1, 1, 1, 10, 40, false).rotateX(Math.PI / 2).translate(0, 0, 0.5), tether],
   sigil: [flat, sigil],
+  cells: [flat, honeycomb],
   glow: [card, glow],
   orb: [() => new T.SphereGeometry(1, 40, 26), orb],
   ring: [flat, ring],

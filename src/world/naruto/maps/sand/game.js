@@ -351,7 +351,7 @@ export async function start() {
     land(attack, point, slot) {
       raid.land(attack, point, slot)
       struck = true
-      folk.strike(point, attack.radius, slot, { x, y, z })
+      folk.strike(point, attack.radius, slot, { x, y, z }, attack)
       impact(scene, point, 'sand', attack.radius > 3)
     },
   })

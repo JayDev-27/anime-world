@@ -3,7 +3,8 @@ import { collar, belt, gold, steel, ink, pearl } from '../../../shared/cast/tail
 import { binding, braid, cape, clasp, drape, bandolier, robe, scarf } from '../../../shared/cast/layers.js'
 import { spectacles, gem, studs } from '../../../shared/cast/accessories.js'
 import { ponytail } from '../../../shared/cast/hair.js'
-import { axe, carry, earring, staff, sword } from '../../../shared/cast/arms.js'
+import * as cuts from './hair.js'
+import { axe, blade, carry, earring, staff, sword } from '../../../shared/cast/arms.js'
 
 const linen = 0xfff9ed, flax = 0xd9b473, leather = 0x7f5239, berry = 0xbe3047
 const buckskin = 0x795238, blue = 0x404f84, chalk = 0xfbf8ef, plum = 0x603b74
@@ -23,7 +24,7 @@ function elf({ h, t, skirt, cloak, limbs }, d) {
     earring(h, s, berry, { drop: 33, x: 116, y: -25 })
     ponytail(h, d.hair, [s * 89, 99, -61], 660, 52, s * 27, 0xc5c6da, 0x493c56)
     h.loop(0x5a495d, [s * 100, 82, -88], 32, 36, 6, 'xz')
-    h.lock(d.hair, [[s * 52, 120, 55, 35, 22], [s * 85, 45, 57, 22, 14],
+    h.tress(d.hair, [[s * 52, 120, 55, 35, 22], [s * 85, 45, 57, 22, 14],
       [s * 92, -54, 62, 18, 12], [s * 105, -242, 109, 15, 10],
       [s * 111, -383, 120, 13, 9], [s * 97, -450, 121]])
     t.tube(flax, [[s * 24, 1072, 125], [s * 25, 1211, 124],
@@ -66,7 +67,7 @@ function apprentice({ t, h, skirt, limbs }, d) {
   ponytail(h, plum, [0, 61, -128], 597, 72, 6, 0x493451, 0x473951)
   h.ball(0xa69cb7, [0, 58, -170], [23, 22, 14])
   for (const { s, arm, fore, held: hand } of limbs) {
-    h.lock(d.hair, [[s * 64, 101, 62, 29, 20], [s * 93, -10, 63, 32, 17],
+    h.tress(d.hair, [[s * 64, 101, 62, 29, 20], [s * 93, -10, 63, 32, 17],
       [s * 115, -196, 103, 31, 16], [s * 116, -337, 131, 29, 16], [s * 104, -472, 124, 17, 5]])
     t.tube(0xc8beb6, [[s * 42, 1137, 95], [s * 49, 1254, 112], [s * 46, 1375, 103]], 4)
     t.tube(0x51474a, [[s * 79, 1080, 135, 17, 8], [s * 114, 1283, 118, 33, 17],
@@ -89,7 +90,7 @@ function apprentice({ t, h, skirt, limbs }, d) {
   }
 }
 
-function vanguard({ t, h, limbs, skirt }) {
+function vanguard({ t, h, limbs, skirt }, d) {
   collar(t, ink, 69, pearl)
   t.tube(pearl, [[0, 1437, 82], [0, 1376, 103], [0, 1308, 117],
     [0, 1253, 111], [0, 1084, 96]], 6)
@@ -99,10 +100,20 @@ function vanguard({ t, h, limbs, skirt }) {
   for (const s of sides) {
     t.tube(linen, [[s * 93, 1313, 126, 18, 9], [s * 127, 1384, 88, 29, 13],
       [s * 75, 1437, 63, 37, 16]], 1, 9, { square: 0.38 })
-    h.lock(0x341f23, [[s * 6, 137, 26, 27, 14], [s * 35, 160, 63, 17, 12], [s * 80, 173, 75]])
+    h.tress(0x341f23, [[s * 6, 137, 26, 27, 14], [s * 35, 160, 63, 17, 12], [s * 80, 173, 75]])
   }
   bandolier(t, 0x312933, 1, { metal: steel, width: 24, extra: 39 })
-  axe(t, { head: 0x303240, edge: 0x979da6, flip: 1, big: 0.88 })
+  if (d.battle) {
+    const p = limbs.find((l) => l.s < 0).held
+    staff(p, 0x563027, { length: 803, base: -375, rod: 20, cap: steel })
+    for (const k of sides) {
+      p.tube(0x303240, [[0, 694, 0, 73, 29], [k * 133, 706, 0, 161, 28],
+        [k * 218, 694, 0, 225, 14]], 1, 10, { axis: [0, 1, 0], square: 0.47 })
+      p.tube(0xa6aab5, [[k * 208, 469, 0, 8, 5], [k * 238, 565, 0, 21, 13],
+        [k * 247, 702, 0, 34, 12], [k * 222, 891, 0, 12, 8], [k * 205, 923, 0, 3, 2]], 1, 10)
+    }
+    p.ball(0x852f23, [0, 700, 27], [32, 41, 8])
+  } else axe(t, { head: 0x303240, edge: 0x979da6, flip: 1, big: 0.88 })
   for (let j = 0; j < 4; j++)
     belt(t, j % 2 ? 0xe8dece : linen, null, 989 + j * 24, 28, 157, 114)
   skirt.tube(linen, [[164, 1036, -16, 73, 18], [175, 922, 9, 96, 20],
@@ -117,7 +128,7 @@ function vanguard({ t, h, limbs, skirt }) {
   }
 }
 
-function hero({ t, cloak, skirt, pelvis, limbs }) {
+function hero({ t, cloak, skirt, pelvis, limbs }, d) {
   collar(t, blue, 61, linen)
   robe(skirt, blue, { hem: 555, radius: 207, gap: 0.02, opening: 0.1,
     stripe: linen, seam: 6, lining: 0x28375d })
@@ -127,7 +138,9 @@ function hero({ t, cloak, skirt, pelvis, limbs }) {
   clasp(t, pearl, 1325, 5, 68)
   belt(pelvis, 0x4b413e, brass, 980, 39, 167, 121)
   pelvis.tube(linen, [[-139, 970, 88], [0, 901, 139], [156, 838, 97]], 13)
-  sword(t, { c: 0x26364f, metal: gold, grip: blue, h: 822, lean: 0.45, x: 204 })
+  if (d.battle) blade(limbs.find((l) => l.s < 0).held,
+    { edge: 0xb1c7dc, inlay: 0xd9fbff, trim: gold, grip: blue, length: 810, width: 43, guard: 122, dir: 1 })
+  else sword(t, { c: 0x26364f, metal: gold, grip: blue, h: 822, lean: 0.45, x: 204 })
   for (const { s, fore, shin } of limbs) {
     t.tube(linen, [[s * 15, 1349, 185, 37, 15], [s * 123, 1324, 155, 51, 25],
       [s * 210, 1283, 82, 58, 24], [s * 265, 1282, 0, 55, 24],
@@ -140,7 +153,7 @@ function hero({ t, cloak, skirt, pelvis, limbs }) {
 
 function priest({ h, t, skirt, cloak, limbs }) {
   spectacles(h, 0x9c774d, { width: 33, height: 14, square: 0.61, radius: 1.6, y: -3 })
-  h.lock(0x556142, [[9, 109, 71, 18, 12], [-2, 89, 96, 15, 9],
+  h.tress(0x556142, [[9, 109, 71, 18, 12], [-2, 89, 96, 15, 9],
     [-11, 60, 106, 7, 5], [0, 40, 103, 6, 4], [-9, 18, 101]])
   collar(t, ink, 62, brass)
   robe(skirt, shade, { radius: 278, hem: 201, waist: 177, stripe: brass, seam: 4, gap: 0.046, opening: 0.12 })
@@ -167,7 +180,7 @@ function dwarf({ h, t, cloak, skirt, limbs }, d) {
   belt(t, 0x30221c, brass, 974, 72, 164, 116)
   for (const s of sides) {
     t.tube(0x71301f, [[s * 52, 1411, 84], [s * 159, 1304, 62], [s * 191, 1138, 27]], 19)
-    h.lock(d.hair, [[s * 75, 35, -35, 43, 38], [s * 109, -73, -18, 41, 36],
+    h.tress(d.hair, [[s * 75, 35, -35, 43, 38], [s * 109, -73, -18, 41, 36],
       [s * 103, -239, 5, 46, 27], [s * 116, -358, 12, 39, 14]])
   }
   h.loft(d.hair, [[-378, 102, 19, 0, -142], [-271, 111, 43, 0, -145],
@@ -184,7 +197,7 @@ function dwarf({ h, t, cloak, skirt, limbs }, d) {
     { folds: 12, seam: 0.065 })
   for (let j = -7; j <= 7; j++) {
     const f = j / 7, x = 96 * f
-    h.lock(tone(d.hair, 0.87 + 0.16 * Math.sin(j * 5.5)),
+    h.tress(tone(d.hair, 0.87 + 0.16 * Math.sin(j * 5.5)),
       [[x * 0.78, -23, 108 - 37 * f * f, 18, 17], [x, -89, 142 - 30 * f * f, 21, 18],
         [x * 1.28, -286, 166 - 39 * f * f, 14, 12], [x * 1.22, -401 + Math.sin(j * 2.2) * 17, 133 - 23 * f * f, 6, 3]])
   }
@@ -222,7 +235,7 @@ function healer({ h, t, skirt, limbs }) {
     stripe: brass, seam: 5, band: 9 })
   belt(t, flax, brass, 1092, 49, 174, 139)
   for (const { s, fore } of limbs) {
-    h.lock(0x694630, [[s * 51, 116, 67, 30, 21], [s * 77, 55, 80, 25, 15],
+    h.tress(0x694630, [[s * 51, 116, 67, 30, 21], [s * 77, 55, 80, 25, 15],
       [s * 95, -13, 63, 17, 15], [s * 76, -64, 59, 9, 7], [s * 81, -82, 48]])
     t.tube(brass, [[s * 59, 1076, 125], [s * 58, 1224, 109], [s * 69, 1356, 102], [s * 82, 1411, 67]], 5)
     for (let j = 0; j < 3; j++)
@@ -239,8 +252,6 @@ function mentor({ h, t, skirt, limbs }, d) {
   const plait = Array.from({ length: 16 }, (_, j) =>
     [Math.sin(j * 0.34) * 63, -43 - 75 * j, -134 - Math.sin(j * 0.18) * 85 - j * 4])
   braid(h, d.hair, plait, 89, brass)
-  h.lock(d.hair, [[56, 128, 57, 55, 32], [14, 88, 98, 51, 28],
-    [-40, 29, 100, 36, 23], [-83, -7, 73, 37, 19], [-144, -24, 20]])
   t.loft(chalk, [[1016, 141, 106], [1143, 149, 107], [1316, 174, 122], [1405, 149, 93]], 24, { folds: 9, seam: 0.02 })
   robe(skirt, chalk, { hem: 195, radius: 247, waist: 158, y: 1089, wave: 17, fold: 11, depth: 0.098 })
   for (let j = 0; j < 3; j++) {
@@ -252,7 +263,7 @@ function mentor({ h, t, skirt, limbs }, d) {
     t.tube(j === 1 ? 0xd7cbc2 : pearl, path, 1, 9, { axis: [0, 1, 0] })
   }
   for (const { s, arm, fore, shin, foot } of limbs) {
-    h.lock(d.hair, [[s * 90, 48, 23, 36, 24], [s * 87, -76, 57, 42, 22],
+    h.tress(d.hair, [[s * 90, 48, 23, 36, 24], [s * 87, -76, 57, 42, 22],
       [s * 132, -208, 93, 36, 16], [s * 123, -308, 97]])
     arm.loft(linen, [[1290, 74, 85], [1351, 81, 86], [1410, 46, 63]], 16)
     arm.loft(brass, [[1260, 63, 73], [1291, 67, 74]], 16)
@@ -266,7 +277,7 @@ function mentor({ h, t, skirt, limbs }, d) {
 export const cast = [
   {
     id: 'frieren', name: 'Frieren', cm: 150, role: 'Elven mage · Hero party', body: 'f', skin: 0xffdfc7,
-    hair: 0xe3e1ec, volume: 1.034, length: 93, fringe: 'parted', part: 4, elf: 59,
+    grip: [0.5, 2.04], tip: [0, 0.937, 0], bangs: cuts.silver, hair: 0xe3e1ec, volume: 1.034, length: 93, fringe: 'parted', part: 4, elf: 59,
     headSize: 1.067, nose: 0.66, chin: 0.953, jaw: 0.957,
     face: { iris: 0x328577, width: 23, height: 9.5, space: 41, size: 10, tilt: 0.015, brows: 0x918994,
       browY: 20, lash: 2.35, lashes: true, smile: 3, mouth: 14, blush: 0.2 },
@@ -275,7 +286,7 @@ export const cast = [
   },
   {
     id: 'fern', name: 'Fern', cm: 162, role: 'First-class mage · Frieren’s party', body: 'f',
-    hair: plum, length: 621, fringe: 'straight', volume: 1.07, bangY: 4, wave: 0.17, skin: 0xffdbc5,
+    grip: [0.5, 2.05], tip: [0, 0.887, 0], hair: plum, length: 621, fringe: 'straight', volume: 1.07, bangY: 4, wave: 0.17, skin: 0xffdbc5,
     headSize: 1.035, jaw: 0.99, nose: 0.64,
     face: { iris: 0x744d9c, tilt: -0.078, width: 24, height: 12, size: 12, lashes: true, smile: 0, mouth: 14, brow: 3 },
     top: linen, sleeves: 0x393539, pants: shade, armOut: 0.087, curlHand: [0.89, 0.14],
@@ -283,18 +294,19 @@ export const cast = [
   },
   {
     id: 'stark', name: 'Stark', cm: 174, role: 'Vanguard · Frieren’s party',
-    hair: 0xb63723, spikes: 43, volume: 1.034, length: 81, part: -18, sweep: 0.3, bangY: -8,
+    bangs: cuts.storm, hair: 0xb63723, spikes: 39, volume: 1.034, length: 81, part: -18, sweep: 0.3, bangY: -8,
     face: { iris: 0x9c4f33, width: 24, height: 12, size: 8.5, browY: 20, fierce: 0.06, mouth: 19, smile: 3 },
     top: 0x292935, sleeves: 0xb23a27, sleeve: 'rolled', pants: shade, baggy: 0.7, tucked: 397, drape: 0.56,
     shoe: 0x402b2a, shoes: { laces: 0x967153 }, bootY: 408, glove: ink, armOut: 0.08, spread: 0.07,
-    detail: vanguard,
+    detail: vanguard, equip: { grip: [1.04, 2.53], pose: carry(-1, 0.64), curlHand: [0.97, 0.17] },
   },
   {
     id: 'himmel', name: 'Himmel', cm: 172, role: 'Swordsman · Hero party', skin: 0xffd8b5,
-    hair: 0xa6c6e8, volume: 1.026, length: 85, bangY: -6, jaw: 0.937, build: 0.95,
+    bangs: cuts.blue, hair: 0xa6c6e8, volume: 1.026, length: 85, bangY: -6, jaw: 0.937, build: 0.95,
     face: { iris: 0x4075a3, width: 24, height: 11, size: 9.2, tilt: 0.09, smile: 5, mouth: 20, brow: 3 },
     paint({ oval }, layer) { if (layer === 'over') oval(61, 19, 1.56, 1.56, '#432f31') },
     top: blue, pants: 0xded9ce, glove: linen, shoe: 0x292a37, bootY: 343, armOut: 0.119, detail: hero,
+    equip: { grip: [1.28, 2.54], pose: carry(-1, 0.88), curlHand: [0.97, 0.17] },
     pose({ limbs }, { stride }) { limbs[1].elbow.rotation.x -= 0.47 * (1 - stride) },
   },
   {
@@ -322,7 +334,7 @@ export const cast = [
   },
   {
     id: 'flamme', name: 'Flamme', cm: 171, role: 'Mage · Frieren’s mentor', body: 'f',
-    hair: 0xd07036, length: 127, fringe: 'parted', part: 44, curl: 13, chin: 1.025, headWidth: 0.967,
+    bangs: cuts.copper, hair: 0xd07036, length: 127, fringe: 'parted', part: 44, curl: 13, chin: 1.025, headWidth: 0.967,
     face: { iris: 0x79442f, tilt: 0.14, width: 23, height: 8.9, size: 8.7, lashes: true, smile: 6 },
     top: linen, sleeve: 'none', pants: 0xffd0ab, shoe: 0xffd0ab, sole: 0x523928,
     detail: mentor,

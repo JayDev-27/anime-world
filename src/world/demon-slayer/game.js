@@ -213,7 +213,7 @@ export async function explore() {
     floor: (u, v) => floor(u, v),
     aim: (range, heading) => folk.aim({ x, y: body.y, z }, heading, range),
     land(attack, point, slot) {
-      folk.strike(point, attack.radius, slot, { x, y: body.y, z })
+      folk.strike(point, attack.radius, slot, { x, y: body.y, z }, attack)
       impact(scene, point, 'earth', attack.radius > 3)
     },
   })

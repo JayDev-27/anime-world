@@ -242,7 +242,7 @@ export async function sail() {
     open: (x, z) => walkable(x, z),
     floor: (x, z) => streetHeight(x, z),
     aim: (range, yaw) => folk.aim({ x: p.x, y: streetHeight(p.x, p.z), z: p.z }, yaw, range),
-    land: (attack, point, slot) => folk.strike(point, attack.radius, slot, p),
+    land: (attack, point, slot) => folk.strike(point, attack.radius, slot, p, attack),
   })
   try {
     stop = sessionStorage.getItem('aw:sea-stop') === '1' ? 1 : 0

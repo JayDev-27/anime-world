@@ -55,3 +55,29 @@ test('standing on the spot delays a return but cannot prevent it', () => {
   run(rules.away + 2)
   assert.equal(folk.state('cook'), 'well')
 })
+
+test('binding releases a conscious resident in place, restoration helps instead of doing damage', () => {
+  const { folk, run } = town()
+  const hold = { hold: 1.55 }
+  assert.deepEqual(folk.strike(spot, 1, 4, player, hold), { hits: 1, downs: 0 })
+  assert.equal(run(0.9).still, true)
+  assert.equal(folk.speaks('cook'), false)
+  assert.equal(run(0.8).still, false)
+  assert.equal(folk.speaks('cook'), true)
+  const heal = { mend: 100 }
+  assert.equal(folk.strike(player, 0.25, 3, player, heal).helped, 0)
+  assert.equal(folk.strike(spot, 2, 3, player, heal).helped, 1)
+  assert.equal(folk.strike(spot, 1, 1, player).downs, 0)
+})
+test('a recovery pulse reaches fallen people but never summons someone away', () => {
+  const { folk, run } = town()
+  const heal = { mend: 100 }
+  folk.strike(spot, 1, 3, player)
+  run(0.7)
+  assert.equal(folk.strike(spot, 1, 4, player, heal).helped, 1)
+  assert.ok(folk.speaks('cook'))
+  run(0.2)
+  folk.strike(spot, 1, 4, player)
+  run(2.1)
+  assert.equal(folk.strike(spot, 2, 4, player, heal).helped, 0)
+})

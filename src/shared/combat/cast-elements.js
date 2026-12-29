@@ -137,11 +137,11 @@ export function rail(s, tone, edge = '#ffffff', width = 0.29, electrified = fals
       const t = clamp((age - s.wind) / Math.max(0.06, s.hit - s.wind))
       const start = s.release ?? s[origin]
       end.lerpVectors(start, up(s.to, 0.96), t)
-      span(m, f, start, end, (i === 0 ? width : 0.04) * fade(u, 0.09, 0.62))
+      span(m, f, start, end, (i === 0 ? width : Math.min(0.033, width * 0.16)) * fade(u, 0.09, 0.62))
       Object.assign(f, { k: u, sway: i ? width * 1.45 : 0, spin: 13, seed: i * pi,
-        hot: i === 0 ? 2.3 : 0.9, alpha: fade(u, 0.06, 0.76) })
+        hot: i === 0 ? 0.46 : 0.18, alpha: fade(u, 0.06, 0.76) * (i ? 0.71 : 0.98) })
       f.tone.set(i === 0 ? edge : tone)
-      f.edge.set(tone)
+      f.edge.set(tone).multiplyScalar(i === 0 ? 0.41 : 0.68)
     })
   }
   boom(s, s.to, s.radius, { tone, edge, dirt: 0.39 })

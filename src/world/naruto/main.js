@@ -164,7 +164,7 @@ export async function village() {
     aim: (range, yaw) => follow.training.aim(range, yaw) ?? folk.aim(standing(), yaw, range),
     land(attack, point, slot) {
       follow.training.hit(point, attack.radius)
-      if (!current) folk.strike(point, attack.radius, slot, standing())
+      if (!current) folk.strike(point, attack.radius, slot, standing(), attack)
       impact(scene, point, 'earth', attack.radius > 3)
     },
   })

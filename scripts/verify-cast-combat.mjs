@@ -4,6 +4,8 @@ import { mkdir } from 'node:fs/promises'
 import { env } from 'node:process'
 import console from 'node:console'
 import assert from 'node:assert/strict'
+import { castRealm } from '../src/shared/cast/techniques.js'
+import { realms } from '../src/shared/realm-path.js'
 import { castKits } from '../src/shared/combat/cast-kits.js'
 
 const origin = env.ORIGIN || 'http://127.0.0.1:5173'
@@ -33,7 +35,10 @@ async function inspect(id, via) {
   if (via) {
     await $('.open-cast').click()
     if (via !== 'academy') await $('.cast-page select').selectOption(via)
-    await $('.cast-grid button').first().waitFor()
+    const first = $('.cast-grid button').first()
+    await first.waitFor()
+    const index = [...castRealm].filter(([, realm]) => realm === via).findIndex(([hero]) => hero === id)
+    await $('.cast-grid button').nth(index).click()
     await $('[data-powers]').click()
     await $('#characters:not(.browsing)').waitFor()
   } else await $('#characters .people button[data-id="' + id + '"]').click()
@@ -79,13 +84,15 @@ async function cast(id) {
 }
 try {
   await mkdir(output, { recursive: true })
-  await page.goto(origin + '/?realm=my-hero-academia&backend=' + backend)
+  const heroes = (env.HEROES || 'izuku-midoriya,shoto-todoroki').split(',')
+  const home = castRealm.get(heroes[0])
+  await page.goto(origin + '/?' + (env.MAP || realms[home][4]) + '&backend=' + backend)
   await $('#companion-toggle').waitFor({ timeout: 60000 })
   await $('#crossing-veil').waitFor({ state: 'detached' })
   assert.equal(await $('body > canvas').first().getAttribute('data-backend'), backend)
   await page.waitForTimeout(970)
-  for (const [i, id] of (env.HEROES || 'izuku-midoriya,shoto-todoroki').split(',').entries()) {
-    await inspect(id, i === 0 && id === 'izuku-midoriya' ? 'academy' : null)
+  for (const [i, id] of heroes.entries()) {
+    await inspect(id, i === 0 ? home : null)
     await cast(id)
     if (!i) {
       const before = await page.evaluate(() => JSON.parse(localStorage.getItem('anime-world:party')))

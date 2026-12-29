@@ -6,7 +6,7 @@ export const techniques = [
     attacks: [
       ['Shoot Style', 'kicks', 'sparks', 'kick', 'Chain a low sweep into two rising kicks.'],
       ['Delaware Smash', 'flick', 'pressure', 'wind', 'Flick a narrow burst of compressed air toward a target.'],
-      ['Blackwhip', 'pull', 'tendril', 'whip', 'Catch a distant opponent in green-edged dark tendrils.', { color: '#38dbbd' }],
+      ['Blackwhip', 'pull', 'tendril', 'whip', 'Catch a distant opponent in green-edged dark tendrils.', { color: '#38dbbd', hold: 1.75 }],
       ['St. Louis Smash', 'wheel', 'electricity', 'heel', 'Spin forward and drive an electrified heel through the target.', { color: '#85f4ff' }],
       ['Detroit Smash', 'smash', 'smash', 'fists', 'Commit to a full straight punch and a cone of pressure.'],
     ],
@@ -71,10 +71,10 @@ export const techniques = [
     skill: 'Erasure and Binding Cloth', note: 'Eraser Head · Homeroom teacher',
     attacks: [
       ['Close Quarters', 'fists', 'impact', 'fists', 'Drive three economical punches through a guard.'],
-      ['Binding Cloth', 'pull', 'cloth', 'ribbon', 'Loop a length of capture cloth around a distant target.'],
+      ['Binding Cloth', 'pull', 'cloth', 'ribbon', 'Loop a length of capture cloth around a distant target.', { hold: 1.75 }],
       ['Vault', 'wheel', 'scarf', 'heel', 'Flip past the opponent behind a sweep of cloth.'],
-      ['Capture Net', 'spread', 'snare', 'net', 'Fan the binding cloth out to cover several opponents.', { color: '#e2dae5' }],
-      ['Erasure', 'stare', 'erase', 'lens', 'Fix your gaze on a target, then cinch the restraint.', { color: '#ff4150' }],
+      ['Capture Net', 'spread', 'snare', 'net', 'Fan the binding cloth out to cover several opponents.', { color: '#e2dae5', hold: 1.75 }],
+      ['Erasure', 'stare', 'erase', 'lens', 'Fix your gaze on a target, then cinch the restraint.', { color: '#ff4150', hold: 3.25 }],
     ],
   },
   {
@@ -82,7 +82,7 @@ export const techniques = [
     skill: 'Frog', note: 'Froppy · Class 1-A',
     attacks: [
       ['Webbed Kick', 'kicks', 'splash', 'kick', 'Sweep low with webbed feet before a rising kick.'],
-      ['Froggy Catch', 'pull', 'tongue', 'whip', 'Snap a long tongue out and curl it around the target.', { color: '#ff92ad', hand: 'eye' }],
+      ['Froggy Catch', 'pull', 'tongue', 'whip', 'Snap a long tongue out and curl it around the target.', { color: '#ff92ad', hand: 'eye', hold: 1.75 }],
       ['Froggy Sweep', 'spin', 'sweep', 'ribbon', 'Sweep a broad arc with the tongue.', { color: '#ffa6bf', hand: 'eye' }],
       ['Camouflage', 'vanish', 'mist', 'fog', 'Blend into the surroundings for a quick flanking strike.', { color: '#8ad4ae' }],
       ['Frog Leap', 'pounce', 'surge', 'waterwheel', 'Spring into the air and splash down in a wide circle.', { color: '#5cdabc' }],

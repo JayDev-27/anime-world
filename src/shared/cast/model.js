@@ -263,7 +263,7 @@ export function castModel(design) {
   animate(0, 0, false)
   const model = {
     id: d.id, name: d.name, cm: d.cm, size, eye, eyeOffset, bounds, actor, rig, clips, portraitDistance, focusZ,
-    creature: !!d.creature, contact: resources.contact,
+    grip: d.grip, tip: d.tip, creature: !!d.creature, contact: resources.contact,
     animate, distance: resources.distance, damp: [resources.moisture], dispose: resources.dispose,
     triangles: geometry.index.count / 3,
   }

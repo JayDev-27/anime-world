@@ -43,3 +43,9 @@ Everyone in the roster is free to play outside the story. `unlocked` in `allies.
 Every person or thing that rides on something moving goes in the list passed to `frames.screen.submit`. Anything left out of the list shakes against what carries it. `voyage.test.js` checks this for Luffy on the Merry.
 
 Phones hold a party of two and computers a party of four. `partySize` in `allies.js` decides this once for every realm.
+
+### Free-roam cast techniques
+
+A player can equip an unlocked gallery fighter without changing the story bonds, party limit or retained powers. Each fighter's realm owns the attack names, binding order and special effects in its character folder. Shared combat resolves motion, timing, controls and contact. The same ally cannot stand at their resident post and occupy the active slot simultaneously.
+
+Pass the attack to the resident strike resolver after the hit origin. Standard hits use the slot damage above. A move with `hold` reduces damage to at most 30 and pins a conscious resident for that many seconds. A restorative `mend` pulse only helps residents within reach, including someone still on the ground. It cannot summon an absent character or trigger a reward. Sparring uses the encounter's own hit rules. See `test/bystanders.test.js` and `test/field-cast.test.js`.

@@ -305,7 +305,7 @@ export async function roam(world) {
     aim: (range, heading) => duel?.active()?duel.aim(body,heading,range):folk.aim(body, heading, range),
     land(attack, point, slot) {
       if(duel?.active())duel.strike(point,attack.radius,slot)
-      else folk.strike(point, attack.radius, slot, body)
+      else folk.strike(point, attack.radius, slot, body, attack)
       impact(scene, point, 'stone', attack.radius > 3)
     },
   })

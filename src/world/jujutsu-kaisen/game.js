@@ -327,7 +327,7 @@ export async function explore() {
     floor: nav.height,
     aim: (range, heading) => (nav.inside ? null : folk.aim({ x, y: body.y, z }, heading, range)),
     land(attack, point, slot) {
-      if (!nav.inside) folk.strike(point, attack.radius, slot, { x, y: body.y, z })
+      if (!nav.inside) folk.strike(point, attack.radius, slot, { x, y: body.y, z }, attack)
       impact(scene, point, 'stone', attack.radius > 3)
     },
   })

@@ -1,5 +1,5 @@
 import { Color, Euler, Group, MathUtils, Matrix4, Quaternion, Vector3 } from 'three/webgpu'
-import { locate } from '../cast/anchors.js'
+import { locate, mounted, rollGrip } from '../cast/anchors.js'
 import { createAlly } from '../guest.js'
 import { onRealmExit } from '../realm-life.js'
 import { effects } from './effects.js'
@@ -44,6 +44,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     clones = []
   let camera,
     body,
+    rollingGrip = null,
     hiding = 0,
     warming = [],
     // The run whose sword is in the hand. A combo passes it on.
@@ -133,6 +134,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
       feet: from.clone(),
       hand: from.clone().setY(from.y + 1.2),
       off: from.clone().setY(from.y + 1.2),
+      tip: from.clone().setY(from.y + 1.9),
       heel: from.clone(),
       toe: from.clone(),
       scale: 1,
@@ -260,6 +262,22 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     body = wearer
     gain.value = preferences.flashes ? 1 : 0.45
     warm.tick?.()
+    const model = body && mounted(body.root)
+    let active
+    if (rollingGrip && (rollingGrip !== model || !runs.size)) resetGrip()
+    if (model?.grip) {
+      for (const run of runs) if (!run.loose) active = run
+      if (active) {
+        const elapsed = active.age + dt
+        const ease = MathUtils.smoothstep(elapsed, 0, Math.min(0.28, active.wind * 0.85))
+        const settle = MathUtils.smoothstep(elapsed - active.hit, 0.042, 0.29)
+        model.gripWeight = ease * (1 - settle)
+        if (model.gripWeight) {
+          rollGrip(model)
+          rollingGrip = model
+        } else resetGrip()
+      }
+    }
     for (const s of runs) {
       s.age += dt
       if (body && !s.loose) {
@@ -271,6 +289,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
         if (!locate(body.root, s)) {
           hand(right, s.hand)
           hand(left, s.off)
+          s.tip.copy(s.hand)
           right.foot.getWorldPosition(s.heel)
           left.foot.getWorldPosition(s.toe)
           body.rig.head.localToWorld(s.eye.set(0, 0.12, 0.06))
@@ -296,7 +315,15 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     }
     if (traveler) unsheathed(!!body && !!armed?.pieces.some((p) => p.saber && p.live))
   }
+  function resetGrip() {
+    if (!rollingGrip) return
+    rollingGrip.gripWeight = 0
+    const { held } = rollingGrip.rig.limbs.find((l) => l.s < 0)
+    held.rotation.set(rollingGrip.grip[0], 0, 0.25)
+    rollingGrip = null
+  }
   function clear() {
+    resetGrip()
     for (const s of [...runs]) s.stop()
     if (traveler) unsheathed(false)
   }

@@ -2,7 +2,7 @@ import { performer } from '../world/naruto/character/ensemble.js'
 import { cast, shinobi } from '../world/naruto/character/shinobi.js'
 import { original, slayers } from './original.js'
 import { onRealmExit } from './realm-life.js'
-import { mount } from './cast/anchors.js'
+import { mount, rollGrip } from './cast/anchors.js'
 import { fighterModel } from './cast/playable.js'
 import { party } from './allies.js'
 
@@ -90,6 +90,7 @@ export function embody(id, rig, standing, shared = false) {
       return
     }
     for (const [dst, src] of pairs) dst.quaternion.copy(src.quaternion)
+    if (hero.gripWeight) rollGrip(hero)
     const { hips } = rig
     own.hip.position.set(
       hips.position.x / size,

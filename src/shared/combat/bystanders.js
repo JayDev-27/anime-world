@@ -32,7 +32,7 @@ export function bystanders({ puff } = {}) {
     player = p ?? player
     for (const [id, s] of hurt) {
       const age = now - s.since
-      if (s.phase === 'stagger' && age > 0.55) {
+      if ((s.phase === 'stagger' && age > 0.55) || (s.phase === 'held' && age >= s.hold)) {
         s.phase = 'ready'
         s.since = now
       } else if (s.phase === 'ready' && age > 9) hurt.delete(id)
@@ -101,7 +101,7 @@ export function bystanders({ puff } = {}) {
     seen.push({ id, x, y, z })
     s.fall = s.phase === 'stagger' ? 0.36 * Math.sin(Math.PI * smooth(age / 0.55)) : 0
     s.slide = 0
-    s.still = s.phase === 'stagger'
+    s.still = s.phase === 'stagger' || s.phase === 'held'
     return s
   }
   function aim({ x, y, z }, yaw, range) {
@@ -125,7 +125,21 @@ export function bystanders({ puff } = {}) {
     }
     return found
   }
-  function strike(point, radius, slot, from) {
+  function strike(point, radius, slot, from, move) {
+    // Restorative powers help anyone in the circle, even someone who has
+    // already fallen out of the aim list. Never respawn an absent resident.
+    if (move?.mend) {
+      let helped = 0
+      for (const s of hurt.values()) {
+        if (s.phase === 'away' || s.phase === 'back') continue
+        if (Math.abs(s.y - (point.y ?? s.y)) > 3 || Math.hypot(s.x - point.x, s.z - point.z) > radius) continue
+        s.hp = Math.min(rules.health, s.hp + move.mend)
+        if (s.hp <= 0) continue
+        Object.assign(s, { phase: 'ready', since: now, fall: 0, still: false, slide: 0 })
+        helped++
+      }
+      return { hits: 0, downs: 0, helped }
+    }
     let hits = 0,
       downs = 0
     for (const { id, x, y, z } of ready) {
@@ -136,8 +150,9 @@ export function bystanders({ puff } = {}) {
       if (s.phase === 'down') continue
       const away = Math.hypot(x - from.x, z - from.z) || 1
       Object.assign(s, { x, y, z, dx: (x - from.x) / away, dz: (z - from.z) / away })
-      s.hp -= harm[slot]
-      s.phase = s.hp > 0 ? 'stagger' : 'down'
+      s.hold = move?.hold ?? 0
+      s.hp = Math.max(0, s.hp - (s.hold ? Math.min(30, harm[slot]) : harm[slot]))
+      s.phase = !s.hp ? 'down' : s.hold ? 'held' : 'stagger'
       s.since = now
       s.greeted = false
       hits++

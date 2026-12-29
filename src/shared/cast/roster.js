@@ -20,11 +20,12 @@ export async function loadCast(realm) {
   const gallery = galleries.find((entry) => entry.id === realm)
   if (!gallery) throw new RangeError('Unknown cast ' + realm)
   const [{ cast }, { castModel }] = await Promise.all([gallery.load(), import('./model.js')])
-  function create(id, alternate = false) {
+  function create(id, alternate = false, battle = false) {
     const design = cast.find((d) => d.id === id)
     if (!design) throw new RangeError('Unknown portrait ' + id)
     if (alternate && !design.alternate) throw new RangeError('Unknown form ' + id)
-    return castModel(alternate ? { name: design.name, ...design.alternate } : design)
+    const look = alternate ? { name: design.name, ...design.alternate } : design
+    return castModel(battle ? { ...look, ...look.equip, battle } : look)
   }
   return { cast, create }
 }

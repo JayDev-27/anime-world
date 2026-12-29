@@ -28,7 +28,7 @@ export function fighterModel(id) {
   if (!realm) return null
   const library = sources.get(realm)
   if (!library) throw new Error('Prepare ' + id + ' before fitting the fighter')
-  const model = library.create(id, armed.has(id))
+  const model = library.create(id, armed.has(id), true)
   model.appearance = model.id
   model.id = id
   // The realm already supplies a ground patch that tracks jumps and stairs.
