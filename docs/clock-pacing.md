@@ -32,3 +32,40 @@ In the Vite development server run `VALLEY=http://127.0.0.1:5174/ node scripts/v
 | 3.08 | 0 / 1 | 20,910,445 | 6,953,929 |
 
 Separate WebGPU instrumentation timed a draw from simulation to submission on the CPU and from the first to last pass on the GPU. On the entrance view, the median shadow pass fell from 18.22 to 10.75 ms on the way to midnight. Total GPU p95 went from 41.35 to 37.22 ms, CPU p95 from 18.8 to 23.9 ms. The morning GPU p95 fell from 41.81 to 36.37 ms. The additional CPU cost includes visibility checks. These GPU times include overlapping passes. Individual pass timings cannot be added. The village remains above the 16.67 ms target. Windows and real phones are untested.
+
+## Production replay on 29 December 2026
+
+Release 0396dc0 on the Apple M2 in Chrome for Testing 160.0.8195.19, WebGPU, Auto, 2560 × 1440. One full night and morning pair per stop. Every clock control and phase assertion passed. Six stops kept all sampled frames and the first five frames after each wait within a refresh interval. The strict frame budget check failed on the other 22. Power briefly switched to battery at the outer Swordsmith, Clover and Bleach stops. The machine was on mains at all other stops when visits began. Low power mode was off. The local raw samples are in `references/clock-production-ac/report.json`.
+
+| Stop | Night FPS | Day FPS | Night median / p95 ms | Day median / p95 ms | Worst ms | Missed vsyncs¹ | JS heap MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| leaf | 34.29 | 34.37 | 33.3 / 33.5 | 33.3 / 50 | 83.4 | 85 | 80 |
+| ocean | 60.01 | 60 | 16.7 / 16.8 | 16.7 / 16.7 | 16.8 | 0 | 70 |
+| water | 60 | 60 | 16.7 / 16.7 | 16.7 / 16.7 | 16.8 | 0 | 122 |
+| sand | 60 | 60 | 16.7 / 16.7 | 16.7 / 16.7 | 16.8 | 0 | 50 |
+| swordsmith | 35.88 | 33.79 | 33.3 / 33.4 | 33.3 / 33.4 | 50 | 95 | 105 |
+| clover | 39.41 | 38.24 | 33.2 / 33.4 | 33.3 / 33.4 | 33.4 | 79 | 72 |
+| bleach | 43.37 | 45.15 | 16.7 / 33.4 | 16.7 / 33.4 | 33.4 | 58 | 57 |
+| jjk | 59.3 | 55.89 | 16.7 / 16.8 | 16.7 / 33.3 | 33.4 | 10 | 45 |
+| solo | 40.19 | 44.12 | 16.8 / 33.4 | 16.7 / 33.4 | 33.4 | 66 | 49 |
+| chainsaw | 50.1 | 49.41 | 16.7 / 33.4 | 16.7 / 33.4 | 33.4 | 37 | 34 |
+| dragon | 59.41 | 52.94 | 16.7 / 16.8 | 16.7 / 33.3 | 33.4 | 15 | 38 |
+| titan | 48.83 | 45.75 | 16.7 / 33.4 | 16.7 / 33.4 | 33.4 | 47 | 88 |
+| ghoul | 50.5 | 48.24 | 16.7 / 33.3 | 16.7 / 33.4 | 33.4 | 39 | 52 |
+| alchemy | 60 | 58.22 | 16.7 / 16.7 | 16.7 / 16.8 | 33.4 | 4 | 40 |
+| tempest | 51.76 | 51.68 | 16.7 / 33.4 | 16.7 / 33.3 | 33.4 | 30 | 33 |
+| frieren | 55.25 | 54.06 | 16.7 / 33.3 | 16.7 / 33.3 | 33.4 | 21 | 72 |
+| academy | 52.43 | 51.69 | 16.7 / 33.4 | 16.7 / 33.4 | 33.4 | 30 | 60 |
+| castle | 58.24 | 51.68 | 16.7 / 16.8 | 16.7 / 33.3 | 33.4 | 19 | 55 |
+| enies | 40 | 38.83 | 16.8 / 33.4 | 33.2 / 33.4 | 33.4 | 82 | 144 |
+| leaf-outer | 60 | 60 | 16.7 / 16.8 | 16.7 / 16.7 | 16.8 | 0 | 74 |
+| water-outer | 47.06 | 43.53 | 16.7 / 33.4 | 16.7 / 33.4 | 33.4 | 55 | 43 |
+| swordsmith-outer | 50.59 | 47.53 | 16.7 / 33.4 | 16.7 / 33.4 | 33.4 | 41 | 47 |
+| clover-outer | 55.3 | 52.28 | 16.7 / 33.3 | 16.7 / 33.3 | 33.4 | 24 | 61 |
+| bleach-outer | 59.42 | 60 | 16.7 / 16.8 | 16.7 / 16.8 | 33.3 | 1 | 50 |
+| jjk-outer | 59.42 | 60 | 16.7 / 16.8 | 16.7 / 16.7 | 33.3 | 1 | 32 |
+| solo-outer | 60 | 60 | 16.7 / 16.8 | 16.7 / 16.7 | 16.8 | 0 | 61 |
+| dragon-outer | 60 | 60 | 16.7 / 16.7 | 16.7 / 16.7 | 16.8 | 0 | 58 |
+| titan-outer | 60 | 58.81 | 16.7 / 16.7 | 16.7 / 16.8 | 33.4 | 3 | 45 |
+
+¹ Counts intervals over the budget, including both resumptions. One long frame counts once. FPS and percentiles apply to the transitions only. Heap samples are per visit and exclude textures and other GPU allocations.
