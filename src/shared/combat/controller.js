@@ -143,7 +143,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
       move,
       yaw: facing,
       whole: lengthOf(move),
-      lock: run.hit + (slot ? 0.28 : 0.1),
+      lock: attack.form ? run.end - 0.14 : run.hit + (slot ? 0.28 : 0.1),
       left: attack.dash ?? 0,
       // Stop short of the enemy in front.
       room: goal.found ? Math.hypot(goal.x - p.x, goal.z - p.z) - 1.1 : Infinity,
@@ -342,6 +342,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     }
     if (lensFov !== camera.fov) pushed = 0
     let next = 0,
+      rise = 0,
       shake = 0
     if (!preferences.steady)
       for (const run of fx.runs) {
@@ -349,9 +350,13 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
         if (run.loose) continue
         const quick = attack === kit[0]
         const u = Math.min(1, age / run.hit)
-        const wide = attack.radius >= 8 ? 15 : attack.radius >= 5 ? 6 : 0
+        const wide = attack.form ? 18 : attack.radius >= 8 ? 15 : attack.radius >= 5 ? 6 : 0
         const out = 1 - Math.min(1, Math.max(0, (age - run.hit) / Math.max(0.5, attack.rest)))
         const eased = out * out * (3 - 2 * out)
+        if (attack.form) {
+          const focus = MathUtils.smoothstep(age, run.wind - 0.18, run.wind + 0.45)
+          rise = Math.max(rise, (attack.form === 'colossal' ? 0.36 : 0.23) * focus * eased)
+        }
         if (!quick)
           next += (-4 * Math.sin(Math.PI * Math.min(1, age / run.wind)) + wide * u * u) * eased
         const after = age - run.hit
@@ -362,6 +367,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     pushed = next
     lensFov = camera.fov
     camera.updateProjectionMatrix()
+    if (rise) camera.rotateX(rise)
     if (shake) {
       camera.rotateX(shake * 0.013)
       camera.rotateZ(shake * 0.017)

@@ -13,7 +13,7 @@ const crimson = 0x7f2229
 function centerLocks(h, c, length, side = 0, span = 45) {
   for (const s of sides) for (let j = 0; j < 3; j++) {
     const x = s * (span + 14 * j)
-    h.lock(tone(c, 0.92 + 0.09 * j),
+    h.tress(tone(c, 0.92 + 0.09 * j),
       [[side + s * 3, 128, 43, 27, 18], [side * 0.67 + x * 0.51, 97, 90, 26, 16],
         [x * 0.84, 36, 119 - j * 9, 17, 10], [x + 6 * s, -length + 8 * j, 91 - j * 9]])
   }
@@ -28,12 +28,27 @@ function crop(h, c, swept) {
     [8, 98, 79, 0, -39], [62, 97, 78, 0, -36]], 24)
   for (let j = -7; j <= 7; j++) {
     const x = j / 7
-    const y = (swept > 0 ? 103 : swept === 0 ? 87 : 60) - 31 * x * x + 10 * Math.sin(6.1 * x)
-    h.lock(tone(c, 0.93 + 0.16 * Math.sin(j * 4)),
-      [[x * 79, 82, -79, 18, 18], [x * 69, 144 - 33 * x * x, -13, 24, 22],
+    const y = (swept > 0 ? 99 : swept === 0 ? 88 : 69) - 31 * x * x +
+      9 * Math.sin(6.1 * x) + 7 * Math.cos(2.78 * j)
+    const root = x * (79 + 4 * Math.cos(j * 5.12))
+    h.tress(tone(c, 0.93 + 0.16 * Math.sin(j * 4)),
+      [[root, 82, -79, 18, 18], [x * 69, 149 - 29 * x * x + 4 * Math.sin(j), -13, 24, 22],
         [x * 68 + swept * 23, 142 - 43 * x * x, 56, 19, 20],
         [x * 90, y + 42, 86 - x * x * 29, 18, 14],
-        [x * 92 - 16 * swept, y - 27, 104 - x * x * 41]])
+        [x * 89 - 18 * swept + Math.sin(4 * j) * 4, y - 24, 105 - x * x * 41]])
+    // Split the repeated saw-tooth edge with fine comb lines and a
+    // staggered second row rather than increasing the volume of the cap.
+    h.tress(tone(c, 0.71 + 0.14 * Math.cos(j)), [[root, 110, -56, 8, 7],
+      [x * 69 + 3, 157 - x * x * 32, 17, 7, 6],
+      [x * 77 + swept * 16, 133 - x * x * 28, 79 - x * x * 21, 9, 6],
+      [x * 86 + 7, y + 28, 102 - x * x * 31, 6, 3],
+      [x * 85 - 13 * swept, y - 13, 108 - x * x * 44]], [1, 0, -x * 0.73], 7)
+  }
+  for (const s of sides) for (let j = 0; j < 8; j++) {
+    const y = 8 + 9 * j
+    h.tress(tone(c, 0.54 + j * 0.042), [[s * 86, y + 39, -47, 11, 7],
+      [s * 99, y + 14, -12, 13, 8], [s * (92 + 3 * Math.sin(j)), y, 43, 9, 6],
+      [s * 83, y - 17 + 3 * Math.cos(j), 63]], [0, 1, 0], 7)
   }
 }
 
@@ -53,7 +68,7 @@ function traveler({ t, skirt, h, pelvis }, d) {
   robe(skirt, smoke, { hem: 494, gap: 0.58, radius: 244, opening: 0.69, lining: 0x171923 })
   hood(t, smoke, soot, null)
   belt(pelvis, 0x302927, steel)
-  for (const s of sides) h.lock(d.hair, [[s * 13, 117, 49, 28, 20],
+  for (const s of sides) h.tress(d.hair, [[s * 13, 117, 49, 28, 20],
     [s * 68, 74, 86, 35, 18], [s * 85, -43, 69, 24, 16],
     [s * 116, -204, 85, 23, 15], [s * 84, -318, 133]])
   for (let j = 0; j < 4; j++)
@@ -65,7 +80,7 @@ function guard(parts, d) {
   parts.cloak.tube(crimson, [[-106, 1417, -28, 39, 22], [-153, 1371, -143, 36, 18],
     [-241, 1254, -213, 41, 11], [-277, 1157, -343, 43, 8], [-246, 1031, -401, 49, 7]],
   1, 12, { axis: [1, 0, 0], square: 0.44 })
-  parts.h.lock(soot, [[-17, 106, 95, 23, 14], [7, 43, 121, 15, 8], [29, -45, 98]])
+  parts.h.tress(soot, [[-17, 106, 95, 23, 14], [7, 43, 121, 15, 8], [29, -45, 98]])
   blades(parts)
 }
 function strategist(parts, d) {
@@ -74,13 +89,13 @@ function strategist(parts, d) {
   t.tube(0x795634, [[-61, 1380, 98], [0, 1324, 125], [61, 1380, 98]], 5)
   gem(t, 0x4c8094, [0, 1311, 125], 14, 0x946f32)
   for (const s of sides)
-    h.lock(d.hair, [[s * 81, 91, 52, 28, 24], [s * 94, 31, 46, 23, 21], [s * 94, -69, 39, 11, 9]])
+    h.tress(d.hair, [[s * 81, 91, 52, 28, 24], [s * 94, 31, 46, 23, 21], [s * 94, -69, 39, 11, 9]])
 }
 function captain(parts, d) {
   uniform(parts, d)
   const { h, t } = parts
   centerLocks(h, d.hair, 14, -6, 57)
-  h.lock(d.hair, [[-3, 112, 74, 13, 12], [-7, 43, 117, 11, 7], [-12, -29, 107]])
+  h.tress(d.hair, [[-3, 112, 74, 13, 12], [-7, 43, 117, 11, 7], [-12, -29, 107]])
   for (let j = 0; j < 3; j++) {
     const w = 64 - 12 * j
     t.tube(j === 2 ? pearl : 0xd3d1c5, [[0, 1402, 138 + j * 8, 26, 13],
@@ -92,7 +107,7 @@ function captain(parts, d) {
 function commander(parts, d) {
   uniform(parts, d)
   crop(parts.h, d.hair, 1)
-  for (let j = 0; j < 5; j++) parts.h.lock(tone(d.hair, 0.94 + j * 0.045),
+  for (let j = 0; j < 5; j++) parts.h.tress(tone(d.hair, 0.94 + j * 0.045),
     [[-36, 114, 61, 20, 17], [0, 117 + j * 5, 86, 24, 12],
       [76, 81 + j * 4, 70, 25, 14], [101, 53, 29 - j * 9]])
   ascot(parts.t, linen, linen, 0.62, 1351)
@@ -103,7 +118,7 @@ function researcher(parts, d) {
   const { h, t, pelvis } = parts
   ponytail(h, d.hair, [0, 60, -118], 255, 51, 18)
   h.ball(d.hair, [0, 68, -108], [66, 67, 65])
-  h.lock(d.hair, [[-7, 129, 88, 24, 13], [39, 70, 114, 24, 14], [82, -51, 94]])
+  h.tress(d.hair, [[-7, 129, 88, 24, 13], [39, 70, 114, 24, 14], [82, -51, 94]])
   spectacles(h, 0x402e25, { height: 17, radius: 2.7, square: 0.39 })
   // The field goggles have a separate strap and two raised metal rims.
   h.loop(chestnut, [0, 84, -8], 118, 128, 11, 'xz')
@@ -124,7 +139,7 @@ function recruit(parts, d) {
   if (d.id === 'reiner-braun') {
     for (let j = -3; j <= 3; j++) {
       const x = j * 22
-      parts.h.lock(d.hair, [[x, 107, 51, 22, 16], [x + 6, 133 - Math.abs(j) * 9, 68, 19, 11], [x - 17, 172 - Math.abs(j) * 12, 49]])
+      parts.h.tress(d.hair, [[x, 107, 51, 22, 16], [x + 6, 133 - Math.abs(j) * 9, 68, 19, 11], [x - 17, 172 - Math.abs(j) * 12, 49]])
     }
   }
 }
@@ -133,7 +148,7 @@ function police(parts, d) {
   hood(parts.t, linen, 0xab9f8c)
   parts.h.ball(wheat, [0, -56, -124], [65, 54, 54])
   for (let j = 0; j < 4; j++) {
-    parts.h.lock(tone(d.hair, 0.86 + j * 0.09), [[28, 123, 68, 18, 17], [-12 - j * 11, 64, 108, 25, 12],
+    parts.h.tress(tone(d.hair, 0.86 + j * 0.09), [[28, 123, 68, 18, 17], [-12 - j * 11, 64, 108, 25, 12],
       [-30 - j * 14, 10, 109 - j * 7, 14, 10], [-49 - j * 14, -67 - j * 11, 89 - j * 7]])
   }
   parts.limbs[0].hand.loop(steel, [-11, -87, -17], 8, 9, 2.4, 'xz', 13)

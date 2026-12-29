@@ -344,6 +344,19 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   onRealmExit(() => {
     clear()
     for (const one of clones) one?.hero.dispose?.()
+    // Props are normally off-scene in the free pool on exit, so the
+    // renderer's scene traversal cannot find their skins or materials.
+    const resources = new Set()
+    for (const [id, pool] of free) {
+      if (!id.startsWith('prop:')) continue
+      for (const prop of pool) prop.traverse((mesh) => {
+        if (mesh.geometry) resources.add(mesh.geometry)
+        if (mesh.skeleton) resources.add(mesh.skeleton)
+        if (mesh.material) for (const m of [mesh.material].flat()) resources.add(m)
+      })
+    }
+    for (const resource of resources) resource.dispose()
+    free.clear()
     root.removeFromParent()
     forget()
   })

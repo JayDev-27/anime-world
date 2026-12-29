@@ -8,6 +8,7 @@ const leather = 0x3d281f, edge = 0x291b1a, mahogany = 0x562d24, bolt = 0xc8985e
 const barrel = 0x68727b, plate = 0x8f9aa2, rubber = 0x212329
 export const coat = 0x98603b, boot = 0x3c2423, flight = 0x37462d
 export const kit = {
+  equip: { pose: drawn, curlHand: 0.958, training: false },
   top: 0xd9c9a7, sleeves: coat, pants: 0xe3dace, shoe: boot, bootY: 475, sole: 0x211a1d,
   tucked: 458, curlHand: 0.37, spread: 0.064, armOut: 0.085, fit: 0.974,
 }
@@ -106,6 +107,7 @@ export function uniform(parts, d) {
   shirt(t, d.top)
   harness(parts)
   if (!d.training) maneuver(pelvis)
+  if (d.battle && d.id !== 'levi-ackerman' && d.id !== 'mikasa-ackerman') blades(parts)
   if (!d.noCoat) {
     jacket(t, coat, { lapel: 0xb4774e, lining: 0x6c402f, hem: 1118, open: 1.31, button: null })
     for (const { s, arm, fore } of limbs) {
