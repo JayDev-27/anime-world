@@ -1,4 +1,5 @@
 import { mix, sides, tau, tone } from './sculpt.js'
+import { crown, curls, splitLock } from './locks.js'
 
 const { sin, cos, max, abs } = Math
 const radial = (a, r, h, width, depth, c) =>
@@ -30,7 +31,9 @@ export function hair(p, d) {
   // The lower edge stays open. Closing it would cut the forehead.
   p.link(start, n, polar.length, false)
   p.ball(base, [0, top - 6, -10], [32, 7, 33])
-  if (spikes) {
+  if (!d.flatCrown) crown(p, d, top, tint)
+  if (d.coils) curls(p, d, tint)
+  else if (spikes) {
     const scale = spikes / 80
     for (let k = 0; k < 4; k++) {
       const count = [10, 15, 17, 15][k]
@@ -45,12 +48,15 @@ export function hair(p, d) {
         const push = [0.72, 0.9, 1.04, 0.93][k]
         const c = tone(tint(a), 0.86 + 0.15 * cos(i * 2.7 + k) + 0.045 * (3 - k))
         const bend = (sweep + 0.38 * sin(i * 7.9 + 0.3 * k)) * scale
-        p.lock(c, [
+        const path = [
           radial(a, r * 0.72, y - 22, 28, 22),
           radial(a + bend * 0.2, r + 9, y + 12, 32 + scale * 5, 24),
           radial(a + bend * 0.64, r + push * dist * 0.62, y + up * dist * 0.68 + 4, 19, 13),
-          radial(a + bend, r + push * dist + 14, y + up * dist + (k === 0 ? 22 : 9), 0.8, 0.8),
-        ], [cos(a), 0, -sin(a)])
+          radial(a + bend, r + push * dist + (d.shards ? 20 : 14), y + up * dist + (k === 0 ? 22 : 9), 0.8, 0.8),
+        ]
+        const axis = [cos(a), 0, -sin(a)]
+        p.tress(c, path, axis)
+        if (d.shards || (i + k) % 3 !== 0) splitLock(p, c, path, axis, i + k * 21, d.shards ? 1.3 : 0.78)
       }
     }
   }
@@ -76,9 +82,12 @@ export function hair(p, d) {
         step[2] -= Math.max(0, segment * f - 128) * (0.4 - 0.19 * flank)
         pts.push(step)
       }
-      p.lock(c, pts, [cos(a), 0, -sin(a)])
+      const axis = [cos(a), 0, -sin(a)]
+      p.tress(c, pts, axis)
+      if (i % 3 !== 1) splitLock(p, c, pts, axis, i * 3.2, i % 2 ? 0.56 : 0.94)
     }
   }
+  if (d.bangs) return d.bangs(p, d, top)
   if (fringe === 'none') return
   for (const s of sides) {
     const panel = s === 1 && split ? split : base
@@ -101,9 +110,21 @@ export function hair(p, d) {
         [x * 0.59 + edge * 0.41 + sweep * 24, y * 0.53 + middle * 0.47, z + 5, 15, 10],
         [edge, y, z + 1, fringe === 'straight' ? 11 : 0.56, 0.7],
       ]
-      p.lock(c, strand, [1, 0, -s * t * 0.7])
+      const axis = [1, 0, -s * t * 0.7]
+      p.tress(c, strand, axis)
+      if (i > 0 || !split) {
+        splitLock(p, c, strand, axis, i + 16 * s, 0.94)
+        // Fine, darker strokes divide the broad sculpted bangs.
+        const line = strand.map(([x, y, z, w, r], j) => {
+          const k = Math.sin(Math.PI * j / 4)
+          const v = w * (0.24 + 0.18 * Math.sin(i * 1.5 + j * 0.46))
+          return [x + s * v, y + 1.6, z + r * 0.96 + 0.63 - t * v * 0.61,
+            0.15 + 0.69 * k, 0.31 + 0.34 * k]
+        })
+        p.tube(tone(c, 0.47), line, 0.5, 5, { axis, edge: 0.11 })
+      }
       if (d.streak && i % 2) {
-        p.lock(mix(c, d.streak, 0.35), [
+        p.tress(mix(c, d.streak, 0.35), [
           [strand[1][0], strand[1][1], z * 0.8 + 17, 0.5, 0.2],
           [strand[2][0] - s * 4, middle + 9, z + 20, 5, 1.45],
           [strand[2][0] - s * 5, middle - 5, z + 20, 1.4, 0.34],
@@ -128,6 +149,6 @@ export function ponytail(p, c, start, length, radius, flare = 0, tip, ribbon = 0
         z + cos(a) * r - 76 * sin(t * 2.74) - t * 46, w, w,
         tip ? mix(shade, tip, t ** 3) : shade])
     }
-    p.lock(shade, pts)
+    p.tress(shade, pts)
   }
 }

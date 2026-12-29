@@ -21,6 +21,7 @@ const spin = new T.Quaternion()
 
 export function sculpt(bones, emissive) {
   const radiance = emissive && []
+  let hair = false
   const position = [], color = [], uv = [], ink = [], joints = [], weights = [], index = []
   // Only immutable primitives are cached, and only during one build.
   const primitives = new Map()
@@ -107,7 +108,7 @@ export function sculpt(bones, emissive) {
     }
     // Parallel transport keeps the broad side of a ribbon continuous
     // through near-vertical paths and curved locks of hair.
-    function tube(c, path, radius = 2, n = 8, { edge = 0.65, axis, lock = false, cap = true, square = 1 } = {}) {
+    function tube(c, path, radius = 2, n = 8, { edge = 0.65, axis, lock = false, cap = true, square = 1, fibers } = {}) {
       const points = path.map(([x, y, z]) => new V(x, y, z))
       const looped = !cap && points.length > 3 && points[0].distanceToSquared(points.at(-1)) < 1e-5
       const first = start()
@@ -131,12 +132,20 @@ export function sculpt(bones, emissive) {
           const a = tau * j / n
           tmp.copy(q).addScaledVector(w, rx * power(sin(a), square)).addScaledVector(d, rz * power(cos(a), square))
           const light = lock ? (i === 0 ? 0.68 : 1) * (0.77 + 0.36 * abs(cos(a)) + 0.08 * sin(2 * a)) : 1
-          vertex(tmp.x, tmp.y, tmp.z, lock ? tone(shade, light) : shade, edge)
+          if (fibers !== undefined) {
+            // Across and along a swept lock, continuous around the seam.
+            // Negative UVs stay in the white margin of the face texture.
+            const t = i / (points.length - 1)
+            const side = sin(a)
+            const tint = light * (0.93 + 0.13 * sin(5 * a + fibers) + 0.08 * t) * (1 - 0.24 * side ** 6)
+            vertex(tmp.x, tmp.y, tmp.z, tone(shade, tint), edge,
+              -1.5 - 0.49 * side, 0.9 * t + 0.05 + 0.049 * sin(fibers))
+          } else vertex(tmp.x, tmp.y, tmp.z, lock ? tone(shade, light) : shade, edge)
         }
       }
       link(first, n, path.length, cap)
     }
-    function lock(c, path, axis, n = 8) {
+    function lock(c, path, axis, n = 8, fibers) {
       const curve = []
       for (let j = 0; j < path.length; j++) {
         const a = path[j], b = path[j + 1]
@@ -147,7 +156,12 @@ export function sculpt(bones, emissive) {
         curve.push([...pt, ((a[3] ?? 0.55) + (b[3] ?? 0.55)) / 2,
           ((a[4] ?? a[3] ?? 0.55) + (b[4] ?? b[3] ?? 0.55)) / 2, a[5]])
       }
-      tube(c, curve, 0.55, n, { edge: 0.82, axis, lock: true })
+      tube(c, curve, 0.55, n, { edge: 0.82, axis, lock: true, fibers })
+    }
+    let strand = 0
+    function tress(c, path, axis, n = 10) {
+      hair = true
+      lock(c, path, axis, n, ++strand * 2.4)
     }
     function loop(c, [x, y, z], rx, ry, radius, plane = 'xy', n = 28, corners = 7) {
       const path = []
@@ -169,7 +183,7 @@ export function sculpt(bones, emissive) {
       for (let i = 0; i < indices.length; i += 3)
         index.push(first + indices[i], first + indices[i + (s === 1 ? 1 : 2)], first + indices[i + (s === 1 ? 2 : 1)])
     }
-    return { vertex, link, start, ball, box, loft, tube, lock, loop, hand }
+    return { vertex, link, start, ball, box, loft, tube, lock, tress, loop, hand }
   }
   function finish() {
     const g = new T.BufferGeometry()
@@ -180,6 +194,7 @@ export function sculpt(bones, emissive) {
     g.setAttribute('lineWidth', new T.Float32BufferAttribute(ink, 1))
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4))
     g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))
+    g.userData.hair = hair
     g.setIndex(index)
     g.computeVertexNormals()
     g.computeBoundingBox()

@@ -1,3 +1,4 @@
+import * as cuts from './hair.js'
 import { spectacles, gem } from '../../../shared/cast/accessories.js'
 import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { ink, pearl, steel, gold, belt, collar, pouch } from '../../../shared/cast/tailor.js'
@@ -168,9 +169,9 @@ function gravity({ h, t, pelvis, limbs }, d) {
     h.tube(shell, [[s * 123, -19, 43, 21, 13], [s * 129, 5, 6, 35, 19],
       [s * 134, 19, -65, 32, 17], [s * 118, 37, -107, 9, 11]], 1, 12, { axis: [0, 1, 0], square: 0.48 })
     h.ball(rose, [s * 141, 3, -14], [13, 27, 23])
-    h.lock(d.hair, [[s * 75, 103, 58, 24, 18], [s * 95, 3, 62, 19, 17],
+    h.tress(d.hair, [[s * 75, 103, 58, 24, 18], [s * 95, 3, 62, 19, 17],
       [s * 88, -88, 64, 20, 14], [s * 61, -132, 67, 13, 9], [s * 35, -125, 71]])
-    h.lock(d.hair, [[s * 100, 53, 39, 22, 17], [s * 108, -36, 49, 19, 14],
+    h.tress(d.hair, [[s * 100, 53, 39, 22, 17], [s * 108, -36, 49, 19, 14],
       [s * 96, -92, 53, 13, 10], [s * 62, -104, 63]])
     t.tube(shell, [[s * 56, 1376, 85], [s * 114, 1414, 32], [s * 141, 1413, -25],
       [s * 122, 1335, -87]], 34, 12)
@@ -254,14 +255,22 @@ function victoryFace({ shape, line, dark, hollow, lip }, layer) {
 function symbol({ h, t, pelvis, limbs }, d) {
   belt(pelvis, lemon, null, 994, 70, 165, 119)
   for (const { s, arm, fore, thigh, shin } of limbs) {
+    // The temple points follow the sweep of the two central forelocks.
+    for (let j = 0; j < 7; j++) {
+      const b = j * 12
+      h.tress(tone(lemon, 1 - j * 0.049), [
+        [s * 35, 96 - b, 54 - b, 23, 15], [s * 94, 102 - b, 28, 26, 23],
+        [s * 122, 106 - b, -36, 22, 14], [s * 138, 146 - b * 1.6, -62 - b],
+      ], [0, 1, 0])
+    }
     // The two long forelocks fork upwards above the head.
     for (let j = 0; j < 3; j++) {
       const dh = j * 19
-      h.lock(j === 0 ? lemon : 0xffdb4c,
+      h.tress(j === 0 ? lemon : 0xffdb4c,
         [[s * (8 + j * 14), 65, 89, 21, 21], [s * (39 + j * 17), 122, 99, 22, 20],
         [s * (91 + j * 16), 204 - dh, 89, 19, 16], [s * (141 + j * 12), 309 - dh, 73, 12, 9],
         [s * (162 + j * 14), 428 - dh * 2, 39]])
-      h.lock(0xdf971b, [[s * 65, 89 - dh, -19, 51, 47], [s * 121, 80 - dh, -107, 33, 35],
+      h.tress(0xdf971b, [[s * 65, 89 - dh, -19, 51, 47], [s * 121, 80 - dh, -107, 33, 35],
         [s * 117, 81 - dh, -154, 20, 20], [s * 105, 66 - dh, -188]])
     }
     for (const z of sides) {
@@ -323,15 +332,15 @@ function frog({ h, t, limbs, pelvis }, d) {
     pelvis.ball(ink, [168 * Math.sin(a), 999, 120 * Math.cos(a) + 3], [12, 12, 12])
   }
   collar(t, flax, 25, 0x705129)
-  h.loop(flax, [0, 96, -5], 122, 131, 15, 'xz')
+  h.loop(flax, [0, 96, -5], 133, 144, 15, 'xz')
   // Low gathered bow and loose tail.
   h.tube(d.hair, [[0, 72, -79, 97, 69], [0, -157, -149, 85, 58],
     [0, -421, -175, 72, 45], [0, -566, -196, 53, 39], [0, -692, -225, 91, 29]], 1, 15)
-  h.lock(d.hair, [[0, 131, 69, 48, 25], [0, 81, 115, 46, 21], [4, 32, 123, 25, 12], [6, -21, 105]])
+  h.tress(d.hair, [[0, 131, 69, 48, 25], [0, 81, 115, 46, 21], [4, 32, 123, 25, 12], [6, -21, 105]])
   for (const { s, fore, shin, foot, thigh } of limbs) {
     h.tube(d.hair, [[s * 46, -521, -218, 29], [s * 138, -431, -194, 30],
       [s * 219, -405, -170, 27], [s * 187, -498, -185, 26], [s * 42, -542, -222, 23]], 16, 9)
-    h.lock(d.hair, [[s * 66, 92, 55, 46, 27], [s * 96, 23, 63, 32, 19],
+    h.tress(d.hair, [[s * 66, 92, 55, 46, 27], [s * 96, 23, 63, 32, 19],
       [s * 91, -98, 64, 23, 17], [s * 95, -196, 49]])
     h.ball(0xb48644, [s * 64, 126, 89], [59, 59, 63], null, 18)
     gem(h, 0x176334, [s * 64, 124, 143], 40, flax, 14)
@@ -357,16 +366,16 @@ function frog({ h, t, limbs, pelvis }, d) {
 
 export const cast = [
   {
-    id: 'izuku-midoriya', name: 'Izuku Midoriya', role: 'Deku · Class 1-A', cm: 166, build: 0.96, skin: 0xffd5af,
-    hair: 0x0d3429, volume: 1.095, spikes: 70, sweep: -0.77, length: 54, headSize: 1.086, chin: 0.96, nose: 0.7,
+    id: 'izuku-midoriya', bangs: cuts.deku, name: 'Izuku Midoriya', role: 'Deku · Class 1-A', cm: 166, build: 0.96, skin: 0xffd5af,
+    hair: 0x0d3429, volume: 1.095, spikes: 70, coils: true, sweep: -0.42, length: 54, headSize: 1.086, chin: 0.96, nose: 0.7,
     face: { iris: 0x1b7c53, height: 19, width: 31, size: 10.5, space: 42, tilt: 0.1, browY: 29, fierce: 0.15, smile: 6, mouth: 31, teeth: 11, mouthY: 64 },
     top: ocean, pants: 0x115f64, glove: 0xf6f4e4, shoe: 0xc42336, sole,
     shoes: { laces: carbon, cuff: 0x9f202e }, curlHand: 0.73, armOut: 0.074, bend: 0.22, spread: 0.066, tucked: 483, stance: 1.045,
     paint: freckles, detail: airForce,
   },
   {
-    id: 'katsuki-bakugo', name: 'Katsuki Bakugo', role: 'Dynamight · Class 1-A', cm: 172, skin: 0xf7bf9f, hair: 0xffe0a4,
-    spikes: 72, volume: 1.06, length: 66, sweep: 0.11, chin: 1.04, jaw: 0.97, bangY: -7, headSize: 1.016,
+    id: 'katsuki-bakugo', bangs: cuts.dynamight, name: 'Katsuki Bakugo', role: 'Dynamight · Class 1-A', cm: 172, skin: 0xf7bf9f, hair: 0xffe0a4,
+    spikes: 76, shards: true, volume: 1.06, length: 66, sweep: 0.11, chin: 1.04, jaw: 0.97, bangY: -7, headSize: 1.016,
     face: { iris: 0xe42a16, width: 27, height: 9, size: 6.8, tilt: 0.24, fierce: 0.18, browY: 17,
       brows: 0xb19062, smile: -2, mouth: 18, lash: 2.5 },
     top: carbon, pants: 0x292931, baggy: 0.7, tucked: 435, stance: 1.13, glove: 0x272633, shoe: carbon, sole: orange,
@@ -374,7 +383,7 @@ export const cast = [
     paint: mask, detail: grenade,
   },
   {
-    id: 'shoto-todoroki', name: 'Shoto Todoroki', role: 'Shoto · Class 1-A', cm: 176, build: 0.98, hair: 0xf3f4f6,
+    id: 'shoto-todoroki', bangs: cuts.halves, name: 'Shoto Todoroki', role: 'Shoto · Class 1-A', cm: 176, build: 0.98, hair: 0xf3f4f6,
     split: 0x872734, skin: 0xffcfac, volume: 1.01, length: 86, bangY: -9, jaw: 0.95, chin: 1.025, headWidth: 0.967,
     face: { iris: 0x606879, right: 0x14bebe, height: 9.5, width: 25.5, size: 9, tilt: 0.06, browY: 16,
       brows: 0x572c30, smile: -1, mouth: 14, lash: 2.2, matte: true },
@@ -382,7 +391,7 @@ export const cast = [
     bootY: 392, curlHand: 0.35, paint: burn, detail: dual,
   },
   {
-    id: 'ochaco-uraraka', name: 'Ochaco Uraraka', role: 'Uravity · Class 1-A', cm: 156, body: 'f', skin: 0xffd7bc, spread: 0.025,
+    id: 'ochaco-uraraka', bangs: cuts.bob, crownFit: 0.89, name: 'Ochaco Uraraka', role: 'Uravity · Class 1-A', cm: 156, body: 'f', skin: 0xffd7bc, spread: 0.025,
     hair: 0x763d2a, volume: 1.125, headSize: 1.11, fringe: 'parted', part: -38, curl: -18,
     length: 113, jaw: 1.022, chin: 0.91, nose: 0.58,
     face: { iris: 0x69382d, width: 29, height: 20, size: 12, tilt: 0.03, browY: 33,
@@ -391,7 +400,7 @@ export const cast = [
     stance: 1.18, bend: 0.17, detail: gravity,
   },
   {
-    id: 'tenya-ida', name: 'Tenya Ida', role: 'Ingenium · Class 1-A', cm: 179, build: 1.07, stance: 1.205, armOut: 0.082, hair: 0x202440,
+    id: 'tenya-ida', bangs: cuts.engine, name: 'Tenya Ida', role: 'Ingenium · Class 1-A', cm: 179, build: 1.07, stance: 1.205, armOut: 0.082, hair: 0x202440,
     fringe: 'parted', part: 34, length: 67, volume: 0.992, jaw: 1.04, chin: 1.036, bangY: 14,
     face: { iris: 0x384068, width: 24, height: 11, size: 7.4, tilt: 0.096,
       brow: 6, browY: 22, fierce: 0.31, smile: -4, mouth: 21 },
@@ -402,21 +411,21 @@ export const cast = [
     id: 'all-might', name: 'All Might', role: 'Pro hero · U.A. faculty', cm: 220, build: 1.43, bulk: 1.66, leg: 1.29, depth: 1.25,
     athletic: 1.44, waist: 0.935, armOut: 0.232, bend: 0.52, stance: 1.12, spread: 0.127, handSize: 1.24, curlHand: 1,
     skin: 0xebb380, hair: lemon, fringe: 'none', headSize: 0.945, jaw: 1.14, chin: 1.2, nose: 1.3,
-    length: 98, spikes: 38, hairline: 81, face: { iris: 0x2be6ff, size: 5.6, pupil: 0.32, width: 31, height: 10,
+    length: 68, spikes: 0, hairline: 81, crownFit: 0.94, face: { iris: 0x2be6ff, size: 5.6, pupil: 0.32, width: 31, height: 10,
       sclera: '#363349', brows: lemon, tilt: 0.23, browY: 16, brow: 7, heavy: true, smile: 12, mouth: 58, mouthY: 63, teeth: 22 },
     top: 0x203782, pants: 0x17245a, shoe: lemon, sole, glove: lemon, bootY: 347,
     paint: victoryFace, detail: symbol,
   },
   {
-    id: 'shota-aizawa', name: 'Shota Aizawa', role: 'Eraser Head · Homeroom teacher', cm: 183, build: 0.96, chin: 1.037,
-    hair: 0x201d27, length: 213, part: -8, fringe: 'parted', sideStart: 0.86, wave: 1.18, curl: 15,
+    id: 'shota-aizawa', bangs: cuts.eraser, name: 'Shota Aizawa', role: 'Eraser Head · Homeroom teacher', cm: 183, build: 0.96, chin: 1.037,
+    hair: 0x201d27, length: 236, part: -8, fringe: 'parted', sideStart: 0.86, wave: 1.18, curl: 15,
     face: { iris: 0x2d252e, size: 6.7, width: 26, height: 7, tilt: 0.11,
       browY: 17, fierce: 0.1, lash: 2.2, matte: true, tired: true, stubble: true, mouth: 24, smile: -1 },
     top: 0x22252a, pants: 0x282930, drape: 0.82, baggy: 0.84, tucked: 278, stance: 1.086,
     shoe: 0x161925, bootY: 247, shoes: { cuff: 0x272636 }, detail: erasure,
   },
   {
-    id: 'tsuyu-asui', name: 'Tsuyu Asui', role: 'Froppy · Class 1-A', cm: 150, body: 'f', hair: 0x17352a, chin: 0.9,
+    id: 'tsuyu-asui', name: 'Tsuyu Asui', crownFit: 0.9, role: 'Froppy · Class 1-A', cm: 150, body: 'f', hair: 0x17352a, chin: 0.9,
     headSize: 1.108, volume: 1.067, nose: 0.35, length: 182, fringe: 'none',
     face: { iris: 0x1c1a1c, width: 28, height: 24, size: 12.5, roundness: 0.68, pupil: 0.86,
       space: 37, tilt: 0.04, lash: 1.95, browY: 31, brow: 1.6, matte: true, smile: 6, mouth: 44, mouthY: 58 },
