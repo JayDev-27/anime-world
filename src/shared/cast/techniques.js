@@ -6,10 +6,11 @@ import { techniques as alchemy } from '../../world/fullmetal-alchemist/character
 import { techniques as ghoul } from '../../world/tokyo-ghoul/character/techniques.js'
 import { techniques as titan } from '../../world/attack-on-titan/character/techniques.js'
 import { techniques as dragon } from '../../world/dragon-ball/character/techniques.js'
+import { techniques as chainsaw } from '../../world/chainsaw-man/character/techniques.js'
 
 // Plain cards and move descriptions are independent of meshes and shaders.
 // Only the body of a selected guest and the local residents are constructed.
-const books = { academy, frieren, tempest, alchemy, ghoul, titan, dragon }
+const books = { academy, frieren, tempest, alchemy, ghoul, titan, dragon, chainsaw }
 export const fighters = Object.entries(books).flatMap(([realm, rows]) =>
   rows.map(({ id, name, color, skill, note }) => ({
     id, name, color, skill, note, realm, home: realms[realm][0], hint: 'Plays in free roam',

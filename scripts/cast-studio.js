@@ -54,9 +54,9 @@ async function run(slot, view, step, capture) {
   const key = { charge: s.wind * 0.8, release: s.wind + (s.hit - s.wind) * 0.37,
     action: attack.fly ? s.wind + (s.hit - s.wind) * 0.83 : s.hit + 0.017, hit: s.hit + 0.14 }
   const time = key[capture]
-  const h = Math.max(cm * 0.01, 1.38)
+  const h = Math.max(cm * 0.01, 0.61)
   const close = view === 'front' || view === 'hands'
-  const focus = close || view === 'back' ? 0 : 0.46
+  const focus = close || view === 'back' ? 0 : attack.fly ? 0.62 : 0.46
   const bearing = { front: -0.35, side: -1.34, back: 3.02, hands: -1.04 }[view]
   const look = new T.Vector3()
   let visible = 0
@@ -73,7 +73,7 @@ async function run(slot, view, step, capture) {
     const shift = attack.form && capture !== 'charge'
     const whole = attack.form === 'colossal' ? 10 : 7
     const overhead = attack.overhead && capture === 'charge' && !close
-    const zoom = overhead ? 6.79 : shift ? whole * (close ? 0.97 : 1.39) : close ? h * 1.25 : view === 'back' ? h * 1.87 : Math.max(h * 1.65, span * 0.76, s.radius * 1.05)
+    const zoom = overhead ? 6.79 : shift ? whole * (close ? 0.97 : 1.39) : close ? h * 1.25 : view === 'back' ? h * 1.87 : Math.max(h * 1.65, span * 0.76 + (attack.fly ? s.radius * 0.61 : 0), s.radius * 1.27)
     look.set(0, h * (close ? 0.61 : 0.65), stride + span * focus)
     if (overhead) look.set(0, 2.94, 0.41)
     if (shift) look.set(0, whole * (close ? 0.68 : 0.48), span * 0.61)

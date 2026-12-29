@@ -10,6 +10,7 @@ import { castKits } from '../src/shared/combat/cast-kits.js'
 
 const origin = env.ORIGIN || 'http://127.0.0.1:5173'
 const backend = env.BACKEND || 'webgpu'
+const pose = env.POSE?.split(',').map(Number)
 const output = env.SHOTS || 'references/field-combat'
 const browser = await chromium.launch({ executablePath: env.TEST_BROWSER, channel: 'chrome', args: ['--enable-gpu'] })
 const page = await browser.newPage({ viewport: { width: 1584, height: 891 } })
@@ -68,7 +69,8 @@ async function cast(id) {
     castKits[id].map((a) => a.id))
   for (const [n, attack] of castKits[id].entries()) {
     const room = await page.evaluate(() => !!window.roamPose)
-    if (room) await page.evaluate(() => window.roamPose(0, 36, 0.12, 0.14))
+    const street = castRealm.get(id) === 'chainsaw' ? [-22, 22, 0.075, 0.16] : [0, 36, 0.12, 0.14]
+    if (room) await page.evaluate((position) => window.roamPose(...position), pose || street)
     await page.waitForTimeout(180)
     if (!n) await page.mouse.click(796, 370)
     else await page.keyboard.press(keys[n])

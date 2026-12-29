@@ -252,11 +252,14 @@ function burst() {
   const size = own('size')
     .mul(seed.z.mul(0.9).add(0.35))
     .mul(mix(inv(k), sin(loop.mul(Math.PI)), own('inward')))
-  m.positionNode = bill(at, size)
+  // Outgoing sparks begin on a single pixel. Ramp in the size as
+  // they separate so the first few frames retain the silhouette.
+  const spacing = mix(smoothstep(0, 0.15, k).mul(0.87).add(0.13), float(1), own('inward'))
+  m.positionNode = bill(at, size.mul(spacing))
   const r = uv().sub(0.5).length().mul(2)
   const spot = pow(inv(smoothstep(0, 1, r)), 1.8)
   m.colorNode = mix(ownColor('tone'), vec3(1), spot.mul(0.75)).mul(1.8)
-  m.opacityNode = spot.mul(own('alpha')).mul(gain)
+  m.opacityNode = spot.mul(own('alpha')).mul(gain).mul(spacing)
   return m
 }
 // Rising fire. The dark version covers what is behind it.

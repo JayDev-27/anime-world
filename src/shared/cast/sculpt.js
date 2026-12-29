@@ -22,6 +22,7 @@ const spin = new T.Quaternion()
 export function sculpt(bones, emissive) {
   const radiance = emissive && []
   let hair = false
+  const loops = []
   const position = [], color = [], uv = [], ink = [], joints = [], weights = [], index = []
   // Only immutable primitives are cached, and only during one build.
   const primitives = new Map()
@@ -188,7 +189,20 @@ export function sculpt(bones, emissive) {
       for (let i = 0; i < indices.length; i += 3)
         index.push(first + indices[i], first + indices[i + (s === 1 ? 1 : 2)], first + indices[i + (s === 1 ? 2 : 1)])
     }
-    return { vertex, link, start, ball, box, loft, tube, lock, tress, undercoat, loop, hand }
+    // Record one pitch of a moving chain. Consecutive links share the
+    // same topology and skin weights, including through the end turns.
+    function cycle(count, make) {
+      const first = start()
+      let stride
+      for (let i = 0; i < count; i++) {
+        const last = start()
+        make(i / count)
+        if (!stride) stride = start() - last
+        if (stride !== start() - last) throw new Error('Different vertex counts along a chain')
+      }
+      loops.push({ first, stride, count })
+    }
+    return { vertex, link, start, cycle, ball, box, loft, tube, lock, tress, undercoat, loop, hand }
   }
   function finish() {
     const g = new T.BufferGeometry()
@@ -202,6 +216,18 @@ export function sculpt(bones, emissive) {
     g.userData.hair = hair
     g.setIndex(index)
     g.computeVertexNormals()
+    if (loops.length) {
+      for (const name of ['position', 'normal']) {
+        const base = g.getAttribute(name)
+        const target = base.clone()
+        for (const { first, stride, count } of loops) {
+          for (let i = 0; i < count * stride; i++) {
+            target.copyAt(first + i, base, first + ((i + stride) % (count * stride)))
+          }
+        }
+        g.morphAttributes[name] = [target]
+      }
+    }
     g.computeBoundingBox()
     g.computeBoundingSphere()
     return g

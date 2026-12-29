@@ -270,8 +270,12 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     const model = body && mounted(body.root)
     let active
     if (rollingGrip && (rollingGrip !== model || !runs.size)) resetGrip()
-    if (model?.grip || model?.rig?.action || model?.surge)
+    if (model?.grip || model?.rig?.action || model?.surge || model?.crank)
       for (const run of runs) if (!run.loose) active = run
+    if (model?.crank && active?.attack.rev) {
+      const pedal = 1 - MathUtils.smoothstep(active.age, active.hit, active.hit + 0.45)
+      model.crank(dt * active.attack.rev * pedal)
+    }
     if (surge && (surge !== model?.surge || !active?.attack.surge)) resetSurge()
     if (model?.surge && active?.attack.surge) {
       surge = model.surge

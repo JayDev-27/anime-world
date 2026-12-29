@@ -121,13 +121,13 @@ export function braid(h, c, path, radius, tie = ink) {
     for (const s of sides) {
       const dx = r * s
       const dye = mix(c, pearl, s === 1 ? 0.035 : 0.01)
-      h.lock(dye, [[x - dx * 0.33, y + 7, z, r * 0.54, r * 0.49],
+      h.tress(dye, [[x - dx * 0.33, y + 7, z, r * 0.54, r * 0.49],
         [x + dx * 0.56, (y + yy) * 0.5, z - dx * 0.36, r * 0.61, r * 0.66],
         [xx + dx * 0.21, yy - 5, zz, r * 0.64, r * 0.57], [xx - dx * 0.49, yy - 23, zz]])
     }
   }
   const [x, y, z] = path[n - 1]
   h.ball(tie, [x, y, z], [radius * 0.61, 15, radius * 0.65])
-  h.lock(c, [[x, y, z, radius * 0.38, radius * 0.45],
+  h.tress(c, [[x, y, z, radius * 0.38, radius * 0.45],
     [x + 9, y - 67, z - 15, radius * 0.65, radius * 0.45], [x + 32, y - 147, z - 21]])
 }

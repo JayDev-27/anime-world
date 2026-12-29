@@ -24,15 +24,17 @@ export function bar(p, position, length, width, thickness, count) {
       position(0, u + (c + s * 0.82) * w, v + (s - c * 0.82) * w, 1, 1)], 1, 7,
     { axis: [1, 0, 0], square: 0.39 })
   }
-  for (let i = 0; i < count; i++) {
-    const z = length * (i + 0.43) / count
-    tooth(width, z, 0)
-    tooth(-width, z, Math.PI)
-  }
-  for (let j = 0; j < 6; j++) {
-    const a = Math.PI * (j + 0.56) / 6
-    tooth(width * Math.cos(a), length + width * Math.sin(a), a)
-  }
+  // Position the teeth by distance along a stadium-shaped rail. The
+  // second semicircle disappears inside the engine on the return run.
+  const arc = Math.PI * width, half = length + arc
+  const turns = Math.max(5, Math.round(arc * count / length))
+  p.cycle((count + turns) * 2, (t) => {
+    const s = t < 0.5 ? 1 : -1
+    const path = ((t * 2) % 1) * half
+    const angle = (s < 0 ? Math.PI : 0) + Math.max(0, path - length) / width
+    const center = s < 0 ? length - Math.min(length, path) : Math.min(length, path)
+    tooth(width * Math.cos(angle), center + width * Math.sin(angle), angle)
+  })
   for (const s of sides) {
     p.ball(link, position(s * thickness, 0, length), [thickness * 0.27, width * 0.21, width * 0.21])
     p.tube(steel, [position(s * thickness * 1.13, width * 0.58, 0),
@@ -74,7 +76,7 @@ function puppy({ head, tail, back, legs }) {
 
 export const pochita = {
   id: 'pochita', name: 'Pochita', role: 'Chainsaw Devil · Denji’s partner', cm: 43,
-  portraitDistance: 5.94, eye: 948, focusZ: 571, contact: [1.72, 2.42],
+  tip: [0, 0.47, 1.06], portraitDistance: 5.94, eye: 948, focusZ: 571, contact: [1.72, 2.42],
   creature: (actor) => beast(actor, {
     front: [281, 609, 361, 304, 268, 94, 374], rear: [308, 579, -481, 296, -338, 97, -441],
     neck: [856, 344], shoulder: [751, 146], tail: [1231, -906], walk: 1.46, wag: 1.36, build: puppy,

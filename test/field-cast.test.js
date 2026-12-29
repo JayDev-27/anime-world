@@ -98,6 +98,12 @@ for (const gallery of galleries) {
         }
         fx.play(attack, aim)
         fx.draw(attack.wind * 0.65, camera, body)
+        if (attack.rev) {
+          const blade = actor.getObjectByName('Costume').morphTargetInfluences[0]
+          const edge = actor.getObjectByName('Ink').morphTargetInfluences[0]
+          assert.ok(blade > 0 && blade < 1, attack.id + ' chain pitch')
+          assert.equal(edge, blade, attack.id + ' ink and saw phase')
+        }
         fx.clear()
         assert.equal(fx.hiding, false)
         assert.equal(model.surge?.value ?? 0, 0, 'Surge reset ' + attack.id)

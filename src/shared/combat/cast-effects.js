@@ -8,10 +8,11 @@ import { effects as alchemy } from '../../world/fullmetal-alchemist/character/ef
 import { effects as ghoul } from '../../world/tokyo-ghoul/character/effects.js'
 import { effects as titan } from '../../world/attack-on-titan/character/effects.js'
 import { effects as dragon } from '../../world/dragon-ball/character/effects.js'
+import { effects as chainsaw } from '../../world/chainsaw-man/character/effects.js'
 
 // Realm namespacing lets two casts use the same move name without stealing
 // one another's choreography. Shared effects still read the individual attack.
-const libraries = { academy, frieren, tempest, alchemy, ghoul, titan, dragon }
+const libraries = { academy, frieren, tempest, alchemy, ghoul, titan, dragon, chainsaw }
 export const castEffects = Object.fromEntries(techniques.map(({ id, hero, effect }) => {
   const library = libraries[castRealm.get(hero)]
   return [id, library[effect] ?? common[effect]]
