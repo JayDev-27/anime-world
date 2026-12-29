@@ -7,9 +7,10 @@ import { timeline } from '../../render/timeline.ts'
 import { finish as pipeline } from '../../render/finish.ts'
 import { resolve, explorationFov } from '../../entry/options.js'
 import { device } from '../../render/device.ts'
-import { activatesControl, listenRealm, ownRenderer } from '../../shared/realm-life.js'
+import { activatesControl, listenRealm, ownRenderer, onRealmExit } from '../../shared/realm-life.js'
 import { seaAtlas } from './maps/atlas.js'
 import { realmGate, arriving, travelerSlot } from '../../shared/realm-gate.js'
+import { crewAt } from './character/crew.js'
 import { rescueActor } from './character/rescue-actor.js'
 import { approach, inlay, landfalls, oceanArch } from './maps/landfalls.js'
 import { rescue } from './maps/rescue.js'
@@ -130,6 +131,8 @@ export async function sail() {
   scene.add(skyline)
   const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
   const residents = population(scene, folk)
+  const crew = crewAt(scene, folk)
+  onRealmExit(crew.dispose)
   const traffic = harbour(scene)
   const avatar = travelerAvatar(travelerSlot(), true)
   const gates = landfalls.map((gate) => {
@@ -1468,6 +1471,8 @@ export async function sail() {
     canvas.dataset.seated = String(ridingPose?.sitting === 1)
     canvas.dataset.aisle = rider ? rider.u.toFixed(2) : ''
     folk.begin(dt, p)
+    const speaker = crew.update(townTime, dt, { x: p.x, y: body.y ?? streetHeight(p.x, p.z), z: p.z },
+      !!room || overview || ride !== null || !!stop)
     const pedestrian = residents(
       camera,
       townTime,
@@ -1492,7 +1497,7 @@ export async function sail() {
         ? null
         : stop
           ? guard
-          : pedestrian
+          : speaker ?? pedestrian
     chat.update(menu.hidden ? person : null, townTime)
     if (room) current.userData.illuminate(day, clock.value)
     if (chat.active) {
@@ -1504,17 +1509,18 @@ export async function sail() {
         : Math.atan2(camera.position.x - target.x, camera.position.z - target.z)
       const distance = room
         ? 1.14
-        : Math.min(
+        : target.spacing ?? Math.min(
             1.19,
             Math.max(1.09, Math.hypot(camera.position.x - target.x, camera.position.z - target.z)),
           )
       target.focus = Math.min(1, (target.focus ?? 0) + dt * 4)
       const mix = T.MathUtils.smoothstep(target.focus, 0, 1)
-      const eyeY = target.y + 1.696 * target.height
+      const eyeY = target.y + (target.eye ?? 1.696 * target.height)
       camera.position.x += (target.x + distance * Math.sin(angle) - camera.position.x) * mix
       camera.position.y += (eyeY - camera.position.y) * mix
       camera.position.z += (target.z + distance * Math.cos(angle) - camera.position.z) * mix
-      camera.lookAt(target.x, eyeY - (camera.aspect < 0.9 ? 0.301 : 0.206), target.z)
+      const drop = (camera.aspect < 0.9 ? 0.301 : 0.206) * (target.eye ? Math.min(1, target.height) : 1)
+      camera.lookAt(target.x, eyeY - drop, target.z)
       if (stop && !room) court.detail(camera, false, renderer.shadowMap.needsUpdate)
     }
     for (const gate of gates)

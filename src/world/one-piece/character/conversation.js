@@ -59,7 +59,7 @@ export function conversation(root, reset, taken = () => false) {
           (journal.topic ? 'Still curious about ' + journal.topic + '?' : 'How was the walk?')
         : hello +
           '! I’m ' +
-          p.name.split(' ')[0] +
+          (p.call ?? p.name.split(' ')[0]) +
           '. ' +
           (p.home
             ? p.home.id === 523
@@ -170,7 +170,7 @@ export function conversation(root, reset, taken = () => false) {
       }
       talk.hidden = !target || !!api.active
       if (!talk.hidden) {
-        const label = plain((taken() ? 'T' : 'F') + '  ·  Talk to ' + target.profile.name.split(' ')[0])
+        const label = plain((taken() ? 'T' : 'F') + '  ·  Talk to ' + (target.profile.call ?? target.profile.name.split(' ')[0]))
         if (talk.textContent !== label) talk.textContent = label
       }
     },

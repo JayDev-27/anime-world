@@ -21,7 +21,10 @@ function rigFor(actor, d) {
     return bone
   }
   const fem = d.body === 'f'
-  const bind = templates[fem ? 'f' : 'm']
+  const template = templates[fem ? 'f' : 'm']
+  // A reindeer or a cyborg can keep the shared gait and hand rig while
+  // using a different knee line, reach and shoulder height.
+  const bind = d.proportions ? { ...template, ...d.proportions } : template
   const {
     build = fem ? 0.86 : 1, depth = Math.sqrt(build), bulk = build,
     headSize = 1, headWidth = 1, leg = fem ? 0.94 : Math.sqrt(build),
@@ -76,7 +79,7 @@ function rigFor(actor, d) {
     h: part(head, 0, [headSize * headWidth, headSize, headSize], [0, (bind.eye - bind.head) * headSize, 0],
       // A long braid moves with the neck at its root and settles against
       // the moving torso lower down. It cannot swing through the hips.
-      (x, y) => y < -126 ? [body, T.MathUtils.smoothstep(-y, 126, 322)] : null),
+      (x, y) => !d.rigidHead && y < -126 ? [body, T.MathUtils.smoothstep(-y, 126, 322)] : null),
     limbs: limbs.map(({ s, arm, elbow, hand, held, thigh, shin, foot }) => {
       const handScale = (d.handSize || 1) * Math.sqrt(bulk)
       const palm = part(hand, 0, [handScale, handScale, handScale], [0, fem ? 36 : 0, 0])
