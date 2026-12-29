@@ -2,7 +2,9 @@ import { lay } from '../../../shared/combat/bystanders.js'
 import { bell, gameSound } from '../../../shared/sound.ts'
 import { person } from '../../black-clover/character/figure.js'
 import { uniform } from '../../bleach/character/wardrobe.js'
-import { bellSite } from '../maps/plan.js'
+import { visitors } from '../../../shared/cast/visitors.js'
+import { encounters } from './encounters.js'
+import { bellSite, footing } from '../maps/plan.js'
 import { investigation } from './investigation.js'
 
 const locals = [
@@ -21,10 +23,12 @@ export function residents(scene, folk, hint) {
     scene.add(one.actor)
     return { id, x, z, line, shape, one, angle: 0 }
   })
+  const guests = visitors(scene, folk, 'jjk', encounters, footing)
   const quest = investigation()
   let near
   return {
     update(t, dt, player, hidden = false) {
+      const speaker = guests.update(t, dt, player, hidden)
       if (hidden) {
         near = null
         for (const s of cast) s.one.show(0)
@@ -51,9 +55,11 @@ export function residents(scene, folk, hint) {
         lay(root, s.angle, state)
         for (const eye of eyes) eye.scale.y = Math.sin(t * 1.7 + x) > 0.998 ? 0.08 : 1
       }
+      near ??= speaker
       if (Math.hypot(player.x - bellSite[0], player.z - bellSite[1]) < 3.2) near = { id: 'bell' }
     },
     get action() {
+      if (near?.name) return 'F · Talk to ' + near.name
       return near && (near.id === 'bell' ? 'F · Ring the bell' : 'F · Talk')
     },
     get stage() {
@@ -68,9 +74,10 @@ export function residents(scene, folk, hint) {
         const audio = gameSound()
         if (audio) bell(audio, [330, 661, 970], 0.036, 1.1, 0)
       }
-      hint(near.line ?? quest.visit(near.id))
+      hint(near.message ?? near.line ?? quest.visit(near.id))
     },
     dispose() {
+      guests.dispose()
       for (const { one, shape } of cast) {
         one.dispose()
         shape.near.dispose()

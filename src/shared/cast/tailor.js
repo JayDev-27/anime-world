@@ -78,6 +78,7 @@ export function pleats(p, c, hem, radius, trim, n = 16, y = 1018, top = 145) {
 }
 
 export function tailor({ t, pelvis, limbs }, d) {
+  if (d.customBody) return
   const { skin, top, pants = top, sleeves = top, glove = skin, shirt = top,
     shoe = ink, sole = tone(shoe, 0.44), boot = shoe, bootY = 153, shoes,
     fit = 1, baggy = 0, drape = 0, sleeve = 'full', athletic = 0, waist = 1,
