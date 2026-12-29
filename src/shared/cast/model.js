@@ -57,7 +57,7 @@ function rigFor(actor, d) {
   const attachments = (d.anchors || []).map(([x, y, z], i) =>
     joint(body, 'Extension' + i, x * build, (y - 950) * (bind.shoulder - bind.hip) / 410, z * depth))
   actor.updateMatrixWorld(true)
-  const { part, finish } = sculpt(bones)
+  const { part, finish } = sculpt(bones, d.emissive)
   const torso = [build, (bind.shoulder - bind.hip) / 410, depth]
   const parts = {
     extensions: attachments.map((bone) => part(bone)),
@@ -126,7 +126,13 @@ function attach(actor, bones, g, paint) {
     const weave = N.oneMinus(fabric.mul(threads))
     const shine = N.vec3(0.095, 0.105, 0.147).mul(rim).mul(N.max(0.1, N.normalView.y))
     const damp = wet.y.mul(N.oneMinus(N.smoothstep(wet.x.sub(0.12), wet.x.add(0.04), N.positionWorld.y)))
-    return N.vec4(shaded.mul(weave).mul(N.oneMinus(damp.mul(0.41))).add(shine), N.diffuseColor.a)
+    const out = shaded.mul(weave).mul(N.oneMinus(damp.mul(0.41))).add(shine)
+    if (g.hasAttribute('radiance')) {
+      const rune = N.attribute('radiance', 'float')
+      const pulse = N.sin(N.time.mul(2.4).add(N.positionGeometry.y.mul(5))).mul(0.08).add(1)
+      return N.vec4(out.add(base.mul(rune.mul(pulse))), N.diffuseColor.a)
+    }
+    return N.vec4(out, N.diffuseColor.a)
   })()
   const outline = new T.MeshBasicNodeMaterial({ color: 0x1b1626, side: T.BackSide })
   const line = N.attribute('lineWidth', 'float')

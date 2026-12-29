@@ -73,3 +73,26 @@ export function earring(h, s, color, { metal = gold, drop = 36, x = 103, y = -39
   h.loft(color, [[y - drop - 14, 1, 1, s * (x + 3), 3], [y - drop, 8, 7, s * (x + 3), 3],
     [y - drop + 19, 2, 2, s * (x + 3), 3]], 8)
 }
+
+// A palm-centered grip. Angle the edge about the local vertical so that
+// the bevel is visible beside the leg as well as in profile.
+export function blade(p, { edge = steel, inlay = pearl, grip = ink, trim = gold, length = 640,
+  width = 37, guard = 97, swept = 0, at = 134, angle = 0.61, dir = -1 } = {}) {
+  const point = (f, side = 0, ...r) => {
+    const x = swept * f * f + side
+    return [x * Math.cos(angle), dir * (at + length * f), x * Math.sin(angle), ...r]
+  }
+  const axis = [Math.cos(angle), 0, Math.sin(angle)]
+  p.loft(grip, [[-at, 18, 18], [at, 18, 18]], 12)
+  p.ball(trim, [0, -dir * (at + 3), 0], [23, 31, 24])
+  for (let i = -4; i <= 4; i++) p.loop(trim, [0, at * 0.2 * i, 0], 18, 19, 2, 'xz', 12, 5)
+  p.tube(trim, [point(0, -guard, 9), point(0.023, -guard * 0.63, 13), point(0, 0, 26),
+    point(-0.024, guard * 0.7, 16), point(0, guard, 9)], 1, 9)
+  const shape = [[0, 0.63], [0.085, 1], [0.21, 0.93], [0.41, 0.84], [0.65, 0.77],
+    [0.83, 0.68], [0.94, 0.42], [1, 0.02]]
+  p.tube(edge, shape.map(([f, w]) => point(f, 0, width * w, Math.min(11, width * w))), 1, 8,
+    { axis, square: 1.73 })
+  for (const s of sides)
+    p.tube(inlay, shape.map(([f, w]) => point(f, width * w * s * 0.87, 0.16 * width * w, 4 * w)), 1, 7, { axis })
+  p.ball(trim, point(0.024), [width * 0.72, 26, 22])
+}

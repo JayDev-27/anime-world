@@ -19,7 +19,8 @@ const power = (v, e) => sign(v) * abs(v) ** e
 const tmp = new V()
 const spin = new T.Quaternion()
 
-export function sculpt(bones) {
+export function sculpt(bones, emissive) {
+  const radiance = emissive && []
   const position = [], color = [], uv = [], ink = [], joints = [], weights = [], index = []
   // Only immutable primitives are cached, and only during one build.
   const primitives = new Map()
@@ -37,6 +38,7 @@ export function sculpt(bones) {
         (origin.z + z * sz + oz) / 1000,
       )
       color.push(c.r, c.g, c.b)
+      if (radiance) radiance.push(typeof shade === 'number' ? emissive[shade] || 0 : 0)
       uv.push(u, v)
       ink.push(edge)
       const other = skin?.(x, y, z)
@@ -174,6 +176,7 @@ export function sculpt(bones) {
     g.setAttribute('position', new T.Float32BufferAttribute(position, 3))
     g.setAttribute('color', new T.Float32BufferAttribute(color, 3))
     g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    if (radiance) g.setAttribute('radiance', new T.Float32BufferAttribute(radiance, 1))
     g.setAttribute('lineWidth', new T.Float32BufferAttribute(ink, 1))
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4))
     g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4))

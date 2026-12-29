@@ -1,0 +1,201 @@
+import { sides, tone } from '../../../shared/cast/sculpt.js'
+import { belt, gold, ink, pearl, steel, collar } from '../../../shared/cast/tailor.js'
+import { jacket, spectacles, gem, studs } from '../../../shared/cast/accessories.js'
+import { robe, drape, cape, binding } from '../../../shared/cast/layers.js'
+import { suit, hood, shorts } from '../../../shared/cast/street.js'
+import { carry, sword, blade } from '../../../shared/cast/arms.js'
+import { pauldron, lames, greave, knuckles } from '../../../shared/cast/plate.js'
+import { igris, beru } from './shadows.js'
+
+const night = 0x121420, indigo = 0x272944, ivory = 0xedecef, brass = 0xd79a39, rust = 0x783d31
+const crimson = 0xad243e, wine = 0x781731, fawn = 0xd4a058, iron = 0x424353
+const sneakers = { laces: steel, toe: 0xeeeef2, cuff: 0x413b4c }
+
+function monarch({ t, pelvis, h, cloak, limbs }, d) {
+  hood(t, indigo, 0x171826, null)
+  jacket(t, indigo, { lapel: 0x1f2030, open: 1.14, hem: 927, button: null })
+  cape(cloak, indigo, { hem: 226, width: 307, opening: 1.84, wind: 169, lining: 0x1d2035, wave: 41 })
+  belt(pelvis, 0x222234, 0x525565, 969, 36, 152, 109)
+  for (const { s, arm, fore, held } of limbs) {
+    h.lock(d.hair, [[s * 24, 117, 74, 23, 19], [s * 23, 58, 113, 19, 12], [s * 13, -25 + s * 8, 105]])
+    arm.loft(indigo, [[1079, 67, 74], [1102, 79, 86], [1169, 71, 79]], 16, { folds: 8, seam: 0.067 })
+    fore.loop(0x534945, [0, 844, -4], 39, 46, 5, 'xz')
+    if (s === -1) blade(held, { length: 417, swept: -172, width: 57, edge: 0x6e192b,
+      inlay: 0xe45b34, trim: brass, guard: 82, angle: 0.85 })
+  }
+}
+function beginner({ t, pelvis, limbs }) {
+  hood(t, 0x7295c4)
+  jacket(t, 0x7295c4, { trim: pearl, open: 1.38, button: null })
+  belt(pelvis, steel, 0xb2bfcc, 987, 37)
+  for (const { fore } of limbs)
+    binding(fore, 0x5878a6, 799, 865, 45, 3)
+}
+
+function swordswoman({ h, t, limbs, pelvis, skirt }, d) {
+  collar(t, night, 75, brass, 76, 71)
+  belt(pelvis, wine, gold, 997, 55, 162, 113)
+  for (const y of [1115, 1218, 1299])
+    t.loft(0x482436, [[y, (y - 995) * 0.156 + 135, y > 1200 ? 114 : 97],
+      [y + 23, (y - 995) * 0.156 + 137, y > 1200 ? 117 : 104]], 24)
+  t.tube(steel, [[0, 1014, 114], [0, 1139, 108], [0, 1275, 121], [0, 1393, 111]], 7)
+  gem(t, 0x547893, [0, 1369, 118], 18)
+  drape(skirt, ivory, [[343, 259, 198, 1.34], [474, 254, 193, 1.24],
+    [771, 229, 173, 0.89], [910, 202, 161, 0.58], [980, 174, 139, 0.12]], { lining: 0xbbacbf, seam: 6, trim: gold, wave: 14 })
+  skirt.loft(ivory, [[362, 2, 4, 0, 178, brass], [413, 42, 11, 0, 168], [849, 46, 11, 0, 153],
+    [938, 91, 12, 0, 126]], 10, { square: 0.59 })
+  for (const { s, arm, fore, shin, hand, held } of limbs) {
+    h.lock(d.hair, [[s * 67, 96, 63, 23, 16], [s * 92, 21, 69, 23, 15],
+      [s * 111, -73, 32, 17, 13], [s * 136, -114, 21]])
+    t.tube(0x302432, [[s * 66, 1416, 77, 23], [s * 39, 1358, 114, 14], [0, 1240, 121, 7]])
+    studs(t, steel, [s * 79, 1126, 94], [s * 79, 1312, 107], 3, 11)
+    pauldron(arm, ivory, s, { trim: brass, width: 0.94 })
+    for (let i = 0; i < 3; i++) arm.lock(brass, [[s * 32, 1315, i * 36 - 36, 32, 29],
+      [s * 88, 1361 + i * 6, i * 40 - 43, 18, 17], [s * (106 - 11 * i), 1461, i * 45 - 62]])
+    lames(fore, ivory, 794, 3, 92, 43, 10, { trim: brass, depth: 1.19 })
+    fore.ball(steel, [s * 39, 1068, 0], [46, 59, 63])
+    knuckles(hand, s, iron, brass)
+    greave(shin, ivory, brass)
+    if (s === -1) blade(held, { dir: 1, length: 782, width: 27, angle: 0.75, trim: gold, grip: 0x53283a })
+  }
+}
+
+function raid({ t, h, limbs, pelvis, skirt }, d) {
+  for (let i = -5; i <= 5; i++) {
+    const x = i * 17
+    h.lock(d.hair, [[x, 74, 61, 21, 15], [x * 1.03, 126 - i * i * 1.7, 85 - i * i * 2, 24, 14],
+      [x * 0.84 - 27, 152 + 12 * Math.sin(i), 25]])
+  }
+  collar(t, rust, 42, gold, 82, 76)
+  t.loft(ivory, [[1132, 147, 109], [1222, 167, 143], [1327, 181, 142], [1416, 97, 102]], 12)
+  belt(pelvis, rust, gold, 1005, 76, 161, 121)
+  gem(t, 0xb23d29, [0, 1242, 145], 29, gold)
+  sword(pelvis, { grip: ink, c: 0x773737, metal: brass, lean: 0.78, x: 212, z: 64 })
+  robe(skirt, ivory, { waist: 167, hem: 710, radius: 232, gap: 0.55, opening: 1.1,
+    stripe: brass, seam: 9, fold: 6, lining: 0x8c634b })
+  for (const { s, arm, fore, shin, thigh, hand } of limbs) {
+    t.tube(brass, [[s * 136, 1364, 104], [s * 80, 1334, 136], [0, 1243, 153]], 12)
+    pauldron(arm, ivory, s, { trim: gold })
+    for (const x of [-41, 16]) arm.tube(brass, [[x, 1279, 100], [x, 1370, 89],
+      [x, 1427, 23], [x, 1382, -71]], 11)
+    lames(fore, ivory, 780, 4, 68, 49, 6, { trim: gold, depth: 1.14 })
+    knuckles(hand, s, ivory, brass)
+    thigh.loop(brass, [0, 608, 4], 71, 79, 9, 'xz')
+    greave(shin, pearl, brass)
+  }
+}
+
+function silver(parts, d) {
+  const { t, h } = parts
+  suit(parts, d.pants, night, { open: 0.592 })
+  t.box(gold, [0, 1192, 121], [41, 8, 6], 1)
+  gem(t, 0x924330, [113, 1328, 109], 9, brass)
+  for (const s of sides) {
+    h.lock(0xbfc0bd, [[s * 66, 98, 29, 37, 35], [s * 94, 78, 56, 17, 12],
+      [s * 94, 6, 33]])
+    h.lock(0xc9c6c3, [[0, -51, 96, 9, 8], [s * 31, -52, 84, 9, 8], [s * 49, -63, 74]])
+  }
+  for (let i = -4; i <= 4; i++) h.lock(tone(d.hair, 0.79 + 0.13 * Math.sin(i * 6.91)),
+    [[i * 8, -90, 77 - i * i, 12, 9], [i * 9, -111, 68 - i * i, 11, 8], [i * 11, -137 + Math.abs(i) * 4, 58 - i * i]])
+}
+
+function mage(parts, d) {
+  const { h, t, cloak, limbs } = parts
+  suit(parts, d.pants, ink, { open: 0.46, kerchief: ivory, lining: d.top })
+  spectacles(h, ink, { height: 15, radius: 3.4, square: 0.36, y: -2 })
+  h.lock(d.hair, [[27, 121, 66, 23, 16], [7, 73, 116, 24, 13], [18, -27, 109]])
+  for (const s of sides) studs(t, ink, [s * 54, 1019, 118], [s * 54, 1178, 113], 3, 6)
+  if (d.cape) {
+    cape(cloak, crimson, { hem: 117, width: 388, opening: 1.78, lining: wine, wind: 169 })
+    pauldron(limbs[1].arm, brass, 1, { trim: gold, spikes: 2 })
+    gem(t, 0xd34820, [139, 1352, 106], 24)
+  }
+}
+
+function powerhouse({ t, limbs, pelvis, h }, d) {
+  const motif = 0x422922
+  jacket(t, d.sleeves, { open: 2.7, lapel: 0x477d9a, button: null, hem: 912 })
+  belt(pelvis, 0x332521, steel)
+  spectacles(h, 0x604534, { height: 18, square: 0.73, width: 35, radius: 2.4, y: -4, lens: 0x493535 })
+  for (let i = -5; i <= 5; i++) h.lock(tone(d.hair, 0.79 + 0.12 * Math.cos(3 * i)),
+    [[i * 7, -80, 79 - i * i, 16, 12], [i * 9, -127, 64 - i * i, 14, 16], [i * 12, -185 + 11 * Math.abs(i), 54]])
+  for (const { s, arm, fore, shin, thigh } of limbs) {
+    shorts(thigh, 0x465670, { hem: 542, width: 94 })
+    arm.loft(d.sleeves, [[1211, 77, 87], [1293, 76, 85]], 18)
+    for (const y of [1241, 1334]) arm.tube(0x99b6c5, [[s * 36, y + 43, 54],
+      [s * 64, y, 31], [s * 38, y - 30, 66]], 10)
+    for (let j = 0; j < 4; j++) t.lock(motif, [[s * 23, 1325 - 51 * j, 124 - j * 6, 2, 1],
+      [s * 72, 1309 - 54 * j, 118 - 6 * j, 13, 6], [s * 54, 1255 - 58 * j, 119 - 6 * j]])
+    fore.loop(motif, [0, 921, 1], 45, 51, 7, 'xz')
+    for (const k of sides) {
+      fore.lock(motif, [[s * 44, 912, 8, 7, 6], [s * 44, 961, k * 31, 12, 8],
+        [s * 18, 1004, k * 56, 7, 6], [-s * 14, 1056, k * 55]])
+      shin.lock(motif, [[s * 43, 153, k * 9, 7, 5], [s * 41, 214, k * 35, 9, 7], [s * 29, 269, k * 47]])
+    }
+  }
+}
+
+const early = {
+  id: 'jinwoo-early', form: 'First gate', cm: 177, skin: 0xffd4bb, hair: 0x232536, part: 18, sweep: -0.373,
+  spikes: 23, length: 125, bangY: -7, chin: 1.051, jaw: 0.938, build: 0.912, bulk: 0.873,
+  face: { iris: 0x627fbd, width: 24.6, size: 10, height: 10.5, tilt: 0.082, brow: 3.1, mouth: 20, smile: -1 },
+  top: 0x232439, sleeves: 0x7295c4, pants: 0x444866, shoe: 0x3d7064, sole: pearl, shoes: sneakers, detail: beginner,
+}
+const choi = {
+  id: 'choi-jong-in', name: 'Choi Jong-In', role: 'Guild master · Hunters Guild', cm: 186, skin: 0xfbd0b3,
+  hair: 0x922138, sweep: -0.486, part: 34, length: 108, chin: 1.107, jaw: 0.917, build: 0.978, leg: 0.978,
+  face: { iris: 0x893a29, height: 7.2, size: 7.2, width: 24, brow: 3.1, smile: 5, mouth: 22 },
+  top: 0x30262c, sleeves: 0xa33249, pants: 0xa33249, shoe: 0x64342a, detail: mage, form: 'Guild',
+}
+export const cast = [
+  {
+    id: 'sung-jinwoo', name: 'Sung Jinwoo', role: 'Shadow Monarch · Ahjin Guild', cm: 183, skin: 0xf5c6ab,
+    hair: 0x131521, part: 16, sweep: -0.33, spikes: 27, length: 118, bangY: -5, headWidth: 0.951,
+    chin: 1.124, jaw: 0.934, build: 1.01, leg: 0.949, top: pearl, pants: 0x272331, sleeves: indigo, sleeve: 'rolled',
+    face: { iris: 0x457ccd, height: 7.2, size: 7.1, width: 24, tilt: 0.181, fierce: 0.065, brow: 4,
+      browY: 18, mouth: 19, smile: -1 },
+    shoe: 0x29253a, sole: pearl, shoes: sneakers, armOut: 0.054, spread: 0.079,
+    curlHand: [0.921, 0.183], pose: carry(-1, -0.235), detail: monarch, form: 'Monarch', alternate: early,
+  },
+  {
+    id: 'cha-hae-in', name: 'Cha Hae-In', role: 'Vice guild master · Hunters Guild', cm: 170,
+    body: 'f', skin: 0xffd8b9, hair: 0xf2cc7d, length: 154, sideStart: 1.088, fringe: 'straight',
+    part: 17, volume: 1.05, curl: 17, face: { iris: 0x856451, width: 25, size: 10.8, height: 10.4,
+      tilt: 0.125, lashes: true, blush: 0.121, smile: 0, mouth: 16 },
+    jaw: 0.93, chin: 0.995, build: 0.882, leg: 0.899, top: crimson, pants: crimson, glove: iron,
+    shoe: pearl, sole: ink, bootY: 429, armOut: 0.087, curlHand: [0.89, 0.19], pose: carry(-1, 0.31), detail: swordswoman,
+  },
+  {
+    id: 'yoo-jinho', name: 'Yoo Jinho', role: 'Vice chairman · Ahjin Guild', cm: 176, skin: 0xf0bd96,
+    hair: 0x986147, fringe: 'none', hairline: 76, length: 48, jaw: 1.014, chin: 1.032,
+    face: { iris: 0x64422e, width: 24, height: 10.7, size: 9.4, tilt: 0.028, smile: 6, mouth: 22, brow: 4 },
+    top: 0x744125, sleeves: iron, glove: pearl, pants: 0x342939, shoe: ivory, sole: brass, bootY: 420,
+    shoes: { toe: brass }, spread: 0.083, armOut: 0.153, detail: raid,
+  },
+  igris, beru,
+  {
+    id: 'go-gunhee', name: 'Go Gunhee', role: 'Chairman · Korean Hunters Association', cm: 190,
+    skin: 0xe1ad82, hair: 0xebe5dc, length: 56, fringe: 'none', hairline: 95, volume: 1.01,
+    nose: 1.28, headWidth: 1.046, jaw: 1.164, chin: 1.113, build: 1.166, bulk: 1.128, stance: 1.114,
+    face: { iris: 0x85724d, height: 6.8, width: 22.4, size: 5.2, brow: 7.3, brows: 0xe0dbcd, browY: 16,
+      tired: true, stubble: true, smile: 2, mouth: 33, tilt: 0.093 },
+    paint({ line }, layer) {
+      if (layer !== 'over') return
+      line('M-41 -52 Q0 -59 41 -52 M-31 -43 Q1 -48 32 -43 M-11 -34 L-6 -19 M12 -31 L5 -19', '#b47550', 1.55)
+      line('M-23 32 Q-38 43 -47 68 M24 31 Q40 44 48 67 M-65 4 L-81 2 M65 4 L81 2', '#9c684c', 1.72)
+    },
+    top: ivory, pants: 0x272b34, sleeves: 0x272b34, shoe: 0x482621, armOut: 0.06, detail: silver,
+  },
+  { ...choi, alternate: { ...choi, id: 'choi-battle', form: 'Flame mantle', top: ivory,
+    pants: ivory, sleeves: ivory, shoe: ink, cape: true } },
+  {
+    id: 'thomas-andre', name: 'Thomas Andre', role: 'National level hunter · Scavenger Guild', cm: 207,
+    skin: 0xd5945d, hair: fawn, length: 691, wave: 1.01, volume: 1.141, spikes: 62, fringe: 'none', hairline: 84,
+    face: { iris: 0x5e492a, width: 26, height: 8, size: 7.1, tilt: 0.16, smile: 8, teeth: 11,
+      mouth: 39, brow: 7.2, brows: 0x9c6632 },
+    build: 1.354, bulk: 1.384, depth: 1.183, leg: 1.151, stance: 1.125, spread: 0.111,
+    jaw: 1.111, headWidth: 1.099, chin: 1.16, armOut: 0.165, top: 0xd5945d, athletic: 1.33,
+    pants: 0xd5945d, hips: 0x465670, sleeve: 'short', sleeves: 0x396384, shoe: 0x382730,
+    sole: 0x241f29, detail: powerhouse,
+  },
+]

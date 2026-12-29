@@ -9,6 +9,7 @@ export const galleries = [
   { number: 10, id: 'titan', load: () => import('../../world/attack-on-titan/character/cast.js') },
   { number: 9, id: 'dragon', load: () => import('../../world/dragon-ball/character/cast.js') },
   { number: 8, id: 'chainsaw', load: () => import('../../world/chainsaw-man/character/cast.js') },
+  { number: 7, id: 'solo', load: () => import('../../world/solo-leveling/character/cast.js') },
 ]
 export async function loadCast(realm) {
   const gallery = galleries.find((entry) => entry.id === realm)

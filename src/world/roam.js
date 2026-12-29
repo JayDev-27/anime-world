@@ -3,7 +3,7 @@ import { lights } from '../render/lighting-cycle.js'
 // combat consistent. Maps own their scenery, ground and local transport.
 import { atlasPins, tracePins } from '../shared/atlas-pins.js'
 import { roamMotion } from '../shared/roam-motion.js'
-import { loadCast } from '../shared/cast/roster.js'
+import { visitors } from '../shared/cast/visitors.js'
 import { citizen } from '../shared/citizens.js'
 import { prepareFigure } from '../shared/figure.js'
 import { original } from '../shared/original.js'
@@ -48,20 +48,22 @@ import './demon-slayer/valley.css'
 const { sin, cos, hypot, atan2, PI, max, min } = Math
 
 function residents(scene, world, folk) {
-  let closed=false
+  let closed = false
+  const featured = visitors(scene, folk, world.id,
+    world.people.filter((row) => typeof row[5] === 'string'), (x, z) => world.floor(x, z))
   const styles = ['guide', 'courier', 'instructor', 'student', 'merchant', 'gardener', 'elder']
-  const cast = world.people.map(([name, x, z, line, y = world.floor(x, z), look], i) => {
+  const cast = world.people.flatMap(([name, x, z, line, y = world.floor(x, z), look], i) => {
+    if (typeof look === 'string') return []
     const id = world.id + '-' + i
     const style = styles[i % styles.length]
     const shape = { near: uniform(style, true), far: uniform(style, false) }
     const one = person(shape)
     scene.add(one.actor)
-    const featured = typeof look === 'string'
-    return { id, name, shape, one, x, y, z, line, angle: 0, featured,
-      look: featured ? { id: look } : citizen(world, i, look) }
+    return [{ id, name, shape, one, x, y, z, line, angle: 0, look: citizen(world, i, look) }]
   })
   onRealmExit(() => {
-    closed=true
+    closed = true
+    featured.dispose()
     for (const { one, shape, model } of cast) {
       model?.dispose()
       one.dispose()
@@ -70,24 +72,22 @@ function residents(scene, world, folk) {
     }
   })
   return (t, dt, player) => {
-    let near,
-      range = 3.4
+    let near = featured.update(t, dt, player),
+      range = near?.distance ?? 3.4
     for (const s of cast) {
       const { one, id, x, y, z } = s
       const d = hypot(player.x - x, player.y - y, player.z - z)
       // Retain the small procedural figure until the rig is decoded. A
       // canceled trip must never attach a late model to the next scene.
-      if (!s.pending && d<46){
-        s.pending=true
-        const loaded = s.featured ? loadCast(world.id) : prepareFigure(s.look.id)
-        loaded.then((shelf) => {
+      if (!s.pending && d < 46) {
+        s.pending = true
+        prepareFigure(s.look.id).then(() => {
           if (closed) return
-          s.model = s.featured ? shelf.create(s.look.id) : original(s.look)
+          s.model = original(s.look)
           s.model.actor.visible = false
           scene.add(s.model.actor)
-        }).catch((error) => {
+        }).catch(() => {
           s.missing = true
-          if (s.featured) console.warn('Could not load ' + s.name, error)
         })
       }
       const state = folk.meet(id, x, y, z)
@@ -108,7 +108,7 @@ function residents(scene, world, folk) {
         const {actor, rig, animate, distance}=s.model
         actor.visible=true
         actor.position.set(x,y,z)
-        actor.scale.setScalar((s.featured ? s.model.size : s.look.size) * (state.scale ?? 1))
+        actor.scale.setScalar(s.look.size * (state.scale ?? 1))
         // The moving silhouettes have a contact patch, never a frozen
         // copy in the static sun cache when a resident steps away.
         distance(d>23,false)
