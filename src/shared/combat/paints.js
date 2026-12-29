@@ -112,6 +112,26 @@ function eclipse() {
   m.opacityNode = own('alpha').mul(lines.mul(0.11).add(0.85))
   return m
 }
+// A large charged sphere needs its own silhouette over a midday sky.
+// Vary the density along two winding bands and shade the limb before glow.
+function plasma() {
+  const m = lit(false)
+  m.side = T.FrontSide
+  const p = positionGeometry.normalize()
+  const t = own('k').mul(own('spin'))
+  const cloud = mx_noise_float(p.mul(4.3).add(vec3(t.mul(0.53), 0, t.negate())))
+  const phase = atan(p.z, p.x).mul(4).add(cloud.mul(1.54)).sub(t)
+  const current = pow(sin(phase.add(p.y.mul(11))).mul(0.5).add(0.5), 7)
+  const streak = pow(cos(phase.sub(p.y.mul(14)).add(t.mul(1.4))).mul(0.5).add(0.5), 15)
+  const rim = pow(inv(facing()), 3)
+  const center = facing().mul(facing())
+  const wisps = current.mul(0.52).add(streak.mul(0.38)).add(center.mul(0.73))
+  const base = ownColor('tone').mul(cloud.mul(0.36).add(0.72))
+  const core = ownColor('edge').mul(gain.mul(0.57).add(0.64))
+  m.colorNode = mix(base, core, wisps.min(1)).add(ownColor('tone').mul(rim).mul(1.7))
+  m.opacityNode = own('alpha').mul(smoothstep(0.03, 0.17, facing()))
+  return m
+}
 function orb() {
   const m = lit()
   const k = own('k')
@@ -776,12 +796,15 @@ function sigil() {
 
 const recipes = {
   tether: [() => new T.CylinderGeometry(1, 1, 1, 10, 40, false).rotateX(Math.PI / 2).translate(0, 0, 0.5), tether],
+  // Six tight turns need a denser longitudinal grid than a straight line.
+  helix: [() => new T.CylinderGeometry(1, 1, 1, 10, 144, false).rotateX(Math.PI / 2).translate(0, 0, 0.5), 'tether'],
   tendril: ['tether', tendril],
   sigil: [flat, sigil],
   cells: [flat, honeycomb],
   glow: [card, glow],
   orb: [() => new T.SphereGeometry(1, 40, 26), orb],
   eclipse: ['orb', eclipse],
+  plasma: ['orb', plasma],
   ring: [flat, ring],
   slash: [() => arc(3.9), slash],
   bolt: [() => seeded(strand(), 7), bolt],

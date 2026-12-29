@@ -109,8 +109,9 @@ function rigFor(actor, d) {
   return { bind, bones, parts, finish, rig: { actor, body, hip, head, limbs, train, skirt, attachments } }
 }
 
-function attach(actor, bones, g, paint) {
+function attach(actor, bones, g, paint, tint) {
   const skeleton = new T.Skeleton(bones)
+  const surge = tint ? N.uniform(0) : null
   const moisture = { value: new T.Vector3() }
   const material = new T.MeshLambertNodeMaterial({ vertexColors: true, map: paint })
   const wet = N.reference('value', 'vec3', moisture)
@@ -132,7 +133,12 @@ function attach(actor, bones, g, paint) {
     const shine = N.vec3(0.095, 0.105, 0.147).mul(rim).mul(N.max(0.1, N.normalView.y))
     const damp = wet.y.mul(N.oneMinus(N.smoothstep(wet.x.sub(0.12), wet.x.add(0.04), N.positionWorld.y)))
     const cloth = shaded.mul(weave).mul(N.oneMinus(damp.mul(0.41))).add(shine)
-    const out = g.userData.hair ? hairLight(cloth, base, key) : cloth
+    let out = g.userData.hair ? hairLight(cloth, base, key) : cloth
+    if (surge) {
+      // Use the same contours, strands and outline as the resting pose.
+      const power = N.color(tint).mul(ramp).mul(N.float(0.83).add(rim.mul(0.58)))
+      out = N.mix(out, power.add(out.mul(0.44)), N.step(0.5, N.uv().x.negate()).mul(surge))
+    }
     if (g.hasAttribute('radiance')) {
       const rune = N.attribute('radiance', 'float')
       const pulse = N.sin(N.time.mul(2.4).add(N.positionGeometry.y.mul(5))).mul(0.08).add(1)
@@ -173,7 +179,7 @@ function attach(actor, bones, g, paint) {
     skeleton.dispose()
     g.dispose()
   }
-  return { dispose, moisture, distance, contact }
+  return { dispose, moisture, distance, contact, surge }
 }
 
 function moveHem({ limbs, skirt }, bind) {
@@ -208,7 +214,7 @@ export function castModel(design) {
     d.detail?.(parts, d)
   }
   const geometry = finish()
-  const resources = attach(actor, bones, geometry, d.creature || d.helmet ? null : portrait(d))
+  const resources = attach(actor, bones, geometry, d.creature || d.helmet ? null : portrait(d), d.battle && d.surge)
   const size = d.cm / 172
   actor.scale.setScalar(size)
   const eye = (d.eye ?? (1720 - (1720 - bind.eye) * (d.headSize || 1))) * 0.001 * size
@@ -241,7 +247,7 @@ export function castModel(design) {
   const model = {
     id: d.id, name: d.name, cm: d.cm, size, eye, eyeOffset, bounds, actor, rig, clips, portraitDistance, focusZ,
     tipsOfArms: d.tipsOfArms, grip: d.grip, tip: d.tip, creature: !!d.creature, contact: resources.contact,
-    animate, distance: resources.distance, damp: [resources.moisture], dispose: resources.dispose,
+    animate, distance: resources.distance, surge: resources.surge, damp: [resources.moisture], dispose: resources.dispose,
     triangles: geometry.index.count / 3,
   }
   mount(actor, model)

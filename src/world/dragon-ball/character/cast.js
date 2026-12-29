@@ -1,3 +1,4 @@
+import { blade as broadsword, bladeGrip } from '../../../shared/cast/arms.js'
 import { sides, tone } from '../../../shared/cast/sculpt.js'
 import { belt, collar, ink, pearl, steel, pouch } from '../../../shared/cast/tailor.js'
 import { jacket, spectacles } from '../../../shared/cast/accessories.js'
@@ -143,17 +144,23 @@ function swordsman({ h, t, pelvis, limbs }, d) {
   pelvis.box(0xcd4823, [0, 987, 138], [41, 30, 5], 2)
   const blade = (a, ...r) => [-a * 0.61, 1126 + a * 0.794, -201, ...r]
   t.tube(0x912f2b, [blade(-743, 39, 27), blade(407, 47, 31)], 1, 12, { square: 0.42 })
-  t.tube(0x382832, [blade(411), blade(812)], 22, 12)
-  t.tube(steel, [[-341, 1379, -201], blade(411), [-164, 1513, -201]], 22)
-  for (let i = 0; i < 10; i++) t.tube(0x684835, [blade(464 + i * 32), blade(474 + i * 32)], 24, 12)
-  t.ball(steel, blade(820), [42, 41, 37])
+  t.tube(steel, [blade(358, 47, 31), blade(402, 52, 35)], 1, 12, { square: 0.42 })
+  if (d.battle) {
+    broadsword(limbs.find(({ s }) => s < 0).held, { length: 1070, width: 53, at: 191,
+      trim: steel, grip: 0x513737, guard: 142, dir: 1, angle: 0.77 })
+  } else {
+    t.tube(0x382832, [blade(411), blade(812)], 22, 12)
+    t.tube(steel, [[-341, 1379, -201], blade(411), [-164, 1513, -201]], 22)
+    for (let i = 0; i < 10; i++) t.tube(0x684835, [blade(464 + i * 32), blade(474 + i * 32)], 24, 12)
+    t.ball(steel, blade(820), [42, 41, 37])
+  }
   for (const s of sides) {
     for (let k = 0; k < 5; k++) {
       const x = 16 * k
-      h.lock(d.hair, [[s * (9 + x * 0.5), 145, 58, 22, 17],
+      h.tress(d.hair, [[s * (9 + x * 0.5), 145, 58, 22, 17],
         [s * (46 + x * 0.77), 117, 95 - 0.64 * x, 28, 23],
         [s * (57 + x * 0.81), 53, 95 - 0.55 * x, 19, 14],
-        [s * (13 + x * 1.25), 9 + k * 5, 105 - 0.55 * x]])
+        [s * (10 + x * 1.25), 19 - k * 3 + 6 * Math.sin(k * 2 + s), 105 - 0.55 * x]])
     }
     t.tube(d.sleeves, [[s * 99, 1356, 43, 42, 39], [s * 124, 1473, 3, 37, 64]], 1, 9, { square: 0.41 })
     pouch(t, 0x524070, [s * 128, 1209, 97], [88, 112, 26], s * 0.48, 0xceaa6c)
@@ -170,7 +177,7 @@ function engineer({ t, h, pelvis, limbs }, d) {
   belt(pelvis, 0x5b5343, steel, 986, 64, 159, 114)
   pouch(pelvis, 0x795239, [146, 949, 37], [117, 102, 53], 1.2)
   t.box(0x433c46, [111, 1248, 83], [67, 24, 11], 2, [0, 0.47, 0])
-  for (let j = 0; j < 5; j++) h.lock(tone(d.hair, 1.1 - j * 0.08),
+  for (let j = 0; j < 5; j++) h.tress(tone(d.hair, 1.1 - j * 0.08),
     [[46, 118, 59, 31, 15], [5, 90 + j * 9, 106 - j * 5, 31, 18],
       [-49, 44 + j * 12, 98, 21, 12], [-107, -21 + j * 11, 51]])
   for (const { arm, fore, shin, s } of limbs) {
@@ -227,20 +234,20 @@ function lines({ line }, layer) {
 }
 export const cast = [
   {
-    ...fighter, id: 'son-goku', name: 'Son Goku', role: 'Martial artist · Mount Paozu', cm: 175,
+    ...fighter, id: 'son-goku', surge: 0xffd53d, name: 'Son Goku', role: 'Martial artist · Mount Paozu', cm: 175,
     jaw: 1.067, chin: 1.03, headSize: 1.048, nose: 0.72,
     face: { iris: black, matte: true, width: 29, height: 20, size: 6.2, pupil: 0.83, tilt: 0.1,
       browY: 24, brow: 6.7, smile: 10, mouth: 33, teeth: 13 }, paint: lines,
   },
   {
-    id: 'vegeta', name: 'Vegeta', role: 'Prince of the Saiyans', cm: 164, skin: 0xecac7a, hair: black,
+    id: 'vegeta', surge: 0xffd53d, name: 'Vegeta', role: 'Prince of the Saiyans', cm: 164, skin: 0xecac7a, hair: black,
     bald: true, chin: 1.061, jaw: 1.06, headWidth: 0.986, headSize: 1.061, face: { ...sharp, smile: 4 },
     build: 1.144, depth: 1.104, bulk: 1.263, leg: 1.093, stance: 1.115, top: 0x194496, shoe: cream,
     shoes: { toe: 0xe9bb53 }, bootY: 346, sole: 0xaa8c50, glove: cream, spread: 0.114, armOut: 0.144,
     curlHand: 0.941, paint: lines, detail: armor,
   },
   {
-    ...fighter, id: 'gohan', name: 'Gohan', role: 'Scholar · Earth', cm: 176, skin: 0xf4b687,
+    ...fighter, id: 'gohan', surge: 0xffd53d, name: 'Gohan', role: 'Scholar · Earth', cm: 176, skin: 0xf4b687,
     top: 0xf4b687, pants: purple, sash: 0x933645, shoe: woven, bootY: 237, sole: 0x513524,
     face: { ...sharp, smile: 1, browY: 13, height: 16, tilt: 0.056 }, jaw: 1.018, chin: 1.072,
     glasses: true, headSize: 1.018, build: 1.089, bulk: 1.212, armOut: 0.11, paint: lines,
@@ -254,7 +261,8 @@ export const cast = [
     detail: namekian,
   },
   {
-    id: 'future-trunks', name: 'Future Trunks', role: 'Time traveler · West City', cm: 170,
+    id: 'future-trunks', surge: 0xffd53d, name: 'Future Trunks', role: 'Time traveler · West City', cm: 170,
+    equip: { ...bladeGrip, tip: [0, 1.26, 0] },
     hair: 0xb6a3c2, skin: 0xefb88e, length: 53, fringe: 'parted', part: -3,
     face: { ...sharp, iris: 0x2778aa, size: 6, width: 25.4, height: 14, brows: 0x433346 },
     top: black, sleeves: 0x554374, pants: 0x26212a, sole: 0x5c3822, shoe: 0xb17532, bootY: 216,

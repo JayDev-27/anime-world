@@ -21,5 +21,5 @@ export function hairLight(cloth, base, key) {
   const tint = N.sqrt(base).mul(0.37).add(N.vec3(0.05, 0.061, 0.086))
   const shadow = N.oneMinus(lines.mul(0.33).add(edge.mul(0.19)))
   const value = cloth.mul(shadow).add(tint.mul(satin).mul(N.smoothstep(-0.3, 0.41, key)))
-  return N.mix(cloth, value, N.step(0.5, N.uv().x.negate()))
+  return N.mix(cloth, value, N.step(1, N.uv().x.negate()))
 }

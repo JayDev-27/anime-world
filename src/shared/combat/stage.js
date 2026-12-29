@@ -46,6 +46,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   let camera,
     body,
     rollingGrip = null,
+    surge = null,
     beast = null,
     hiding = 0,
     warming = [],
@@ -136,6 +137,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
       feet: from.clone(),
       hand: from.clone().setY(from.y + 1.2),
       off: from.clone().setY(from.y + 1.2),
+      palms: from.clone().setY(from.y + 1.2),
       tip: from.clone().setY(from.y + 1.9),
       heel: from.clone(),
       toe: from.clone(),
@@ -268,8 +270,15 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     const model = body && mounted(body.root)
     let active
     if (rollingGrip && (rollingGrip !== model || !runs.size)) resetGrip()
-    if (model?.grip || model?.rig?.action)
+    if (model?.grip || model?.rig?.action || model?.surge)
       for (const run of runs) if (!run.loose) active = run
+    if (surge && (surge !== model?.surge || !active?.attack.surge)) resetSurge()
+    if (model?.surge && active?.attack.surge) {
+      surge = model.surge
+      const t = active.age + dt
+      surge.value = MathUtils.smoothstep(t, 0, active.wind * 0.61) *
+        (1 - MathUtils.smoothstep(t, active.hit + 0.12, active.hit + 0.44))
+    }
     if (beast && (model !== beast || !active)) {
       beast.rig.action(null)
       beast = null
@@ -306,6 +315,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
           left.foot.getWorldPosition(s.toe)
           body.rig.head.localToWorld(s.eye.set(0, 0.12, 0.06))
         }
+        s.palms.lerpVectors(s.hand, s.off, 0.5)
       }
       if (!s.release && s.age >= s.wind) s.release = s[s.attack.hand || 'hand'].clone()
       for (const p of s.pieces) {
@@ -334,7 +344,12 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     held.rotation.set(rollingGrip.grip[0], 0, 0.25)
     rollingGrip = null
   }
+  function resetSurge() {
+    if (surge) surge.value = 0
+    surge = null
+  }
   function clear() {
+    resetSurge()
     resetGrip()
     beast?.rig.action(null)
     beast = null

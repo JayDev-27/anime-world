@@ -75,7 +75,12 @@ async function cast(id) {
     if (room) await page.waitForFunction(() => window.roamStats().casting, null, { timeout: 3000 })
     else if (n) await page.waitForFunction((id) =>
       document.querySelector('[data-attack="' + id + '"] b')?.textContent, attack.id)
-    await page.waitForTimeout(Math.round((attack.wind + attack.fly * 0.79) * 1000))
+    const lead = attack.overhead ? Math.round(attack.wind * 800) : 0
+    if (lead) {
+      await page.waitForTimeout(lead)
+      await shot(attack.id + '-overhead')
+    }
+    await page.waitForTimeout(Math.round((attack.wind + attack.fly * 0.79) * 1000) - lead)
     await shot(attack.id)
     if (room) await page.waitForFunction(() => !window.roamStats().casting)
     await page.waitForTimeout(810)

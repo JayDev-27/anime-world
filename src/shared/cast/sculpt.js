@@ -159,6 +159,11 @@ export function sculpt(bones, emissive) {
       tube(c, curve, 0.55, n, { edge: 0.82, axis, lock: true, fibers })
     }
     let strand = 0
+    // Reserve (-1, -0.5] for the smooth cap below the strands. It can
+    // change color with charged hair without picking up a painted streak.
+    function undercoat(first) {
+      for (let i = first; i < start(); i++) uv[i * 2] = -0.75
+    }
     function tress(c, path, axis, n = 10) {
       hair = true
       lock(c, path, axis, n, ++strand * 2.4)
@@ -183,7 +188,7 @@ export function sculpt(bones, emissive) {
       for (let i = 0; i < indices.length; i += 3)
         index.push(first + indices[i], first + indices[i + (s === 1 ? 1 : 2)], first + indices[i + (s === 1 ? 2 : 1)])
     }
-    return { vertex, link, start, ball, box, loft, tube, lock, tress, loop, hand }
+    return { vertex, link, start, ball, box, loft, tube, lock, tress, undercoat, loop, hand }
   }
   function finish() {
     const g = new T.BufferGeometry()

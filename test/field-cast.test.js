@@ -64,6 +64,7 @@ for (const gallery of galleries) {
           const run = fx.play(attack, { ...aim, step })
           assert.ok(run.pieces.length, attack.id)
           assert.ok(lengthOf(key) >= run.hit)
+          let charged = false
           let shown = false
           for (let i = 0; i < 8; i++) {
             const age = run.wind * [0.12, 0.45, 0.81, 1][i] ||
@@ -77,6 +78,7 @@ for (const gallery of galleries) {
             actor.position.y += pose.lift
             actor.updateMatrixWorld(true)
             fx.draw(dt, camera, body)
+            charged ||= model.surge?.value > 0.5
             for (const node of root.children) {
               shown ||= node.visible
               node.updateMatrix()
@@ -90,6 +92,7 @@ for (const gallery of galleries) {
               assert.ok(v.toArray().every(Number.isFinite), id + ' attachment')
           }
           assert.ok(shown, attack.id)
+          assert.equal(charged, !!attack.surge, attack.id)
           assert.equal(fx.runs.size, 0)
           assert.equal(root.children.length, 0)
         }
@@ -97,6 +100,7 @@ for (const gallery of galleries) {
         fx.draw(attack.wind * 0.65, camera, body)
         fx.clear()
         assert.equal(fx.hiding, false)
+        assert.equal(model.surge?.value ?? 0, 0, 'Surge reset ' + attack.id)
         assert.equal(root.children.length, 0)
       }
       model.dispose()

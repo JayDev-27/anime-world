@@ -72,8 +72,10 @@ async function run(slot, view, step, capture) {
     const span = distance - stride
     const shift = attack.form && capture !== 'charge'
     const whole = attack.form === 'colossal' ? 10 : 7
-    const zoom = shift ? whole * (close ? 0.97 : 1.39) : close ? h * 1.25 : view === 'back' ? h * 1.87 : Math.max(h * 1.65, span * 0.59, s.radius * 1.05)
+    const overhead = attack.overhead && capture === 'charge' && !close
+    const zoom = overhead ? 6.79 : shift ? whole * (close ? 0.97 : 1.39) : close ? h * 1.25 : view === 'back' ? h * 1.87 : Math.max(h * 1.65, span * 0.76, s.radius * 1.05)
     look.set(0, h * (close ? 0.61 : 0.65), stride + span * focus)
+    if (overhead) look.set(0, 2.94, 0.41)
     if (shift) look.set(0, whole * (close ? 0.68 : 0.48), span * 0.61)
     camera.position.set(Math.sin(bearing) * zoom * 1.61, (view === 'back' ? 0.39 : 0.28) * zoom,
       Math.cos(bearing) * zoom * 1.61).add(look)

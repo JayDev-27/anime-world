@@ -350,12 +350,19 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
         if (run.loose) continue
         const quick = attack === kit[0]
         const u = Math.min(1, age / run.hit)
+        const overhead = attack.overhead
+          ? MathUtils.smoothstep(age, 0, run.wind * 0.76) * (1 - MathUtils.smoothstep(age, run.wind, run.hit))
+          : 0
         const wide = attack.form ? 18 : attack.radius >= 8 ? 15 : attack.radius >= 5 ? 6 : 0
         const out = 1 - Math.min(1, Math.max(0, (age - run.hit) / Math.max(0.5, attack.rest)))
         const eased = out * out * (3 - 2 * out)
         if (attack.form) {
           const focus = MathUtils.smoothstep(age, run.wind - 0.18, run.wind + 0.45)
           rise = Math.max(rise, (attack.form === 'colossal' ? 0.36 : 0.23) * focus * eased)
+        }
+        if (overhead) {
+          rise = Math.max(rise, overhead * 0.25)
+          next += overhead * 14
         }
         if (!quick)
           next += (-4 * Math.sin(Math.PI * Math.min(1, age / run.wind)) + wide * u * u) * eased
