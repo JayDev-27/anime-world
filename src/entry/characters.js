@@ -1,4 +1,5 @@
 import './characters.css'
+import { characterFinder } from './cast-find.js'
 import { realmCast } from './realm-cast.js'
 import { bust, drawBusts, onBust } from './busts.js'
 import { openCreator } from './creator.js'
@@ -69,28 +70,91 @@ export function openCharacters(playable = true) {
   dialog.innerHTML = `<canvas aria-label="Character preview. Drag to turn."></canvas>
     <p class="status" role="status">Preparing the stage…</p>
     <header><h2 id="characters-title">Characters</h2><p>${people.filter((p) => p.open).length} of ${people.length} unlocked</p></header>
-    <button type="button" class="open-cast" data-act="cast" disabled>${svg('M3 5h6l3 2 3-2h6v14h-6l-3 2-3-2H3zM12 7v14')}Realm cast</button>
-    <div class="people" role="group" aria-label="Characters">${people
+    <button type="button" class="open-search" aria-label="Find a character" data-act="search">${svg('M18 10.5a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0ZM16 16l5 5')}</button>
+    <div class="cast-filter" role="search">${svg('M18 10.5a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0ZM16 16l5 5')}
+      <input type="search" placeholder="Name, realm or move" aria-label="Search by name, realm or move" aria-controls="party-options" aria-keyshortcuts="/" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <kbd aria-hidden="true">/</kbd>
+      <button type="button" data-act="clear" aria-label="Clear search">${svg('M6 6l12 12M18 6L6 18')}</button>
+    </div>
+    <button type="button" class="open-cast" aria-label="Realm cast" data-act="cast" disabled>${svg('M3 5h6l3 2 3-2h6v14h-6l-3 2-3-2H3zM12 7v14')}<span>Realm cast</span></button>
+    <div class="people" id="party-options" role="group" aria-label="Characters">${people
       .map(
         (p, i) =>
           `${p.home === people[i - 1]?.home ? '' : `<h4>${p.home}</h4>`}<button type="button" data-id="${p.id}" class="${p.open ? '' : 'locked'}" draggable="${p.open}" style="--accent:${p.color}" aria-label="${p.name}${p.open ? '' : ', locked'}"><i></i><span>${p.name}</span><em></em>${p.open ? '' : lock}</button>`,
       )
-      .join('')}</div>
+      .join('')}<p class="no-hits" role="status" hidden>No matches</p></div>
+    <div class="party-view"><div class="move-info" id="party-ability" role="status" hidden></div></div>
     <section aria-live="polite"></section>
     <div class="team" role="group" aria-label="Party"></div>
     <button type="button" class="leave" aria-label="Close characters">${svg('M5 5l14 14M19 5L5 19')}</button>`
   let gallery
   const $ = (q) => dialog.querySelector(q)
   const cards = [...dialog.querySelectorAll('.people button')]
+  const input = $('.cast-filter input')
+  const headings = [...dialog.querySelectorAll('.people h4')]
+  const byId = new Map(cards.map((card) => [card.dataset.id, card]))
+  const find = characterFinder(people, kitFor)
+  const area = {}
+  let results = cards
+  const reveal = () => byId.get(person.id).scrollIntoView({ block: 'center', inline: 'center' })
+  function filter(text) {
+    const matches = find(text)
+    const groups = new Set()
+    results = cards.filter((card, i) => {
+      const visible = matches.has(people[i].id)
+      if (visible) groups.add(people[i].home)
+      card.hidden = !visible
+      return visible
+    })
+    headings.forEach((h) => (h.hidden = !groups.has(h.textContent)))
+    $('.no-hits').hidden = results.length !== 0
+    dialog.classList.toggle('no-results', !results.length)
+    if (results.length && !matches.has(person.id)) {
+      person = found(results[0].dataset.id)
+      show()
+    }
+    if (results.length) reveal()
+    else hint()
+  }
+  function endSearch() {
+    dialog.classList.remove('searching')
+    if (!input.value) return
+    input.value = ''
+    filter('')
+  }
+  function search() {
+    dialog.classList.add('searching')
+    input.focus({ preventScroll: true })
+    input.select()
+  }
+  input.oninput = () => filter(input.value)
+  input.onblur = () => {
+    if (!input.value) dialog.classList.remove('searching')
+  }
+  function hint(button) {
+    const expanded = $('.kit [aria-expanded=true]')
+    if (expanded) expanded.setAttribute('aria-expanded', 'false')
+    const info = $('.move-info')
+    info.hidden = !button || button === expanded
+    if (info.hidden) return
+    const i = Number(button.dataset.ability)
+    const move = kitFor(person.id)[i]
+    button.setAttribute('aria-expanded', 'true')
+    info.style.setProperty('--tone', move.color)
+    info.innerHTML = `<strong>${move.name}</strong><span>${move.note}</span>`
+  }
   const frames = (id) => {
-    for (const card of cards) {
-      if (id && card.dataset.id !== id) continue
-      const p = found(card.dataset.id)
-      card.firstElementChild.innerHTML = bust(p.id)
+    for (const card of id ? [byId.get(id)] : cards) {
+      if (card) card.firstElementChild.innerHTML = bust(card.dataset.id)
+    }
+    if (id) {
+      const seat = $(`.team [data-member="${id}"] i`)
+      if (seat) seat.innerHTML = bust(id)
     }
   }
 
   function details() {
+    hint()
     const members = party(open)
     const at = members.indexOf(person.id)
     const active = person.id === leader()
@@ -117,13 +181,12 @@ export function openCharacters(playable = true) {
       acts.push('<button type="button" data-act="customize">Customize look</button>')
     if (at >= 0 && members.length > 1)
       acts.push('<button type="button" data-act="drop">Remove from party</button>')
-    $('section').classList.toggle('field-ally', !!person.realm)
     $('section').innerHTML =
       `<small>${person.home}</small><h3>${person.name}</h3><p>${person.note}</p>
       <ul class="kit" aria-label="Attacks">${kitFor(person.id)
         .map(
           (a, i) =>
-            `<li style="--tone:${a.color}" title="${a.note}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${a.icon}"/></svg></i><span>${a.name}</span><kbd>${attackKeys[i]}</kbd></li>`,
+            `<li style="--tone:${a.color}"><button type="button" data-ability="${i}" aria-controls="party-ability" aria-expanded="false"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${a.icon}"/></svg></i><span>${a.name}</span><kbd>${attackKeys[i]}</kbd></button></li>`,
         )
         .join('')}</ul>
       ${person.open ? '' : `<p class="how">${lock}<span><b>Not unlocked yet</b>${person.hint}</span></p>`}
@@ -151,6 +214,8 @@ export function openCharacters(playable = true) {
   function seat(id, n) {
     if (!found(id)?.open) return
     person = found(id)
+    if (byId.get(id).hidden) endSearch()
+    reveal()
     slot = n
     setParty(placed(party(open), id, n))
     show()
@@ -163,10 +228,7 @@ export function openCharacters(playable = true) {
       .then(({ creatorStage }) =>
         creatorStage($('canvas'), {
           view: 'full',
-          gap: () =>
-            innerWidth > 760
-              ? ($('section').offsetWidth - $('.people').offsetWidth) / innerWidth
-              : 0,
+          partyArea: area,
         }),
       )
       .then(async (ready) => {
@@ -188,8 +250,20 @@ export function openCharacters(playable = true) {
   }
   dialog.onclick = async ({ target }) => {
     const button = target.closest('button')
-    if (!button || button.disabled) return
+    if (!button || button.disabled) {
+      if (!target.closest('.move-info')) hint()
+      return
+    }
+    if (button.hasAttribute('data-ability')) return hint(button)
+    hint()
     const { id, seat: n, act } = button.dataset
+    if (act === 'search') return search()
+    if (act === 'clear') {
+      endSearch()
+      if ($('.open-search').offsetWidth) $('.open-search').focus()
+      else input.focus()
+      return
+    }
     if (id) {
       person = found(id)
       show()
@@ -198,6 +272,8 @@ export function openCharacters(playable = true) {
       slot = Number(n)
       if (member) {
         person = found(member)
+        if (byId.get(member).hidden) endSearch()
+        reveal()
         await show()
       }
       $(`[data-seat="${n}"]`)?.focus({ preventScroll: true })
@@ -213,10 +289,13 @@ export function openCharacters(playable = true) {
       gallery = realmCast(dialog, stage, (id) => {
         gallery.stop()
         gallery = undefined
-        if (id) person = found(id)
+        if (id) {
+          person = found(id)
+          if (byId.get(id).hidden) endSearch()
+        }
         show()
-        const target = id ? cards.find((card) => card.dataset.id === id) : button
-        if (id) target.scrollIntoView({ block: 'center', inline: 'center' })
+        const target = id ? byId.get(id) : button
+        if (id) reveal()
         target.focus({ preventScroll: true })
       })
     } else if (act === 'customize') {
@@ -254,12 +333,36 @@ export function openCharacters(playable = true) {
   dialog.onkeydown = (event) => {
     event.stopPropagation()
     if (gallery) return gallery.key(event)
+    if (event.isComposing) return
+    if (event.key === 'Escape') {
+      if (!$('.move-info').hidden) {
+        event.preventDefault()
+        hint()
+      } else if (input.value || dialog.classList.contains('searching')) {
+        event.preventDefault()
+        endSearch()
+        byId.get(person.id).focus({ preventScroll: true })
+      }
+      return
+    }
+    if (event.target === input) {
+      if (event.key === 'Enter' || event.key === 'ArrowDown') {
+        event.preventDefault()
+        if (results.length) byId.get(person.id).focus({ preventScroll: true })
+      }
+      return
+    }
+    if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault()
+      return search()
+    }
+    if (!results.length) return
     const n = /^Digit([1-4])$/.exec(event.code)?.[1]
     if (n && n <= partySize && person.open && !event.repeat) return seat(person.id, n - 1)
-    const at = cards.indexOf(event.target)
+    const at = results.indexOf(event.target)
     if (at < 0 || !/^Arrow/.test(event.key)) return
     event.preventDefault()
-    const next = beside(cards, at, event.key)
+    const next = beside(results, at, event.key)
     next.focus()
     next.click()
   }
@@ -271,13 +374,20 @@ export function openCharacters(playable = true) {
     if (ids.length && screen === dialog) drawBusts(ids)
   }, { root: $('.people'), rootMargin: '120px' })
   for (const card of cards) if (found(card.dataset.id).realm) observer.observe(card)
-  const quiet = [onBust((id) => {
-    frames(id)
-    if (party(open).includes(id)) details()
-  })]
+  const quiet = [onBust(frames)]
+  // Match the lens to the space between the controls. Only a layout change
+  // needs a new measurement, never a frame of character animation.
+  const bounds = new ResizeObserver(() => {
+    if (gallery || !dialog.open) return
+    const { left, top, width, height } = $('.party-view').getBoundingClientRect()
+    Object.assign(area, { left, top, width, height })
+    if (results.length) reveal()
+  })
+  bounds.observe($('.party-view'))
   dialog.onclose = () => {
     screen = undefined
     observer.disconnect()
+    bounds.disconnect()
     gallery?.stop()
     for (const stop of quiet) stop()
     stage?.dispose()
@@ -288,8 +398,8 @@ export function openCharacters(playable = true) {
   frames()
   details()
   dialog.showModal()
-  const mine = cards.find((card) => card.dataset.id === person.id)
-  mine.scrollIntoView({ block: 'center', inline: 'center' })
+  const mine = byId.get(person.id)
+  reveal()
   mine.focus({ preventScroll: true })
   start()
   return dialog

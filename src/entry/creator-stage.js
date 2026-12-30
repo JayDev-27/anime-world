@@ -22,7 +22,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
 // A lit turntable with its own renderer. It exists only while the creator is
 // open and leaves no GPU resources behind.
-export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}) {
+export async function creatorStage(canvas, { gap = () => 0, view = 'face', partyArea } = {}) {
   const renderer = await device(canvas)
   renderer.toneMapping = T.NeutralToneMapping
   const scene = new T.Scene()
@@ -209,14 +209,15 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     // Narrow windows need more distance to keep the shoulders in frame.
     const fit = Math.max(1, 0.72 / (camera.aspect * (1 - gap())))
     let framing = d * back * fit
+    const area = aperture ?? (partyArea?.width && partyArea?.height ? partyArea : null)
+    const vertical = area ? canvas.clientHeight / (area.height || canvas.clientHeight) : 1.28
+    const aspect = Math.max(0.07, (area?.width || canvas.clientWidth * 0.39) / canvas.clientHeight)
     if (study) {
       const { min, max } = study.bounds
       const width = 2 * Math.max(-min.x, max.x, -min.z, max.z)
-      const aspect = Math.max(0.14, (aperture?.width || canvas.clientWidth * 0.39) / canvas.clientHeight)
-      const vertical = aperture ? canvas.clientHeight / (aperture.height || canvas.clientHeight) : 1.28
       framing = closeUp ? (study.portraitDistance ?? study.size * 1.59) * Math.max(vertical, 0.69 / aspect) :
         Math.max(max.y * (clip ? 2.99 : 2.68) * vertical, width * 2.54 / aspect)
-    }
+    } else if (area) framing = Math.max(5.05 * size * vertical, 2.34 * size / aspect)
     distance += (framing * zoom - distance) * k
     const move = pose === 'idle' ? 0 : 1
     gait += (move - gait) * ease(7, dt)
@@ -237,9 +238,9 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face' } = {}
     camera.setViewOffset(
       canvas.clientWidth,
       canvas.clientHeight,
-      (shift * canvas.clientWidth) / 2,
-      aperture?.height ? (canvas.clientHeight - aperture.height) / 2 - aperture.top :
-        study && !aperture ? canvas.clientHeight * 0.07 : 0,
+      area?.left != null ? (canvas.clientWidth - area.width) / 2 - area.left : (shift * canvas.clientWidth) / 2,
+      area?.height ? (canvas.clientHeight - area.height) / 2 - area.top :
+        study && !area ? canvas.clientHeight * 0.07 : 0,
       canvas.clientWidth,
       canvas.clientHeight,
     )

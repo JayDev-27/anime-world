@@ -8,7 +8,11 @@ import { onRealmExit } from '../shared/realm-life.js'
 const key = (id) => 'anime-world:bust:5:' + id
 const kept = new Map()
 const listeners = new Set()
-const lookOf = (id) => (isTraveler(id) ? JSON.stringify(readLook(id)) : '')
+const sculpted = new Set(everyone.filter((one) => one.realm).map((one) => one.id))
+const lookOf = (id) => {
+  if (isTraveler(id)) return JSON.stringify(readLook(id))
+  return sculpted.has(id) ? 'cast:2' : ''
+}
 
 function load(id) {
   if (!kept.has(id)) {
@@ -18,7 +22,9 @@ function load(id) {
     } catch {
       /* No storage or a damaged entry */
     }
-    kept.set(id, typeof saved?.url === 'string' ? saved : null)
+    const portrait = typeof saved?.url === 'string' &&
+      /^data:image\/(?:webp|png);base64,[A-Za-z0-9+/]+=*$/.test(saved.url)
+    kept.set(id, portrait && saved.look === lookOf(id) ? saved : null)
   }
   return kept.get(id)
 }

@@ -15,7 +15,7 @@
 #characters button.open-cast:hover {
   background: #424769;
 }
-#characters.browsing > :is(.open-cast, header, .team, .people, section) {
+#characters.browsing > :is(.open-cast, .open-search, .cast-filter, .party-view, header, .team, .people, section) {
   display: none;
 }
 #characters .cast-page {

@@ -20,7 +20,14 @@
   --gold: #f0c77e;
   --night: #141a36;
   --inset: clamp(16px, 2.8vw, 48px);
-  --team: clamp(86px, 12.5vh, 112px);
+  --team: clamp(68px, 11vh, 112px);
+  --head: clamp(16px, 3.6vh, 36px);
+  --grid: clamp(232px, 22vw, 374px);
+  --info: clamp(238px, 25vw, 388px);
+  --bottom: max(14px, 2.6vh, env(safe-area-inset-bottom));
+  --foot: calc(var(--team) + var(--bottom) + 12px);
+  --toolbar: calc(var(--head) + 55px);
+  --finder: calc(var(--head) + clamp(64px, 6vw, 84px));
 }
 #characters[open] {
   animation: characters-in 0.3s ease-out;
@@ -137,19 +144,23 @@
 /* Portrait cards */
 #characters .people {
   position: absolute;
-  top: clamp(98px, 14.5vh, 134px);
-  bottom: calc(var(--team) + 42px);
+  top: calc(var(--finder) + 46px);
+  bottom: var(--foot);
   left: var(--inset);
   display: grid;
-  grid-template-columns: repeat(3, clamp(78px, 6.7vw, 116px));
+  width: var(--grid);
+  box-sizing: border-box;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: auto;
   align-content: start;
   gap: 9px;
-  padding: 4px 4px 34px;
+  padding: 4px 4px 20px;
+  scroll-padding-block: 4px 20px;
+  overscroll-behavior: contain;
   overflow-y: auto;
   scrollbar-width: none;
   /* The last row fades, so it is plain that the list goes on. */
-  mask-image: linear-gradient(#000 calc(100% - 34px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
 }
 #characters .people h4 {
   grid-column: 1 / -1;
@@ -206,8 +217,10 @@
   bottom: 0;
   left: 0;
   padding: 16px 6px 5px;
-  font-size: 14px;
-  line-height: 1.2;
+  font-size: clamp(11px, 1.09vw, 14px);
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   text-align: center;
   background: linear-gradient(transparent, #141a36e0 62%);
 }
@@ -255,10 +268,15 @@
 #characters section {
   box-sizing: border-box;
   position: absolute;
-  inset: 48% var(--inset) auto auto;
-  width: clamp(270px, 24vw, 370px);
-  padding: 0;
-  transform: translateY(-58%);
+  inset: var(--toolbar) var(--inset) var(--foot) auto;
+  width: var(--info);
+  height: fit-content;
+  max-height: calc(100% - var(--toolbar) - var(--foot));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin: auto 0;
+  padding: 3px 5px;
   border: 0;
   background: none;
   box-shadow: none;
@@ -269,7 +287,9 @@
   letter-spacing: 0;
 }
 #characters h3 {
-  font-size: clamp(38px, 4.6vw, 64px);
+  font-size: clamp(27px, min(3.3vw, 5.6vh), 50px);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   text-shadow: 0 2px 18px #141a36;
 }
 #characters section p {
@@ -288,9 +308,28 @@
   border-block: 1px solid #ffffff2e;
 }
 #characters .kit li {
+  min-width: 0;
+}
+#characters .kit button {
   display: flex;
+  width: 100%;
   align-items: center;
-  gap: 12px;
+  text-align: left;
+  gap: 9px;
+  padding: 1px;
+  border-radius: 24px;
+  background: transparent;
+  line-height: 1.18;
+  white-space: normal;
+}
+#characters .kit button:is(:hover, [aria-expanded='true']) {
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+}
+#characters .kit [aria-expanded='true'] i {
+  box-shadow: 0 0 0 2px #fff9e9, 0 0 14px var(--tone);
+}
+#characters .kit button:focus-visible {
+  outline-offset: 0;
 }
 #characters .kit i {
   display: grid;
@@ -352,7 +391,9 @@
   display: none;
 }
 #characters .acts button {
-  padding: 12px 20px;
+  white-space: normal;
+  padding: 11px 15px;
+  line-height: 1.25;
   border-radius: 3em;
   background: #363d70;
 }
@@ -375,11 +416,12 @@
 /* The slots answer to the same keys as the rail in the world. */
 #characters .team {
   position: absolute;
-  bottom: clamp(16px, 3vh, 30px);
+  bottom: var(--bottom);
   left: 50%;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: clamp(112px, 12vw, 164px);
+  grid-auto-columns: clamp(120px, 13vw, 182px);
+  width: max-content;
   gap: 12px;
   height: var(--team);
   transform: translateX(-50%);
@@ -396,10 +438,14 @@
 }
 #characters .team span {
   position: absolute;
-  right: 12px;
-  bottom: 9px;
+  right: 7px;
+  left: 7px;
+  bottom: 7px;
+  text-align: right;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   font:
-    600 16px/1.1 Cinzel,
+    600 clamp(11px, 1.02vw, 16px)/1.1 Cinzel,
     Georgia,
     serif;
   text-shadow:
@@ -450,227 +496,427 @@
   background: #475091;
 }
 
-@media (max-height: 700px) and (min-width: 761px) {
-  #characters .people button {
-    height: 84px;
-  }
-  #characters section {
-    inset-block-start: 44%;
-  }
+#characters .people [hidden],
+#characters .move-info[hidden],
+#characters .open-search,
+#characters.no-results .kit,
+#characters.no-results .acts,
+#characters.no-results .how {
+  display: none;
 }
-@media (max-width: 760px) {
-  #characters {
-    --team: 78px;
-  }
-  #characters::before {
-    background:
-      linear-gradient(#141a36e6, #141a3600 32%), linear-gradient(0deg, #141a36, #141a3600 58%);
-  }
-  #characters header p {
-    display: none;
-  }
-  #characters .people {
-    top: 80px;
-    right: 0;
-    bottom: auto;
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 74px;
-    gap: 8px;
-    padding: 4px;
-    overflow-x: auto;
-    mask-image: none;
-  }
-  #characters .people h4 {
-    display: none;
-  }
+#characters .no-hits {
+  grid-column: 1 / -1;
+  margin: 4px;
+  color: #e2ddfa;
+}
+#characters .cast-filter {
+  position: absolute;
+  box-sizing: border-box;
+  top: var(--finder);
+  left: var(--inset);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: var(--grid);
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border: 1px solid #dcd8ff47;
+  border-radius: 22px;
+  color: #e4def8;
+  background: #111733bd;
+}
+#characters .cast-filter:focus-within {
+  border-color: var(--gold);
+}
+#characters .cast-filter input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  font: 600 14px Manrope, sans-serif;
+  border: 0;
+  outline: none;
+  color: white;
+  background: none;
+  appearance: none;
+}
+#characters .cast-filter input::placeholder {
+  color: #d0cbe0;
+  opacity: 1;
+}
+#characters .cast-filter input::-webkit-search-cancel-button {
+  display: none;
+}
+#characters .cast-filter button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  height: 32px;
+  width: 32px;
+  border-radius: 50%;
+  color: white;
+  background: #58578299;
+}
+#characters .cast-filter kbd {
+  margin-right: 6px;
+  padding: 1px 7px;
+  border: 1px solid #bcb6db55;
+  border-radius: 5px;
+  color: #ebe6ff;
+  font: 600 13px Manrope, sans-serif;
+}
+#characters .cast-filter input:placeholder-shown ~ button,
+#characters .cast-filter input:not(:placeholder-shown) ~ kbd,
+.touch #characters .cast-filter kbd {
+  display: none;
+}
+#characters .party-view {
+  pointer-events: none;
+  position: absolute;
+  inset: var(--head) calc(var(--info) + var(--inset) + 7px) var(--foot) calc(var(--grid) + var(--inset) + 7px);
+}
+#characters .move-info {
+  position: absolute;
+  box-sizing: border-box;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 400px);
+  max-height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--tone) 62%, transparent);
+  border-radius: 15px;
+  background: #10132bf2;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: auto;
+}
+#characters .move-info strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 16px;
+  color: color-mix(in srgb, var(--tone) 63%, white);
+}
+
+@media (max-height: 860px), (max-width: 1050px) {
   #characters .people button {
-    height: 82px;
+    height: clamp(77px, 12.6vh, 104px);
   }
-  #characters .people span {
-    font-size: 12px;
-  }
-  #characters section {
-    inset: auto 16px calc(var(--team) + 34px);
-    width: auto;
-    transform: none;
-  }
-  #characters h3 {
-    font-size: 32px;
+  #characters section :is(p, small),
+  #characters .kit button {
+    font-size: 13px;
   }
   #characters section p {
     margin-top: 5px;
-    font-size: 14px;
+    line-height: 1.25;
   }
   #characters .kit {
-    grid-template-columns: 1fr 1fr;
-    margin-top: 8px;
+    gap: 3px;
+    margin-top: 11px;
     padding: 7px 0;
   }
+  #characters .kit i {
+    width: 30px;
+    height: 30px;
+  }
   #characters .acts {
-    grid-template-columns: 1fr 1fr;
+    gap: 6px;
     margin-top: 12px;
   }
-  #characters .acts .main {
-    grid-column: 1 / -1;
-  }
   #characters .acts button {
-    padding: 10px 12px;
-    font-size: 14px;
-  }
-  #characters .team {
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 7px;
-    transform: none;
-  }
-  #characters .team i img {
-    left: 50%;
-    height: 100%;
-  }
-  #characters .team kbd {
-    display: none;
-  }
-  #characters .team span {
-    right: 0;
-    left: 0;
-    bottom: 5px;
-    font-size: 12px;
-    text-align: center;
-  }
-}
-/* A phone held sideways. */
-@media (max-height: 520px) and (orientation: landscape) {
-  #characters {
-    --team: 62px;
+    min-height: 39px;
+    padding: 8px;
     font-size: 13px;
   }
+}
+@media (max-height: 690px) {
+  #characters .acts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 7px;
+  }
+  #characters .acts .main:only-child,
+  #characters .acts .main:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
   #characters .people {
-    inset: 62px auto 10px max(14px, env(safe-area-inset-left));
-    grid-template-columns: repeat(3, 66px);
-    grid-auto-columns: auto;
-    grid-auto-flow: row;
-    gap: 7px;
-    padding: 4px 4px 28px;
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+    gap: 6px;
+  }
+  #characters .kit {
+    gap: 1px;
+    margin-top: 7px;
+    padding: 5px 0;
+  }
+  #characters .kit i {
+    width: 27px;
+    height: 27px;
+  }
+  #characters h3 {
+    font-size: 23px;
+  }
+}
+
+/* Phones use the same five buttons. A tap opens the move name and description. */
+@media (max-width: 760px), (max-height: 520px) {
+  #characters:not(.browsing) {
+    --inset: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --head: max(8px, env(safe-area-inset-top));
+    --bottom: max(9px, env(safe-area-inset-bottom));
+    --toolbar: calc(var(--head) + 46px);
+    --team: clamp(53px, 9dvh, 75px);
+    --foot: calc(var(--team) + var(--bottom) + 9px);
+    --grid: clamp(138px, 30vw, 225px);
+    --info: clamp(164px, 33vw, 276px);
+  }
+  #characters:not(.browsing) :is(.leave, button.open-cast, button.open-search) {
+    position: absolute;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    top: var(--head);
+    place-items: center;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+  #characters:not(.browsing) button.open-cast {
+    right: calc(var(--inset) + 46px);
+  }
+  #characters:not(.browsing) button.open-search {
+    right: calc(var(--inset) + 92px);
+    background: #363d70;
+  }
+  #characters:not(.browsing) header {
+    top: var(--head);
+    height: 40px;
+    display: flex;
+    align-items: center;
+  }
+  #characters header h2 {
+    font-size: clamp(18px, 5.6vw, 25px);
+  }
+  #characters header p,
+  #characters:not(.browsing) .open-cast span,
+  #characters:not(.browsing) .cast-filter,
+  #characters.searching:not(.browsing) :is(.open-search, .open-cast, header),
+  #characters .cast-filter kbd {
+    display: none;
+  }
+  #characters.searching:not(.browsing) .cast-filter {
+    display: flex;
+    top: var(--head);
+    width: min(400px, calc(100% - 2 * var(--inset) - 48px));
+  }
+  #characters .cast-filter input {
+    font-size: 16px;
+  }
+  #characters.searching .cast-filter input:placeholder-shown ~ button {
+    display: grid;
+  }
+  #characters .people {
+    top: var(--toolbar);
+    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #characters .people span {
+    padding: 12px 3px 5px;
+    font-size: 10px;
   }
   #characters .people h4 {
-    display: block;
+    margin: 2px 0 0;
     font-size: 12px;
   }
   #characters .people button {
-    height: 72px;
+    height: clamp(67px, 9.5dvh, 82px);
   }
-  #characters .people span {
-    font-size: 12px;
-  }
-  #characters header p {
-    display: none;
-  }
-  #characters .team {
-    right: auto;
-    bottom: 10px;
-    left: calc(50% - 32px);
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 82px;
-    gap: 8px;
-    transform: translateX(-50%);
+  #characters :is(.people, .team) button {
+    border-radius: 9px;
   }
   #characters section {
-    inset: 62px max(14px, env(safe-area-inset-right)) auto auto;
-    width: min(38vw, 300px);
-    transform: none;
+    padding: 1px;
+    text-align: center;
   }
   #characters h3 {
-    font-size: 26px;
-    line-height: 1.15;
+    font-size: clamp(17px, 3.1vw, 24px);
+    line-height: 1.08;
   }
-  #characters section small {
+  #characters section :is(small, p) {
     font-size: 12px;
+    line-height: 1.22;
   }
   #characters section p {
-    margin-top: 3px;
-    font-size: 13px;
-    line-height: 1.35;
-  }
-  #characters section .how {
-    margin-top: 8px;
-    padding: 7px 10px;
-    font-size: 12px;
+    max-width: none;
+    margin: 4px auto 0;
   }
   #characters .kit {
-    grid-template-columns: 1fr 1fr;
-    gap: 5px 10px;
-    margin-top: 8px;
-    padding: 7px 0;
+    display: flex;
+    justify-content: space-evenly;
+    gap: 2px;
+    padding: 4px 0;
+    margin-top: 6px;
   }
-  #characters .kit li {
-    gap: 7px;
-    font-size: 12px;
-    line-height: 1.2;
+  #characters .kit button {
+    justify-content: center;
+    min-height: 40px;
   }
   #characters .kit i {
-    width: 28px;
-    height: 28px;
+    box-sizing: border-box;
+    width: clamp(29px, 5.35vw, 42px);
+    height: clamp(29px, 5.35vw, 42px);
+  }
+  #characters .kit span, #characters .kit kbd {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #characters section .how {
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.2;
+    padding: 7px;
+    margin-top: 7px;
+    align-items: center;
+  }
+  #characters .move-info {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+  #characters .move-info strong {
+    font-size: 14px;
   }
   #characters .acts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 7px;
-    margin-top: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 7px;
   }
   #characters .acts .main:only-child,
   #characters .acts .main:first-child:nth-last-child(odd) {
     grid-column: 1 / -1;
   }
   #characters .acts button {
-    min-height: 40px;
-    padding: 6px 10px;
-    font-size: 13px;
+    padding: 6px;
+    font-size: 12px;
+    min-height: 38px;
+  }
+  #characters .team {
+    gap: 6px;
+    grid-auto-columns: min(120px, calc((100vw - 2 * var(--inset) - 18px) / 4));
+  }
+  #characters .team:has(:nth-child(2):last-child) {
+    grid-auto-columns: min(40vw, 158px);
+  }
+  #characters .team kbd,
+  #characters .people em {
+    top: 4px;
+    right: 4px;
+    width: 17px;
+    height: 16px;
+    font-size: 10px;
+  }
+  #characters .team span {
+    font: 700 11px/1.1 Manrope, sans-serif;
+    inset: auto 0 0;
+    background: linear-gradient(transparent, #141a36f0 65%);
+    padding: 9px 4px 5px;
+    text-align: center;
+  }
+  #characters .team i img {
+    left: 50%;
+  }
+}
+
+@media (max-width: 760px) and (min-height: 521px), (max-width: 489px) {
+  #characters[open]:not(.browsing) {
+    display: grid;
+    grid-template-rows: clamp(63px, 10.5dvh, 94px) minmax(0, 1fr) auto;
+    row-gap: clamp(4px, 1dvh, 10px);
+    padding: var(--toolbar) var(--inset) var(--foot);
+  }
+  #characters:not(.browsing)::before {
+    background: linear-gradient(#141a36af, transparent 29%, transparent 40%, #141a36f7 88%);
+  }
+  #characters .people {
+    position: relative;
+    inset: auto;
+    display: flex;
+    overflow: auto hidden;
+    width: 100%;
+    padding: 3px;
+    mask-image: none;
+  }
+  #characters .people h4 {
+    display: none;
+  }
+  #characters .people button {
+    flex: 0 0 clamp(62px, 9.8dvh, 90px);
+    height: 100%;
+  }
+  #characters .party-view {
+    position: relative;
+    inset: auto;
+  }
+  #characters section {
+    position: relative;
+    inset: auto;
+    place-self: center;
+    width: min(100%, 460px);
+    max-height: min(44dvh, 281px);
+  }
+  #characters h3 {
+    font-size: clamp(18px, 3dvh, 26px);
+  }
+  #characters .kit i {
+    width: clamp(35px, 5.7dvh, 46px);
+    height: clamp(35px, 5.7dvh, 46px);
+  }
+  #characters .kit button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #characters .team {
+    bottom: var(--bottom);
+  }
+}
+@media (min-width: 490px) and (max-height: 520px) {
+  #characters .party-view {
+    top: var(--toolbar);
+  }
+  #characters .people {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #characters .acts button {
+    font-size: 11px;
+    min-height: 35px;
+  }
+  #characters .kit i {
+    width: min(5.48vw, 40px);
+    height: min(5.48vw, 40px);
+  }
+  #characters .kit {
+    padding-block: 2px;
+  }
+}
+@media (min-width: 490px) and (max-width: 647px) and (max-height: 520px) {
+  #characters .people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 620px) and (max-width: 489px), (max-height: 385px) {
+  #characters section > p:not(.how) {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   #characters[open] {
     animation: none;
   }
-  #characters button {
+  #characters button,
+  #characters > canvas {
     transition: none;
-  }
-}
-
-/* Full names and five technique names should not cover the close button
-   or the party rail, even with multiple-line labels in a short window. */
-#characters .field-ally h3 {
-  font-size: clamp(26px, 3.05vw, 48px);
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
-#characters .field-ally .kit span {
-  overflow-wrap: anywhere;
-}
-#characters .field-ally {
-  max-height: calc(100% - var(--team) - 116px);
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-@media (min-width: 761px) and (min-height: 521px) {
-  #characters .field-ally {
-    top: 45%;
-    transform: translateY(-50%);
-  }
-}
-@media (orientation: landscape) and (max-height: 520px) {
-  #characters .field-ally {
-    max-height: calc(100% - 78px);
-  }
-  #characters .field-ally h3 {
-    font-size: clamp(18px, 2.5vw, 24px);
   }
 }
