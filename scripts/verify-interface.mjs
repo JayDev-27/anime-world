@@ -265,7 +265,7 @@ try {
   const download = page.waitForEvent('download')
   await click('#photo-studio [data-act=save]')
   const png = await download
-  assert.match(png.suggestedFilename(), /^anime-world-\d+\.png$/)
+  assert.match(png.suggestedFilename(), /^uncanon-\d+\.png$/)
   const bytes = await readFile(await png.path())
   assert.equal(bytes.readUInt32BE(16), 1440)
   assert.equal(bytes.readUInt32BE(20), 810)

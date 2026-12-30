@@ -378,15 +378,15 @@
 #launch #customize {
   box-sizing: border-box;
   width: auto;
-  height: clamp(42px, 6.7dvh, 82px);
+  height: clamp(42px, 6.1dvh, 78px);
   padding: 0 1.1em;
   display: flex;
   align-items: center;
   gap: 0.5em;
-  color: #f2f1ff;
-  border: 1px solid #ffffff8a;
+  color: #ffefcf;
+  border: 1px solid #eace998a;
   border-radius: 3em;
-  background: linear-gradient(100deg, #252849ed, #3c416bc9);
+  background: linear-gradient(100deg, #081421ee, #162637bd);
   font:
     700 clamp(13px, 1.9dvh, 26px) Manrope,
     sans-serif;

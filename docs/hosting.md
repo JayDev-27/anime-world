@@ -1,6 +1,6 @@
 # Delivery
 
-[Play Anime World](https://anime-world.brawlverse-rooms.workers.dev/) · [Workflow history](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml) · [Delivery checks #29](https://github.com/JayDev-27/anime-world/issues/29)
+[Play Uncanon](https://anime-world.brawlverse-rooms.workers.dev/) · [Workflow history](https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml) · [Delivery checks #29](https://github.com/JayDev-27/anime-world/issues/29)
 
 The game is a static site. [Cloudflare Workers static assets](https://developers.cloudflare.com/workers/static-assets/) serve the `dist` folder. [worker/media.js](../worker/media.js) runs for `/media/` alone, because Safari plays video only from a server that answers byte ranges and static files do not. It moved there from GitHub Pages on 23 December 2026. [wrangler.jsonc](../wrangler.jsonc) names the site and [public/_headers](../public/_headers) sets browser caching.
 

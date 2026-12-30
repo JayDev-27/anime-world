@@ -3,21 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#3C416B" />
-    <link rel="icon" href="/src/entry/crest.svg" />
-    <title>Anime World</title>
-    <meta name="description" content="Explore anime realms in 3D, right in your browser. Choose a traveler, build a party and step through the gates." />
+    <meta name="theme-color" content="#0a1422" />
+    <link rel="icon" href="/assets/logo.svg" />
+    <title>Uncanon</title>
+    <meta name="description" content="This wasn’t supposed to happen. Ten rings have scattered across the realms. Choose a traveler and step into a story gone off script." />
     <!-- Chat apps build a shared link's card from these. They need full addresses. -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Anime World" />
-    <meta property="og:title" content="Anime World" />
-    <meta property="og:description" content="Explore anime realms in 3D, right in your browser. Choose a traveler, build a party and step through the gates." />
+    <meta property="og:site_name" content="Uncanon" />
+    <meta property="og:title" content="Uncanon" />
+    <meta property="og:description" content="This wasn’t supposed to happen. Ten rings have scattered across the realms. Choose a traveler and step into a story gone off script." />
     <meta property="og:url" content="https://anime-world.brawlverse-rooms.workers.dev/" />
-    <meta property="og:image" content="https://anime-world.brawlverse-rooms.workers.dev/share.jpg" />
+    <meta property="og:image" content="https://anime-world.brawlverse-rooms.workers.dev/share.jpg?v=uncanon" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Anime World title above a sword, a river valley and a pagoda" />
+    <meta property="og:image:alt" content="Uncanon above a katana and a traveler overlooking a mountain bay at dusk" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="/src/style.css" />
     <!-- Size the crest and cover the village before the entry module loads. -->
@@ -28,29 +28,29 @@
     <script>
       if (new URLSearchParams(location.search).has('gate')) document.documentElement.classList.add('crossing')
     </script>
-    <div id="launch" role="main" aria-label="Anime World">
+    <div id="launch" role="main" aria-label="Uncanon">
       <canvas id="sky" aria-hidden="true"></canvas>
       <div id="petals" aria-hidden="true"></div>
       <div id="brand">
-        <img src="/src/entry/crest.svg" alt="" />
-        <h1><span>Anime</span> <span>World</span></h1>
-        <i aria-hidden="true"></i>
+        <img src="/assets/logo.svg" alt="" />
+        <h1>Uncanon</h1>
+        <p class="tagline">This wasn’t supposed to happen.</p>
       </div>
       <div id="loading">
         <div id="status" role="status">Opening the realms</div>
         <div class="track"><div id="progress"></div></div>
         <button id="retry" hidden>Try again</button>
       </div>
-      <dialog id="opening" aria-label="Anime World opening">
-        <video playsinline muted preload="none" aria-label="The traveler's dream">
+      <dialog id="opening" aria-label="Uncanon opening">
+        <video playsinline preload="none" aria-label="Uncanon opening film">
           <track kind="captions" src="/src/entry/arrival.vtt" srclang="en" label="English" />
         </video>
         <section id="film-summary" aria-labelledby="film-heading" tabindex="0" hidden>
-          <h2 id="film-heading">The traveler’s dream</h2>
-          <p>Moonlight fills a quiet bedroom. A traveler falls asleep watching a screen. A golden blade hangs in the dark, surrounded by ten rings. Each ring holds a different world.</p>
-          <p>Gold cracks spread through the sky. Ships struggle in rough water. People run through walled streets. A vortex opens over a city, and a mountain splits. Whole worlds collide.</p>
-          <p>The traveler falls through the light and lands in a burning village. Across the rubble, a giant steps out of the smoke. The traveler rises to face her.</p>
-          <p>Ten rings surround the words <em>Anime World</em>.</p>
+          <h2 id="film-heading">Uncanon</h2>
+          <p>A traveler lies awake in a moonlit room. In the reflection of a screen, a golden staff appears. Ten rings close around it, each holding a different world.</p>
+          <p>The light fractures. Waves batter a city on the water. People flee through walled streets. A vortex opens over the rooftops as one world breaks into another.</p>
+          <p>The traveler falls through a golden gate and hits the ground in the burning Hidden Leaf Village. A Titan steps out of the smoke. The traveler gets up to face her.</p>
+          <p>Ten rings frame the word <em>Uncanon</em>. The top ring drops into the one below. A metallic click rings out.</p>
         </section>
         <div id="film-status" role="status"></div>
         <div class="film-controls">
@@ -66,6 +66,7 @@
               <path class="silent" d="m16 10 5 5m-5 0 5-5" />
               <path class="audible" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
             </svg>
+            <span>Enable sound</span>
           </button>
           <button id="film-captions" aria-pressed="false" aria-label="English captions" title="English captions">CC</button>
           <button id="film-read" aria-controls="film-summary" aria-expanded="false" aria-label="Read opening" title="Read opening">
@@ -345,7 +346,7 @@
       <form method="dialog">
         <header>
           <div>
-            <small>Anime World</small>
+            <small>Uncanon</small>
             <h2 id="preferences-title">Settings</h2>
           </div>
           <span class="realm"></span>

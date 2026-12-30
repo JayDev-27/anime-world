@@ -1,7 +1,7 @@
 {
-  "name": "anime-world",
+  "name": "uncanon",
   "version": "0.1.0",
-  "description": "A procedural Three.js open-world RPG",
+  "description": "Uncanon · A procedural Three.js open-world RPG",
   "scripts": {
     "test": "node --test 'test/**/*.test.js'",
     "dev": "vite",
@@ -34,7 +34,6 @@
   "dependencies": {
     "@fontsource/cinzel": "^5.3.1",
     "@fontsource/manrope": "^5.3.2",
-    "@fontsource/permanent-marker": "^5.3.1",
     "three": "0.188.0"
   },
   "devDependencies": {

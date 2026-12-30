@@ -1,4 +1,4 @@
-# The music of Anime World
+# The music of Uncanon
 
 Original instrumentals generated on 30 December 2026 in the owner's [Google Flow Music session](https://www.flowmusic.app/session/bce594c1-8b91-4f79-bb0f-2185a5d7e76b) at their request for in-game background playback. Keep the WAV masters in the owner's library. These tracks are separate from character references and the opening film. Distribution remains subject to the owner's Flow terms.
 

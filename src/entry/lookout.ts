@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { mix, positionLocal, smoothstep, texture, vec3 } from 'three/tsl'
 import { untilAborted } from '../shared/realm-life.js'
 import type { travelerAvatar } from '../shared/traveler.js'
 import { ivySprig } from './headland.ts'
@@ -9,18 +10,18 @@ type Pose = ReturnType<typeof travelerAvatar>
 
 // The stage uses the same sitting animation as the valleys and inns. No
 // private copy of the player's meshes, wardrobe or skeleton is maintained.
-export function lookout(scene: T.Scene, signal: AbortSignal) {
+export function lookout(scene: T.Scene, signal: AbortSignal, field: T.Texture) {
   const group = new T.Group()
   group.visible = false
   group.scale.setScalar(1.14)
   scene.add(group)
   const previews = new Map<string, Pose>()
-  const seat = new T.DodecahedronGeometry(1, 4)
+  const seat = new T.DodecahedronGeometry(1, 10)
   const p = seat.getAttribute('position')
   const shades = new Float32Array(3 * p.count)
-  const rock = new T.Color(0x686d7a),
-    gold = new T.Color(0xc4d957),
-    moss = new T.Color(0x55893a)
+  const rock = new T.Color(0x69616d),
+    gold = new T.Color(0x8da64d),
+    moss = new T.Color(0x315540)
   const c = new T.Color()
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -34,28 +35,38 @@ export function lookout(scene: T.Scene, signal: AbortSignal) {
       Math.min(0.485, 0.02 + y * (0.69 + 0.07 * d)),
       0.07 + z * (0.51 + 0.06 * d) * r,
     )
-    const top = T.MathUtils.smoothstep(y + d * 0.62, 0.42, 0.76)
+    const top = T.MathUtils.smoothstep(y + d * 0.53, 0.44, 0.82)
+    const contact = T.MathUtils.smoothstep(Math.hypot(x * 0.59 + 0.19, z * 0.56 + 0.07), 0.04, 0.42)
     c.copy(rock)
       .lerp(moss, top)
       .lerp(gold, top * d)
-      .multiplyScalar(0.58 + 0.68 * d)
+      .multiplyScalar((0.56 + 0.51 * d) * (0.29 + 0.71 * contact))
       .toArray(shades, 3 * i)
   }
   seat.setAttribute('color', new T.BufferAttribute(shades, 3))
   seat.computeVertexNormals()
-  const slab = new T.Mesh(seat, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 }))
+  const lichen = new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.93 })
+  const uv = positionLocal.xz.add(positionLocal.y.mul(0.87))
+  const mossField = texture(field, uv.mul(1.84)).r
+  const grain = texture(field, uv.mul(7.4)).r
+  lichen.colorNode = mix(
+    vec3(0.39, 0.48, 0.52),
+    vec3(1.12, 1.02, 0.82),
+    smoothstep(0.29, 0.67, mossField),
+  ).mul(grain.mul(0.74).add(0.63))
+  const slab = new T.Mesh(seat, lichen)
   slab.castShadow = slab.receiveShadow = true
   group.add(slab)
   const growth = new T.InstancedMesh(
     ivySprig(),
     new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
-    132,
+    244,
   )
   const sprig = new T.Object3D()
   const randomLeaf = random(113)
   for (let i = 0; i < growth.count; i++) {
     const angle = randomLeaf() * 3.65 - 1.15
-    const len = 0.065 + randomLeaf() ** 2 * 0.14
+    const len = 0.056 + randomLeaf() ** 2 * 0.15
     const radius = 0.45 + randomLeaf() * 0.085
     sprig.position.set(
       0.19 + radius * Math.cos(angle),
@@ -63,7 +74,7 @@ export function lookout(scene: T.Scene, signal: AbortSignal) {
       0.07 + radius * Math.sin(angle),
     )
     sprig.rotation.set(-0.16 + randomLeaf() * 0.5, angle * 2, 0.38 * (randomLeaf() - 0.5))
-    sprig.scale.set(0.073, len, 0.067)
+    sprig.scale.set(0.047, len, 0.041)
     sprig.updateMatrix()
     growth.setMatrixAt(i, sprig.matrix)
     growth.setColorAt(i, c.copy(moss).lerp(gold, randomLeaf()))

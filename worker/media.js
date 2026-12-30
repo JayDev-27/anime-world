@@ -3,7 +3,7 @@
 
 // Inside a Worker the file arrives without its length, so it is listed here.
 // test/hosting.test.js compares this with the files.
-export const sizes = { '/media/arrival.mp4': 21522654 }
+export const sizes = { '/media/arrival.mp4': 25213897 }
 
 /** The bytes a Range header asks for, null for the whole file, or false if there are none. */
 export function range(header, size) {

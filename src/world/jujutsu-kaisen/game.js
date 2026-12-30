@@ -69,7 +69,7 @@ const { sin, cos, hypot, atan2, PI, max, min } = Math
 export const portal = { id: 'jjk', x: 0, y: 0, z: 31.8, yaw: PI }
 export const landing = emerge(portal)
 export async function explore() {
-  document.title = 'Anime World · Jujutsu Kaisen'
+  document.title = 'Uncanon · Jujutsu Kaisen'
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.08, 5200)
   const renderer = await device()

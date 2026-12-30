@@ -1,7 +1,6 @@
 <div align="center">
-  <img src="assets/logo.svg" width="96" alt="Anime World ten-ring crest">
-  <h1>Anime World</h1>
-  <p><strong>Ten realms. Ten lost rings. A story you remember differently.</strong></p>
+  <h1><img src="assets/logo.svg" width="35" alt=""> Uncanon</h1>
+  <p><strong>This wasn’t supposed to happen.</strong></p>
   <p>
     <a href="https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml"><img src="https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and browser checks"></a>
     <a href="https://anime-world.brawlverse-rooms.workers.dev/"><img src="https://img.shields.io/badge/Play-Episode_1-d9b573?style=flat" alt="Play Episode 1"></a>
@@ -14,9 +13,10 @@
     <a href="#roadmap">Roadmap</a> ·
     <a href="docs/playing.md">Controls</a>
   </p>
-  <a href="https://anime-world.brawlverse-rooms.workers.dev/media/arrival.mp4"><img src="assets/arrival.gif" width="640" alt="Opening film excerpt showing the rings, the collapsing village and the traveler arriving among the ruins"></a>
-  <p><a href="https://anime-world.brawlverse-rooms.workers.dev/media/arrival.mp4">Watch the full opening with sound · 45 seconds</a></p>
+  <a href="https://anime-world.brawlverse-rooms.workers.dev/"><img src="docs/captures/uncanon/selection.jpg" width="960" alt="The Uncanon title screen at sunset with a katana, the stone arch and Alex above the bay"></a>
 </div>
+
+Start **Play Story** to follow the traveler from the Hidden Leaf to Paradis. **Explore Realms** opens [18 starting locations across 15 worlds](docs/captures/uncanon/realms.jpg). Choose **Auto** in Graphics to apply each location’s lighting and effects. [See the phone layout](docs/captures/uncanon/landscape.jpg).
 
 ## Episode 1 · The Collision of Worlds
 
@@ -25,6 +25,11 @@ You wake up in the ruins of the Hidden Leaf Village. You think you know who atta
 Choose **Alex** or **Anya** in this single-player Three.js RPG. Rescue Hinata, face the village’s questions and earn the Sage’s **Bookmark** ability. Build trust with allies to borrow their forms and techniques. Tsunade’s investigation leads to the first of ten Dimensional Rings.
 
 [Replay the episode without changing your save](https://anime-world.brawlverse-rooms.workers.dev/?rehearse) · [Read the campaign brief](docs/campaign.md)
+
+<div align="center">
+  <a href="https://anime-world.brawlverse-rooms.workers.dev/media/arrival.mp4?v=uncanon-1"><img src="assets/arrival.gif" width="512" alt="Uncanon opening excerpt with the traveler, the burning village and the ten rings"></a>
+  <p><a href="https://anime-world.brawlverse-rooms.workers.dev/media/arrival.mp4?v=uncanon-1">Watch the full opening with sound · 50 seconds</a></p>
+</div>
 
 ## Maps and cast
 
@@ -45,7 +50,7 @@ Follow Market Street to the Hokage Residence, swim across the Naka or head beyon
   </tr>
 </table>
 
-**Episode cast** · The five shinobi on the left are playable in free roam. Hinata and Tsunade appear in the story. Annie joins the Bookmark roster after the duel.
+**Episode cast** · In free roam, open **Characters** to try the shinobi and Annie. Story mode unlocks temporary forms as you meet allies.
 
 <a href="assets/leaf-cast.jpg"><img src="assets/leaf-cast.jpg" width="960" alt="Naruto, Sasuke, Kakashi, Sakura, Itachi, Hinata, Tsunade and human Annie in their in-game outfits"></a>
 
@@ -62,7 +67,7 @@ Ride a Yagara Bull down the canals and out to sea, swim under the quays, climb t
   </tr>
   <tr>
     <td width="50%"><a href="assets/enies-lobby.webp"><img src="assets/enies-lobby.webp" width="480" alt="The green and white courthouse of Enies Lobby at the end of its avenue"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=water-seven&amp;stop=enies-lobby">Enies Lobby</a></td>
-    <td width="50%"><a href="assets/enies-portal.webp"><img src="assets/enies-portal.webp" width="480" alt="The realm portal on the sea edge of the Enies Lobby plaza, past the station"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=water-seven&amp;gate=enies">Realm portal</a></td>
+    <td width="50%"><a href="assets/enies-portal.webp"><img src="assets/enies-portal.webp" width="480" alt="The Enies Lobby sea plaza looking toward the harbour station and distant Water Seven"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=water-seven&amp;gate=enies">Realm portal</a></td>
   </tr>
 </table>
 
@@ -74,7 +79,7 @@ Walk the lantern street, train at the Hashira estates and climb to the snowy rid
 
 <table>
   <tr>
-    <td width="50%"><a href="assets/swordsmith-village.webp"><img src="assets/swordsmith-village.webp" width="480" alt="Inosuke on the lantern street of the Swordsmith Village"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=demon-slayer">Swordsmith Village</a></td>
+    <td width="50%"><a href="assets/swordsmith-village.webp"><img src="assets/swordsmith-village.webp" width="480" alt="Alex on the lantern street through Swordsmith Village"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=demon-slayer">Swordsmith Village</a></td>
     <td width="50%"><a href="assets/swordsmith-gyomei.webp"><img src="assets/swordsmith-gyomei.webp" width="480" alt="Gyomei on the Characters page with his axe, prayer beads and five attacks"></a><br>Gyomei, the Stone Hashira</td>
   </tr>
 </table>
@@ -89,8 +94,8 @@ Walk into the torn banner in the ruined hall near Wisteria Hollow (`?realm=infin
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/infinity-castle-gate.webp" width="480" alt="The Threshold Room of the Infinity Castle looking into endless lit storeys"></td>
-    <td width="50%"><img src="assets/infinity-castle-temple.webp" width="480" alt="The red Lotus Temple across its pond"></td>
+    <td width="50%"><a href="assets/infinity-castle-gate.webp"><img src="assets/infinity-castle-gate.webp" width="480" alt="The Threshold Room of the Infinity Castle looking into endless lit storeys"></a></td>
+    <td width="50%"><a href="assets/infinity-castle-temple.webp"><img src="assets/infinity-castle-temple.webp" width="480" alt="The red Lotus Temple across its pond"></a></td>
   </tr>
 </table>
 
@@ -102,7 +107,7 @@ Take the road from Hage to the walled capital, or press **B** and fly a broom ov
 
 <table>
   <tr>
-    <td width="50%"><a href="assets/clover-broom.webp"><img src="assets/clover-broom.webp" width="480" alt="Anya flying a broom over the forest toward the capital"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=black-clover">Clover Kingdom</a></td>
+    <td width="50%"><a href="assets/clover-broom.webp"><img src="assets/clover-broom.webp" width="480" alt="Alex on a broom above the road outside Hage with Clover Castle ahead"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=black-clover">Clover Kingdom</a></td>
     <td width="50%"><a href="assets/clover-kikka.webp"><img src="assets/clover-kikka.webp" width="480" alt="The timbered houses of Kikka below the walls of the capital"></a><br>Kikka and the capital</td>
   </tr>
 </table>
@@ -111,17 +116,19 @@ Take the road from Hage to the walled capital, or press **B** and fly a broom ov
 
 ### Your party
 
-Outside the story all 21 characters are unlocked. Pick any four, switch with **1–4** and take them to every realm. Alex and Anya can be customized. On a phone, turn it sideways to play.
+Free roam unlocks 142 characters, including Alex and Anya. Search by name, realm or move. Build a party of four and switch with **1–4**. Phones use two slots in landscape. The title screen lets you customize both travelers.
 
-<a href="assets/characters.webp"><img src="assets/characters.webp" width="960" alt="The Characters page showing Inosuke, his attacks and the four party slots"></a>
+<a href="assets/characters.webp"><img src="assets/characters.webp" width="960" alt="The current character picker, moves and four party slots"></a>
 
 ## Roadmap
 
 See the [world folders](src/world/README.md) for map and character ownership.
 
-The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. Naruto has a playable campaign. The other nine campaign worlds and the new Tokyo Ghoul side trip are open for free roam in this checkout. Expand a realm for its status.
+The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) follows ten rings. The campaign now reaches Paradis. Expand a world below to see its current route and an in-game capture.
 
-**01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
+**01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. Hidden Rain is open for free roam via `?realm=rain`. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
+
+<a href="docs/captures/uncanon/hidden-rain.jpg"><img src="docs/captures/uncanon/hidden-rain.jpg" width="640" alt="Rain • Akatsuki Base tower in Hidden Rain under steady rain"></a>
 
 <details>
 <summary><strong>02 · One Piece</strong> — Water Seven and the sea train</summary>
@@ -157,6 +164,8 @@ Open for free roam. [See Soul Society](docs/bleach-review.md).
 
 [Track realm 05 · #63](https://github.com/JayDev-27/anime-world/issues/63)
 
+<a href="docs/captures/uncanon/bleach-north-gate.jpg"><img src="docs/captures/uncanon/bleach-north-gate.jpg" width="640" alt="Seireitei North Gate in Soul Society with Ichigo and cherry trees"></a>
+
 <!-- cast lineup -->
 </details>
 
@@ -167,7 +176,7 @@ Open **Explore Realms → Jujutsu Kaisen** or load `?realm=jujutsu-kaisen`. Spea
 
 [Track realm 06 · #61](https://github.com/JayDev-27/anime-world/issues/61)
 
-[![Shibuya Crossing and station](docs/captures/realm06/shibuya.jpg)](docs/realm-06.md)
+<a href="docs/captures/realm06/shibuya.jpg"><img src="docs/captures/realm06/shibuya.jpg" width="640" alt="Shibuya Crossing and station entrance in Jujutsu Kaisen"></a>
 </details>
 
 <details>
@@ -177,7 +186,7 @@ Open **Explore Realms → Solo Leveling** or load `?realm=solo-leveling`. Start 
 
 [Track realm 07 · #65](https://github.com/JayDev-27/anime-world/issues/65)
 
-[![The Gangnam breach](docs/captures/realm07/solo-gate.jpg)](docs/realm-07.md)
+<a href="docs/captures/realm07/solo-gate.jpg"><img src="docs/captures/realm07/solo-gate.jpg" width="640" alt="The Gangnam Blue Gate breach on the closed avenue in Solo Leveling"></a>
 </details>
 
 <details>
@@ -185,7 +194,7 @@ Open **Explore Realms → Solo Leveling** or load `?realm=solo-leveling`. Start 
 
 Open **Explore Realms → Chainsaw Man** or load `?realm=chainsaw-man`. Walk inside the bureau, follow the red lanterns and visit the café. Use **F** to follow the eighth-floor signs at the hotel. Cross the river beneath the railway to reach the shrine, warehouse and field of doors. **M** lists 22 stops. [Study and route](docs/realm-08.md).
 
-[![Lantern Alley in the rain](docs/captures/realm08/chainsaw-alley.jpg)](docs/realm-08.md)
+<a href="docs/captures/uncanon/chainsaw-man.jpg"><img src="docs/captures/uncanon/chainsaw-man.jpg" width="640" alt="Public Safety Bureau entrance with Denji and Pochita in Chainsaw Man"></a>
 </details>
 
 <details>
@@ -195,7 +204,7 @@ Open **Explore Realms → Dragon Ball** or load `?realm=dragon-ball`. Double-tap
 
 [Track realm 09 · #62](https://github.com/JayDev-27/anime-world/issues/62)
 
-[![Palm Valley and the tower](docs/captures/realm09/dragon-valley.jpg)](docs/realm-09.md)
+<a href="docs/captures/realm09/dragon-valley.jpg"><img src="docs/captures/realm09/dragon-valley.jpg" width="640" alt="Palm Valley and Korin Tower with Goku in Dragon Ball"></a>
 </details>
 
 <details>
@@ -205,36 +214,48 @@ Open **Explore Realms → Attack on Titan** or load `?realm=attack-on-titan`. Th
 
 [Track realm 10 · #66](https://github.com/JayDev-27/anime-world/issues/66)
 
+<a href="docs/captures/uncanon/shiganshina.jpg"><img src="docs/captures/uncanon/shiganshina.jpg" width="640" alt="Shiganshina Market Plaza beneath Wall Maria with Armin in Attack on Titan"></a>
+
 </details>
 
 <details>
 <summary><strong>11 · Tokyo Ghoul</strong> — After the rain</summary>
 
 Open **Explore Realms → Tokyo Ghoul** or load `?realm=tokyo-ghoul`. Start at Anteiku in the 20th Ward. Follow Twentieth Avenue to the blue lift, cross the underground flood hall and emerge in Cochlea. The route also includes the :re roastery, CCG lobby, freight yard and bay. This side trip keeps the ten campaign rings unchanged. [References and layout](docs/realm-11.md).
+
+<a href="docs/captures/uncanon/tokyo-ghoul.jpg"><img src="docs/captures/uncanon/tokyo-ghoul.jpg" width="640" alt="Anteiku Coffee in the rain-slick 20th Ward of Tokyo Ghoul"></a>
 </details>
 
 <details>
 <summary><strong>12 · Fullmetal Alchemist</strong> — The central rail</summary>
 
 Choose **Explore Realms → Fullmetal Alchemist** or open `?realm=fullmetal-alchemist`. Use M for fast travel, F for residents and local transport, and double-tap Space for flight. Visit Central City, Fort Briggs, Resembool, Dublith, Laboratory 5, Ishval, Liore, Xerxes and the Gate of Truth. [Route study](docs/realm-12.md).
+
+<a href="docs/captures/uncanon/fullmetal.jpg"><img src="docs/captures/uncanon/fullmetal.jpg" width="640" alt="Central City Command arch with Edward and Alphonse in Fullmetal Alchemist"></a>
 </details>
 
 <details>
 <summary><strong>13 · Tensura</strong> — The forest charter</summary>
 
 Choose **Explore Realms → Tensura** or open `?realm=tensura`. Use M for fast travel, F for residents and local transport, and double-tap Space for flight. Visit The Jura Tempest Federation and Rimuru City, the forest and cave, Dwargon, Blumund, Falmuth, Lubelius, the Labyrinth, Eurazania and the Forgotten Dragon City. [Route study](docs/realm-13.md).
+
+<a href="docs/captures/uncanon/tensura.jpg"><img src="docs/captures/uncanon/tensura.jpg" width="640" alt="Rimuru City plaza in Tensura with Rimuru"></a>
 </details>
 
 <details>
 <summary><strong>14 · Frieren</strong> — Beyond the plateau</summary>
 
 Choose **Explore Realms → Frieren** or open `?realm=frieren`. Use M for fast travel, F for residents and local transport, and double-tap Space for flight. Visit The Royal Capital, Äußerst, the exam forest, the King’s Tomb, the Village of Swords, the Granat domain, Schwer Mountains, Northern Lands, Northern Plateau and Ende. [Route study](docs/realm-14.md).
+
+<a href="docs/captures/uncanon/frieren.jpg"><img src="docs/captures/uncanon/frieren.jpg" width="640" alt="Royal Capital twin-tower bridge with Frieren"></a>
 </details>
 
 <details>
 <summary><strong>15 · My Hero Academia</strong> — Rescue school</summary>
 
 Choose **Explore Realms → My Hero Academia** or open `?realm=my-hero-academia`. Use M for fast travel, F for residents and local transport, and double-tap Space for flight. Visit U.A. High School, its classroom, roof, residence and track, Musutafu City, the waterfront and the USJ training dome. [Route study](docs/realm-15.md).
+
+<a href="docs/captures/uncanon/my-hero-academia.jpg"><img src="docs/captures/uncanon/my-hero-academia.jpg" width="640" alt="U.A. High School twin glass towers with Deku in My Hero Academia"></a>
 </details>
 
 <!-- For each new gallery, add a linked landscape montage followed by one named cast lineup.
@@ -259,11 +280,11 @@ Open the URL printed by Vite. Run `npm run check` for type checking, lint, tests
 
 Use [Morphora](https://github.com/Arxana04/Morphora) by [Arxana04](https://github.com/Arxana04) to prototype character proportions, adjust height in metres and try outfits on a shared rig. Use the camera presets to compare silhouettes from different angles or export a glTF for review.
 
-For Anime World, share the measurements and front, side and back views with the character team. Build the in-game mesh and animation in Three.js. Morphora runs separately from the game.
+For Uncanon, share the measurements and front, side and back views with the character team. Build the in-game mesh and animation in Three.js. Morphora runs separately from the game.
 
 ## Contributors
 
-<a href="https://github.com/JayDev-27/anime-world/graphs/contributors"><img src="https://contrib.rocks/image?repo=JayDev-27/anime-world" alt="Anime World contributors on GitHub"></a>
+<a href="https://github.com/JayDev-27/anime-world/graphs/contributors"><img src="https://contrib.rocks/image?repo=JayDev-27/anime-world" alt="Uncanon contributors on GitHub"></a>
 
 Repository collaborators · [Arxana04](https://github.com/Arxana04) · [ravindrasinghp933-blip](https://github.com/ravindrasinghp933-blip)
 
@@ -273,6 +294,6 @@ Development assistance · [OpenAI Codex](https://openai.com/codex/)
 
 ## Credits and license
 
-[MIT](LICENSE) covers the original code. The owner supplied the opening film and character references. External artwork, characters, music and brands remain subject to their respective rights. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) use the SIL Open Font License. [Permanent Marker](public/licenses/permanent-marker.txt) by Font Diner uses Apache 2.0. [Three.js](public/licenses/three.txt) uses the MIT license.
+[MIT](LICENSE) covers the original code. The owner supplied the source films and character references. See the [opening and title study](docs/uncanon-opening.md) for the edit, original score and references. External artwork, characters, music and brands remain subject to their respective rights. [Cinzel](public/licenses/cinzel.txt) and [Manrope](public/licenses/manrope.txt) use the SIL Open Font License. [Three.js](public/licenses/three.txt) uses the MIT license.
 
-[Back to top](#anime-world)
+[Back to top](#uncanon)

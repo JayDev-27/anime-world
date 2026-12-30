@@ -225,29 +225,200 @@ export function swifts(scene: T.Scene) {
   }
 }
 
-// Fold the crowns over a branch ridge. Paired tips break the contour in
-// silhouette and darker undergrowth keeps the overlapping tiers distinct.
+// A whole tree is a single instance. The split tips of the lower boughs
+// hang below the spine while the new growth points up to the light.
 export function cypress() {
-  const crown = new Faces()
+  const tree = new Faces()
   const rng = random(92831)
-  for (let i = 0; i < 15; i++) {
-    const angle = i * 2.4
-    const t = i / 16
-    const y = t - 0.5
-    const radius = (0.68 + rng() * 0.49) * (1 - t * 0.83)
-    const x = radius * Math.cos(angle),
-      z = radius * Math.sin(angle)
-    const base: V = [0, y + 0.25, 0],
-      spine: V = [x * 0.62, y + 0.13, z * 0.62]
-    const point: V = [x, y - 0.03 + t * 0.08, z]
+  const peak: V = [0, 1.04, 0]
+  for (let i = 0; i < 5; i++) {
+    const a = (tau * i) / 5,
+      b = (tau * (i + 1)) / 5
+    tree.triangle(
+      [0.052 * Math.cos(a), 0, 0.052 * Math.sin(a)],
+      [0.052 * Math.cos(b), 0, 0.052 * Math.sin(b)],
+      peak,
+      0x835851,
+    )
+  }
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.4 + rng() * 0.44
+    const t = i / 46
+    const y = 0.26 + 0.73 * t
+    const radius = (0.28 + rng() * 0.18) * (1 - t * 0.92) ** 0.83
+    const x = radius * Math.cos(a),
+      z = radius * Math.sin(a)
+    const drop = radius * (0.22 + 0.19 * rng())
+    const p = (out: number, across: number, down: number): V => [
+      x * out - z * across,
+      y - down * drop,
+      z * out + x * across,
+    ]
+    const base = p(0, 0, -0.62),
+      spine = p(0.65, 0, 0.19)
+    const gain = 0.44 + t * 0.53 + rng() * 0.32
+    const tip = p(1.03, 0, 0.68)
     for (const side of [-1, 1]) {
-      const wing: V = [0.57 * x - 0.45 * side * z, y + 0.023, 0.57 * z + 0.45 * side * x]
-      const tip: V = [0.86 * x - 0.41 * side * z, y - 0.091, 0.86 * z + 0.41 * side * x]
-      const gain = 0.67 + t * 0.37 + rng() * 0.21
-      crown.triangle(base, wing, spine, 0xbee7da, gain)
-      crown.triangle(wing, spine, point, 0xdff4c3, gain)
-      crown.triangle(wing, tip, point, 0xe7ffce, gain)
+      const inner = p(0.36, 0.39 * side, 0.44)
+      const wing = p(0.74, 0.24 * side, 0.84)
+      const needles = p(0.86 + 0.1 * rng(), 0.42 * side, 1.36)
+      tree.triangle(base, inner, spine, 0xb6e8ed, gain)
+      tree.triangle(inner, wing, spine, 0xadd7d2, gain)
+      tree.triangle(wing, tip, spine, 0xffe8b7, gain)
+      tree.triangle(inner, needles, wing, 0xc3dfcb, gain * 0.82)
+      tree.triangle(inner, p(0.51, 0.64 * side, 1.7), p(0.33, 0, 0.24), 0xb8cda6, gain)
     }
   }
-  return crown.geometry()
+  return tree.geometry()
+}
+
+// A foreshortened flowering bough frames the view over the pagoda. Each
+// cluster, twig and bud belongs to the same buffer so they move together.
+export function floweringBough() {
+  const tree = new Faces()
+  const rng = random(49018)
+  const bark = 0x361e2c
+  const petals = [0xe28b88, 0xffbdad, 0xffe3c0, 0xf58e8e, 0xd47784]
+  const add = (a: V, x: number, y: number, z: number): V => [a[0] + x, a[1] + y, a[2] + z]
+  function twig(a: V, b: V, base: number, tip: number) {
+    const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
+    const dx = -Math.sin(angle),
+      dy = Math.cos(angle)
+    const edge = (p: V, r: number, i: number) => {
+      const c = Math.cos((i * tau) / 5)
+      return add(p, dx * c * r, dy * c * r, r * Math.sin((i * tau) / 5))
+    }
+    for (let i = 0; i < 5; i++)
+      tree.quad(
+        edge(a, base, i),
+        edge(a, base, i + 1),
+        edge(b, tip, i + 1),
+        edge(b, tip, i),
+        bark,
+        0.37 + 0.31 * i,
+      )
+  }
+  function flower(p: V, size: number, light: number) {
+    const colour = petals[Math.floor(rng() * petals.length)]
+    const start = rng() * tau
+    const tilt = 0.6 + rng() * 0.38
+    for (let i = 0; i < 5; i++) {
+      const a = start + (i * tau) / 5
+      const x = Math.cos(a) * size,
+        y = Math.sin(a) * size
+      const at = (r: number, w: number) =>
+        add(p, x * r + y * w, (y * r - x * w) * tilt, (x * r + y * w) * (1 - tilt) + w * w * size)
+      const left = at(0.63, -0.48),
+        right = at(0.63, 0.48)
+      const u = at(1.03, -0.21),
+        v = at(0.95, 0.21)
+      tree.triangle(p, left, right, colour, 0.59 * light)
+      tree.quad(left, u, v, right, colour, light * (0.87 + rng() * 0.26))
+    }
+    tree.triangle(
+      add(p, size * 0.18, 0, 0.004),
+      add(p, -size * 0.16, size * 0.24, 0.006),
+      add(p, -size * 0.18, -size * 0.23, 0.006),
+      0xffba58,
+      light,
+    )
+  }
+  function spray(b: V, size: number) {
+    for (let j = 0; j < 14; j++) {
+      const a = rng() * tau,
+        r = size * (0.24 + 0.91 * rng())
+      const x = Math.cos(a) * r,
+        y = Math.sin(a) * r
+      const z = (rng() - 0.5) * size * 1.7
+      const p = add(b, x, y, z)
+      const light = (0.51 - 1.36 * y + z) * (0.42 + rng() * 0.62)
+      if (j < 4) {
+        const tip = add(b, x * 1.62, y * 1.5, z)
+        const side = add(p, -y * 0.33, x * 0.33, 0.011)
+        tree.triangle(b, side, tip, 0x453847, light * 1.25)
+        tree.triangle(b, add(p, y * 0.28, -x * 0.28, 0), tip, 0x874549, light * 1.12)
+      } else {
+        flower(p, (0.018 + rng() * 0.031) * (0.6 + size * 3.6), light)
+      }
+    }
+  }
+  function fork(p: V, angle: number, length: number, thickness: number, branch: number) {
+    const segments = branch ? 4 : 7
+    let point = p
+    for (let i = 0; i < segments; i++) {
+      const t = (i + 1) / segments
+      const heading = angle + 0.56 * (rng() - 0.5)
+      const segment = length / segments
+      const next = add(
+        point,
+        -Math.cos(heading) * segment,
+        Math.sin(heading) * segment,
+        segment * (rng() - 0.58) * 0.55,
+      )
+      const radius = (a: number) => 0.002 + thickness * (1 - 0.86 * a)
+      twig(point, next, radius(t - 1 / segments), radius(t))
+      if (branch < 2) {
+        fork(
+          next,
+          angle + (i % 2 ? 1 : -1) * (0.44 + 0.95 * rng()),
+          (0.66 + rng() * 0.48) * (branch ? 0.25 : 0.57),
+          thickness * 0.31,
+          branch + 1,
+        )
+      } else if (i > 0 && (i === 3 || rng() > 0.47)) spray(next, 0.044 + rng() * 0.115)
+      point = next
+    }
+  }
+  fork([0.18, -0.34, -0.06], 0.32, 2.17, 0.078, 0)
+  return tree.geometry()
+}
+
+// Thin stone mouldings and ten brass settings follow the arch's voussoirs.
+// The vine roots sit just above the outer rail, leaving the inner rail worn.
+export function archInlay() {
+  const face = new Faces()
+  const rng = random(761)
+  const at = (angle: number, radius: number, z: number): V => [
+    radius * Math.cos(angle),
+    4.5 + radius * Math.sin(angle),
+    z,
+  ]
+  for (let i = 0; i < 21; i++) {
+    const from = ((i + 0.041) * Math.PI) / 21
+    const to = ((i + 0.959) * Math.PI) / 21
+    const shade = 0.65 + rng() * 0.48
+    for (const radius of [6.28, 7.35]) {
+      const p = (w: number, z: number) => at(from, radius + w, z)
+      const q = (w: number, z: number) => at(to, radius + w, z)
+      face.quad(p(-0.105, 1.77), q(-0.105, 1.77), q(-0.063, 1.99), p(-0.063, 1.99), 0x352e3c, shade)
+      face.quad(p(-0.063, 1.99), q(-0.063, 1.99), q(0.064, 1.99), p(0.064, 1.99), 0x595061, shade)
+      face.quad(p(0.064, 1.99), q(0.064, 1.99), q(0.095, 1.79), p(0.095, 1.79), 0x99847b, shade)
+      face.quad(p(-0.057, 2), q(-0.057, 2), q(-0.022, 2), p(-0.022, 2), 0xc99c5d, shade)
+    }
+    const a = (from + to) * 0.5
+    const point = (u: number, v: number, z = 2) => at(a + u / 6.8, 6.805 + v, z)
+    face.quad(point(-0.112, 0), point(0, -0.199), point(0.112, 0), point(0, 0.199), 0x382d33, shade)
+    if (i % 2 === 0) continue
+    face.quad(
+      point(-0.055, 0, 2.02),
+      point(0, -0.101, 2.02),
+      point(0.055, 0, 2.02),
+      point(0, 0.101, 2.02),
+      0xf5b963,
+      shade,
+    )
+    for (let j = 0; j < 22; j++) {
+      const ring = (n: number, r: number) =>
+        point(r * Math.cos((n * tau) / 22), r * Math.sin((n * tau) / 22))
+      face.quad(
+        ring(j, 0.226),
+        ring(j, 0.26),
+        ring(j + 1, 0.26),
+        ring(j + 1, 0.226),
+        0xba8444,
+        shade * (0.91 + 0.32 * Math.cos((tau * j) / 22)),
+      )
+    }
+  }
+  return face.mesh(false)
 }

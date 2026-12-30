@@ -40,6 +40,7 @@ let browser
 try {
   browser = await chromium.launch({
     channel: 'chrome',
+    executablePath: env.TEST_BROWSER,
     args: env.CI ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--enable-gpu'],
   })
   // Inspect the first paint without allowing the entry module to fix it.
@@ -52,7 +53,17 @@ try {
     ]) {
       await shell.setViewportSize(viewport)
       assert.deepEqual(await shell.locator('#launch').boundingBox(), { x: 0, y: 0, ...viewport })
-      assert.equal(await shell.locator('#brand img').isVisible(), false)
+      assert.equal(await shell.title(), 'Uncanon')
+      assert.ok(await shell.locator('#brand img').isVisible())
+      assert.equal(await shell.locator('#brand h1').textContent(), 'Uncanon')
+      assert.equal(
+        await shell.locator('#brand .tagline').textContent(),
+        'This wasn’t supposed to happen.',
+      )
+      const name = await shell.locator('#brand').boundingBox()
+      const loading = await shell.locator('#loading').boundingBox()
+      assert.ok(name.x >= 0 && name.x + name.width <= viewport.width)
+      assert.ok(name.y + name.height < loading.y)
       assert.equal(await shell.locator('#hud').isVisible(), false)
       assert.ok(await shell.locator('#loading').isVisible())
       if (argv.includes('--capture'))
@@ -110,15 +121,21 @@ try {
       await shot('film-summary')
       await page.keyboard.press('Escape')
     } else {
+      const silent = await opening.evaluate((v) => v.muted)
+      if (silent) assert.ok(await page.locator('#film-sound span').isVisible())
       if ((await page.getAttribute('#film-captions', 'aria-pressed')) === 'false')
         await page.click('#film-captions')
       await page.waitForFunction(() => document.querySelector('#opening video').currentTime > 0.3)
-      assert.ok(await opening.evaluate((v) => v.muted && v.textTracks[0].mode === 'showing'))
+      assert.ok(await opening.evaluate((v) => v.textTracks[0].mode === 'showing' && v.volume > 0))
       await shot('film-caption')
     }
     await page.locator('#film-skip').click()
     await page.locator('#enter').waitFor()
     assert.ok(await page.locator('#brand img').isVisible())
+    const brand = await page.locator('#brand').boundingBox()
+    const travelers = await page.locator('.traveler-row').boundingBox()
+    assert.ok(brand.y + brand.height <= travelers.y)
+    assert.ok((await page.locator('#replay').boundingBox()).y < viewport.height)
     const selected = page.locator('[role=radio][aria-checked=true]')
     assert.equal(await selected.innerText().then((s) => s.toLowerCase()), 'alex')
     await page.keyboard.press('m')

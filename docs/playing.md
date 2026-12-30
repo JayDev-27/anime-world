@@ -1,8 +1,8 @@
 # Player guide
 
-Choose **Alex** or **Anya** and press **Play Story** to start [Episode 1 · The Collision of Worlds](episode-one.md). Your browser saves a checkpoint for each traveler. The film plays once per tab. Use **Replay intro** on the selection screen to watch again. The [mission replay](https://anime-world.brawlverse-rooms.workers.dev/?rehearse) leaves your regular saves untouched.
+Choose **Alex** or **Anya** and press **Play Story** to start [Episode 1 · The Collision of Worlds](episode-one.md). Your browser saves a checkpoint for each traveler. The film plays once per tab. Use **Replay Intro** on the selection screen to watch again. The [mission replay](https://anime-world.brawlverse-rooms.workers.dev/?rehearse) leaves your regular saves untouched.
 
-The film starts muted. Use **CC** for English captions, the book button for a text version, or **Skip** to go straight to traveler selection. With reduced motion or light flashes disabled, playback waits for you to press Play. Replaying the film doesn't change your checkpoint.
+The 50-second Uncanon opening uses your master volume. If the browser requires a gesture for audio, choose **Enable sound**. You can mute or unmute the film with the speaker button. Use **CC** for English captions, the book button for a text version, or **Skip** to go straight to traveler selection. With reduced motion or light flashes disabled, playback waits for you to press Play. On phones the film waits until you turn to landscape. Turning the phone upright during playback pauses it. Replaying the film doesn't change your checkpoint.
 
 ## Finding your way
 
@@ -31,7 +31,7 @@ Open **Settings** from the title, the sliders button or **Esc** during play. In 
 
 [![The rescue on Market Street](captures/street/jump.jpg)](street-rescue.md)
 
-[![Choose Alex or Anya in the meadow](captures/realm-light/launch/selection.jpg)](realm-light-results.md)
+[![Choose Alex or Anya in the meadow](captures/uncanon/selection.jpg)](uncanon-opening.md)
 
 | Start here | Try this |
 | --- | --- |

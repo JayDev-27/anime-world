@@ -417,7 +417,10 @@ html.touch {
     padding: 24px;
     text-align: center;
     color: #fff6e2;
-    background: radial-gradient(circle at 50% 40%, #2c3768, #12172d);
+    background:
+      radial-gradient(ellipse at 50% 36%, #23445f88, transparent 56%),
+      radial-gradient(ellipse at 50% 104%, #b6764938, transparent 43%),
+      linear-gradient(155deg, #080f19, #101f30 56%, #07101d);
     font:
       600 15px/1.5 Manrope,
       system-ui,
@@ -427,8 +430,12 @@ html.touch {
 #rotate i {
   width: 58px;
   height: 100px;
-  border: 3px solid #ffd98d;
+  border: 2px solid #ffe5aa;
   border-radius: 12px;
+  background:
+    url(../../assets/logo.svg) center / 32px no-repeat,
+    #09152a;
+  box-shadow: 0 0 24px #ffd89f24;
   animation: tip-over 2.6s ease-in-out infinite;
 }
 @keyframes tip-over {
@@ -455,11 +462,11 @@ html.touch {
   height: auto;
   min-height: 44px;
   padding: 10px 24px;
-  color: #1c2340;
+  color: #231c19;
   font: inherit;
   border: 0;
   border-radius: 24px;
-  background: #ffd98d;
+  background: linear-gradient(#fff6d4, #edc989);
 }
 #rotate:focus {
   outline: none;

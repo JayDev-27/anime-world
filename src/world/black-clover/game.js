@@ -72,7 +72,7 @@ const depth = (x, z) => (z > 280 ? max(0, -ground(x, z)) : 0)
 const afloat = (x, z) => smooth(depth(x, z), 0.85, 1.4)
 
 export async function explore() {
-  document.title = 'Anime World · Clover Kingdom'
+  document.title = 'Uncanon · Clover Kingdom'
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.08, 2600)
   const renderer = await device()

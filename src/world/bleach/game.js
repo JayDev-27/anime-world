@@ -49,7 +49,7 @@ export const landing = emerge(portal)
 const places = stops.map(({ id, name, x, z, yaw }) => [id, name, x, z, yaw])
 
 export async function explore() {
-  document.title = 'Anime World · Soul Society'
+  document.title = 'Uncanon · Soul Society'
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.08, 5200)
   const renderer = await device()

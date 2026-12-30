@@ -125,6 +125,27 @@
   border: 1px solid #b8ab928f;
   border-radius: 26px;
 }
+#crossing-veil .passage-name {
+  display: flex;
+  align-items: center;
+  gap: 0.54em;
+  width: max-content;
+  margin: auto;
+  padding: 0 1.1em;
+  transform: translateY(-50%);
+  background: #faf9f6;
+  color: #58442a;
+  text-transform: uppercase;
+  font: 600 clamp(12px, 1.7dvh, 22px)/1.1 Cinzel, Georgia, serif;
+  letter-spacing: 0.18em;
+}
+#crossing-veil .passage-name::before {
+  content: '';
+  width: 1.42em;
+  height: 1.42em;
+  background: #98703e;
+  mask: url(../../assets/logo.svg) center / contain no-repeat;
+}
 #crossing-veil b {
   position: absolute;
   width: 10px;

@@ -5,6 +5,7 @@ import console from 'node:console'
 import process from 'node:process'
 import {chromium} from './chrome.mjs'
 import {destination, destinationName, graphicsFor} from '../src/entry/realm-looks.js'
+import {realms} from '../src/shared/realm-path.js'
 
 // Navigate through the actual title links in a single tab. Preserve the
 // opening, exit controls and selected graphics profile across destinations.
@@ -87,6 +88,7 @@ async function visit(id){
  await wait(680)
  result.url=await p.evaluate(()=>location.search)
  result.title=await p.title()
+ assert.match(result.title,/^Uncanon · .+/,id.name+' page title')
  result.scene=await scene()
  assert.equal(result.scene.width,viewport.width,id.name+' width')
  assert.equal(result.scene.height,viewport.height,id.name+' height')
@@ -138,6 +140,7 @@ async function visit(id){
    result.exit='browser'
  }
  await p.locator('#realm-list').waitFor({timeout:110000})
+ assert.equal(await p.title(),'Uncanon')
  result.back=true
  await save()
 }
@@ -160,7 +163,10 @@ try{
  }))
  console.log('menu',report.titleMs,report.menu.map(a=>a.slug+(a.within?'':'!')).join(','))
  await save()
- assert.equal(report.menu.length,17)
+ // Enies Lobby and Open Sea share the Water Seven entry. Compare the
+ // actual links with every distinct title route, detecting duplicates too.
+ const slugs=new Set(Object.values(realms).map(realm=>new URLSearchParams(realm[4]).get('realm')||'leaf'))
+ assert.deepEqual(report.menu.map(a=>a.slug).sort(),[...slugs].sort())
  assert.ok(report.menu.every(a=>a.within))
  let first=true
  for(const id of report.menu){

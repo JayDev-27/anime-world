@@ -24,7 +24,6 @@ import { setupCompanion } from './companion.ts'
 import { openCreator } from './creator.js'
 import { setAlly } from '../shared/allies.js'
 import { meadow } from './meadow.ts'
-import '@fontsource/permanent-marker/latin-400.css'
 import './title.css'
 import './readability.css'
 import './explorer.css'
@@ -64,7 +63,7 @@ async function open(world, slot) {
     }
   }
   stage.onkeydown = null
-  document.title = 'Anime World · Hidden Leaf Village'
+  document.title = 'Uncanon · Hidden Leaf Village'
   playRealmMusic('leaf')
   world.play(slot?.id)
   mountExpedition('leaf',transfer)
@@ -273,8 +272,8 @@ async function start() {
   const title = !direct && !skip
   // The story begins as the chosen traveler.
   if (title) setAlly(null)
-  // Start the world module, wardrobe and texture worker together. The title
-  // paints as soon as its own GPU is ready, even on a slow world download.
+  // Start the scene, wardrobe and texture worker together. On first visit
+  // keep the quiet loading mark until the film begins, even on a slow link.
   const progress = (width, label) => {
     if (signal.aborted) return
     find('status').textContent = label
@@ -327,13 +326,14 @@ async function start() {
   } catch {
     /* Storage is optional */
   }
-  if (title && !seen && !params.has('rehearse')) preloadOpening()
+  const intro = title && !seen && !params.has('rehearse')
+  if (intro) preloadOpening()
   progress(12, title ? 'Opening the realms' : 'Preparing the village')
   const preview = title
     ? Promise.all([
         meadow(find('sky'), signal, () => preferences.steady).then((show) => {
           if (signal.aborted) return
-          stage.classList.add('painted')
+          if (!intro) stage.classList.add('painted')
           progress(42, 'Gathering the travelers')
           return show
         }),
@@ -355,7 +355,7 @@ async function start() {
   if (title) {
     for (let i = 0; i < 32; i++) {
       const p = document.createElement('i')
-      p.style.cssText = `left:${(i * 73) % 115}%;animation-duration:${9 + (i % 9)}s;animation-delay:-${i * 3.7}s;scale:${0.35 + (i % 6) / 5}`
+      p.style.cssText = `left:${(i * 73) % 115 - 14}%;animation-duration:${9 + (i % 9)}s;animation-delay:-${i * 3.7}s;scale:${0.35 + (i % 6) / 5}`
       find('petals').append(p)
     }
     // Keep the game's global shortcuts out of the entry UI.
@@ -378,8 +378,9 @@ async function start() {
   find('progress').style.width = '100%'
   find('status').textContent = 'Ready to explore'
   await paint()
-  if (!seen && !params.has('rehearse')) {
+  if (intro) {
     await showOpening()
+    stage.classList.add('painted')
     try {
       sessionStorage.setItem('aw:opening', '1')
     } catch {
@@ -413,7 +414,7 @@ const modules = {
 async function startPreview(game, id){
   playRealmMusic(id)
   if (id === 'sand'){
-    document.title = 'Anime World · Hidden Sand'
+    document.title = 'Uncanon · Hidden Sand'
     return game.start()
   }
   if (modules[id] === sea&&!game.province) await game.sail()
@@ -496,7 +497,7 @@ async function transfer(href, back = false, titleChoice) {
     document.body.dataset.traveler = slot
     delete document.body.dataset.travelerModel
     delete document.body.dataset.castawayModel
-    document.title = 'Anime World · ' + realms[id][0]
+    document.title = 'Uncanon · ' + realms[id][0]
     configureSettings()
     if (id === 'leaf'&&!game.province) await open(await game.village())
     else await startPreview(game,id)

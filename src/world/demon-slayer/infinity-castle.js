@@ -55,7 +55,7 @@ const places = stops.map(({ id, name, x, z, yaw }) => [id, name, x, z, yaw])
  * depends on where the feet already are, so a ramp can pass over a gallery.
  */
 export async function explore() {
-  document.title = 'Anime World · Infinity Castle'
+  document.title = 'Uncanon · Infinity Castle'
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.08, 1000)
   const renderer = await device()

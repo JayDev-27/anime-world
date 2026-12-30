@@ -786,7 +786,7 @@ export async function sail() {
       sun.target.position.x = stop * 760
       sun.position.x = stop * 760 - 259
       renderer.shadowMap.needsUpdate = true
-      document.title = 'Anime World · ' + (stop ? 'Enies Lobby' : 'Water Seven')
+      document.title = 'Uncanon · ' + (stop ? 'Enies Lobby' : 'Water Seven')
     },
     () => {
       reset()
@@ -997,7 +997,7 @@ export async function sail() {
         land(0)
         renderer.shadowMap.needsUpdate = true
         history.replaceState(null, '', '?realm=water-seven&gate=water&traveler=' + travelerSlot())
-        document.title = 'Anime World · Water Seven'
+        document.title = 'Uncanon · Water Seven'
         backdrop.dispose()
         backdrop = null
         find('.guides').hidden = grounded = false
@@ -1401,7 +1401,7 @@ export async function sail() {
         sun.target.position.x = stop * 760
         sun.position.x = stop * 760 - 259
         renderer.shadowMap.needsUpdate = true
-        document.title = 'Anime World · ' + (stop ? 'Enies Lobby' : 'Water Seven')
+        document.title = 'Uncanon · ' + (stop ? 'Enies Lobby' : 'Water Seven')
       }
       if (boat.merry) viewSwitch.hidden = !voyage.helming
       if (boat.merry && voyage.helming) write(viewSwitch, voyage.close ? 'V · Whole ship' : 'V · Bow lookout')
@@ -1719,10 +1719,10 @@ export async function sail() {
     sun.target.position.x = 760
   }
   document.title = encounter
-    ? 'Anime World · Open Sea'
+    ? 'Uncanon · Open Sea'
     : stop
-      ? 'Anime World · Enies Lobby'
-      : 'Anime World · Water Seven'
+      ? 'Uncanon · Enies Lobby'
+      : 'Uncanon · Water Seven'
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, root)
   if (start.has('clean')) root.hidden = true

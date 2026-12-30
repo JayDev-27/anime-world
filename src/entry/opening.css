@@ -30,7 +30,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   cursor: pointer;
   opacity: 0;
@@ -61,8 +61,7 @@
   gap: 12px;
   pointer-events: none;
 }
-#launch #opening button,
-#launch #replay {
+#launch #opening button {
   height: 44px;
   width: 44px;
   border: 1px solid #ffdf9f8a;
@@ -76,8 +75,7 @@
   letter-spacing: 0.05em;
   pointer-events: auto;
 }
-#launch #opening button:is(:hover, :focus-visible),
-#launch #replay:is(:hover, :focus-visible) {
+#launch #opening button:is(:hover, :focus-visible) {
   border-color: #ffe0a1;
   background: #172443;
 }
@@ -120,36 +118,88 @@
 #film-progress::-webkit-progress-value {
   background: #f3d08d;
 }
-#launch #replay {
-  position: fixed;
-  right: 3vw;
-  bottom: 3dvh;
+#opening .film-controls,
+#film-progress {
+  transition: opacity 0.38s ease;
+}
+#opening.idle:not(.paused, .reading) #film-progress,
+#opening.idle:not(.paused, .reading, .offer-sound) .film-controls {
+  opacity: 0;
+}
+#launch #opening.idle .film-controls button {
+  pointer-events: none;
+}
+/* An autoplay denial is the only case where the player didn't choose
+   silence. Keep one way to start the score as the other controls fade. */
+#opening.idle.offer-sound .film-controls {
+  background: none;
+}
+#opening.idle.offer-sound .film-controls button:not(#film-sound) {
+  opacity: 0;
+}
+#launch #opening.idle.offer-sound #film-sound {
+  pointer-events: auto;
+}
+#film-sound span {
+  display: none;
+}
+#launch #opening.offer-sound #film-sound {
+  gap: 8px;
   width: auto;
-  font-size: 12px;
-  padding: 0 18px;
+  padding: 0 15px;
+  background: #ffe8b6;
+  color: #142132;
+  border-color: #fff7dc;
+  font:
+    700 14px Manrope,
+    sans-serif;
+  letter-spacing: 0;
 }
-@media (max-aspect-ratio: 4/5), (max-width: 630px) {
-  #launch #replay {
-    right: 50%;
-    transform: translateX(50%);
-    bottom: 2dvh;
-    height: 38px;
+#opening.offer-sound #film-sound span {
+  display: inline;
+}
+#launch #opening #film-sound:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#opening.manual.paused:not(.reading) #film-status {
+  clip-path: none;
+  inset: auto 5% max(80px, 12dvh);
+  width: auto;
+  height: auto;
+  line-height: 1.5;
+  text-shadow: 0 1px 3px #000;
+  white-space: normal;
+}
+@media (max-width: 510px) {
+  #launch #opening.offer-sound #film-sound {
+    width: 42px;
+    padding: 0;
+  }
+  #opening.offer-sound #film-sound span {
+    position: absolute;
+    bottom: calc(100% + 9px);
+    width: max-content;
+    color: #ffe8b6;
+    text-shadow: 0 1px 4px #000;
   }
 }
-@media (max-height: 550px) and (min-aspect-ratio: 1/1) {
-  #launch #replay {
-    right: 2vw;
-    bottom: auto;
-    top: 1dvh;
-    transform: none;
-    font-size: 10px;
-    height: 32px;
+@keyframes return-to-meadow {
+  from {
+    background: #03070a;
+  }
+  to {
+    background: transparent;
   }
 }
-#launch #replay {
-  z-index: 2;
+#launch.film-ended::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  animation: return-to-meadow 0.7s ease-out both;
 }
-
 #opening video::cue {
   color: white;
   font:
@@ -176,7 +226,7 @@
   width: min(92%, 45em);
   border-block: 1px solid #cbb691;
   overflow: auto;
-  background: linear-gradient(148deg, #30365f, #1c2142);
+  background: linear-gradient(148deg, #1c3043, #0c1422);
   text-align: left;
   padding: 0.9em clamp(17px, 3vw, 54px);
   color: #faf9ff;

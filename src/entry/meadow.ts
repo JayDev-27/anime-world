@@ -20,9 +20,11 @@ import {
   vec3,
 } from 'three/tsl'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { horizon } from './horizon.ts'
+import { katana } from './katana.ts'
 import { lookout } from './lookout.ts'
 import type { travelerAvatar } from '../shared/traveler.js'
-import { cypress, ivySprig, swifts, watchtower } from './headland.ts'
+import { archInlay, cypress, floweringBough, ivySprig, swifts, watchtower } from './headland.ts'
 import { device } from '../render/device.ts'
 import { meadowLight } from '../render/air.js'
 import { random } from '../shared/math.js'
@@ -46,9 +48,10 @@ export async function meadow(
   camera.lookAt(0, 3.32, 0)
   const rng = random(31290)
   const time = uniform(0)
+  const sunAcross = uniform(-0.415)
   const clouds = surface('sky')
-  const sun = new T.DirectionalLight(0xfff1c4, 2.55)
-  sun.position.set(-6, 10, -3)
+  const sun = new T.DirectionalLight(0xffca80, 3.05)
+  sun.position.set(-5.2, 6.1, -8.4)
   sun.target.position.set(0, 1.7, 1.1)
   renderer.shadowMap.enabled = true
   sun.castShadow = true
@@ -60,8 +63,8 @@ export async function meadow(
   sun.shadow.radius = 2
   sun.shadow.autoUpdate = false
   sun.shadow.needsUpdate = true
-  scene.add(sun.target, sun, new T.HemisphereLight(0xfff9ff, 0x8f96d2, 1.98))
-  scene.fog = new T.FogExp2(0xacdcff, 0.0086)
+  scene.add(sun.target, sun, new T.HemisphereLight(0xc8d9ff, 0x7a5375, 1.21))
+  scene.fog = new T.FogExp2(0xc6a4b5, 0.0103)
   function mesh(g: T.BufferGeometry, m: T.Material, group: T.Object3D = scene) {
     const object = new T.Mesh(g, m)
     group.add(object)
@@ -71,67 +74,55 @@ export async function meadow(
   sky.colorNode = Fn(() => {
     const d = positionGeometry.normalize()
     const h = d.y.max(0)
-    const base = mix(vec3(0.52, 0.92, 1.26), vec3(0.009, 0.14, 0.62), h.mul(-10).exp().oneMinus())
-    const p = d.xz
-      .div(h.add(0.125))
-      .mul(0.115)
-      .add(vec2(time.mul(0.0014), 0.04))
-    const field = texture(clouds, p).r
-    const whorl = texture(clouds, p.mul(2.7).add(time.mul(0.0005))).r
-    const form = field
-      .add(whorl.mul(0.24))
-      .add(texture(clouds, p.mul(11)).r.mul(0.085))
-      .add(d.x.abs().mul(0.085))
-      .sub(smoothstep(0.08, 0.34, h).mul(0.09))
-    const occlusion = texture(clouds, p.add(vec2(0.014, 0.003))).r
-    const edge = field
-      .sub(occlusion)
-      .mul(3.85)
-      .add(form.mul(0.6))
-      .add(whorl.sub(0.5).mul(0.38))
-      .clamp()
-    const cloud = mix(
-      vec3(0.32, 0.53, 0.91),
-      vec3(1.38, 1.3, 1.24),
-      smoothstep(0.1, 0.74, edge),
-    ).add(smoothstep(0.72, 0.82, form).mul(0.17))
-    // Billowing banks around the shoulders of the title. Different flow
-    // speeds keep the rippled silver lining separate from the high cloud.
     const view = d.xy.div(d.z.negate().max(0.2))
-    const coast = view.x.abs()
-    const drift = view.mul(vec2(0.76, 1.1)).add(vec2(time.mul(0.0017), 0.263))
-    const body = texture(clouds, drift).r
-    const curl = texture(clouds, drift.mul(3.8).add(vec2(0.4, time.mul(0.0021)))).r
-    const foam = texture(clouds, drift.mul(13.9)).r
-    const rim = body.sub(texture(clouds, drift.add(vec2(-0.015, 0.028))).r)
-    const stack = body
-      .add(curl.mul(0.42))
-      .add(foam.mul(0.19))
-      .add(smoothstep(0.22, 0.78, coast).mul(0.23))
-      .sub(view.y.mul(0.47))
-    const front = smoothstep(0.928, 0.99, stack)
-      .mul(smoothstep(0.013, 0.073, view.y))
-      .mul(smoothstep(0.12, 0.43, coast).mul(0.69).add(0.31))
-    const billow = mix(
-      vec3(0.38, 0.62, 0.91),
-      vec3(1.26, 1.31, 1.31),
-      smoothstep(-0.06, 0.16, rim.add(curl.sub(0.4).mul(0.18))),
-    ).add(vec3(0.39, 0.35, 0.27).mul(smoothstep(0.961, 1.012, stack).oneMinus()))
-    const light = d.dot(vec3(-0.49, 0.32, -1).normalize()).max(0)
-    const gap = smoothstep(0.06, 0.45, coast).mul(0.74).add(0.26)
-    return mix(
-      mix(
-        base,
-        cloud,
-        smoothstep(0.686, 0.737, form)
-          .mul(smoothstep(0.01, 0.078, h))
-          .mul(gap),
-      ),
-      billow,
-      front,
-    ).add(vec3(1, 0.88, 0.65).mul(light.pow(32).mul(0.28).add(light.pow(700).mul(0.88))))
+    const distance = view.sub(vec2(sunAcross, 0.091)).length()
+    const facing = distance.mul(-2.15).exp()
+    const height = h.add(facing.mul(-0.052))
+    const haze = mix(vec3(1.5, 0.48, 0.22), vec3(0.27, 0.23, 0.38), smoothstep(0, 0.15, height))
+    const zenith = mix(
+      vec3(0.036, 0.094, 0.226),
+      vec3(0.005, 0.016, 0.061),
+      smoothstep(0.15, 0.39, h),
+    )
+    const base = mix(haze, zenith, smoothstep(0.058, 0.285, height))
+
+    // Wisps and storm fronts travel on two different wind layers. Light
+    // spills around a bank's lower lip before the sky deepens overhead.
+    const high = view.mul(vec2(0.39, 1.46)).add(vec2(time.mul(-0.0011), 0.27))
+    const veil = texture(clouds, high).r.add(texture(clouds, high.mul(3.9)).r.mul(0.19))
+    const form = view.mul(vec2(0.62, 1.18)).add(vec2(time.mul(-0.0016), 0.28))
+    const bank = texture(clouds, form).r
+    const curl = texture(clouds, form.mul(3.7).add(vec2(0.4, time.mul(0.002)))).r
+    const mist = texture(clouds, form.mul(14.6)).r
+    const gradient = bank.sub(texture(clouds, form.add(vec2(-0.0048, 0.013))).r)
+    const stack = bank
+      .add(curl.mul(0.38))
+      .add(mist.mul(0.16))
+      .add(smoothstep(0.13, 0.72, view.x.abs()).mul(0.14))
+      .sub(view.y.mul(0.55))
+    const mask = smoothstep(0.827, 0.928, stack).mul(smoothstep(-0.02, 0.048, view.y))
+    const shadow = mix(
+      vec3(0.19, 0.088, 0.14),
+      vec3(0.042, 0.056, 0.118),
+      smoothstep(0.06, 0.29, h),
+    )
+    const amber = mix(vec3(0.93, 0.26, 0.13), vec3(2.3, 1.21, 0.41), facing)
+    const rims = smoothstep(0.86, 1.04, stack)
+      .oneMinus()
+      .add(gradient.mul(3.5))
+      .add(curl.sub(0.5).mul(0.32))
+      .clamp()
+    const sunward = smoothstep(0.012, 0.28, height).oneMinus().mul(0.91).add(0.09)
+    const cloud = mix(shadow, amber, rims.mul(sunward))
+    const wisp = smoothstep(0.54, 0.92, veil).mul(sunward).mul(0.58)
+    const glow = distance.mul(-8).exp().mul(1.34).add(distance.mul(-23).exp().mul(1.8))
+    const sunDisk = smoothstep(0.025, 0.028, distance).oneMinus().mul(4.8)
+    return mix(base.add(amber.mul(wisp)), cloud, mask)
+      .add(vec3(1, 0.5, 0.17).mul(glow))
+      .add(vec3(1, 0.9, 0.65).mul(sunDisk))
   })()
   mesh(new T.SphereGeometry(460, 48, 32), sky)
+  scene.add(horizon())
   // Each low cape has its own grassy crown, broken stone face and surf.
   const capes = [
     [-21, -29, 14, 9, 5.9],
@@ -143,9 +134,9 @@ export async function meadow(
   const sea = new T.MeshBasicNodeMaterial()
   sea.colorNode = Fn(() => {
     const p = positionWorld.xz
-    const chop = texture(clouds, p.mul(vec2(0.016, 0.18)).add(time.mul(0.017))).r
-    const layer = texture(clouds, p.mul(vec2(0.032, 0.057)).sub(vec2(time.mul(0.008), 0))).r
-    const glint = smoothstep(0.698, 0.776, chop.add(layer.sub(0.38).mul(0.14)))
+    const chop = texture(clouds, p.mul(vec2(0.053, 0.32)).add(time.mul(0.017))).r
+    const layer = texture(clouds, p.mul(vec2(0.088, 0.11)).sub(vec2(time.mul(0.008), 0))).r
+    const glint = smoothstep(0.649, 0.778, chop.add(layer.sub(0.38).mul(0.14)))
       .add(smoothstep(0.62, 0.78, chop).mul(0.18))
       .mul(smoothstep(46, 92, p.y.negate()).oneMinus())
       .mul(smoothstep(0, 23, p.x.negate()).add(0.4))
@@ -156,21 +147,50 @@ export async function meadow(
       const foam = smoothstep(0, 0.07, radius.sub(0.92).sub(chop.mul(0.091)).abs()).oneMinus()
       shallows.addAssign(beach.mul(vec3(0.012, 0.36, 0.17)).add(vec3(0.63, 0.84, 0.75).mul(foam)))
     }
-    return mix(vec3(0.017, 0.45, 0.67), vec3(0.024, 0.19, 0.49), smoothstep(10, 90, p.y.negate()))
-      .add(shallows)
+    return mix(
+      vec3(0.007, 0.137, 0.201),
+      vec3(0.237, 0.127, 0.232),
+      smoothstep(10, 90, p.y.negate()),
+    )
+      .add(shallows.mul(0.53))
       .mul(layer.mul(0.32).add(0.86))
-      .add(vec3(0.54, 0.89, 0.99).mul(glint))
+      .add(vec3(0.8, 0.6, 0.47).mul(glint))
+      .add(
+        vec3(0.37, 0.54, 0.68).mul(
+          smoothstep(0.56, 0.79, chop).mul(p.sub(vec2(12, -34)).length().mul(-0.19).exp()),
+        ),
+      )
+      .add(
+        vec3(1.22, 0.44, 0.16).mul(
+          p.x
+            .div(p.y.negate().add(8))
+            .add(0.28)
+            .add(chop.sub(0.5).mul(0.63))
+            .abs()
+            .mul(-10)
+            .exp()
+            .mul(layer.mul(1.7)),
+        ),
+      )
   })()
   const water = mesh(new T.PlaneGeometry(800, 800), sea)
   water.rotation.x = -Math.PI / 2
   water.position.y = -5
   const ground = new T.MeshLambertNodeMaterial({ vertexColors: true, side: T.DoubleSide })
-  const slopeUV = positionWorld.xz.add(positionWorld.y.mul(vec2(0.31, -0.32)))
+  const slopeUV = positionWorld.xz.add(positionWorld.y.mul(vec2(0.087, -0.52)))
   const wash = texture(clouds, slopeUV.mul(0.052)).r
   const fleck = texture(clouds, slopeUV.mul(0.32)).r
   ground.colorNode = vec3(0.68, 0.76, 0.89)
     .add(smoothstep(0.32, 0.58, wash).mul(vec3(0.36, 0.32, 0.15)))
     .add(fleck.mul(0.34))
+  const sediment = texture(clouds, slopeUV.mul(vec2(0.44, 1.71))).r
+  const fracture = texture(clouds, slopeUV.mul(vec2(0.25, 0.08))).r
+  ground.colorNode = ground.colorNode.mul(
+    sediment
+      .mul(0.39)
+      .add(0.61)
+      .add(smoothstep(0.43, 0.59, fracture).mul(0.21)),
+  )
   const rock = new T.MeshLambertNodeMaterial({ vertexColors: true, flatShading: true })
   const stoneUV = positionWorld.xy.add(positionWorld.z.mul(0.36))
   const fissure = texture(clouds, stoneUV.mul(vec2(0.16, 0.05))).r
@@ -213,15 +233,22 @@ export async function meadow(
         const ridge = Math.max(0, 1 - Math.abs(z) * 0.071)
         const fall = T.MathUtils.smoothstep(Math.abs(x - 6 * side), 8 + i * 6, 42 + i * 10)
         const cliffs = fbm(x * 0.105 + i * 44, z * 0.088)
+        // A saddle in the western ridge opens a sightline through the gate.
+        const azimuth = -x / (8 - z - z0)
+        const saddle =
+          T.MathUtils.smoothstep(azimuth, 0.315, 0.49) *
+          (1 - T.MathUtils.smoothstep(azimuth, 0.57, 0.81))
         return (
-          -8 + ridge ** 0.64 * (2.1 + fall * (6 + i * 3 + cliffs * (16 + 5 * i))) + 1.43 * cliffs
+          -8 +
+          ridge ** 0.64 * (2.1 + fall * (1 - 0.68 * saddle) * (6 + i * 3 + cliffs * (16 + 5 * i))) +
+          1.43 * cliffs
         )
       },
       (x, y, z, slope) => {
         const sunny = noise(x * 0.23, z * 0.19) + 0.23 * fbm(x * 0.7, z * 0.9)
         return color
-          .setHex(slope < 0.55 ? 0x536382 : 0x24755c)
-          .lerp(new T.Color(slope < 0.55 ? 0xa9ab8c : 0xb3d844), sunny * 0.72)
+          .setHex(slope < 0.55 ? 0x38457b : 0x1f5265)
+          .lerp(new T.Color(slope < 0.55 ? 0x887997 : 0x8daa88), sunny * 0.72)
           .multiplyScalar(0.8 + 0.3 * noise(x, z))
       },
     )
@@ -250,8 +277,8 @@ export async function meadow(
         const speckle = 0.19 + 0.65 * fbm(u * 0.41, v * 0.57) + 0.095 * seam
         const top = slope > 0.7 && y > -4.2
         return color
-          .setHex(top ? 0x26735a : 0x354366)
-          .lerp(headlandTint.setHex(top ? 0xcad749 : 0xc7bd9e), speckle)
+          .setHex(top ? 0x194354 : 0x2a3859)
+          .lerp(headlandTint.setHex(top ? 0x96aa64 : 0x997f7c), speckle)
           .multiplyScalar(0.85 + 0.28 * noise(u, v))
       },
     )
@@ -266,16 +293,18 @@ export async function meadow(
     const wave = texture(clouds, flow.mul(vec2(3.91, 0.17)).sub(vec2(0, time.mul(0.34)))).r
     const edge = smoothstep(0.29, 0.5, flow.x.sub(0.5).abs())
     const froth = smoothstep(0.69, 0.84, flow.y).mul(smoothstep(0.89, 1, flow.y).oneMinus())
-    const streak = smoothstep(0.46, 0.77, ribbon.mul(0.76).add(wave.mul(0.32)))
+    const streak = smoothstep(0.3, 0.75, ribbon.mul(0.76).add(wave.mul(0.32)))
     return mix(
-      vec3(0.09, 0.51, 0.67),
-      vec3(1.24, 1.45, 1.46),
-      streak.add(froth.mul(0.64)).add(edge.mul(0.27)).clamp(),
+      vec3(0.01, 0.057, 0.137),
+      vec3(0.56, 0.76, 0.95),
+      streak.mul(0.81).add(froth.mul(0.43)).add(edge.mul(0.15)).clamp(),
     )
   })()
   for (const [width, at] of [
     [0.68, 11.72],
-    [0.14, 13.16],
+    [0.17, 13.16],
+    [0.055, 12.66],
+    [0.041, 10.91],
   ]) {
     const segments = 24,
       steps = 84
@@ -285,18 +314,39 @@ export async function meadow(
     for (let i = 0; i < position.count; i++) {
       const t = Math.floor(i / (segments + 1)) / steps,
         u = (i % (segments + 1)) / segments
-      const sheet = Math.sin(t * 5.8) * 0.17
+      const sheet = Math.sin(t * 5.8) * 0.17 + (noise(t * 26, at + u) - 0.5) * 0.1
       const x = at + sheet + (2 * u - 1) * width * (0.7 + 0.36 * t + 2.2 * t ** 9)
-      const z = -43.5 + t * 10.15
-      const y = Math.max(-4.965 + u * 0.016, crown(x - 27, z + 43, 23, 10, 6.1, -43) + 0.29)
+      const z = -43.5 + t * 10.15 + Math.sin(32 * u) * 0.033
+      const y = Math.max(-4.965 + u * 0.016, crown(x - 27, z + 43, 23, 10, 6.1, -43) + 0.17)
       position.setXYZ(i, x, y, z)
       coords.setXY(i, u, t)
     }
     mesh(g, cascade)
   }
+  // Mist and broken highlights soften the join from sheet to sea. Use
+  // world-space ripples so the spray stays fixed to the impact point.
+  const spray = new T.MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+  })
+  const plume = uv().sub(vec2(0.5, 0.16)).mul(vec2(1.97, 1.33))
+  const vapor = texture(
+    clouds,
+    uv()
+      .mul(0.69)
+      .sub(vec2(time.mul(0.022), time.mul(0.15))),
+  ).r
+  spray.colorNode = vec3(0.69, 0.85, 1.1).mul(vapor.mul(0.52).add(0.61))
+  spray.opacityNode = smoothstep(0.04, 0.91, plume.length().sub(vapor.sub(0.5).mul(0.53)))
+    .oneMinus()
+    .mul(smoothstep(0.02, 0.19, uv().y))
+    .mul(0.7)
+  mesh(new T.PlaneGeometry(6.9, 3.72), spray).position.set(11.76, -3.65, -33.67)
   // Broken, ivy-capped arch. Each stone has a distinct keystone profile.
   const ruin = new T.Group()
   scene.add(ruin)
+  ruin.add(archInlay())
   const stones: T.BufferGeometry[] = []
   function stone(
     x: number,
@@ -324,7 +374,7 @@ export async function meadow(
     stones.push(g)
   }
   for (const sign of [-1, 1])
-    for (let i = 0; i < 9; i++) {
+    for (let i = -5; i < 9; i++) {
       stone(
         sign * (6.95 + 0.07 * (9 - i)),
         i * 1.12 - 5,
@@ -355,13 +405,16 @@ export async function meadow(
     Math.max(0, 2.26 - Math.abs(x - 0.3)) ** 2 * 0.85 -
     0.22 * Math.max(0, -z)
   const bank = terrain(24, 14, 192, 112, verge, (x, y, z) =>
-    color.setHex(0x245540).lerp(new T.Color(0x98bd38), fbm(x, z)),
+    color.setHex(0x193945).lerp(new T.Color(0x628445), fbm(x, z)),
   )
   const positions: number[] = [],
     colors: number[] = [],
     bend: number[] = [],
     indices: number[] = []
-  const bloomColors = [0xfff7d2, 0xefecff, 0xffb336, 0xb1acff, 0xf9d6fa]
+  const bloomColors = [0xfffaee, 0xfff1d5, 0xfba13a, 0xc6baff, 0xffb9bc]
+  const blossom = random(5183)
+  const straw = new T.Color(0xbad978)
+  const pollen = new T.Color(0xffb020).multiplyScalar(1.65)
   function vertex(x: number, y: number, z: number, c: T.Color, s: number) {
     positions.push(x, y, z)
     colors.push(c.r, c.g, c.b)
@@ -376,19 +429,19 @@ export async function meadow(
     if (Math.abs(x) > (8 - z) * 1.21) continue
     const light = fbm(x * 0.89, z * 0.8)
     const size = 0.105 + 0.37 * light
-    const flower = light > 0.37 && rng() > 0.94
+    const flower = light > 0.37 && rng() > 0.929
     for (let j = 0; j < 4; j++) {
       const xx = x + rng() * 0.16,
         zz = z + rng() * 0.17,
         y = verge(xx, zz) - 0.04
-      const h = size * (0.47 + rng() * 0.78)
-      const w = h * (0.031 + 0.056 * rng()),
-        dx = h * (rng() - 0.74)
+      const h = size * (0.47 + rng() * 0.78) + (flower && j === 0 ? 0.058 : 0)
+      const w = h * (0.017 + 0.042 * rng()),
+        dx = h * (rng() - 0.57 - 0.19 * Math.sin(2 * x + z))
       const a = positions.length / 3
-      bottom.setHex(0x103528).multiplyScalar(0.32 + light)
+      bottom.setHex(0x0b282f).multiplyScalar(0.32 + light)
       top
-        .setHex(0x2c852a)
-        .lerp(new T.Color(0xdbfa63), Math.min(1, light * 1.32 + rng() * 0.3))
+        .setHex(0x187054)
+        .lerp(straw, Math.min(1, light * 1.32 + rng() * 0.3))
         .multiplyScalar(0.62 + rng() * 0.51)
       vertex(xx - w, y, zz, bottom, 0)
       vertex(xx + w, y, zz, bottom, 0)
@@ -399,18 +452,50 @@ export async function meadow(
       indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2, a + 2, a + 3, a + 4)
       if (flower && j === 0) {
         const center = xx + dx,
-          yy = y + h,
-          r = 0.026 + rng() * 0.044
-        top.setHex(bloomColors[Math.floor(5 * rng())]).multiplyScalar(1.43)
-        for (let k = 0; k < 5; k++) {
+          yy = y + h
+        const r = 0.022 + blossom() * 0.032
+        const lean = 0.38 + 0.5 * blossom()
+        const turn = blossom() - 0.5
+        const petals = blossom() > 0.58 ? 5 : 8
+        top.setHex(bloomColors[Math.floor(5 * blossom())]).multiplyScalar(2.38)
+        const core = positions.length / 3
+        vertex(center, yy + 0.005, zz + 0.008, pollen, h)
+        for (let k = 0; k < petals; k++) {
           const b = positions.length / 3,
-            t = k * 1.256 + xx,
-            u = r * Math.cos(t),
+            t = (k * Math.PI * 2) / petals + xx
+          const u = r * Math.cos(t),
             v = r * Math.sin(t)
-          vertex(center, yy, zz, color.setHex(0xfdae35), h)
-          vertex(center + u - v * 0.58, yy + v + u * 0.58, zz - 0.015, top, h)
-          vertex(center + u + v * 0.58, yy + v - u * 0.58, zz - 0.015, top, h)
-          indices.push(b, b + 2, b + 1)
+          const across = 2.35 / petals,
+            tip = 0.84 + blossom() * 0.24
+          for (let j = 0; j < 6; j++) {
+            const a = j === 0 ? 0.24 : j === 5 ? tip : j === 1 || j === 2 ? 0.6 : tip * 0.9
+            const width =
+              (j === 0 || j === 5 ? 0 : j % 2 ? -1 : 1) * (j < 3 ? across : across * 0.73)
+            const x1 = u * a + v * width,
+              y1 = v * a - u * width
+            vertex(
+              center + x1,
+              yy + y1 * lean + r * a * 0.18,
+              zz - y1 * (1 - lean) + x1 * turn + width * width * r,
+              j === 0 ? pollen : top,
+              h,
+            )
+          }
+          indices.push(
+            b,
+            b + 1,
+            b + 2,
+            b + 1,
+            b + 3,
+            b + 2,
+            b + 2,
+            b + 3,
+            b + 4,
+            b + 3,
+            b + 5,
+            b + 4,
+          )
+          indices.push(core, b, core + 1 + ((k + 1) % petals) * 6)
         }
       }
     }
@@ -435,45 +520,60 @@ export async function meadow(
   const gust = sin(positionWorld.x.mul(1.3).add(positionWorld.z.mul(2.1)).add(time.mul(1.65)))
   const dapples = texture(clouds, positionWorld.xz.mul(0.19).add(vec2(time.mul(0.019), 0))).r
   const sheen = smoothstep(0.34, 0.71, dapples.add(gust.mul(0.17)))
-  meadow.colorNode = mix(vec3(0.53, 0.71, 0.9), vec3(1.28, 1.1, 0.83), sheen)
+  meadow.colorNode = mix(vec3(0.3, 0.57, 0.77), vec3(1.62, 1.07, 0.81), sheen)
+  // Thin petals scatter the last light even when their face points away.
+  const pigment = attribute('color', 'vec3')
+  meadow.emissiveNode = pigment.mul(smoothstep(0.82, 1.86, pigment.r.max(pigment.b))).mul(0.23)
   const blades = mesh(grass, meadow)
   bank.receiveShadow = blades.receiveShadow = true
   // Broken ribbons of cypress follow the slopes, leaving the bay readable.
-  const trees = new T.InstancedMesh(
-    cypress(),
-    new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }),
-    5400,
-  )
-  const dummy = new T.Object3D()
-  for (let i = 0; i < 1800; i++) {
-    const side = i % 2 ? 1 : -1
-    const x = side * ((side > 0 ? 9.05 : 7.24) + rng() * 33)
-    const z = -12 - rng() * 11
-    const rise = (Math.abs(x) - 6) * 0.41
-    const hill = -4 + rise + fbm(x * 0.22, z * 0.28) * 3
-    const size = 0.35 + rng() ** 2 * 1.68
-    for (let j = 0; j < 3; j++) {
-      dummy.position.set(x, hill - 0.55 + j * size * 0.32, z)
-      dummy.rotation.y = 10 * rng()
-      dummy.scale.set(size * (0.63 - 0.13 * j), size * (1.45 - 0.2 * j), size * 0.63)
-      dummy.updateMatrix()
-      trees.setMatrixAt(i * 3 + j, dummy.matrix)
-      trees.setColorAt(
-        i * 3 + j,
-        color.setHex(0x165059).lerp(new T.Color(0x80b348), 0.14 * j + 0.47 * rng()),
-      )
-    }
-  }
-  scene.add(trees)
+  const foothillHeight = (x: number, z: number) =>
+    -5.6 + (Math.abs(x) - 6) * 0.41 + fbm(x * 0.22, z * 0.28) * 3.2
   const foothill = terrain(
     90,
     18,
     164,
     42,
-    (x, z) => -5.6 + (Math.abs(x) - 6) * 0.41 + fbm(x * 0.22, (z - 17) * 0.28) * 3.2,
-    (x, y, z) => color.setHex(0x214e5c).lerp(new T.Color(0x62a347), noise(x * 0.28, z * 0.32)),
+    (x, z) => foothillHeight(x, z - 17),
+    (x, y, z) => color.setHex(0x123744).lerp(new T.Color(0x536c5a), noise(x * 0.28, z * 0.32)),
   )
   foothill.position.z = -17
+  const forest = random(22944)
+  const trees = new T.InstancedMesh(
+    cypress(),
+    new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }),
+    1470,
+  )
+  const dummy = new T.Object3D()
+  const newGrowth = new T.Color(0x578377)
+  let planted = 0
+  for (let i = 0; i < trees.count; i++) {
+    const side = i % 2 ? 1 : -1
+    const far = i >= 1080
+    let x, y, z, size
+    if (far) {
+      const [cx, cz, w, d, h] = capes[i % 3]
+      x = cx + (forest() - 0.5) * w * 1.46
+      z = cz + (forest() - 0.58) * d
+      y = crown(x - cx, z - cz, w, d, h, cz)
+      if (y < -1.22 || (Math.abs(x - 12) < 1.8 && z > -47)) continue
+      size = 0.35 + forest() * 1.83
+    } else {
+      x = side * ((side > 0 ? 8.92 : 7.54) + forest() * 21)
+      z = -11 - forest() * 14
+      y = foothillHeight(x, z)
+      size = 1.38 + forest() ** 2 * 3.23
+    }
+    dummy.position.set(x, y - 0.21, z)
+    dummy.rotation.set((forest() - 0.5) * 0.18, 10 * forest(), (forest() - 0.5) * 0.14)
+    const radius = size * (0.38 + forest() * 0.29)
+    dummy.scale.set(radius, size, radius)
+    dummy.updateMatrix()
+    trees.setMatrixAt(planted, dummy.matrix)
+    trees.setColorAt(planted++, color.setHex(0x082335).lerp(newGrowth, 0.1 + forest() * 0.7))
+  }
+  trees.count = planted
+  scene.add(trees)
   const ivy = new T.InstancedMesh(
     ivySprig(),
     new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
@@ -529,17 +629,22 @@ export async function meadow(
         .lerp(new T.Color(slope > 0.59 ? 0xb5d957 : 0x9d9171), fbm(x, z)),
   )
   tower.add(islet)
-  const blade = relic()
+  const bough = new T.MeshBasicNodeMaterial({ vertexColors: true, side: T.DoubleSide })
+  const wind = time.mul(1.28).add(positionGeometry.x.mul(2.67))
+  bough.positionNode = positionLocal.add(
+    vec3(cos(wind).mul(-0.016), sin(wind).mul(0.029), sin(wind.mul(0.62)).mul(0.02)).mul(
+      positionGeometry.x.abs(),
+    ),
+  )
+  const blossoms = mesh(floweringBough(), bough)
+  const { root: blade, animate: glint } = katana()
   scene.add(blade)
-  blade.traverse((o) => {
-    if (o instanceof T.Mesh && !o.material.transparent) o.castShadow = true
-  })
-  const traveler = lookout(scene, signal)
+  const traveler = lookout(scene, signal, clouds)
   const fly = swifts(scene)
   fly(0)
   const canvasPass = pass(scene, camera, { samples: 4 })
   const daylight = canvasPass.getTextureNode('output')
-  const glow = bloom(daylight, 0.21, 0.45, 1.11)
+  const glow = bloom(daylight, 0.24, 0.5, 1.03)
   const sunlight = meadowLight(canvasPass, camera, sun)
   const pipeline = new T.RenderPipeline(
     renderer,
@@ -549,37 +654,70 @@ export async function meadow(
   function resize() {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
+    // Frame the setting sun through the portal on phones and wide displays.
+    sunAcross.value = -Math.min(0.598, camera.aspect * 0.24)
     traveler.position(camera.aspect, verge)
-    const x = -Math.min(3.95, camera.aspect * 1.5)
+    blossoms.position.set(2.445 * camera.aspect, 5.69, 2.4)
+    blossoms.scale.setScalar(Math.min(1.12, camera.aspect * 0.57))
+    const x = -Math.min(4.12, camera.aspect * 1.55)
     const spread = Math.min(1, camera.aspect / 1.05)
     bank.scale.x = blades.scale.x = spread
     blade.position.set(x, verge(x / spread, 1.32) - 0.25, 1.32)
     sun.shadow.needsUpdate = true
-    blade.scale.setScalar(Math.min(0.96, 0.2 + camera.aspect * 0.5))
-    ruin.position.x = -Math.min(19, 8.45 * camera.aspect)
-    ruin.scale.setScalar(Math.min(1, 0.58 + 0.38 * camera.aspect))
+    blade.scale.setScalar(Math.min(0.96, 0.32 + camera.aspect * 0.4))
+    const format = T.MathUtils.smoothstep(camera.aspect, 0.48, 1.86)
+    ruin.position.x = -Math.min(24.6, 9.56 * camera.aspect + 1.12 * (1 - format))
+    ruin.scale.setScalar(Math.min(1, 0.565 + 0.271 * camera.aspect))
+    ruin.scale.x *= 0.79 + 0.08 * format
     tower.position.x = Math.min(22, 9.48 * camera.aspect)
     tower.position.y = -3.2 + (tower.position.x - 6) * 0.41
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.setSize(innerWidth, innerHeight, false)
     pipeline.render()
   }
+  // Translate the lens a few centimetres without turning it. The sky stays
+  // still and the nearer silk and blossom tips move more than the far shore.
+  const target = new T.Vector2()
+  window.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType !== 'mouse' || steady()) return
+      target.set(
+        (event.clientX / innerWidth - 0.5) * 0.13,
+        (0.5 - event.clientY / innerHeight) * 0.06,
+      )
+    },
+    { signal },
+  )
   const timer = new T.Timer()
   timer.connect(document)
   let frame = 0
   const due = pace()
+  let moving = false
   function draw(t: number) {
     timer.update(t)
-    if (
-      !document.hidden &&
-      !steady() &&
-      !document.querySelector('#opening[open]') &&
-      due(t, !document.querySelector('#launch.ready'))
-    ) {
-      time.value = timer.getElapsed()
-      fly(timer.getElapsed())
-      traveler.animate(timer.getElapsed())
-      pipeline.render()
+    if (!document.hidden && !document.querySelector('#opening[open]')) {
+      if (steady()) {
+        if (moving) {
+          camera.position.set(0, 3.65, 8)
+          glint(time.value, false)
+          pipeline.render()
+          moving = false
+        }
+      } else if (due(t, !document.querySelector('#launch.ready'))) {
+        // Freeze the scene clock during the film. Replaying it must not
+        // advance the wind, birds and traveler by fifty seconds at once.
+        const dt = Math.min(timer.getDelta(), 0.05)
+        time.value += dt
+        const k = 1 - Math.exp(-dt * 3.6)
+        camera.position.x += (target.x - camera.position.x) * k
+        camera.position.y += (3.65 + target.y - camera.position.y) * k
+        glint(time.value, !document.body.classList.contains('quiet-lights'))
+        fly(time.value)
+        traveler.animate(time.value)
+        pipeline.render()
+        moving = true
+      }
     }
     frame = requestAnimationFrame(draw)
   }
@@ -611,160 +749,4 @@ export async function meadow(
     sun.shadow.needsUpdate = true
     pipeline.render()
   }
-}
-
-function relic() {
-  const root = new T.Group()
-  const plate = (points: number[][], base: number, z: number, thickness = 0.032) => {
-    const shape = new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)))
-    const g = new T.ExtrudeGeometry(shape, {
-      depth: thickness,
-      bevelSegments: 1,
-      bevelSize: 0.009,
-      bevelThickness: 0.014,
-    })
-    const core = base === 0xb3ffff
-    const m = new T.Mesh(
-      g,
-      new T.MeshLambertMaterial({
-        color: base,
-        emissive: core ? 0x86efff : base === 0xffc173 ? 0x603206 : 0x000000,
-        emissiveIntensity: core ? 4.9 : 0.62,
-      }),
-    )
-    m.position.z = z
-    root.add(m)
-  }
-  const dark = 0x373453,
-    gold = 0xffc173,
-    edge = 0xe2faff
-  plate(
-    [
-      [0, -0.12],
-      [-0.17, 0.33],
-      [-0.216, 1.91],
-      [0, 2.28],
-      [0.216, 1.91],
-      [0.17, 0.33],
-    ],
-    dark,
-    0,
-    0.08,
-  )
-  for (const sign of [-1, 1]) {
-    plate(
-      [
-        [0, 0],
-        [sign * 0.149, 0.33],
-        [sign * 0.191, 1.9],
-        [0, 2.175],
-      ],
-      sign < 0 ? edge : 0x8a97cd,
-      0.09,
-    )
-    plate(
-      [
-        [0, 1.66],
-        [sign * 0.19, 2.08],
-        [sign * 0.48, 2.29],
-        [sign * 0.62, 2.26],
-        [sign * 0.4, 1.974],
-        [sign * 0.19, 1.92],
-      ],
-      dark,
-      0.19,
-    )
-    plate(
-      [
-        [sign * 0.09, 1.91],
-        [sign * 0.22, 2.065],
-        [sign * 0.59, 2.27],
-        [sign * 0.34, 1.994],
-      ],
-      gold,
-      0.238,
-    )
-  }
-  plate(
-    [
-      [-0.035, 0.48],
-      [-0.09, 1.96],
-      [0, 2.13],
-      [0.09, 1.96],
-      [0.035, 0.48],
-      [0, 0.2],
-    ],
-    0x504e8f,
-    0.132,
-  )
-  plate(
-    [
-      [0, 0.38],
-      [-0.028, 1.88],
-      [0, 2.03],
-      [0.028, 1.88],
-    ],
-    0xb3ffff,
-    0.173,
-  )
-  plate(
-    [
-      [-0.059, 2.1],
-      [-0.068, 2.97],
-      [0.068, 2.97],
-      [0.059, 2.1],
-    ],
-    dark,
-    0,
-    0.13,
-  )
-  for (let i = 0; i < 8; i++)
-    plate(
-      [
-        [-0.07, 2.19 + 0.1 * i],
-        [0.07, 2.23 + 0.1 * i],
-        [0.07, 2.25 + 0.1 * i],
-        [-0.07, 2.21 + 0.1 * i],
-      ],
-      gold,
-      0.14,
-      0.004,
-    )
-  for (const [y, r] of [
-    [2.08, 0.217],
-    [2.08, 0.292],
-    [3, 0.135],
-  ]) {
-    const torus = new T.Mesh(
-      new T.TorusGeometry(r, r * 0.14, 8, 64),
-      new T.MeshLambertMaterial({ color: gold, emissive: 0x945012 }),
-    )
-    torus.position.set(0, y, 0.319)
-    root.add(torus)
-    const gem = new T.Mesh(
-      new T.OctahedronGeometry(0.117),
-      new T.MeshLambertMaterial({ color: 0xa291ff, emissive: 0x674aff, emissiveIntensity: 3.1 }),
-    )
-    gem.position.set(0, y, 0.333)
-    gem.scale.set(0.8, 1.5, 0.8)
-    root.add(gem)
-  }
-  for (const sign of [-1, 1]) {
-    const orbit = new T.Mesh(
-      new T.TorusGeometry(0.417, 0.0095, 8, 80),
-      new T.MeshBasicMaterial({
-        color: new T.Color(1.58, 2.88, 4.1),
-        transparent: true,
-        opacity: 0.88,
-        blending: T.AdditiveBlending,
-        depthWrite: false,
-      }),
-    )
-    orbit.position.set(0, 2.08 + sign * 0.058, 0.19)
-    orbit.rotation.set(1.32, 0.18, sign * 0.4, 'ZXY')
-    orbit.scale.y = 0.79
-    root.add(orbit)
-  }
-  root.rotation.set(0, 0.26, 0.161)
-  return root
 }

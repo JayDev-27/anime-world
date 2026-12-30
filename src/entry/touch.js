@@ -272,7 +272,7 @@ function rotation() {
   panel.id = 'rotate'
   panel.setAttribute('aria-label', 'Turn your phone sideways')
   panel.innerHTML = `<i aria-hidden="true"></i><h2>Turn your phone sideways</h2>
-    <p>Anime World plays in landscape only.</p>
+    <p>Uncanon plays in landscape only.</p>
     <button type="button">Go fullscreen</button>`
   const turn = panel.querySelector('button')
   turn.hidden = !document.fullscreenEnabled

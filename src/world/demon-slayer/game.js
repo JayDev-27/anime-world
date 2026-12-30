@@ -59,7 +59,7 @@ import { leapTarget, mantle, nearestBank, plunge } from '../../shared/mantle.js'
 import './valley.css'
 
 export async function explore() {
-  document.title = 'Anime World · Swordsmith Village'
+  document.title = 'Uncanon · Swordsmith Village'
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.06, 450)
   const renderer = await device()

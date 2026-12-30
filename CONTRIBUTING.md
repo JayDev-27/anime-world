@@ -1,4 +1,4 @@
-# Contributing to Anime World
+# Contributing to Uncanon
 
 Start with the [player guide](docs/playing.md), [campaign brief](docs/campaign.md) and [roadmap](docs/roadmap.md). Read [AGENTS.md](AGENTS.md) for the project’s production and handoff conventions.
 

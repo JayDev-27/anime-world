@@ -90,7 +90,7 @@ export function passageArt(id: keyof typeof tips, name: string, outer = false) {
     .join('')
   return (
     corners +
-    '<div class="seal-frame" aria-hidden="true"><b></b><b></b><b></b><b></b></div>' +
+    '<div class="seal-frame" aria-hidden="true"><b></b><b></b><b></b><b></b><span class="passage-name">Uncanon</span></div>' +
     '<div class="passage-art"><div class="destination-crest" aria-hidden="true">' +
     crest(id) +
     '</div><div class="travel-tip" role="status"><strong>' +
