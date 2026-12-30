@@ -375,7 +375,16 @@ export const cast = [
   },
   {
     id: 'katsuki-bakugo', bangs: cuts.dynamight, name: 'Katsuki Bakugo', role: 'Dynamight · Class 1-A', cm: 172, skin: 0xf7bf9f, hair: 0xffe0a4,
-    spikes: 76, shards: true, volume: 1.06, length: 66, sweep: 0.11, chin: 1.04, jaw: 0.97, bangY: -7, headSize: 1.016,
+    tufts: {
+      edge: [
+        [-175, 5], [-153, 35, 57], [-195, 49, -77], [-167, 72], [-183, 101, 44],
+        [-153, 132], [-131, 172, -41], [-99, 169, 69], [-86, 217], [-47, 196, 63], [-27, 234],
+        [12, 201, 51], [47, 213], [55, 198, -88], [116, 198], [108, 158, 86], [167, 155],
+        [155, 111], [193, 99, -39], [168, 75, 41], [197, 54], [154, 41, 61], [158, 7],
+      ],
+      back: [[199, -115], [166, -171, -15, 11], [103, -218, 23], [24, -218, 14, 11], [-57, -188], [-102, -125, -4, 7]], width: 23, lean: 0.15, scatter: 1.35,
+    },
+    spikes: 76, volume: 1.06, length: 66, sweep: 0.11, chin: 1.04, jaw: 0.97, bangY: -7, headSize: 1.016,
     face: { iris: 0xe42a16, width: 27, height: 9, size: 6.8, tilt: 0.24, fierce: 0.18, browY: 17,
       brows: 0xb19062, smile: -2, mouth: 18, lash: 2.5 },
     top: carbon, pants: 0x292931, baggy: 0.7, tucked: 435, stance: 1.13, glove: 0x272633, shoe: carbon, sole: orange,

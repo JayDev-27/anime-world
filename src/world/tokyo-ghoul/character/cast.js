@@ -100,9 +100,16 @@ function rabbit({ h, t, pelvis, limbs }, d) {
 
 function hide({ t, h, limbs, pelvis }) {
   const grass = 0x388452
-  h.ball(0x673b23, [0, 152, 7], [72, 30, 76])
-  for (let j = -4; j <= 4; j++) {
-    h.tress(0x592f21, [[j * 7, 157, 13, 17, 14], [j * 13, 161, 60, 14, 10], [j * 22, 98 + (j % 3) * 17, 115]])
+  // The undyed roots fan out from a small, irregular central whorl.
+  for (let j = 0; j < 21; j++) {
+    const a = j * 2 * Math.PI / 21
+    const u = Math.sin(a), v = Math.cos(a), q = Math.sin(4.38 * j)
+    const r = 83 + q * 21, rise = 14 + 12 * Math.cos(8.41 * j)
+    h.tress(tone(0x532c1f, 1 + 0.26 * q), [
+      [1, 158, 8, 12, 8], [23 * u, 170 + rise * 0.13, 8 + 29 * v, 14, 9],
+      [46 * u + q * 4, 159 + q * 6, 16 + 43 * v, 16, 11],
+      [r * u, 118 - 13 * v + rise, 24 + r * v],
+    ], [v, 0, -u])
   }
   collar(t, amber, 44)
   zipper(t, pearl, 988, 1373)
@@ -285,7 +292,16 @@ export const cast = [
   },
   {
     id: 'hideyoshi-nagachika', name: 'Hideyoshi Nagachika', role: 'Student · Kamii University', cm: 171,
-    hair: 0xf5ad41, skin: 0xf4bd8a, length: 113, part: 20, sweep: 0.21, spikes: 49, volume: 1.03,
+    tufts: {
+      edge: [
+        [-132, -52], [-150, -23, -55], [-144, 1], [-156, 37], [-137, 55], [-153, 84],
+        [-143, 110], [-122, 127], [-96, 158], [-72, 163], [-68, 182], [24, 190, -42], [46, 175],
+        [69, 194, -61], [86, 160], [152, 146, -29], [134, 125], [163, 97], [145, 37, 53],
+        [153, 52, -53], [142, 4], [143, -27], [114, -38],
+      ],
+      back: [[177, -87, 18], [134, -141, 24], [79, -172], [12, -172], [-29, -161], [-108, -127]], width: 18, lean: 0.16, bend: -0.21,
+    },
+    bangs: cuts.hide, hair: 0xf3b855, skin: 0xf4bd8a, length: 91, part: 20, sweep: 0.21, spikes: 49, volume: 1.03,
     face: { iris: 0x825431, width: 25, size: 10, height: 11, tilt: 0.081, blush: 0.21, mouth: 33, smile: 8, teeth: 9 },
     top: 0x262731, sleeves: amber, pants: 0x388452, leggings: 0xf4bd8a, shoe: 0xe77028, sole: pearl,
     shoes: { laces: ink, toe: amber, stripes: pearl }, drape: 0.43, baggy: 0.52, detail: hide,

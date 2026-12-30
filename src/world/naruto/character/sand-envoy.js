@@ -112,6 +112,15 @@ function envoy({ h, t, skirt, limbs, extensions }, d) {
 }
 const kazekage = {
   id: 'gaara', name: 'Gaara', role: 'Fifth Kazekage · Hidden Sand', cm: 166.1,
+  tufts: {
+    edge: [
+      [-128, -25], [-151, 23, -46], [-127, 43, 41], [-164, 74], [-133, 99], [-166, 126, -42],
+      [-116, 130, 61], [-124, 183], [-64, 152], [-55, 201, 12], [-23, 183, 54], [14, 193],
+      [61, 174], [87, 201, -53], [103, 157, 31], [149, 168], [129, 112], [164, 103, 7],
+      [141, 79], [174, 46, -71], [126, 32, 41], [154, -3], [121, -44],
+    ],
+    back: [[176, -118, 16], [143, -159, -13], [75, -186, 31], [26, -204, -11], [-39, -162, -13], [-98, -141, -13, 7]], width: 20, lean: -0.23, bend: -0.19,
+  },
   top: red, pants: 0x494736, hair: fire, length: 66, spikes: 47, sweep: -0.24, hairline: 78,
   fringe: 'none', sideStart: 1.78, skin: 0xffdbcb, headSize: 1.01, headWidth: 1.013, chin: 1.031,
   armOut: 0.123, stance: 1.055, noShoes: true, bootY: 0, anchors: [[0, 1140, -359]],

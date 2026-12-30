@@ -19,7 +19,8 @@ function monarch({ t, pelvis, h, cloak, limbs }, d) {
   cape(cloak, indigo, { hem: 226, width: 307, opening: 1.84, wind: 169, lining: 0x1d2035, wave: 41 })
   belt(pelvis, 0x222234, 0x525565, 969, 36, 152, 109)
   for (const { s, arm, fore, held } of limbs) {
-    h.tress(d.hair, [[s * 24, 117, 74, 23, 19], [s * 23, 58, 113, 19, 12], [s * 9, -11 + s * 5, 108]])
+    h.tress(d.hair, [[s * 19, 134, 49, 17, 13], [s * 22, 104, 95, 19, 13],
+      [s * 26, 66, 121, 18, 12], [s * 18, 35, 119, 11, 7], [s * 9, -11 + s * 5, 108]])
     arm.loft(indigo, [[1079, 67, 74], [1102, 79, 86], [1169, 71, 79]], 16, { folds: 8, seam: 0.067 })
     fore.loop(0x534945, [0, 844, -4], 39, 46, 5, 'xz')
     if (s === -1 || d.battle) blade(held, { length: 417, swept: 172 * s, width: 57, dir: d.battle ? 1 : -1,
@@ -188,7 +189,15 @@ const early = {
     [-9, -11, 7, 15], [5, 8, 5, 17], [17, 1, 4, 17], [36, 8, 1, 18],
     [61, 1, 3, 14], [74, -17, 9, 21], [94, -51, -3, 19],
   ]),
-  spikes: 23, length: 125, bangY: -7, chin: 1.051, jaw: 0.938, build: 0.912, bulk: 0.873,
+  tufts: {
+    edge: [
+      [-111, -76], [-131, -34, -42], [-140, 21], [-122, 51], [-134, 75, 43],
+      [-121, 107], [-82, 147], [-48, 165, -70], [25, 177], [78, 148], [121, 132, -56],
+      [145, 67], [121, 51], [138, 17, -54], [123, -7], [112, -88],
+    ],
+    back: [[149, -93, -13], [77, -163], [11, -149], [-65, -128], [-84, -96, 3, 6]], width: 19, lean: -0.16, scatter: 0.66,
+  },
+  spikes: 23, length: 88, sideStart: 1.53, bangY: -7, chin: 1.051, jaw: 0.938, build: 0.912, bulk: 0.873,
   face: { iris: 0x627fbd, width: 24.6, size: 10, height: 10.5, tilt: 0.082, brow: 3.1, mouth: 20, smile: -1 },
   top: 0x232439, sleeves: 0x7295c4, pants: 0x444866, shoe: 0x3d7064, sole: pearl, shoes: sneakers, detail: beginner,
 }
@@ -211,7 +220,16 @@ export const cast = [
       [-16, 11, 8, 11], [3, -9, 16, 15], [18, 12, 13, 11], [42, 16, 11, 16],
       [56, 17, 10, 19], [68, -9, 6, 17], [88, -29, -4, 16],
     ]),
-    hair: 0x131521, part: 16, sweep: -0.33, spikes: 27, length: 118, bangY: -5, headWidth: 0.951,
+    tufts: {
+      edge: [
+        [-88, -95, -99], [-113, -26, -66], [-133, -36, -29], [-126, -11, 56], [-135, 12, 9],
+        [-119, 53, -41], [-131, 47, 37], [-117, 78, -24], [-87, 143], [-61, 162, -44], [-22, 169],
+        [29, 158], [52, 175, -43], [92, 141], [115, 99, 57], [134, 73, -28], [136, 27, 2],
+        [129, 36, -52], [115, -7, 54], [116, -24, -38], [99, -55, -86],
+      ],
+      back: [[158, -95, -34], [97, -157, -27], [27, -166, -14], [-41, -144], [-68, -112, -9, 8]], width: 14, lean: -0.22, bend: 0.52, scatter: 0.39,
+    },
+    hair: 0x131521, part: 16, sweep: -0.33, spikes: 27, length: 85, sideStart: 1.61, bangY: -5, headWidth: 0.951,
     chin: 1.124, jaw: 0.934, build: 1.01, leg: 0.949, top: pearl, pants: 0x272331, sleeves: indigo, sleeve: 'rolled',
     face: { iris: 0x457ccd, height: 7.2, size: 7.1, width: 24, tilt: 0.181, fierce: 0.065, brow: 4,
       browY: 18, mouth: 19, smile: -1 },
@@ -260,6 +278,14 @@ export const cast = [
     pants: ivory, sleeves: ivory, shoe: ink, cape: true } },
   {
     id: 'thomas-andre', name: 'Thomas Andre', role: 'National level hunter · Scavenger Guild', cm: 207,
+    tufts: {
+      edge: [
+        [-155, -78], [-164, -22], [-186, 50], [-169, 91, -83], [-193, 157], [-129, 169],
+        [-56, 204], [24, 195, 48], [86, 201], [130, 154, 13], [179, 164], [182, 109, -69],
+        [182, 81, 41], [191, 18], [152, -45, 5],
+      ],
+      back: [[168, -151, 44], [103, -204, 55], [51, -204, 26], [-42, -238, 31], [-126, -211, 15, 8]], width: 29, bend: 0.61, lean: 0.47, scatter: 0.92,
+    },
     skin: 0xd5945d, hair: fawn, length: 691, hairBack: 212, wave: 1.01, volume: 1.141, spikes: 62, fringe: 'none', hairline: 84,
     face: { iris: 0x5e492a, width: 26, height: 8, size: 7.1, tilt: 0.16, smile: 8, teeth: 11,
       mouth: 39, brow: 7.2, brows: 0x9c6632 },

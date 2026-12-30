@@ -5,6 +5,7 @@ import { jacket, studs, gem } from '../../../shared/cast/accessories.js'
 import { knuckles, pauldron, lames, greave } from '../../../shared/cast/plate.js'
 import { ponytail } from '../../../shared/cast/hair.js'
 import * as hair from './hair.js'
+import { brush } from '../../../shared/cast/tufts.js'
 import { blade, bladeGrip, carry, earring, sidearm, sidearmGrip, sword } from '../../../shared/cast/arms.js'
 
 const vermilion = 0xb52826, carbon = 0x191a22, navy = 0x284574, blue = 0x273a63
@@ -280,6 +281,15 @@ export const cast = [
   },
   {
     id: 'scar', name: 'Scar', role: 'Survivor · Ishval', cm: 188, skin: 0xc88962,
+    tufts: {
+      edge: [
+        [-111, 47], [-134, 84], [-136, 122], [-103, 147], [-113, 172], [-63, 167], [-63, 186],
+        [-25, 182, 36], [-10, 201], [23, 177], [42, 209, -61], [71, 182], [99, 180], [94, 156, 62],
+        [126, 144], [119, 113, 8], [135, 99], [119, 59],
+      ],
+      back: [[171, -112, 28], [158, -154, 37], [104, -176, 12], [25, -158], [-31, -149]], width: 17, lean: 0.23, scatter: 0.78,
+    },
+    bangs: brush({ height: 71, peak: 7, tilt: 19, rise: 48, back: 46, rough: 1.35 }),
     hair: 0xe8e0d7, length: 49, volume: 0.997, spikes: 48, fringe: 'none', hairline: 71, sweep: -0.28,
     face: { iris: 0x8a242b, width: 23, size: 6.6, height: 8.2, brow: 6, brows: 0x50423b,
       tilt: 0.17, fierce: 0.2, smile: -4, mouth: 27, tired: true }, paint: scar,

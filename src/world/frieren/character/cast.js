@@ -294,6 +294,15 @@ export const cast = [
   },
   {
     id: 'stark', name: 'Stark', cm: 174, role: 'Vanguard · Frieren’s party',
+    tufts: {
+      edge: [
+        [-117, -58], [-129, -12], [-156, -32, -55], [-139, 23], [-147, 62, 49], [-131, 79],
+        [-161, 122], [-126, 144, -55], [-104, 164], [-68, 163, 37], [-69, 186], [-17, 174],
+        [14, 164], [48, 174, 48], [94, 165], [88, 131, 52], [155, 133], [142, 87], [154, 62],
+        [139, 29, -69], [157, 1], [138, -17, 13], [114, -58],
+      ],
+      back: [[164, -108, 13], [105, -167, 21], [56, -171, -8], [-23, -162], [-78, -134]], lean: -0.15, width: 18, bend: 0.17,
+    },
     bangs: cuts.storm, hair: 0xb63723, spikes: 39, volume: 1.034, length: 81, part: -18, sweep: 0.3, bangY: -8,
     face: { iris: 0x9c4f33, width: 24, height: 12, size: 8.5, browY: 20, fierce: 0.06, mouth: 19, smile: 3 },
     top: 0x292935, sleeves: 0xb23a27, sleeve: 'rolled', pants: shade, baggy: 0.7, tucked: 397, drape: 0.56,

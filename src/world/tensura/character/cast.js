@@ -255,6 +255,14 @@ export const cast = [
   },
   {
     id: 'veldora-tempest', name: 'Veldora Tempest', role: 'Storm Dragon · Human form', cm: 193,
+    tufts: {
+      edge: [
+        [-149, -89, -47], [-156, -29], [-181, 15], [-162, 59], [-203, 88, -78], [-151, 117],
+        [-192, 153], [-129, 162, -69], [-111, 188, 14], [-75, 167], [-58, 191], [-11, 178, 21],
+        [27, 202, -39], [49, 166], [83, 188, 33], [119, 153], [143, 97, -61], [165, 33], [147, -41],
+      ],
+      back: [[179, -143, -76], [122, -204, -66], [70, -231, -41], [-7, -217, -29], [-96, -199, -19], [-164, -144, -7, 6]], width: 25, lean: -0.54, bend: 0.28,
+    },
     bangs: cuts.veldora, hair: 0xffde95, skin: 0xe5ad83, length: 145, volume: 1.08, sweep: 0.66, spikes: 52, part: 31,
     headSize: 0.99, jaw: 1.01, build: 1.21, bulk: 1.32, athletic: 1.16, spread: 0.115,
     face: { iris: 0xe5bb38, width: 25, height: 11, tilt: 0.22, size: 7, pupil: 0.28,
@@ -272,6 +280,15 @@ export const cast = [
   },
   {
     id: 'benimaru', name: 'Benimaru', role: 'Commander · Tempest', cm: 182, hair: 0xc4233d,
+    tufts: {
+      edge: [
+        [-138, -73], [-188, -3, -67], [-147, 33], [-190, 53], [-147, 89, 28], [-184, 131],
+        [-137, 139], [-134, 196], [-86, 181, -26], [-53, 226, 23], [-16, 180], [19, 211, -67],
+        [47, 173], [94, 192], [137, 152], [179, 144, 8], [158, 115], [200, 82], [155, 58],
+        [179, 33, 15], [145, 21], [180, -33], [141, -48, -96],
+      ],
+      back: [[194, -132, 53], [141, -218, 25], [76, -226, 29], [7, -217, 42], [-54, -179], [-125, -178]], width: 23, lean: 0.34, scatter: 1.1,
+    },
     spikes: 52, sweep: 0.28, volume: 1.09, length: 134, chin: 1.016, headWidth: 0.968,
     face: { iris: 0xd58027, size: 8.3, width: 24.8, height: 8.1, tilt: 0.22, browY: 17, fierce: 0.11, smile: 2 },
     top: dusk, sleeves: red, pants: 0x373041, shoe: pearl, armOut: 0.16, stance: 1.085, spread: 0.09, detail: marshal,
@@ -285,7 +302,7 @@ export const cast = [
   },
   {
     id: 'milim-nava', name: 'Milim Nava', role: 'Demon lord · Dragon armor', cm: 139, body: 'f',
-    bangs: cuts.milim, hair: rose, skin: 0xffd7bb, spikes: 18, length: 87, headSize: 1.107, chin: 0.89, nose: 0.58,
+    bangs: cuts.milim, hair: rose, skin: 0xffd7bb, length: 87, headSize: 1.107, chin: 0.89, nose: 0.58,
     face: { iris: 0x4a97bb, width: 26, height: 14, size: 12, tilt: 0.16, smile: 7, mouth: 24, teeth: 8, lashes: true },
     top: violet, sleeves: dusk, glove: 0x241e33, pants: 0x502b47, shoe: black, bootY: 472,
     curlHand: 0.71, armOut: 0.104, detail: wings,

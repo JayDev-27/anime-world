@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Vector3 } from 'three/webgpu'
 import { drapeSamples } from '../scripts/inspect-cast-drape.mjs'
-import { loadCast } from '../src/shared/cast/roster.js'
+import { galleries, loadCast } from '../src/shared/cast/roster.js'
 import { combCostume } from '../src/shared/cast/morphora-hair.js'
 import { figures, prepareFigure } from '../src/shared/figure.js'
 import { createAlly } from '../src/shared/guest.js'
@@ -229,4 +229,25 @@ test('turning, sprinting and swimming keep the locks open around the nape', asyn
       model.dispose()
     }
   }
+})
+
+test('pointed styles have individual crown and nape contours, including alternate cuts', async () => {
+  const shapes = new Map()
+  for (const group of galleries) {
+    for (const hero of (await group.load()).cast) {
+      for (const look of [hero, hero.alternate]) {
+        if (!look?.spikes || look.coils) continue
+        assert.ok(look.tufts, look.id)
+        const { edge, back } = look.tufts
+        assert.ok(edge.length >= 12 && back.length >= 4, look.id)
+        assert.ok(edge.some(([x]) => x < -95) && edge.some(([x]) => x > 95), look.id)
+        assert.ok(edge.some(([, y]) => y > 155), look.id)
+        assert.ok(back.every(([, z]) => z < -55), look.id)
+        const key = JSON.stringify({ edge, back })
+        assert.equal(shapes.get(key) || hero.id, hero.id, look.id)
+        shapes.set(key, hero.id)
+      }
+    }
+  }
+  assert.ok(shapes.size >= 25)
 })

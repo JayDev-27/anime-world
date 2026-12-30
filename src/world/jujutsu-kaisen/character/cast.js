@@ -1,3 +1,4 @@
+import { brush } from '../../../shared/cast/tufts.js'
 import { fringe } from '../../../shared/cast/fringe.js'
 import { sides, tone } from '../../../shared/cast/sculpt.js'
 import { collar, belt, pouch, pearl, gold, steel } from '../../../shared/cast/tailor.js'
@@ -50,15 +51,8 @@ function vessel({ t, limbs, h }, d) {
 }
 
 function shadows(parts, d) {
-  const { h, limbs } = parts
+  const { limbs } = parts
   buttoned(parts, d)
-  // Long uneven tufts break the regular silhouette of the shorter crop.
-  for (let j = 0; j < 13; j++) {
-    const a = j * 6.283 / 13
-    const x = Math.sin(a), z = Math.cos(a), high = Math.abs(j % 4 - 2) * 32
-    h.tress(d.hair, [[x * 63, 77, z * 78, 21, 21], [x * 96, 119, z * 102, 25, 21],
-      [x * (213 - high * 0.54), 141 + high, z * 175]])
-  }
   for (const { shin } of limbs) shin.loft(blue, [[194, 58, 65], [231, 62, 74]], 18)
 }
 function hammer({ t, pelvis, limbs, skirt }, d) {
@@ -93,12 +87,6 @@ function limitless(parts, d) {
     [38, 111, 123], [53, 109, 119]], 32, { folds: 4, seam: 0.016, cap: false })
   for (const s of sides) h.tube(0x2b2435, [[s * 85, 21, 81], [s * 39, 29, 111], [0, 30, 118]], 3)
   if (d.battle) h.fold(start, (x, y, z) => [x * 1.077, 67 + y * 0.43, z + 1.7])
-  for (const s of sides) {
-    for (let j = 0; j < 5; j++)
-      h.tress(d.hair, [[s * (11 + j * 17), 67, 91 - 16 * j, 27, 19],
-        [s * (34 + j * 19), 148, 70 - j * 19, 29, 19],
-        [s * (12 + j * 31), 264 - j * 16, -24 - j * 13]])
-  }
 }
 
 function shrine({ h, t, pelvis, limbs, skirt }, d) {
@@ -231,7 +219,17 @@ const fingers = (two) => (i, open, grip, s) => {
 const gojo = {
   ...tailor, id: 'satoru-gojo', name: 'Satoru Gojo', role: 'Teacher · Tokyo High', cm: 190, hair: 0xf2f1fd,
   equip: { sign: { crossed: fingers(true), pointing: fingers(false) } },
-  skin: 0xffd4b2, fringe: 'none', spikes: 68, shards: true, sweep: 0.38, length: 76, top: 0x221c32, pants: 0x221c32,
+  tufts: {
+    edge: [
+      [-112, 27], [-123, 76, 41], [-149, 123], [-137, 141], [-154, 181, -58], [-93, 160, 54],
+      [-128, 214], [-74, 208, -65], [-63, 245, 27], [-38, 207], [-28, 262, -55], [13, 229, 42],
+      [62, 261, -31], [68, 225], [119, 231, 27], [117, 181], [142, 213, -79], [156, 171],
+      [141, 134, 28], [154, 98], [121, 67, 47], [117, 36],
+    ],
+    back: [[219, -141, 26], [175, -174, -24], [113, -177, 17], [44, -161], [-8, -128]], width: 23, lean: 0.16, bend: 0.15,
+  },
+  bangs: brush({ height: 58, peak: 5, tilt: 21, rise: 111, back: 95, rough: 1.77 }),
+  skin: 0xffd4b2, fringe: 'none', spikes: 68, sweep: 0.38, length: 76, top: 0x221c32, pants: 0x221c32,
   shoe: black, volume: 1.08, headWidth: 0.947, jaw: 0.94, chin: 1.048, build: 1.011, leg: 0.946,
   face: { iris: 0x36b4ee, size: 9.6, height: 10.2, width: 25, tilt: 0.18, brow: 3.3,
     brows: 0x988690, smile: 6, mouth: 26, lashes: true }, cover: true, outerCollar: true, detail: limitless, form: 'Blindfold',
@@ -260,7 +258,15 @@ const toge = {
 export const cast = [
   {
     ...tailor, id: 'yuji-itadori', name: 'Yuji Itadori', role: 'First year · Tokyo High', cm: 173,
-    hair: rose, skin: 0xf3b78f, length: 22, sideStart: 1.56, fringe: 'none', hairline: 66, spikes: 36, volume: 1,
+    tufts: {
+      edge: [
+        [-119, 33], [-132, 59], [-126, 92, 31], [-143, 121], [-116, 148, -53], [-106, 143],
+        [-94, 172], [-63, 161, 29], [-65, 188], [-33, 177], [-14, 193], [4, 168, 49], [40, 186],
+        [54, 170], [92, 186, -59], [87, 147, 52], [124, 141], [141, 118], [124, 93], [131, 63, 42], [118, 44],
+      ],
+      back: [[174, -81, 27], [133, -139, 8], [93, -174, -12], [53, -165, 9], [15, -134]], width: 17, lean: 0.091, scatter: 0.83,
+    },
+    hair: rose, skin: 0xf3b78f, undercut: 0x714038, length: 0, sideStart: 1.56, fringe: 'none', hairline: 66, spikes: 36, volume: 1,
     face: { iris: 0x864e2a, width: 24, size: 8, height: 11, tilt: 0.176, browY: 19,
       brow: 4.8, smile: 3, mouth: 24, brows: 0x422729 },
     paint({ line, dark }, layer) {
@@ -277,7 +283,17 @@ export const cast = [
       [-13, 15, -19, 21], [5, -1, -17, 16], [21, 15, -15, 22], [44, 11, -9, 19],
       [65, -6, -3, 12], [80, 17, -6, 19], [97, -42, -9, 14],
     ]),
-    hair: 0x101321, skin: 0xf2c6a8, length: 86, spikes: 77, shards: true, volume: 1.055, bangY: 14,
+    tufts: {
+      edge: [
+        [-134, -57, -71], [-174, -34], [-143, 6, 21], [-204, 3, -66], [-214, 71, 35],
+        [-172, 89], [-218, 134, -71], [-167, 127, 39], [-156, 183], [-97, 170, 61], [-132, 225],
+        [-69, 206, -68], [-43, 236, 27], [-16, 182], [17, 220, -52], [50, 238, 21],
+        [86, 197], [126, 202, -63], [159, 176, 39], [209, 152], [173, 108, 47], [198, 81, -74],
+        [216, 74, 32], [165, 38], [198, 12, -61], [173, -29], [122, -61, -88],
+      ],
+      back: [[204, -122, 39], [142, -217, -29], [83, -244, 26, 11], [6, -219, -22], [-68, -173], [-114, -143, 6, 7]], width: 23, lean: -0.084, scatter: 1.23,
+    },
+    hair: 0x101321, skin: 0xf2c6a8, length: 86, spikes: 77, volume: 1.055, bangY: 14,
     chin: 1.05, jaw: 0.956, build: 0.955, leg: 0.955, shoe: 0x875926, bootY: 204,
     face: { iris: 0x38615a, width: 23.7, size: 8.3, height: 9.4, browY: 18, tilt: 0.163, smile: -3, mouth: 21 },
     detail: shadows,
@@ -298,13 +314,29 @@ export const cast = [
   },
   {
     ...gojo, alternate: { ...gojo, id: 'gojo-uncovered', form: 'Uncovered', cover: false, spikes: 43,
+      tufts: {
+        edge: [
+          [-129, -41], [-155, -14], [-139, 37], [-155, 86], [-122, 154], [-92, 139, 19],
+          [-51, 184], [1, 181], [27, 192, -59], [72, 148], [132, 151, 37], [147, 129],
+          [154, 82, -56], [142, 56], [148, 1], [121, -36],
+        ],
+        back: [[172, -119, 41], [102, -193, 26], [49, -161, 24], [-28, -173], [-85, -129]], width: 19, lean: -0.16,
+      },
       bangs: fringe(12, [[-97, -27, 1], [-73, -6, 7], [-49, 15, 8], [-28, 6, 13],
         [-10, -14, 14], [9, 7, 15], [34, 15, 12], [62, 2, 11], [87, -33, 2]]),
       fringe: 'layered', bangY: -4, length: 102, sweep: -0.27, part: 11, volume: 1.045 },
   },
   {
     id: 'ryomen-sukuna', name: 'Ryomen Sukuna', role: 'King of Curses · Shrine', cm: 173, hair: 0xcb6961,
-    skin: 0xeab08b, length: 19, sideStart: 1.74, spikes: 43, hairline: 78, fringe: 'none', sweep: -0.24,
+    tufts: {
+      edge: [
+        [-119, 45], [-135, 76], [-155, 116, -58], [-147, 141], [-126, 129, 48], [-114, 171],
+        [-84, 159], [-99, 203], [-43, 179], [-4, 201], [26, 182, 41], [72, 205], [78, 175],
+        [128, 192, -72], [115, 148], [147, 151], [137, 116, 53], [164, 89, -64], [128, 67], [129, 37],
+      ],
+      back: [[192, -134, 57], [157, -186, 27], [99, -197, 16], [56, -173, 22], [14, -153]], width: 19, lean: 0.46, bend: 0.31, scatter: 0.71,
+    },
+    skin: 0xeab08b, undercut: 0x673536, length: 0, sideStart: 1.74, spikes: 43, hairline: 78, fringe: 'none', sweep: -0.24,
     nose: 1.166, chin: 1.058, jaw: 1.054, build: 1.132, bulk: 1.128, stance: 1.086, spread: 0.086,
     face: { iris: 0xc1252c, width: 24.3, height: 7.3, size: 6.8, tilt: 0.243, brow: 5,
       brows: 0x341d22, fierce: 0.09, smile: 9, teeth: 6, mouth: 32 }, top: ivory, pants: navy, shoe: 0x513331,

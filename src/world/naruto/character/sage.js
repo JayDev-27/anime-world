@@ -1,3 +1,4 @@
+import { brush } from '../../../shared/cast/tufts.js'
 import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { ink, steel, collar, belt } from '../../../shared/cast/tailor.js'
 import { drape, robe } from '../../../shared/cast/layers.js'
@@ -37,15 +38,16 @@ function mane(p) {
     const n = 14 + 2 * k
     for (let j = 0; j < n; j++) {
       const a = tau * j / n + 0.29 * k, x = Math.sin(a), z = Math.cos(a)
-      const y = -54 - 144 * k
-      const deep = [86, 222, 377, 382][k]
-      const direction = [-159, -154, 2, 139][k]
+      const twist = Math.cos(5.67 * j + 2.29 * k)
+      const y = -54 - 144 * k + 33 * twist
+      const deep = [101, 234, 357, 372][k] + 22 * twist
+      const direction = [-185, -181, -34, 102][k] + 33 * Math.sin(1.58 * j)
       const color = tone(white, 0.91 + 0.12 * Math.sin(j * 1.41 + k))
-      const tip = y - 278 - 63 * Math.sin(j * 3.99)
-      p.tress(color, [[x * 89, y + 76, bend(y + 76, z * 48 - deep + 63), 55, 46],
-        [x * 144, y - 51, bend(y - 51, z * 94 - deep), 54, 44],
-        [x * 158, y - 134, bend(y - 134, z * 91 - deep + direction * 0.4), 42, 29],
-        [x * (205 - k * 17), tip, bend(tip, z * 103 - deep + direction)]], [z, 0, -x], 7)
+      const tip = y - 251 - 67 * Math.sin(j * 3.99 + k)
+      p.tress(color, [[x * 89, y + 76, bend(y + 76, z * 48 - deep + 63), 35, 34],
+        [x * 159, y - 51, bend(y - 51, z * 115 - deep), 54, 45],
+        [x * 183 + 21 * twist, y - 132, bend(y - 132, z * 134 - deep + direction * 0.4), 38, 31],
+        [x * (250 - k * 21) + 34 * twist, tip, bend(tip, z * 175 - deep + direction)]], [z, 0, -x], 8)
     }
   }
 }
@@ -108,6 +110,17 @@ function sage({ t, h, skirt, limbs, extensions: [tail] }, d) {
 }
 export const jiraiya = {
   id: 'jiraiya', name: 'Jiraiya', role: 'Legendary Sannin · Toad sage', cm: 191.2,
+  tufts: {
+    edge: [
+      [-196, -104, -18], [-173, -50, 44], [-242, -56, -74], [-206, 7, 51], [-239, 32],
+      [-203, 76, -71], [-249, 122], [-188, 107, 76], [-213, 174], [-151, 153, -63], [-166, 227],
+      [-103, 202], [-83, 247, 42], [-21, 216], [23, 276, -53], [51, 214, 56], [126, 245, 8],
+      [149, 196, -69], [197, 208], [179, 154, 61], [243, 155], [192, 103, -62], [242, 74, 13],
+      [205, 36, 56], [248, 6], [187, -36, 54], [224, -69], [167, -111, -56],
+    ],
+    back: [[233, -142, -14], [171, -228, 13], [109, -256, -12], [31, -289, -9], [-47, -241, 23], [-139, -204, -11]], width: 29, scatter: 1.15, lean: -0.1,
+  },
+  bangs: brush({ height: 97, peak: 6, tilt: 6, rise: 96, back: 8, rough: 1.78 }),
   hair: white, skin: 0xe3a581, length: 92, fringe: 'none', sideStart: 1.59, spikes: 81, volume: 1.077,
   top: hemp, pants: hemp, leggings: 0xe3a581, baggy: 0.72, sleeve: 'rolled', noShoes: true,
   bootY: 0, tucked: 422, armOut: 0.185, stance: 1.204, build: 1.162, bulk: 1.149, fit: 1.111,

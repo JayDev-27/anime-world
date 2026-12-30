@@ -1,4 +1,5 @@
 import { fringe } from '../../../shared/cast/fringe.js'
+import { brush } from '../../../shared/cast/tufts.js'
 import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { ink, pearl, steel, collar, belt, pleats } from '../../../shared/cast/tailor.js'
 import { gem, studs, spectacles, ascot } from '../../../shared/cast/accessories.js'
@@ -55,12 +56,12 @@ function antiMagic(parts, d) {
 }
 
 function breeze({ t, h, cloak, limbs, skirt, extensions }, d) {
-  cape(cloak, 0x2d3152, { hem: 134, width: 421, trim: 0xebc98d, lining: 0xceb27a, opening: 1.28 })
+  cape(cloak, 0x2d3152, { hem: 134, width: 421, fullness: 1.07, trim: 0xebc98d, lining: 0xceb27a, opening: 1.28 })
   limbs[0].arm.loft(0x2d3152, [[1174, 99, 126], [1317, 101, 117], [1391, 83, 97], [1432, 34, 59, 13]], 24)
   ruff(t, 0x3d4768, 1408, 146, 109, 36)
   collar(t, midnight, 63, brass)
   robe(skirt, d.top, { hem: 795, radius: 192, stripe: linen, gap: 0.03, opening: 0.21 })
-  bandolier(t, leather, -1, { width: 26, extra: 27 })
+  bandolier(t, leather, -1, { width: 26, extra: 27, back: 2 })
   belt(t, leather, brass, 999, 73, 164, 125)
   folio(t, leather, 1, 0x335460)
   for (const { s, fore, shin } of limbs) {
@@ -71,6 +72,8 @@ function breeze({ t, h, cloak, limbs, skirt, extensions }, d) {
     for (const y of [801, 920]) fore.loop(brass, [0, y, 0], y === 801 ? 55 : 63, y === 801 ? 59 : 74, 6, 'xz')
     shin.tube(brass, [[-62, 427, 33], [-8, 412, 86], [0, 382, 93], [12, 415, 86], [62, 427, 33]], 6)
   }
+  limbs[1].arm.loft(0xe6cea4, [[1201, 89, 104], [1252, 99, 108], [1367, 92, 105],
+    [1414, 75, 85], [1440, 39, 48]], 22, { folds: 5, seam: 0.031 })
   t.tube(0xe6cea4, [[102, 1388, 83, 105, 34], [184, 1340, 94, 103, 49],
     [253, 1220, 57, 97, 71], [292, 1106, -29, 86, 115]], 1, 13)
   sunPin(t, -105, 1331, 134, 0.8)
@@ -301,7 +304,17 @@ function hoveringBook(rig, { breath, stride }) {
 const armed = carry(-1, 0.31)
 const asta = {
   id: 'asta', name: 'Asta', role: 'Anti Magic · Black Bulls', cm: 155,
-  hair: ash, skin: 0xf1b085, hairline: 68, length: 57, spikes: 68, sweep: 0.27, shards: true, volume: 1.047, fringe: 'none',
+  tufts: {
+    edge: [
+      [-151, 23], [-191, 65, -47], [-157, 83], [-216, 116], [-147, 120, 54], [-173, 172],
+      [-127, 144, -69], [-113, 217], [-66, 181], [-51, 233, -62], [-23, 214, 36], [24, 248],
+      [36, 204], [91, 241, -72], [94, 186, 43], [178, 194], [138, 143], [199, 142, 22],
+      [172, 109], [212, 74, -37], [183, 70, 54], [145, 34],
+    ],
+    back: [[201, -127, 46], [147, -212, 32], [85, -236, 18], [23, -221, 26], [-39, -178, 7], [-108, -147]], width: 24, scatter: 1.23, lean: 0.22,
+  },
+  bangs: brush({ height: 73, tilt: 4, rise: 81, back: 31, rough: 1.56 }),
+  hair: ash, skin: 0xf1b085, hairline: 68, length: 57, spikes: 68, sweep: 0.27, volume: 1.047, fringe: 'none',
   build: 1.14, armOut: 0.137, bulk: 1.17, headSize: 1.053, jaw: 1.041, chin: 0.971, stance: 1.09,
   face: { iris: 0x399856, width: 26, size: 10.7, height: 12, tilt: 0.222, browY: 19,
     brows: 0x514a3d, brow: 5.2, fierce: 0.096, teeth: 7, mouth: 29, smile: 8 },
@@ -316,7 +329,15 @@ const yuno = {
     [34, 16, 6, 17], [60, 6, -17, 19], [66, 16, 9, 13], [94, -18, -29, 21],
     [99, -102, -11, 17],
   ]),
-  hair: 0x161626, skin: 0xffdaba, part: -17, length: 113, sweep: 0.186, bangY: 5, spikes: 29, shards: true, curl: 18,
+  tufts: {
+    edge: [
+      [-143, -52, -101], [-137, -22], [-166, 27, -47], [-140, 32], [-178, 91], [-144, 103, 33],
+      [-131, 144], [-87, 159], [-55, 187], [-32, 163], [16, 192], [47, 154], [100, 161, -62],
+      [117, 147], [151, 126], [161, 76, 28], [155, 47], [166, 11, -38], [128, -39, -87], [137, -78],
+    ],
+    back: [[152, -113, 29], [111, -153, 19], [69, -193, 41], [7, -168, 21], [-76, -158, -14], [-108, -114, 14, 6]], width: 21, lean: 0.18, bend: 0.34, scatter: 0.79,
+  },
+  hair: 0x161626, skin: 0xffdaba, part: -17, length: 113, sweep: 0.186, bangY: 5, spikes: 29, curl: 18,
   jaw: 0.943, chin: 1.066, headWidth: 0.928, build: 0.951, leg: 0.965, armOut: 0.124,
   face: { iris: 0x9b7737, width: 23.7, size: 8.5, height: 9.4, brow: 3.5, tilt: 0.192, smile: -1, mouth: 18 },
   top: oxblood, sleeves: linen, pants: linen, shoe: dark, bootY: 461, detail: breeze, form: 'Golden Dawn',
@@ -342,7 +363,16 @@ const luck = {
     [-28, -6, -8, 17], [-11, 2, -19, 18], [3, 11, -11, 13], [19, -12, -13, 23],
     [32, 9, -7, 15], [60, 4, -25, 19], [81, 1, -19, 20], [102, -41, -31, 15],
   ]),
-  hair: straw, length: 89, fringe: 'layered', sweep: 0.32, spikes: 31, shards: true, wave: 0.43, skin: 0xffd3ad,
+  tufts: {
+    edge: [
+      [-134, -37], [-169, 8, -64], [-131, 19], [-174, 66, -7], [-143, 84], [-167, 133],
+      [-127, 112, 47], [-121, 168], [-106, 142], [-86, 188, -74], [-24, 170, 26], [26, 207],
+      [57, 182, 39], [106, 188], [130, 145, 39], [170, 144, -31], [148, 115], [178, 88, 57],
+      [142, 54], [184, 41], [155, 18], [162, -17, -37], [128, -51, 27],
+    ],
+    back: [[164, -116, 51], [123, -171, 52], [101, -174, 41], [31, -183, 52], [-21, -157, 29], [-91, -124]], width: 18, lean: 0.51, bend: -0.52, scatter: 1.1,
+  },
+  hair: straw, length: 89, fringe: 'layered', sweep: 0.32, spikes: 31, wave: 0.43, skin: 0xffd3ad,
   chin: 0.96, headSize: 1.053, headWidth: 0.971, jaw: 0.923, build: 0.937, leg: 0.904, armOut: 0.112,
   face: { iris: 0x369cc1, width: 26, size: 9.3, height: 13.9, brow: 2.9, browY: 23, tilt: 0.023,
     smile: 11, teeth: 10, mouth: 30, brows: 0x805934 }, top: mint, pants: 0x2b4b50, shoe: 0x704137,
@@ -372,7 +402,16 @@ export const cast = [
     armor: true, top: 0x83bddf, sleeves: 0x5c8caa, pants: 0xb0d8ea, shoe: 0x679ebf } },
   {
     id: 'yami-sukehiro', equip: { ...bladeGrip, tip: [0.042, 0.968, 0.029] }, name: 'Yami Sukehiro', role: 'Captain · Black Bulls', cm: 183,
-    hair: 0x1c1b22, skin: 0xd59870, hairline: 76, length: 89, spikes: 49, shards: true, sweep: -0.63, fringe: 'none', sideStart: 1.64,
+    tufts: {
+      edge: [
+        [-127, -4], [-154, 61], [-163, 87, -53], [-141, 103], [-162, 151], [-99, 153, 52],
+        [-114, 189], [-58, 173], [-36, 205, 46], [-2, 182, -79], [41, 211], [63, 186, 49],
+        [103, 201], [94, 149], [163, 136], [146, 98, 54], [171, 87], [143, 37], [140, 19, -69],
+      ],
+      back: [[192, -119, -33], [137, -188, -31], [74, -207, -21], [24, -193, -16], [-39, -156], [-97, -119]], width: 20, lean: -0.31, bend: 0.29,
+    },
+    bangs: brush({ height: 69, peak: 10, tilt: -18, rise: 54, back: 36, rough: 1.51 }),
+    hair: 0x1c1b22, skin: 0xd59870, hairline: 76, length: 89, spikes: 49, sweep: -0.63, fringe: 'none', sideStart: 1.64,
     chin: 1.15, nose: 1.32, jaw: 1.172, headWidth: 1.048, build: 1.278, depth: 1.212, bulk: 1.372,
     stance: 1.156, spread: 0.109, armOut: 0.148, athletic: 1.297, curlHand: 0.579,
     face: { iris: 0x524a43, width: 23, size: 6.5, height: 7.6, tilt: 0.167, browY: 17,

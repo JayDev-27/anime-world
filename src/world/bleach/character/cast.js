@@ -4,6 +4,7 @@ import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { pearl, steel, gold, belt, collar } from '../../../shared/cast/tailor.js'
 import { cape, scarf, bandolier, robe } from '../../../shared/cast/layers.js'
 import { spectacles } from '../../../shared/cast/accessories.js'
+import { brush } from '../../../shared/cast/tufts.js'
 import { ponytail } from '../../../shared/cast/hair.js'
 import { sword, blade, carry } from '../../../shared/cast/arms.js'
 import { crossover, sandals } from '../../../shared/cast/eastern.js'
@@ -281,7 +282,17 @@ const chad = {
     [6, -42, 5, 22], [23, -17, 0, 18], [38, 6, 13, 15], [49, -14, -17, 19],
     [66, -25, -13, 21], [82, -1, -17, 19], [104, -73, -13, 17],
   ]),
-  hair: 0x32242a, skin: 0xb87651, length: 151, wave: 0.86, spikes: 50, volume: 1.134, shards: true,
+  tufts: {
+    edge: [
+      [-146, -117, -109], [-165, -75], [-193, -53, -64], [-146, -36], [-176, -11, 31],
+      [-161, 32], [-188, 91, -68], [-161, 98], [-169, 136], [-127, 157, 36], [-101, 194],
+      [-48, 191], [-44, 219, -27], [-12, 183], [42, 217, 18], [75, 184], [137, 180],
+      [145, 131, -86], [171, 116, 52], [151, 84], [191, 86, -51], [174, 31], [193, -24],
+      [168, -43, 46], [137, -75], [145, -121, -86],
+    ],
+    back: [[181, -126, 55], [142, -209, 44], [68, -216, 29], [-31, -191, 46], [-78, -184, 27], [-151, -142, 27, 8]], width: 26, lean: 0.22, bend: 0.68, scatter: 1.22,
+  },
+  hair: 0x32242a, skin: 0xb87651, length: 151, wave: 0.86, spikes: 50, volume: 1.134,
   bangY: -32, fringe: 'layered', part: 7, sweep: -0.21, jaw: 1.176, chin: 1.11, nose: 1.38,
   headSize: 0.971, build: 1.242, bulk: 1.261, depth: 1.22, stance: 1.16, spread: 0.094, armOut: 0.109,
   face: { iris: 0x422822, width: 23, height: 8, size: 8.6, brow: 6, mouth: 30, smile: -1, stubble: true },
@@ -311,7 +322,17 @@ export const cast = [
       [31, 20, -1, 11], [53, 11, -13, 16], [72, 6, -13, 12], [86, 24, -14, 13],
       [98, -23, -9, 15],
     ]),
-    cm: 181, skin: 0xf3b68d, hair: 0xef8a2a, spikes: 33, length: 47, volume: 1.009, sweep: 0.47, shards: true, bangY: 8,
+    tufts: {
+      edge: [
+        [-125, -14], [-128, 20, 13], [-156, 15, -61], [-130, 53], [-147, 79, 13],
+        [-134, 98], [-160, 127, -57], [-114, 125, 24], [-139, 151, -22], [-93, 145], [-89, 178],
+        [-54, 167, -41], [-38, 194, 24], [-17, 172], [12, 202, -48], [24, 169], [63, 192, 13],
+        [81, 149], [126, 164, -53], [103, 125, 36], [154, 138], [140, 109], [157, 89, -12],
+        [124, 68], [147, 30], [121, 24, 36], [121, -11],
+      ],
+      back: [[169, -111, 24], [130, -156, -12, 11], [74, -182, 12, 11], [9, -171, -15], [-46, -158], [-78, -127, 4, 7]], width: 16, lean: 0.26, scatter: 0.86,
+    },
+    cm: 181, skin: 0xf3b68d, hair: 0xef8a2a, spikes: 33, length: 47, volume: 1.009, sweep: 0.47, bangY: 8,
     headWidth: 0.96, chin: 1.057, build: 1.065, bulk: 1.05,
     face: { iris: 0x7c482d, height: 9.7, size: 8.6, width: 23, tilt: 0.215,
       brow: 4.4, browY: 17, brows: 0x773f17, fierce: 0.125, mouth: 22, smile: -2 }, detail: substitute,
@@ -381,14 +402,33 @@ export const cast = [
   },
   {
     ...uniform, id: 'toshiro-hitsugaya', equip: grips[10], name: 'Toshiro Hitsugaya', role: 'Captain · Tenth Division', cm: 133,
-    skin: 0xedbb9a, hair: 0xe3eef1, fringe: 'none', sideStart: 1.45, length: 61, spikes: 54, sweep: 0.77, shards: true,
+    tufts: {
+      edge: [
+        [-132, 28], [-165, 78], [-158, 128, 36], [-147, 122, -64], [-143, 183],
+        [-83, 166], [-87, 223, -61], [-31, 189], [-14, 221, 34], [42, 237], [47, 185],
+        [121, 204], [99, 167, 22], [169, 156], [139, 96], [195, 96, 2], [151, 79], [147, 18],
+      ],
+      back: [[194, -134, 69], [150, -182, 54], [109, -209, 38], [33, -216, 53], [-23, -172, 17], [-79, -156]], lean: 0.42, width: 22, bend: 0.15,
+    },
+    bangs: brush({ height: 61, peak: 7, tilt: 54, rise: 75, back: 42, rough: 1.46 }),
+    skin: 0xedbb9a, hair: 0xe3eef1, fringe: 'none', sideStart: 1.45, length: 61, spikes: 54, sweep: 0.77,
     headSize: 1.135, headWidth: 0.969, jaw: 0.948, chin: 0.953, build: 0.956, bulk: 0.918,
     face: { iris: 0x358782, height: 10.2, width: 23.4, size: 9.3, browY: 19, brows: 0x777d86,
       fierce: 0.112, brow: 4.1, tilt: 0.184, mouth: 19, smile: -1 }, division: 10, detail: captain,
   },
   {
     ...uniform, id: 'kenpachi-zaraki', equip: grips[11], name: 'Kenpachi Zaraki', role: 'Captain · Eleventh Division', cm: 202,
-    skin: 0xe5ad8d, hair: 0x1d1c2a, hairline: 83, fringe: 'none', length: 293, hairBack: 251, spikes: 71, shards: true,
+    tufts: {
+      edge: [
+        [-184, -86, -61], [-181, 7], [-223, 55, -74], [-172, 77, 34], [-218, 120], [-161, 142],
+        [-189, 199], [-96, 183], [-132, 244, -87], [-36, 202, 35], [-47, 269], [13, 199, -87],
+        [58, 241], [88, 192, 32], [122, 258, -85], [142, 164], [186, 191], [182, 134, 46],
+        [218, 136], [182, 69], [228, 55, -96], [171, 14], [195, -18], [181, -94],
+      ],
+      back: [[223, -159, 34], [171, -233, -17], [84, -267, 24, 10], [13, -268, -11], [-87, -252, 42], [-124, -229, 24]], lean: 0.1, width: 25, scatter: 1.61,
+    },
+    bangs: brush({ height: 83, peak: 18, tilt: 5, rise: 76, back: 117, rough: 1.34 }),
+    skin: 0xe5ad8d, hair: 0x1d1c2a, hairline: 83, fringe: 'none', length: 293, hairBack: 251, spikes: 71,
     sideStart: 1.66, curl: 82, volume: 1.09, headSize: 0.987, chin: 1.183, jaw: 1.23, nose: 1.45,
     build: 1.29, bulk: 1.36, depth: 1.22, leg: 1.129, armOut: 0.18, stance: 1.135,
     face: { iris: 0x625137, height: 7.8, size: 6, width: 24, brow: 3, browY: 16, tilt: 0.25,

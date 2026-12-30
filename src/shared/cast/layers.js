@@ -99,11 +99,11 @@ export function scarf(t, color, { size = 1, n = 4, y = 1386, style = 0 } = {}) {
   }
 }
 
-export function bandolier(t, color, s = 1, { metal = gold, width = 22, extra = 0 } = {}) {
+export function bandolier(t, color, s = 1, { metal = gold, width = 22, extra = 0, back = extra } = {}) {
   for (const f of sides) {
     const chain = [[-147, 995, 56], [-93, 1073, 82], [-21, 1154, 103],
       [51, 1234, 113], [107, 1320, 98], [129, 1391, 83], [122, 1432, 0]]
-      .map(([x, y, z]) => [s * x, y, f * (z + extra), width, 8])
+      .map(([x, y, z]) => [s * x, y, f * (z + (f < 0 ? back : extra)), width, 8])
     t.tube(color, chain, 1, 12, { square: 0.3 })
   }
   if (metal) {
