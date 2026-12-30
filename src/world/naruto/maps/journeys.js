@@ -5,6 +5,8 @@ import {ridges,mountainStone} from '../../orography.js'
 import {weatherBands} from '../../weather-bands.js'
 import {people} from '../character/outer.js'
 import {height,topRiver,valley} from './outer/valley.js'
+import { rainSurfaces, rainSky } from './rain/storm.js'
+import { rainBed, rainWeight, rainStops, rainDistricts, districtMap } from './rain/network.js'
 import {rain,portBed} from './outer/rain.js'
 import {mist,shore} from './outer/mist.js'
 import {basin,water,mountain} from './outer/myoboku.js'
@@ -18,11 +20,10 @@ const peaks=ridges([
  [43,50,153,73,30],[-86,335,53,62,33],[51,338,68,103,39]
 ])
 const soil=mountainStone(155,0x527650,0xd3ebe0)
-const rainWeight=(x,z)=>1-smooth(max(abs(x-220),abs(z-220)),122,208)
 const fogWeight=(x,z)=>1-smooth(max(abs(x-220),abs(z+220)),106,206)
 const toadWeight=(x,z)=>1-smooth(hypot(x+220,z+220),71,169)
 const climateBands=weatherBands([
- {weight:rainWeight,sky:0x393553,haze:0x666784,clouds:0x727293,sun:0xa4bace,power:.45,ambient:.84,density:.0067},
+ {weight:rainWeight,paint:rainSky,sky:0x393553,haze:0x666784,clouds:0x727293,sun:0xa4bace,power:.45,ambient:.84,density:.0067},
  {weight:fogWeight,sky:0x8c9daf,haze:0xc5d8df,clouds:0xdfe6eb,sun:0xdbefff,power:.78,density:.0062},
  {weight:toadWeight,sky:0x80bfab,haze:0xffe069,clouds:0xe4ffc5,sun:0xffda92,power:1.16,density:.0049},
 ])
@@ -31,7 +32,7 @@ const p=province({
  pads:[[-220,209,2.27,142,0x6f8746],[220,220,4,131,0x536372],[220,-220,3,112,0x769976],[-220,-220,14,84,0xcbaa58]],
  trails:[[-220,350,-220,261],[-239,-198,-239,-245],[-220,-174,-220,-208],[220,-154,220,-268],[220,323,220,170]],
  excavate:(x,z,h)=>basin(x,z,height(x,z,peaks(x,z,h))),
- coastline:(x,z,h)=>portBed(x,z,shore(x,z,h)),
+ coastline:(x,z,h)=>rainBed(x,z,portBed(x,z,shore(x,z,h))),
  tint:(c,x,z,y,slope)=>{
     const crag=smooth(slope,.39,1.51)
     soil(c,x,z,y)
@@ -45,6 +46,7 @@ valley(p)
 mountain(p)
 mist(p)
 rain(p,rainWeight)
+rainDistricts(p)
 p.forest(1420)
 export const stops=[
  ['valley','Valley of the End',-221,283,-.044,-.372],
@@ -58,6 +60,7 @@ export const stops=[
  ['skywalk','Rain • East Walkway',215,234.41,-Math.PI/2,-.219,18.1],
  ['quay','Rain • South Harbour',219,301.4,-2.77,.12],
  ['packet','Rain • Mail Jetty',230.4,338,.36,-.265,.27],
+ ...rainStops,
  ['myoboku','Mount Myōboku',-220,-188,0,-.17],
  ['oil','Myōboku • Golden Pool',-218,-216,.03,-.164],
  ['toads','Myōboku • Stone Choir',-228,-202,1.96,-.062],
@@ -70,7 +73,7 @@ export const stops=[
 ]
 export const world=region(p,{id:'leaf',realm:'naruto',number:'01',title:'Shinobi Lands',
  portal:{x:-220,z:314,yaw:Math.PI},sky:0x4e9fde,fog:0xb5d4de,density:.0034,power:2.17,
- climateBands,people,stops,water:(x,z)=>max(topRiver(x,z),water(x,z)),
+ drawMap:districtMap(p),climateBands,surfaces:rainSurfaces,people,stops,water:(x,z)=>max(topRiver(x,z),water(x,z)),
  links:[[-224.52,276,'Follow the canal to Rain','rain'],[215,277,'Follow the gorge road','valley'],
  [-215.52,276,'Climb to Mount Myōboku','myoboku'],[-224,-190,'Return to the valley','valley'],
  [225,277,'Take the mail boat to Mist','mist'],[224.6,-154,'Sail to Rain','rain'],

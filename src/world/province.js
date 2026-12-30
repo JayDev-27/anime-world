@@ -176,8 +176,9 @@ export function region(plan,spec){
    const visible=provinceView(ground,wood(scene,plan.trees,clock))
    lightPools(scene,plan,night)
    meadows(scene,clock,plan)
-   for(const {k,range} of plan.batches()){
-     const mesh=streetMesh(k,materials)
+   const finish = spec.surfaces?.(materials, clock, night)
+   for(const {k,range,x,z} of plan.batches()){
+     const mesh=streetMesh(k,finish?.(x,z) ?? materials)
      mesh.receiveShadow=mesh.castShadow=true
      mesh.userData.fixedBatch=true
      scene.add(mesh)

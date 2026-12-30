@@ -82,7 +82,7 @@ export function province({seed,pads,trails=[],pools=[],fieldColor=0x8ea957,rough
    function at(u,v,h=0,angle=0){return site(X(u,v),Z(u,v),y+h,yaw+angle)}
    function draw(fn,range=0){
      const key=Math.round(x/64)*100+Math.round(z/64)+range*100000
-     if(!blocks.has(key))blocks.set(key,{range,parts:[]})
+     if(!blocks.has(key))blocks.set(key,{x,z,range,parts:[]})
      blocks.get(key).parts.push(k=>k.at(x,y,z,yaw,fn))
    }
    function hit(u,v,w,d,top,low=0,angle=0,form){
@@ -169,13 +169,15 @@ export function province({seed,pads,trails=[],pools=[],fieldColor=0x8ea957,rough
  function meadow(x,z,w,d,n,bloom=null,size=1){beds.push([x,z,w,d,n,bloom,size])}
  return {beds,meadow,site,rand,forest,plant,ground,solids,trees,lights,motions,drawMap,terrain,pads,path,fieldColor,climate,tint,
    obstacle:(x,z,pad=.32,y=Infinity)=>query(x,z,pad,y,'wall'),
-   floor:(x,z,y=Infinity)=>query(x,z,0,y,'deck'),
+   // Include the shared edge of two treads. A quarter-turn can move the
+   // exact seam a few ulps outside both faces and expose the lake below.
+   floor:(x,z,y=Infinity)=>query(x,z,1e-7,y,'deck'),
    ceiling:(x,z,y)=>query(x,z,.29,y,'roof'),
    water:()=>seaLevel,
-   *batches(){for(const {range,parts} of blocks.values()){
+   *batches(){for(const {range,parts,x,z} of blocks.values()){
      const k=new Builder()
      for(const draw of parts)draw(k)
-     if(k.xyz.length)yield {k,range}
+     if(k.xyz.length)yield {k,range,x,z}
    }}
  }
 }

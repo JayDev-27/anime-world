@@ -1,7 +1,6 @@
-import * as T from 'three/webgpu'
-import * as N from 'three/tsl'
+import { rainfall } from '../rain/storm.js'
 import {PI,sin,iron,ivory,brass,beam,disc,ring,sides,lantern} from '../../../province-craft.js'
-import {smooth,lerp,random} from '../../../../shared/terrain-math.js'
+import {smooth,lerp} from '../../../../shared/terrain-math.js'
 import {span,quay} from './wharf.js'
 import {panel} from '../../../streetscape.js'
 
@@ -23,9 +22,11 @@ function stack(at,w,d,h,i){
  const skin=[0x616177,0x465560,0x665855,0x545971][Math.abs(i)%4]
  const r=w*.23,head=h+1.36
  at.block('plaster',skin,0,-.36,0,w,h+.36,d)
- at.block('metal',blue,0,h,0,w+.71,1.19,d+.69)
- const ducts=at.disk(0,-.7,r,head+h*.41,h+.68)
- ducts.deck=true
+ at.block('metal',blue,0,h,0,w+.71,1.19,d+.69).deck=true
+ at.disk(0,-.7,r,h+1+h*.41,h+.68).deck=true
+ at.disk(0,-.7,r*.59,head+h*.4+4.51,h+1+h*.41).deck=true
+ at.disk(0,-.7,.21,head+h*.4+16.39,head+h*.4+4.51).deck=true
+ for(const j of sides)at.disk(j*(w/2-.63),-.66,.81,head+h*.26,h+1.16).deck=true
  at.draw(k=>{
    k.box('metal',steel,0,.19,0,w+.46,2.21,d+.42)
    k.box('metal',zinc,0,h-4.6,0,w+.34,.29,d+.39)
@@ -36,7 +37,7 @@ function stack(at,w,d,h,i){
    for(const j of sides){
       const sx=j*(w/2-.63)
       k.box('metal',iron,sx,.19,0,1.19,h-.18,d+.37)
-      k.lathe('metal',zinc,sx,head,-.66,[[.72,0],[.67,h*.24],[.81,h*.24],[.82,h*.26],[0,h*.26]],7)
+      k.lathe('metal',zinc,sx,head,-.66,[[.72,-.22],[.67,h*.24],[.81,h*.24],[.82,h*.26],[0,h*.26]],7)
    }
    for(let s=0;s<4;s++){
       const wide=s%2?d:w,deep=s%2?w:d
@@ -55,12 +56,12 @@ function stack(at,w,d,h,i){
  // roofline. Group collars by building so the broad skyline stays cheap.
  const width=min(.65,w*.066)
  const offset=d*.5+width+.16
- for(const s of sides)at.hit(.23*s*w,offset,width*2.11,width*1.9,h+2.81)
+ for(const s of [-1,0,1])at.disk(.23*s*w,offset,width*1.06,h+.45+s*1.42)
  at.draw(k=>{
    for(let j=-1;j<=1;j++){
       const x=j*w*.23,y=h-.56+j*1.42,z=offset
       const col=j===1?rust:zinc
-      k.lathe('metal',col,x,1.01,z,[[width,.01],[width,y],[0,y]],8)
+      k.lathe('metal',col,x,0,z,[[width,0],[width,y+1.01],[0,y+1.01]],8)
       for(let a=0;a<4;a++)k.lathe('metal',blue,x,y*.22*(a+1),z,[[width,0],[width+.12,.02],[width+.12,.41],[width,.51]],8)
       k.at(x,y+.76,z,0,()=>k.lathe('metal',col,0,0,0,[[width,0],[width,2],[0,2]],8),-PI/2)
    }
@@ -114,37 +115,9 @@ function conduit(at){
  stack(at.at(0,0,11.96),18.81,14.73,71,1)
 }
 
-function drizzle(site,start){
- site.move(group=>{
-   const n=2400,g=new T.BoxGeometry(.016,.76,.017)
-   const rand=random(891)
-   const origins=Float32Array.from({length:n*3},()=>40*rand())
-   g.setAttribute('drop',new T.InstancedBufferAttribute(origins,3))
-   const material=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false})
-   const time=N.uniform(0),camera=N.uniform(new T.Vector3()),weight=N.uniform(0)
-   const p=N.attribute('drop','vec3')
-   const drift=N.vec3(time.mul(2.35),time.mul(-20),time.mul(.63))
-   const rel=N.mod(p.add(drift).sub(camera).add(20),40).sub(20)
-   const local=rel.add(camera)
-   const indoor=local.x.abs().lessThan(14).and(local.z.add(58).abs().lessThan(11)).and(local.y.lessThan(11.96))
-   material.positionNode=N.positionLocal.add(local)
-   material.colorNode=N.color(0xbcd8e4)
-   material.opacityNode=N.select(indoor,N.float(0),N.smoothstep(4,20,rel.length()).oneMinus().mul(weight))
-   const drops=new T.InstancedMesh(g,material,n)
-   drops.frustumCulled=false
-   group.add(drops)
-   return (t,dt,b,cam)=>{
-     camera.value.copy(cam.position).sub(group.position)
-     weight.value=.39*start(b.x,b.z)
-     group.visible=weight.value>.004
-     time.value=t
-   }
- })
-}
-
 export function rain(p,weight){
  const port=p.site(220,220,4)
- drizzle(port,weight)
+ rainfall(port,weight)
  conduit(port.at(0,-58))
  port.block('paving',0x576574,0,-.18,19,18,.21,135).deck=true
  for(const d of sides){
