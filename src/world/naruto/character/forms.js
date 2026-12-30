@@ -5,7 +5,7 @@ import { fighterModel } from '../../../shared/cast/playable.js'
 import { listenRealm, onRealmExit } from '../../../shared/realm-life.js'
 import { wayfarer } from './wayfarer.js'
 import { travelerSlot } from '../../../shared/realm-gate.js'
-import { activeAlly, unlocked } from '../../../shared/allies.js'
+import { activeAlly, playableId, unlocked } from '../../../shared/allies.js'
 import { original, slayers } from '../../../shared/original.js'
 import { ownCast, playAs } from '../../../shared/wayfarer.js'
 import { tempest } from './tempest.js'
@@ -17,7 +17,7 @@ import { partyRail } from '../../../entry/party.js'
 import { costumes, courier } from './courier.js'
 import * as T from 'three'
 import { eye, clamp } from '../maps/route.js'
-import { free } from '../maps/city.js'
+import { buildings, free, groundLevel } from '../maps/city.js'
 
 // User-supplied binary glTF files only. Deny referenced network resources
 // and release model resources when replaced. No asset is sent to a server.
@@ -114,21 +114,24 @@ export function forms(onActivate) {
     ...slayers.map((hero) => ({ ...hero, create: () => original(hero) })),
   ]
   for (const { id, name, color } of fighters) {
-    defaults.push({ id, name, create: () => ({
+    const entry = { id, name, create: () => ({
       ...fighterModel(id), color: Number.parseInt(color.slice(1), 16),
-    }) })
+    }) }
+    // Keep existing numbered shortcuts and the original first six positions.
+    if (id === 'sasuke-uchiha') defaults.splice(1, 0, entry)
+    else defaults.push(entry)
   }
   onRealmExit(() => {
     for (const actor of defaults) if (actor.appearance) actor.dispose()
   })
-  const place = (id) => defaults.findIndex((hero) => hero.id === id)
+  const place = (id) => defaults.findIndex((hero) => hero.id === playableId(id))
   const pick = (i) => playAs(defaults[i]?.id ?? travelerSlot())
   // The party rail lives at the end of setup, once a body is on stage.
   const showParty = (_, show) => (get('party').hidden = !show)
   ownCast({
     body: () => (active ?? traveler())?.actor,
     stock(id) {
-      const i = defaults.findIndex((hero) => hero.id === id)
+      const i = place(id)
       if (i < 0) return traveler(id)?.actor
       if (defaults[i].create) defaults[i] = defaults[i].create()
       return defaults[i].actor
@@ -358,10 +361,11 @@ export function forms(onActivate) {
   motion.onchange = () => {
     clip = Number(motion.value)
   }
+  let inFlight = false
   listenRealm('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]'))
       return
-    if (e.code === 'KeyC') modal.showModal()
+    if (e.code === 'KeyC' && !inFlight) modal.showModal()
     if (e.code === 'KeyB') inspect(false)
     if (e.code === 'KeyN' && active?.forms) inspect(true)
     if (e.code === 'KeyG') invoke()
@@ -370,6 +374,7 @@ export function forms(onActivate) {
   })
   const arm = {}
   function follow(scene, view, dt, state) {
+    inFlight = !!state?.flying
     get('special-actions').hidden = !active?.forms || state.elevated
     if (special) {
       const progress = clock.tick(performance.now())
@@ -467,7 +472,20 @@ export function forms(onActivate) {
           : 4.2
     const sx = Math.sin(yaw),
       sz = Math.cos(yaw)
-    const obstacle = (x, z) => state.roof ? !!state.roof.obstructed?.(x, z) : !open(x, z)
+    const obstacle = (x, z) => {
+      if (state.roof) return !!state.roof.obstructed?.(x, z)
+      if (state.flying) {
+        const feet = pos.y - eye
+        const base = groundLevel(x, z)
+        return buildings.some(
+          (b) =>
+            Math.abs(x - b.x) < b.w * 0.5 + 0.34 &&
+            Math.abs(z - b.z) < b.d * 0.5 + 0.34 &&
+            feet < base + (b.height ?? 14) + 1.5,
+        )
+      }
+      return !open(x, z)
+    }
     const distance = state.guided
       ? (arm.boom = settleBoom(arm.boom, reach, dt, reset))
       : glideBoom(
@@ -540,12 +558,12 @@ export function forms(onActivate) {
   }
   follow.assume = (id, mastered = false) => {
     active?.transform?.(0)
-    choose(defaults.findIndex((hero) => hero.id === id))
+    choose(place(id))
     // The campaign timer in the journal owns both appearance and ability.
     if (mastered) active?.transform?.(1)
   }
   follow.companion = (id) => {
-    const i = defaults.findIndex((a) => a.id === id)
+    const i = place(id)
     if (defaults[i].create) defaults[i] = defaults[i].create()
     return defaults[i]
   }

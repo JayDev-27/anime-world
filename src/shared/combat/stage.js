@@ -48,6 +48,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   let camera,
     body,
     rollingGrip = null,
+    posedHands = null,
     focused = null,
     surge = null,
     uncover = null,
@@ -299,13 +300,21 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     }
     let active
     if (rollingGrip && (rollingGrip !== model || !runs.size)) resetGrip()
-    if (model?.expression || model?.grip || model?.rig?.action || model?.surge || model?.crank || model?.uncover)
+    if (model?.poseHands || model?.expression || model?.grip || model?.rig?.action || model?.surge || model?.crank || model?.uncover)
       for (const run of runs) {
         // A projectile may outlive its caster. Never transfer the previous
         // grip, expression or release socket to the incoming fighter.
         if (model.expression && run.attack.hero !== model.id) run.loose = true
         if (!run.loose) active = run
       }
+    if (posedHands && (posedHands !== model?.poseHands || !active)) {
+      posedHands(null)
+      posedHands = null
+    }
+    if (active && model.poseHands) {
+      posedHands = model.poseHands
+      posedHands(active, active.age + dt)
+    }
     const face = active && (!model.selective || active.attack.awaken) &&
       active.age + dt < active.hit + 0.29 ? model.expression : null
     if (face !== focused) {
@@ -411,6 +420,8 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   function clear() {
     focused?.focus(false)
     focused = null
+    posedHands?.(null)
+    posedHands = null
     resetCover()
     resetSurge()
     resetGrip()

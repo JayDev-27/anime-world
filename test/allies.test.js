@@ -65,15 +65,15 @@ test('the campaign locks people and hands them back when it ends', () => {
 })
 test('every ally says who they are and how they join', () => {
   const original = [...travelers, ...allies.filter((a) => !a.realm)]
-  assert.equal(new Set(original.map((a) => a.id)).size, 21)
+  assert.equal(new Set(original.map((a) => a.id)).size, 20)
   assert.equal(fighters.length, 122)
   assert.deepEqual(allies.filter((a) => a.realm), fighters)
-  assert.equal(new Set([...travelers, ...allies].map((a) => a.id)).size, 21 + fighters.length)
+  assert.equal(new Set([...travelers, ...allies].map((a) => a.id)).size, 20 + fighters.length)
   for (const a of allies)
     for (const k of ['name', 'home', 'note', 'hint', 'skill']) assert.ok(a[k], a.id + ' ' + k)
 })
 test('a party holds one to four people who are free to join', () => {
-  const open = ['naruto', 'annie', 'sasuke', 'kakashi']
+  const open = ['naruto', 'annie', 'sasuke-uchiha', 'kakashi']
   assert.deepEqual(cleanParty(null, []), ['male', 'female'])
   assert.deepEqual(cleanParty(null, open), ['male', 'female', 'naruto', 'annie'])
   // Neither traveler has to come along.
@@ -83,9 +83,9 @@ test('a party holds one to four people who are free to join', () => {
   assert.equal(cleanParty(['male', 'female', ...open], open).length, 4)
 })
 test('a phone shows and picks two people', () => {
-  const open = ['naruto', 'annie', 'sasuke', 'kakashi']
+  const open = ['naruto', 'annie', 'sasuke-uchiha', 'kakashi']
   assert.deepEqual(cleanParty(null, open, 2), ['male', 'female'])
-  assert.deepEqual(cleanParty(['sasuke', 'kakashi', 'naruto'], open, 2), ['sasuke', 'kakashi'])
+  assert.deepEqual(cleanParty(['sasuke-uchiha', 'kakashi', 'naruto'], open, 2), ['sasuke-uchiha', 'kakashi'])
   assert.deepEqual(placed(['a', 'b'], 'c', 3, 2), ['a', 'c'])
   assert.deepEqual(placed(['a'], 'b', 1, 2), ['a', 'b'])
 })
@@ -100,4 +100,15 @@ test('a saved party never contains someone unknown', () => {
   assert.deepEqual(setParty(['nobody', 'female']), ['female'])
   assert.deepEqual(party(), ['female'])
   setParty([])
+})
+
+test('a single Sasuke keeps his party slot, story bond and active session', () => {
+  assert.deepEqual(allies.filter(a => a.name.startsWith('Sasuke')).map(a => a.id), ['sasuke-uchiha'])
+  const open = unlocked(save({ sasuke: 2 }), true)
+  assert.deepEqual([...open], ['sasuke-uchiha'])
+  assert.deepEqual(cleanParty(['sasuke', 'sasuke-uchiha', 'male'], open), ['sasuke-uchiha', 'male'])
+  assert.deepEqual(cleanParty(['sasuke', 'female'], unlocked(save({ sasuke: 1 }), true)), ['female'])
+  assert.equal(setAlly('sasuke'), 'sasuke-uchiha')
+  assert.equal(activeAlly(), 'sasuke-uchiha')
+  setAlly(null)
 })

@@ -300,13 +300,14 @@ export async function explore() {
   listenRealm('keyup', (e) => keys.delete(e.code))
   listenRealm('blur', () => {
     keys.clear()
+    tap = toggleFlight = false
     flightTap.reset()
   })
   function look(dx, dy) {
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
       tilt + ((dy * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
-      firstPerson() ? -1.1 : -0.34,
+      firstPerson() ? -1.1 : flying ? -0.62 : -0.34,
       1.05,
     )
   }
@@ -418,7 +419,7 @@ export async function explore() {
     if (flying) {
       const climb = Number(keys.has('Space')) - Number(keys.has('KeyC'))
       velocity = flightVelocity(velocity, climb, dt)
-      const floor = under(x, z, max(old, y) + 0.2)
+      const floor = under(x, z, velocity <= 0 ? old + 0.05 : y)
       y = clamp(y + velocity * dt, floor ?? -120, 220)
       if (climb < 0 && floor !== null && y <= floor + 0.05) {
         y = floor
@@ -499,11 +500,13 @@ export async function explore() {
       }
       return false
     }
+    const minTilt = firstPerson() ? -1.1 : flying ? -0.62 : -0.34
+    if (tilt < minTilt) tilt = min(minTilt, tilt + dt * 4)
     boom = glideBoom(arm, x, z, sx, cz, boom, lensRadius(camera), obstacle, dt, firstPaint || cut)
     for (let s = 0.32; s <= boom + 0.1; s += 0.2) {
       const d = min(boom, s)
       // Only a deck that rises behind the traveler lifts the lens.
-      const h = under(x + sx * d, z + cz * d, y + d * 0.5)
+      const h = under(x + sx * d, z + cz * d, flying ? y + 0.4 : y + d * 0.5)
       if (h !== null) incline = max(incline, (h + 0.45 - target.y) / d)
       boom = min(boom, max(1.65, distance / hypot(1, incline)))
     }

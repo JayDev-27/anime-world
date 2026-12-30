@@ -164,6 +164,13 @@ function details(action: string) {
           ['Duel', 'L'],
           ['Hide HUD', 'H'],
         ],
+        rain: [
+          ['Jump or climb', 'Space'],
+          ['Toggle flight', 'Space twice'],
+          ['Descend', 'C'],
+          ['Talk or travel', 'F'],
+          ['District map', 'M'],
+        ],
         sand: [
           ['Guard', 'Hold B'],
           ['Defense phase', 'I'],

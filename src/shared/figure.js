@@ -3,6 +3,8 @@ import * as N from 'three/tsl'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { clothLight } from '../world/naruto/character/material-nodes.js'
+import { bendFingers } from '../world/naruto/character/hand-fit.js'
+import { fitSakura, vestPrint } from '../world/naruto/character/sakura-fit.js'
 import { corps } from '../world/demon-slayer/character/corps-cast.js'
 import { handBones, handPose } from './morphora.js'
 import { weave } from './weave.js'
@@ -59,6 +61,7 @@ export function prepareFigure(id, read = fetchModel) {
         ({ scene }) => {
           for (const name of ['Hips', 'Chest', 'Head', 'LeftUpperArm', 'RightFoot'])
             if (!scene.getObjectByName(name)) throw new Error(`${id} has no ${name} bone`)
+          if (id === 'sakura') fitSakura(scene)
           combCostume(scene, id, corps)
           loaded.set(id, scene)
         },
@@ -72,7 +75,7 @@ export function prepareFigure(id, read = fetchModel) {
 }
 
 /** Cloth and skin share the light of the rest of the cast. */
-function surface(source, moisture, chakra, pattern, hair) {
+function surface(source, moisture, chakra, pattern, hair, vest) {
   const m = new T.MeshLambertNodeMaterial({ side: source.side })
   m.name = source.name
   const paint = N.attribute('color', 'vec4').rgb
@@ -81,7 +84,8 @@ function surface(source, moisture, chakra, pattern, hair) {
     clothLight(m, { moisture, chakra: { value: 0 } })
   } else {
     // Stored as square roots, so dark cloth keeps its shading in eight bits.
-    m.colorNode = pattern ? weave(pattern, paint.mul(paint)) : paint.mul(paint)
+    const dye = paint.mul(paint)
+    m.colorNode = vest ? vestPrint(dye) : pattern ? weave(pattern, dye) : dye
     clothLight(m, { moisture, chakra, hair })
   }
   return m
@@ -189,7 +193,7 @@ export function dress(id, rig, worn, fit = false) {
       // Only a file made with --coat knows where its cloth lies.
       const pattern = node.geometry.hasAttribute('_coat') && id
       const hair = !coarse && node.geometry.hasAttribute('comb')
-      node.material = surface(node.material, moisture, chakra, pattern, hair)
+      node.material = surface(node.material, moisture, chakra, pattern, hair, !!node.geometry.userData.fittedGloves)
       node.frustumCulled = false
       node.castShadow = node.receiveShadow = true
       owned.push(node.material, node.skeleton)
@@ -222,7 +226,9 @@ export function dress(id, rig, worn, fit = false) {
     // Slim soles would hover just above the ground.
     if (fit) model.position.y = -0.017
     const span = scale * own
-    const hands = handBones(model)
+    const fingers = handBones(model)
+    const hands = limbs.map(({ s, elbow }) => ({ elbow, digits: fingers.filter(h => h.s === s) }))
+    const poseHand = id === 'sakura' ? bendFingers : handPose
     const turn = new T.Quaternion()
     const angle = new T.Euler()
     const update = model.updateMatrixWorld
@@ -233,15 +239,11 @@ export function dress(id, rig, worn, fit = false) {
         rest.y + (hip.position.y - standing) / span,
         rest.z + hip.position.z / span,
       )
-      for (const s of [1, -1]) {
-        const { elbow } = limbs.find((l) => l.s === s)
+      for (const { elbow, digits } of hands) {
         const bend = 2 * Math.acos(Math.min(1, Math.abs(elbow.quaternion.w)))
         const relaxed = 0.3 + 0.42 * Math.min(1, bend / 1.3)
         const grip = actor.userData.grip ?? 0
-        handPose(
-          hands.filter((h) => h.s === s),
-          relaxed + (1.35 - relaxed) * grip,
-        )
+        poseHand(digits, relaxed + (1.35 - relaxed) * grip)
       }
       const { time = 0, pace = 0 } = rig.wind ?? {}
       loose.forEach(([bone, still], i) => {

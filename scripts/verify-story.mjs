@@ -1,21 +1,23 @@
 /* global document,performance,requestAnimationFrame */
 import { chromium } from './chrome.mjs'
+import { URL } from 'node:url'
 import { preview } from 'vite'
 import { beats, chapter, dialogue } from '../src/story/quest.js'
 import { mkdir } from 'node:fs/promises'
 import console from 'node:console'
 import assert from 'node:assert/strict'
 import { argv, env } from 'node:process'
-const dir = 'docs/captures/episode'
+const dir = env.SHOTS || 'docs/captures/episode'
 const server = env.LAUNCH_URL ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = env.LAUNCH_URL || server.resolvedUrls.local[0]
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
+const browser = await chromium.launch({ channel: 'chrome', executablePath: env.TEST_BROWSER, args: ['--enable-gpu'] })
 try {
   const p = await browser.newPage({
     viewport: { width: 1440, height: 810 },
     reducedMotion: 'reduce',
   })
   const errors = []
+  p.setDefaultTimeout(55000)
   p.on('pageerror', (e) => {
     console.error(e)
     errors.push(e.message)
@@ -152,7 +154,9 @@ try {
   assert.equal(await p.locator('#techniques button').count(), 4)
   await press('1')
   await capture('annie-form')
-  await open()
+  // Continue Story now opens Hidden Sand once the ring has been recovered.
+  // Use the same Leaf resume path as the journal to check the timed form.
+  await p.goto(new URL('?resume=male', url).href)
   await p.waitForSelector('#book-toggle')
   assert.equal(await p.locator('#model-slot').inputValue(), '5')
   await p.waitForFunction(() => document.querySelector('#model-slot').value === '-1', null, {
@@ -172,14 +176,25 @@ try {
   await wait(700)
   await capture('bookmark')
   assert.equal(await p.locator('#model-slot').inputValue(), '0')
-  await open()
+  // Continue Story now opens Hidden Sand once the ring has been recovered.
+  // Use the same Leaf resume path as the journal to check the timed form.
+  await p.goto(new URL('?resume=male', url).href)
   await p.waitForSelector('#book-toggle')
   assert.equal(await p.locator('#model-slot').inputValue(), '0')
   await p.waitForFunction(() => document.querySelector('#model-slot').value === '-1', null, {
     timeout: 52000,
   })
+  await open()
+  await p.waitForSelector('#canon .cb-cut')
+  assert.match(p.url(), /realm=sand/)
+  await capture('chapter-two')
+  await p.click('#companion-toggle')
+  await p.click('#companion [data-action="journal"]')
+  await p.click('#companion [data-action="leaf"]')
+  await p.waitForSelector('#book-toggle')
+  assert.match(await p.locator('#dispatch').innerText(), /1 \/ 10/)
   assert.deepEqual(errors, [])
-  console.log('Verified 49 lines, both battles, ring, mission rewards and timed Bookmarks')
+  console.log('Verified dialogue, both battles, ring, rewards, timed Bookmarks and the round trip to Chapter 2')
 } finally {
   await browser.close()
   await server?.close()

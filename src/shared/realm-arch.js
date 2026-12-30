@@ -10,6 +10,7 @@ import { realms } from './realm-path.js'
 const tau = 2 * Math.PI
 const themes = {
   leaf: [0x653329, 0xc66836, 9],
+  rain: [0x24315a, 0x93caff, 8],
   sand: [0x995c32, 0xf1b562, 12],
   water: [0x124054, 0x54bca8, 8],
   enies: [0xb2b1a7, 0x38867b, 6],

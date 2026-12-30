@@ -104,7 +104,11 @@ test('all five playable rigs keep their eyes above the waves during a stroke and
     assert.equal(wet.value.y, 0)
     rig.dispose()
   }
-  assert.deepEqual(meetings.map((a) => a.id).sort(), cast.map((a) => a.id).sort())
+  assert.deepEqual(
+    meetings.map((a) => a.id).sort(),
+    [...cast.map((a) => a.id), 'sasuke'].sort(),
+  )
+  assert.equal(meetings.find((a) => a.id === 'sasuke')?.design, 'sasuke-uchiha')
   assert.ok(meetings.every((a) => free(a.x, a.z)))
 })
 test('returning to a busy lane reuses its animated close-up residents', () => {

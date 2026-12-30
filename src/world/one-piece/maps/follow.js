@@ -41,6 +41,7 @@ export function follow(camera, state, body, yaw, pitch, dt, room, vehicle, passa
   const obstacle = (u, v) => {
     if (room) return !clearFloor(room.plan, u, v)
     if (vehicle) return vehicle === 'boat' && !swimmable(u, v)
+    if (body.flying) return walkable(u, v) && streetHeight(u, v) > y + 1.05
     if (passage?.(u, v)) return false
     if (walkable(u, v)) return streetHeight(u, v) > y + 1.05
     // The view may swing out over water. The stone rim between a street and

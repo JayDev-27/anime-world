@@ -12,6 +12,7 @@ const home = {
   // Warm timber and cool foliage, then high-key sand and sea.
   leaf: look('cinematic', 100, 55, 45),
   sand: look('natural', 95, 45, 40),
+  rain: look('cinematic', 105, 50, 45),
   ocean: look('vivid', 95, 50, 35),
   water: look('vivid', 100, 50, 40),
   enies: look('natural', 95, 40, 45),

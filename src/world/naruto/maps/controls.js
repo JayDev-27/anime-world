@@ -84,6 +84,13 @@ export function controls(
         flyVy = 12
       } else {
         flyVy = 0
+        const floor = eye + groundLevel(camera.position.x, camera.position.z)
+        if (camera.position.y > floor + 0.05) {
+          motion.air = true
+          motion.vy = 0
+          motion.land = 0
+          motion.height = camera.position.y - floor
+        }
       }
       return
     }
@@ -416,6 +423,7 @@ export function controls(
   const state = () => ({
     interior,
     roof: rooftop,
+    flying,
     jump: !!soaring || motion.air || flying,
     guided: !!soaring,
     roaming: !(threshold.busy || interior || rooftop || guidedWalk || soaring || auto || elevated || motion.air || flying),
@@ -487,9 +495,11 @@ export function controls(
       flyVy = flightVelocity(flyVy, climb, dt)
       const floor = eye + groundLevel(pos.x, pos.z)
       pos.y = clamp(pos.y + flyVy * dt, floor, eye + 240)
+      motion.height = Math.max(0, pos.y - floor)
       if (climb < 0 && pos.y <= floor + 0.05) {
         pos.y = floor
         flyVy = 0
+        motion.height = 0
         flying = false
       }
       if (get('place').value !== 'In flight') get('place').value = 'In flight'

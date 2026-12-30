@@ -1,8 +1,23 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { URLSearchParams } from 'node:url'
-import { expeditionPath, expeditions, expeditionURL, inProvince } from '../src/shared/expeditions.js'
-import { realmFromQuery, realms } from '../src/shared/realm-path.js'
+import { expeditionPath, expeditions, expeditionURL, inProvince, provinceFor } from '../src/shared/expeditions.js'
+import { realmFromQuery, realms, passageURL } from '../src/shared/realm-path.js'
+
+test('Hidden Rain title and gate both land on the base bridge without resuming the campaign',async()=>{
+ const {world}=await import('../src/world/naruto/maps/journeys.js')
+ for(const url of [realms.rain[4],passageURL('rain','female')]){
+   const q=new URLSearchParams(url)
+   assert.equal(realmFromQuery(q),'rain')
+   const route=provinceFor('rain',q)
+   assert.equal(route.parent,world.id)
+   assert.equal(route.title,'Hidden Rain')
+   assert.equal(world.stops.find(([key])=>key===route.stop)[1],'Rain • Akatsuki Base')
+   assert.notEqual(q.get('gate'),world.id)
+   assert.equal(q.has('canon'),false)
+   assert.equal(expeditionURL(route.parent,q,'female'),'?play=1&traveler=female')
+ }
+})
 
 test('Each province stays on the parent realm and carries its return pin independently',()=>{
  for(const id of Object.keys(expeditions)){

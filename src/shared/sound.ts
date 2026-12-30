@@ -1,48 +1,77 @@
 import { random } from './math.js'
-import { variants } from './foley.js'
+import { surfaces, variants } from './foley.js'
 
-// One user-activated mixer for the whole document, including gate transfers.
-// Realm loops route through their own gain so turning off wind never mutes the
-// menu, the whistle or the next realm. No audio files or autoplay required.
+import { createScore } from './realm-music.js'
+
+// One user-activated device persists through gate transfers.
 type Bus = { context: AudioContext; output: GainNode }
-let bus: Bus | undefined
-// Opening the audio device can take half a second. It happens behind the
-// loading screen. Nothing plays on it before the player presses something.
+type Mixer = Bus & { music: GainNode; score: ReturnType<typeof createScore> }
+type MixSettings = {
+  musicVolume?: number
+  effectsVolume?: number
+  footstepVolume?: number
+  muteMusic?: boolean
+  muteEffects?: boolean
+}
+let bus: Mixer | undefined
 let waiting: AudioContext | undefined
-let volume = 0
+let effects = 0, music = 0, steps = 1
+let destination = ''
 let lastContact = -1,
   lastCue = -1
 
-export function setVolume(value: number) {
-  volume = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) / 100 : 0
+function ratio(value: number) {
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) / 100 : 0
+}
+
+function adjust(node: GainNode, amount: number) {
+  const t = node.context.currentTime
+  node.gain.cancelScheduledValues(t)
+  if (amount === 0) node.gain.setValueAtTime(0, t)
+  else node.gain.setTargetAtTime(amount, t, 0.013)
+}
+
+export function playRealmMusic(id: string) {
+  destination = id
+  if (music && bus) void bus.score.play(id)
+}
+
+export function setVolume(value: number, mix: MixSettings = {}) {
+  const master = ratio(value)
+  const wasSilent = !music
+  effects = mix.muteEffects ? 0 : master * ratio(mix.effectsVolume ?? 100)
+  music = mix.muteMusic ? 0 : master * ratio(mix.musicVolume ?? 35)
+  steps = ratio(mix.footstepVolume ?? 80)
   if (!bus) return
-  const { context, output } = bus
-  const t = context.currentTime
-  output.gain.cancelScheduledValues(t)
-  if (volume === 0) output.gain.setValueAtTime(0, t)
-  else output.gain.setTargetAtTime(volume, t, 0.013)
+  adjust(bus.output, effects)
+  adjust(bus.music, music)
+  if (wasSilent && music && destination) void bus.score.play(destination)
 }
 
 export function gameSound() {
-  return volume > 0 ? bus : undefined
+  return effects > 0 ? bus : undefined
 }
 
 function unlock() {
-  if (!volume || !window.AudioContext || document.hidden) return
+  if (!window.AudioContext || document.hidden) return
   try {
     if (!bus) {
       const context = waiting ?? new AudioContext()
       waiting = undefined
       const output = context.createGain()
-      output.gain.value = volume
-      // Holds a splash over several footsteps below clipping.
+      const songs = context.createGain()
+      output.gain.value = effects
+      songs.gain.value = music
       const limiter = context.createDynamicsCompressor()
       limiter.threshold.value = -9
       limiter.ratio.value = 8
       limiter.attack.value = 0.002
       limiter.release.value = 0.12
       output.connect(limiter).connect(context.destination)
-      bus = { context, output }
+      songs.connect(limiter)
+      bus = { context, output, music: songs, score: createScore(context, songs) }
+      void loadFootsteps(context)
+      if (music && destination) void bus.score.play(destination)
     }
     if (bus.context.state === 'suspended') void bus.context.resume().catch(() => {})
   } catch {
@@ -57,7 +86,7 @@ function silence() {
 export function installSound() {
   stock()
   try {
-    if (volume && window.AudioContext) waiting ??= new AudioContext()
+    if ((effects || music) && window.AudioContext) waiting ??= new AudioContext()
   } catch {
     // The first press tries again.
   }
@@ -75,9 +104,13 @@ export function installSound() {
       silence()
       return
     }
+    if (bus) void bus.score.play('')
     if (bus) void bus.context.close().catch(() => {})
     void waiting?.close().catch(() => {})
     bus = waiting = undefined
+    soles.clear()
+    room = undefined
+    lastContact = lastCue = -1
     last = {}
   })
   document.addEventListener(
@@ -124,10 +157,10 @@ export function bell(
 
 // How loud each kind of sound sits under the music of the realm.
 const levels: Record<string, number> = {
-  step: 0.2,
-  land: 0.38,
+  step: 0.21,
+  land: 0.26,
   jump: 0.15,
-  cloth: 0.05,
+  cloth: 0.021,
   splash: 0.62,
   stroke: 0.24,
   climb: 0.36,
@@ -161,8 +194,32 @@ type Surface = 'grass' | 'earth' | 'sand' | 'stone' | 'metal' | 'water' | 'wood'
 type Mix = { gain?: number; pan?: number; rate?: number; indoors?: boolean }
 let room: { context: AudioContext; send: GainNode } | undefined
 
-// Every recording is made once per document, on a worker. A sound asked for in
-// the first moments stays silent instead of holding up the frame.
+// Each 320 ms cell contains a different dry shoe contact, five per surface.
+// Decode one mono file per document. The worker covers slow or missing audio.
+const soles = new Map<string, AudioBuffer>()
+async function loadFootsteps(context: AudioContext) {
+  try {
+    const response = await fetch(new URL('./footsteps.wav', import.meta.url))
+    if (!response.ok) return
+    const tape = await context.decodeAudioData(await response.arrayBuffer())
+    if (context !== bus?.context || Math.abs(tape.duration - surfaces.length * variants * 0.32) > 0.001) return
+    const data = tape.getChannelData(0)
+    let cell = 0
+    for (const surface of surfaces) {
+      for (let i = 0; i < variants; i++) {
+        const start = Math.round(cell * 0.32 * tape.sampleRate)
+        const end = Math.round(++cell * 0.32 * tape.sampleRate)
+        const foot = context.createBuffer(1, end - start, tape.sampleRate)
+        foot.getChannelData(0).set(data.subarray(start, end))
+        soles.set('step-' + surface + i, foot)
+      }
+    }
+  } catch {
+    // Procedural contacts stay available offline.
+  }
+}
+
+
 const rate = 48000
 const shelf = new Map<string, Float32Array<ArrayBuffer> | AudioBuffer>()
 let studio: Worker | undefined
@@ -176,6 +233,8 @@ function stock() {
 function take({ context }: Bus, name: string, variant: number) {
   // Fall back to whichever version is finished.
   let id = name + variant
+  const shoe = soles.get(id)
+  if (shoe) return shoe
   for (let v = 0; v < variants && !shelf.has(id); v++) id = name + v
   const made = shelf.get(id)
   if (!(made instanceof Float32Array)) return made
@@ -210,6 +269,8 @@ export function foley(name: string, { gain = 1, pan = 0, rate: speed = 1, indoor
   const audio = gameSound()
   if (!audio || audio.context.state !== 'running') return
   const { context, output } = audio
+  const shoe = name.startsWith('step-') || name.startsWith('land-') || name === 'cloth'
+  if (shoe && !steps) return
   // Never play the same recording twice in a row.
   const pick = ((last[name] ?? 0) + 1 + Math.floor(Math.random() * (variants - 1))) % variants
   last[name] = pick
@@ -220,10 +281,10 @@ export function foley(name: string, { gain = 1, pan = 0, rate: speed = 1, indoor
     place = context.createStereoPanner(),
     wet = context.createGain()
   source.buffer = buffer
-  source.playbackRate.value = speed * (0.95 + Math.random() * 0.1)
-  level.gain.value = levels[name.split('-')[0]] * gain * (0.88 + Math.random() * 0.2)
+  source.playbackRate.value = speed * (shoe ? 0.98 + Math.random() * 0.04 : 0.95 + Math.random() * 0.1)
+  level.gain.value = levels[name.split('-')[0]] * gain * (shoe ? steps : 1) * (0.9 + Math.random() * 0.16)
   place.pan.value = pan
-  wet.gain.value = indoors ? 0.3 : 0.05
+  wet.gain.value = indoors ? (shoe ? 0.13 : 0.3) : (shoe ? 0.012 : 0.05)
   source.connect(level).connect(place).connect(output)
   level.connect(wet).connect(reverb(audio))
   source.onended = () => {
@@ -237,7 +298,7 @@ export function footfall(surface: Surface, strength: number, impact = false, mix
   const audio = gameSound()
   if (!audio) return
   const t = audio.context.currentTime
-  if (t - lastContact < (impact ? 0.07 : 0.11)) return
+  if (t - lastContact < (impact ? 0.07 : 0.145)) return
   lastContact = t
   foley((impact ? 'land-' : 'step-') + surface, { ...mix, gain: strength * (mix.gain ?? 1) })
 }

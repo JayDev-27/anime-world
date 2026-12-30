@@ -5,6 +5,7 @@ export const realms = {
   ocean: ['Open sea', 'The rescue', '#70f8ff', '#1650ad', 'realm=water-seven'],
   water: ['Water Seven', 'Tide clock', '#59eeef', '#0064a2', 'realm=water-seven'],
   sand: ['Hidden Sand', 'Sun of the dunes', '#ffc055', '#af4125', 'realm=sand'],
+  rain: ['Hidden Rain', 'Amegakure', '#90ddff', '#384c88', 'realm=rain'],
   swordsmith: ['Swordsmith Village', 'Wisteria veil', '#d59eff', '#593aa4', 'realm=demon-slayer'],
   clover: ['Clover Kingdom', 'Four-leaf seal', '#9dff8a', '#1f6b3a', 'realm=black-clover'],
   bleach: ['Soul Society', 'Gates of the Seireitei', '#f4efe2', '#4a4f57', 'realm=bleach'],
@@ -35,7 +36,7 @@ export function realmFromQuery(query) {
 }
 
 export function destinations(source) {
-  const tour = ['leaf', 'ocean', 'water', 'sand', 'swordsmith', 'clover', 'bleach', 'jjk', 'solo', 'chainsaw', 'dragon', 'titan', 'ghoul', 'alchemy', 'tempest', 'frieren', 'academy', 'enies']
+  const tour = ['leaf', 'ocean', 'water', 'sand', 'rain', 'swordsmith', 'clover', 'bleach', 'jjk', 'solo', 'chainsaw', 'dragon', 'titan', 'ghoul', 'alchemy', 'tempest', 'frieren', 'academy', 'enies']
   // Infinity Castle belongs to the valley and is entered through its ruin, so it
   // stays off the tour: its own gate offers the valley first, others list it last.
   if (source === 'castle') return ['swordsmith', ...tour.filter((id) => id !== 'swordsmith')]

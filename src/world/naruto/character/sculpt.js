@@ -172,5 +172,5 @@ export function studio(compact = false) {
     g.setIndex(T.ShapeUtils.triangulateShape(loop, []).flat())
     add(parent, tint, g)
   }
-  return { add, ball, seam, rings, lock, strand, panel, patch, bake }
+  return { add, ball, seam, rings, lock, strand, panel, patch, bake, cloth }
 }

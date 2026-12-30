@@ -1,5 +1,6 @@
 /* global document, innerWidth, innerHeight, localStorage, performance, requestAnimationFrame */
 import assert from 'node:assert/strict'
+import { URL } from 'node:url'
 import {mkdir,writeFile} from 'node:fs/promises'
 import process from 'node:process'
 import console from 'node:console'
@@ -189,10 +190,19 @@ try{
  await shot('auto')
  await dismiss()
  await click('#realm-list')
- await layouts('list','#preview-note > *, #slots .slot, #customize',21)
+ await layouts('list','#preview-note > *, #slots .slot, #customize',22)
  if(!touch){
    await key('ArrowDown')
    assert.ok(await by('#preview-note a').nth(3).evaluate(el=>document.activeElement===el))
+   const last=by('#preview-note a').last()
+   await last.focus()
+   await key('ArrowDown')
+   assert.ok(await by('#realms-back').evaluate(el=>document.activeElement===el))
+   await key('ArrowUp')
+   assert.ok(await last.evaluate(el=>document.activeElement===el))
+   await key('ArrowDown')
+   await key('ArrowDown')
+   assert.ok(await by('#preview-note a[href*="realm=rain"]').evaluate(el=>document.activeElement===el))
    await key('Escape')
  }else await click('#realms-back')
  await click('#realm-list')
@@ -212,11 +222,15 @@ try{
    await key('ArrowLeft')
    assert.ok(await by('.gate-grid button').last().evaluate(el=>document.activeElement===el))
  }
- for(const id of ['castle','enies','jjk','academy']){
+ for(const id of ['castle','enies','jjk','rain','academy']){
     if(id!=='castle')await gates()
     await click('.gate-grid [data-gate="'+id+'"]')
     await crossing(id)
     assert.equal(await verify(id),first,'gate must not reload the page')
+    if(id==='rain'){
+      assert.equal(new URL(page.url()).searchParams.get('stop'),'assembly')
+      assert.equal(await by('.expedition').textContent(),'← Hidden Leaf')
+    }
     if(id==='academy')break
     await dismiss()
  }

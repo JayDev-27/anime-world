@@ -1,4 +1,4 @@
-import {expeditions,expeditionPath,inProvince,expeditionURL} from '../shared/expeditions.js'
+import {expeditions,expeditionPath,expeditionURL,provinceFor} from '../shared/expeditions.js'
 import {realms} from '../shared/realm-path.js'
 import './expeditions.css'
 
@@ -6,18 +6,21 @@ import './expeditions.css'
 // portal warm-up never evaluate unvisited terrain or generate its buffers.
 const maps=import.meta.glob('../world/*/maps/journeys.js')
 export function provinceLoader(id,query){
- const load=maps[expeditionPath(id)]
- if(!load||!inProvince(id,query))return
+ const route=provinceFor(id,query)
+ if(!route)return
+ const load=maps[expeditionPath(route.parent)]
  return async()=>{
    const [{world},{roam}]=await Promise.all([load(),import('../world/roam.js')])
-   if(world.id!==id)throw new Error('Mismatched province '+id)
-   return {province:true,explore:()=>roam(world)}
+   if(world.id!==route.parent)throw new Error('Mismatched province '+id)
+   return {province:true,explore:()=>roam(world,route)}
  }
 }
 
-export function mountExpedition(id,transfer){
+export function mountExpedition(gate,transfer){
+ const route=provinceFor(gate,new URLSearchParams(location.search))
+ const id=route?.parent??gate
  if(!maps[expeditionPath(id)])return
- const back=inProvince(id,new URLSearchParams(location.search))
+ const back=!!route
  const area=document.querySelector('#ridge-atlas .map-head')??document.querySelector(
    id==='leaf'?'#atlas .map-pages':'#sea-atlas .atlas-tabs')
  if(!area||area.querySelector('.expedition'))return

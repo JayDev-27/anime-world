@@ -260,7 +260,7 @@ export function aura(hero, { hip, body, limbs, actor, palette: cloak }) {
     itachi = id === 'itachi',
     medic = id === 'sakura'
   const special = joint(hip, 0, 0, 0, 'aura')
-  const guard = itachi || id === 'sasuke' ? guardian(special, color, itachi) : null
+  const guard = itachi ? guardian(special, color, itachi) : null
   const birds = itachi ? joint(hip, 0, 0, 0, 'crows') : null
   const fly = birds ? flock(birds) : null
   const pulse = glow(color, 0.38)

@@ -8,6 +8,7 @@ const seals = {
     'M37 3L60 37L41 34ZM32 10L30 37L7 42Q24 27 32 10ZM10 45Q39 39 66 43L55 54Q44 47 30 54ZM5 57Q15 63 26 57Q37 50 48 56Q60 62 68 54Q65 67 50 65Q36 60 26 65Q12 70 5 57ZM40 5L56 10L42 14Z',
   water:
     'M36 3Q40 15 52 21C70 34 68 54 48 63Q54 58 56 49C59 32 38 33 32 20Q28 29 17 36Q5 48 24 63Q-4 50 14 27Q27 18 36 3ZM18 44C24 27 52 24 51 46Q44 36 35 39Q23 42 30 50C35 55 41 51 39 45C51 47 45 66 31 61Q17 58 18 44ZM27 65L44 65L36 71Z',
+  rain: 'M36 1C33 12 17 24 17 37C17 47 25 55 36 55C47 55 55 47 55 37C55 24 39 12 36 1ZM36 16C32 24 24 31 24 37C24 43 29 48 36 48C43 48 48 43 48 37C48 31 40 24 36 16ZM36 26L42 38L36 44L30 38ZM13 8L18 12L6 32L2 28ZM59 8L54 12L66 32L70 28ZM3 48Q36 69 69 48L67 56Q36 75 5 56ZM20 65Q36 70 52 65Q36 76 20 65Z',
   sand: 'M36 0L40 12H32ZM13 9L24 16L18 21ZM59 9L54 21L48 16ZM21 37A16 16 0 1 1 52 32L45 29A10 10 0 1 0 25 34ZM4 23L14 28L13 34ZM68 23L59 34L58 28ZM3 49L32 29L49 46L30 39ZM33 44L65 53L39 34L48 32L71 55L49 62L35 53L28 67L3 54ZM36 58L43 64L36 70Z',
   swordsmith:
     'M36 1L43 13L37 44L31 14ZM4 18Q24 21 29 41Q9 40 4 18ZM68 18Q65 40 44 41Q49 21 68 18ZM5 39Q19 49 36 43Q53 49 67 39L59 53L40 50L43 60L36 70L29 60L32 50L13 53ZM17 8L25 13L26 24L17 16ZM55 8L55 16L46 24L47 13Z',
@@ -45,6 +46,7 @@ const tips = {
   leaf: 'Open the village map to find a shop or return to the realm gate.',
   ocean: 'Watch the waterline as the ship approaches. Swim toward the rescue point.',
   water: 'Follow the canal to the station for a ride on the sea train.',
+  rain: 'Cross the bridge for the Akatsuki Base. The east canal leads to the Flooded Works.',
   sand: 'Follow the canyon between the sandstone cliffs to reach the city.',
   swordsmith: 'Follow the lanterns to the workshops. Wooden stairs lead to the upper floors.',
   clover: 'Press B for a broom. The road north to south passes every town on the way to the castle.',

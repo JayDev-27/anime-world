@@ -1,7 +1,7 @@
 import './party.css'
 import { provinceLoader, mountExpedition } from './expeditions.js'
 import './skills.css'
-import { installSound } from '../shared/sound.ts'
+import { installSound, playRealmMusic } from '../shared/sound.ts'
 import { crest } from './seals.ts'
 import { seal, configurePassage, warmup, cancelWarmup } from './passage.js'
 import { prepareSurfaces } from '../shared/surface.js'
@@ -65,6 +65,7 @@ async function open(world, slot) {
   }
   stage.onkeydown = null
   document.title = 'Anime World · Hidden Leaf Village'
+  playRealmMusic('leaf')
   world.play(slot?.id)
   mountExpedition('leaf',transfer)
   if (slot) {
@@ -178,6 +179,7 @@ function choose(leaf, preview) {
   const main = find('title-actions')
   const realmsMenu = find('preview-note')
   const list = find('realm-list')
+  let returnColumn = 0
   function browse(show) {
     stage.classList.toggle('browsing', show)
     main.hidden = show
@@ -217,9 +219,23 @@ function choose(leaf, preview) {
     if (main.hidden && realmsMenu.contains(e.target) && e.key.startsWith('Arrow')) {
       e.preventDefault()
       const columns = getComputedStyle(realmsMenu).gridTemplateColumns.split(' ').length
-      const by = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: -columns, ArrowDown: columns }
-      const index = (active.indexOf(e.target) + active.length + by[e.key]) % active.length
-      active[index].focus({ preventScroll: true })
+      const here = active.indexOf(e.target)
+      const back = active.length - 1
+      let next
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        // Back spans the bottom row. Return to the same column on the
+        // way up, even when the screen has switched to two columns.
+        const down = e.key === 'ArrowDown'
+        if (here === back) {
+          const col = Math.min(returnColumn, columns - 1)
+          next = down ? col : back - 1 - ((back - 1 - col) % columns)
+        } else {
+          returnColumn = here % columns
+          next = here + (down ? columns : -columns)
+          if (next < 0 || next >= back) next = back
+        }
+      } else next = (here + active.length + (e.key === 'ArrowRight' ? 1 : -1)) % active.length
+      active[next].focus({ preventScroll: true })
       return
     }
     if (e.key === 'Escape' && main.hidden) browse(false)
@@ -395,6 +411,7 @@ const modules = {
 }
 
 async function startPreview(game, id){
+  playRealmMusic(id)
   if (id === 'sand'){
     document.title = 'Anime World · Hidden Sand'
     return game.start()

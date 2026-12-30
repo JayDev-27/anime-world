@@ -60,7 +60,7 @@ try {
   await page.getByText('Market street', { exact: true }).waitFor()
   await press('b')
   await press('h')
-  const costumes = ['Naruto', 'Sasuke', 'Kakashi', 'Sakura', 'Itachi']
+  const costumes = ['Naruto', 'Sasuke Uchiha', 'Kakashi', 'Sakura', 'Itachi']
   for (const [i, name] of costumes.entries()) {
     if (i) await become(page, name.toLowerCase())
     assert.equal(await page.locator('#model-slot').inputValue(), String(i))
@@ -98,7 +98,7 @@ try {
   await page.mouse.up()
   await press('u')
   await page.locator('#drop:not([hidden])').waitFor({ state: 'attached', timeout: 5500 })
-  await become(page, 'sasuke')
+  await become(page, 'sasuke uchiha')
   await page.waitForTimeout(900)
   await shot('form-on-roof')
   await page.mouse.move(600, 340)

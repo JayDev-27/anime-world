@@ -221,7 +221,9 @@ export const cast = [
   {
     ...kit, id: 'annie-leonhart', name: 'Annie Leonhart', role: 'Cadet · Military Police', cm: 153,
     body: 'f', hair: 0xe3c684, skin: 0xf2c9ac, fringe: 'parted', length: 69, part: 33, headSize: 1.05,
-    jaw: 0.963, chin: 1.06, nose: 1.24, build: 0.896, top: linen,
+    jaw: 0.985, chin: 1.018,
+    chinProfile: [[-109, 12, 13, 52], [-108, 21, 20, 47], [-105, 30, 29, 41], [-99, 42, 42, 31]],
+    nose: 1.24, build: 0.896, top: linen,
     face: { iris: 0x6084a3, width: 25, height: 8.1, size: 8.8, browY: 17,
       lashes: true, brow: 3.3, brows: 0x70503f, tired: true, smile: -2, mouth: 20, tilt: 0.039 },
     training: true, hooded: true, detail: police,

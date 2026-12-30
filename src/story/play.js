@@ -510,7 +510,10 @@ function bindBookmarks(log, follow, visitors, update, world, camera, slot) {
   }
   basic.onclick = pulse
   const tasks = assignments(log, world, camera, menu, list, update, slot)
-  const options = [...cast, { id: 'annie', name: 'Annie', forms: ['Titan stride'] }].map((hero) => {
+  // Bookmark saves keep their original bond keys, independently of party IDs.
+  const bookmarks = [...cast, { id: 'annie', name: 'Annie', forms: ['Titan stride'] }]
+  bookmarks.splice(1, 0, { id: 'sasuke', name: 'Sasuke Uchiha', forms: [skills.sasuke] })
+  const options = bookmarks.map((hero) => {
     const btn = document.createElement('button')
     list.append(btn)
     btn.onclick = () => {

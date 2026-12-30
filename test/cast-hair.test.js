@@ -84,26 +84,24 @@ test('long tips lift on the actual joint while the roots stay on the head', asyn
   }
 })
 
-test('the two earlier hand-sculpted cuts use the same strokes without a separate mesh per strand', () => {
-  for (const id of ['sasuke', 'annie']) {
-    const ally = createAlly(id)
-    try {
-      const materials = new Set(), clusters = []
-      ally.actor.traverse((node) => {
-        const comb = node.geometry?.attributes.comb
-        if (comb) materials.add(node.material)
-        if (comb?.array.some((v) => v !== 0)) clusters.push(node)
-      })
-      assert.equal(materials.size, 1)
-      assert.ok(clusters.length > 0 && clusters.length <= 3)
-      for (const { geometry } of clusters) {
-        const { comb, position } = geometry.attributes
-        assert.equal(comb.count, position.count)
-        assert.ok(comb.normalized)
-      }
-    } finally {
-      ally.dispose?.()
+test('story Annie batches the fringe and bun without a separate mesh per strand', () => {
+  const ally = createAlly('annie')
+  try {
+    const materials = new Set(), clusters = []
+    ally.actor.traverse((node) => {
+      const comb = node.geometry?.attributes.comb
+      if (comb) materials.add(node.material)
+      if (comb?.array.some((v) => v !== 0)) clusters.push(node)
+    })
+    assert.equal(materials.size, 1)
+    assert.ok(clusters.length === 2)
+    for (const { geometry } of clusters) {
+      const { comb, position } = geometry.attributes
+      assert.equal(comb.count, position.count)
+      assert.ok(comb.normalized)
     }
+  } finally {
+    ally.dispose?.()
   }
 })
 

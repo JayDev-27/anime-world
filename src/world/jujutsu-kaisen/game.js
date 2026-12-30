@@ -654,7 +654,7 @@ export async function explore() {
     if (toggleFlight && !crossing && !swing.held && !nav.inside) {
       flying = !flying
       if (flying) {
-        flyY = nav.height(x, z) + lift
+        flyY = Number.isFinite(body.y) ? body.y : nav.height(x, z) + lift
         velocity = 12
         hint('Hold Space to climb or C to descend')
       } else {
@@ -790,17 +790,20 @@ export async function explore() {
       )
     } else {
       eye.y = max(eye.y, sea + 0.36)
-      if (nav.under && (span(eye.z, 0.35) || submerged)) eye.y = min(eye.y, 1.74)
+      if (!flying && nav.under && y < 3.5 && (span(eye.z, 0.35) || submerged))
+        eye.y = min(eye.y, 1.74)
     }
     if (nav.below && eye.z <= -18 && eye.z > -23) eye.y = min(eye.y, -0.28)
     if (
+      !flying &&
       !nav.inside &&
+      y < 3.5 &&
       Math.abs(eye.x) < 37 &&
       Math.abs(eye.z - 12) < 20 &&
       nav.height(eye.x, eye.z) > 0.3
     )
       eye.y = min(2.86, eye.y)
-    if (!nav.inside && Math.abs(eye.x - 102) < 14 && eye.z < -4 && eye.z > -18)
+    if (!flying && !nav.inside && y < 3.5 && Math.abs(eye.x - 102) < 14 && eye.z < -4 && eye.z > -18)
       eye.y = min(3.25, eye.y)
     if (closeup) {
       const shift = 0.85 * closeup

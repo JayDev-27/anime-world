@@ -4,9 +4,10 @@ import { original, slayers } from './original.js'
 import { onRealmExit } from './realm-life.js'
 import { mount, rollGrip } from './cast/anchors.js'
 import { fighterModel } from './cast/playable.js'
-import { party } from './allies.js'
+import { party, playableId } from './allies.js'
 
 export function createAlly(id) {
+  id = playableId(id)
   const fighter = fighterModel(id)
   if (fighter) return fighter
   const hero = cast.find((a) => a.id === id)
@@ -19,6 +20,7 @@ export function createAlly(id) {
 // a body. A preview on another canvas builds its own.
 const pool = new Map()
 export function ready(id) {
+  id = playableId(id)
   if (!pool.has(id)) {
     if (!pool.size)
       onRealmExit(() => {
@@ -45,7 +47,7 @@ export function embody(id, rig, standing, shared = false) {
   const { actor, rig: own } = hero
   const size = actor.scale.y
   const rest = own.hip.position.y
-  const detach = hero.appearance ? mount(rig.root, hero) : null
+  const detach = hero.appearance || hero.poseHands ? mount(rig.root, hero) : null
   const pairs = [
     [own.hip, rig.hips],
     [own.body, rig.chest],
@@ -109,6 +111,7 @@ export function embody(id, rig, standing, shared = false) {
     wet: (amount) => (damp = amount),
     dispose() {
       detach?.()
+      hero.poseHands?.(null)
       delete actor.updateMatrixWorld
       actor.removeFromParent()
       if (!shared) hero.dispose?.()

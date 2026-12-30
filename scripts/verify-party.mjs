@@ -38,12 +38,12 @@ try {
         id,
       )
     await open()
-    assert.deepEqual(await rail(), ['male', 'naruto', 'sasuke', 'kakashi'])
+    assert.deepEqual(await rail(), ['male', 'naruto', 'sasuke-uchiha', 'kakashi'])
     for (const [key, id] of [
       ['2', 'naruto'],
       ['4', 'kakashi'],
       ['1', 'male'],
-      ['3', 'sasuke'],
+      ['3', 'sasuke-uchiha'],
     ]) {
       await page.keyboard.press(key)
       await leads(id)

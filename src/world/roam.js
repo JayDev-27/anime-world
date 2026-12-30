@@ -11,6 +11,7 @@ import { lay } from '../shared/combat/bystanders.js'
 import { uniform } from './bleach/character/wardrobe.js'
 import { person } from './black-clover/character/figure.js'
 import '../shared/roam.css'
+import { playRealmMusic } from '../shared/sound.ts'
 import { clamp } from '../shared/terrain-math.js'
 import * as T from 'three/webgpu'
 import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../render/boom.ts'
@@ -128,7 +129,7 @@ function residents(scene, world, folk) {
     return near
   }
 }
-export async function roam(world) {
+export async function roam(world, entry = {}) {
   const query = new URLSearchParams(location.search)
   const page = world.id === 'leaf' && query.get('journey') === 'outer' && query.get('canon') === '1'
     ? (await import('../story/canon/enter.js')).openChapter('rain', query) : null
@@ -136,7 +137,7 @@ export async function roam(world) {
   const { stops, half } = world
   const portal = { id: world.id, y: world.floor(world.portal.x, world.portal.z), ...world.portal }
   const landing = emerge(portal)
-  document.title = 'Anime World · ' + world.title
+  document.title = 'Anime World · ' + (entry.title ?? world.title)
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(57, 1, 0.08, 5200)
   const renderer = await device()
@@ -403,7 +404,8 @@ export async function roam(world) {
     url.searchParams.set('stop', key)
     history.replaceState(null, '', url)
   }
-  travel(new URL(location.href).searchParams.get('stop'), arriving(portal.id))
+  const requested = query.get('stop')
+  travel(stops.some(([key]) => key === requested) ? requested : entry.stop, arriving(portal.id))
 
   route.onclick = () => menu(panel.hidden)
   listenRealm('keydown', (e) => {
@@ -477,6 +479,7 @@ export async function roam(world) {
     camY
   const target = new T.Vector3(),
     arm = {}
+  let musicId
   function frame(_now, dt) {
     sight.unveil()
     t += dt
@@ -603,6 +606,10 @@ export async function roam(world) {
     const timeOfDay=daylight.tick(dt)
     built?.solar?.(timeOfDay.hour)
     climate?.(body,timeOfDay)
+    if (world.musicAt) {
+      const next = world.musicAt(body, musicId)
+      if (next !== musicId) playRealmMusic(musicId = next)
+    }
     beam.value.copy(sunDir)
     cull(camera)
     gate.update(body, dt, panel.hidden && !body.air && (!chapter || chapter.traveling))

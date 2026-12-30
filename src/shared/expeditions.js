@@ -16,7 +16,13 @@ export const expeditions={
 export function expeditionPath(id){
  if(Object.hasOwn(expeditions,id))return '../world/'+expeditions[id][0]+'/maps/journeys.js'
 }
+// Hidden Rain is a direct landing in the same province as the atlas route.
+export function provinceFor(id, query) {
+ if (id === 'rain') return { parent: 'leaf', stop: 'assembly', title: realms.rain[0] }
+ if (inProvince(id, query)) return { parent: id }
+}
 export function inProvince(id,query){
+ if (id === 'leaf' && query?.get('realm') === 'rain') return true
  return !!expeditionPath(id)&&query?.get('journey')==='outer'
 }
 export function expeditionURL(id,current,slot){

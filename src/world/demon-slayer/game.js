@@ -346,10 +346,16 @@ export async function explore() {
     if (!chat.id && panel.hidden && duel.key(e)) return
     if (!chat.id && panel.hidden && drill.key(e)) return
     if (chat.key(e)) {
+      spaceHeld = toggleFlight = false
+      flightTap.reset()
       if (e.code === 'Space' && !e.target.closest('#speech')) e.preventDefault()
       return
     }
-    if (e.code === 'KeyM' && !e.repeat) menu(panel.hidden)
+    if (e.code === 'KeyM' && !e.repeat) {
+      spaceHeld = toggleFlight = false
+      flightTap.reset()
+      menu(panel.hidden)
+    }
 
     if (e.code === 'Space') {
       if (e.repeat) return
@@ -381,8 +387,8 @@ export async function explore() {
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
       tilt + ((dy * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
-      // Through the traveler's own eyes there is a sky to look up at.
-      firstPerson() ? -1.1 : -0.12,
+      // Through the traveler's own eyes (or while flying) there is a sky to look up at.
+      firstPerson() ? -1.1 : flying ? -0.62 : -0.12,
       1.05,
     )
   }
@@ -496,7 +502,7 @@ export async function explore() {
     let a = x,
       b = z,
       deck = 0
-    if (!swing.held) crossing ??= thresholdAt(dx, dz)
+    if (!swing.held && !flying) crossing ??= thresholdAt(dx, dz)
     if (toggleFlight && !act && !swing.held && !crossing && !room && !duel.state && !chat.id && !drill.carrying) {
       flying = !flying
       velocity = flying ? 12 : 0
@@ -643,15 +649,36 @@ export async function explore() {
     target.set(x, y + 1.32 + 0.43 * swim, z)
     let boom = distance * Math.cos(tilt)
     let incline = Math.tan(tilt)
-    const obstacle = (u, v) =>
-      screeObstacle(u, v, 0.15) ||
-      shrineObstacle(u, v, 0.16) ||
-      hallObstacle(u, v, 0.16) ||
-      overlaps(u, v, 0.19) ||
-      nearSite(u, v, 0.16) ||
-      courtWall(u, v, 0.12) ||
-      gateCamera(u, v) ||
-      forest.trunks.some((p) => (p.x - u) ** 2 + (p.z - v) ** 2 < (p.r + 0.23) ** 2)
+    const minTilt = firstPerson() ? -1.1 : flying ? -0.62 : -0.12
+    if (tilt < minTilt) tilt = Math.min(minTilt, tilt + dt * 4)
+    const obstacle = (u, v) => {
+      if (flying) {
+        const feet = y
+        const groundAt = ground(u, v)
+        if (buildings.some((b) => Math.abs(u - b.x) < b.rx + 0.19 && Math.abs(v - b.z) < b.rz + 0.19 && feet < b.y + b.floors * storey + 2.8))
+          return true
+        return (
+          feet < groundAt + 6 &&
+          (screeObstacle(u, v, 0.15) ||
+            shrineObstacle(u, v, 0.16) ||
+            hallObstacle(u, v, 0.16) ||
+            nearSite(u, v, 0.16) ||
+            courtWall(u, v, 0.12) ||
+            gateCamera(u, v) ||
+            forest.trunks.some((p) => (p.x - u) ** 2 + (p.z - v) ** 2 < (p.r + 0.23) ** 2))
+        )
+      }
+      return (
+        screeObstacle(u, v, 0.15) ||
+        shrineObstacle(u, v, 0.16) ||
+        hallObstacle(u, v, 0.16) ||
+        overlaps(u, v, 0.19) ||
+        nearSite(u, v, 0.16) ||
+        courtWall(u, v, 0.12) ||
+        gateCamera(u, v) ||
+        forest.trunks.some((p) => (p.x - u) ** 2 + (p.z - v) ** 2 < (p.r + 0.23) ** 2)
+      )
+    }
     if (!room) {
       boom = glideBoom(
         arm,
@@ -844,17 +871,7 @@ export async function explore() {
           night,
           shower,
           () => {
-            if (toggleFlight && !act && !swing.held && !crossing && !room && !duel.state && !chat.id && !drill.carrying) {
-      flying = !flying
-      velocity = flying ? 12 : 0
-      keys.delete('Space')
-    }
-    toggleFlight = false
-    if (room || crossing || duel.state || chat.id || drill.carrying) flying = false
-    if (flying) {
-      x = clamp(x + dx, -320, 320)
-      z = clamp(z + dz, -320, 320)
-    } else if (crossing) {
+            if (crossing) {
               const door = crossing
               renderDoor(camera, scene, door, t, night, (outside) => {
                 architecture(t, night, door, shower, outside.position)

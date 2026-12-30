@@ -80,6 +80,7 @@ export function company(scene, slot) {
       m.emphatic = emphatic
       m.speaking = speaking
     }
+    if (id === 'sakura') actor.userData.grip = min(1, wind * 1.36 + hit * 3)
     m.animate(dt, speed, false)
     if (y < -2.1) for (const uniform of m.damp ?? []) uniform.value.set(-2, 0.72, age * 1.37)
     const { body, head, limbs } = rig

@@ -56,7 +56,7 @@ test('warnings lock the location, jump and strafe dodge, inactivity loses', () =
   }
 })
 test('elemental traits are distinct and combat resolves at fast and slow frame intervals', () => {
-  const ids = ['naruto', 'sasuke', 'kakashi', 'sakura', 'itachi']
+  const ids = ['naruto', 'sasuke-uchiha', 'kakashi', 'sakura', 'itachi']
   assert.equal(new Set(ids.map((id) => duel(id).skills[0].trait)).size, 5)
   for (const id of ids) {
     const s = duel(id)

@@ -49,3 +49,7 @@ Phones hold a party of two and computers a party of four. `partySize` in `allies
 A player can equip an unlocked gallery fighter without changing the story bonds, party limit or retained powers. Each fighter's realm owns the attack names, binding order and special effects in its character folder. Shared combat resolves motion, timing, controls and contact. The same ally cannot stand at their resident post and occupy the active slot simultaneously.
 
 Pass the attack to the resident strike resolver after the hit origin. Standard hits use the slot damage above. A move with `hold` reduces damage to at most 30 and pins a conscious resident for that many seconds. A restorative `mend` pulse only helps residents within reach, including someone still on the ground. It cannot summon an absent character or trigger a reward. Sparring uses the encounter's own hit rules. See `test/bystanders.test.js` and `test/field-cast.test.js`.
+
+### Character identity
+
+There is one playable Sasuke Uchiha, `sasuke-uchiha`. Keep the river visitor, errand, legacy parties and Bookmark saves compatible with `sasuke`. Resolve that ID at the boundary between campaign and playable characters. Both references hide the visitor while the same hero is on screen. A second outfit uses the alternate appearance within the same character.

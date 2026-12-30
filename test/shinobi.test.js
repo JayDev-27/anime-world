@@ -22,12 +22,12 @@ test('an expired or cancelled form stays off, including after a background tab r
   t.set(1, 60)
   assert.equal(t.tick(1000000).mode, 0)
 })
-test('the playable roster has five persistent ids and eight separate transformations', () => {
+test('the four original shinobi keep six forms and hand off Sasuke to the realm cast', () => {
   assert.deepEqual(
     cast.map((c) => c.id),
-    ['naruto', 'sasuke', 'kakashi', 'sakura', 'itachi'],
+    ['naruto', 'kakashi', 'sakura', 'itachi'],
   )
-  assert.equal(cast.flatMap((c) => c.forms).length, 8)
+  assert.equal(cast.flatMap((c) => c.forms).length, 6)
 })
 for (const hero of cast)
   test(hero.name + ' keeps a grounded, animated skeleton across all special forms', () => {

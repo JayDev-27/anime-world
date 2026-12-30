@@ -259,7 +259,6 @@ export const carried = {
   male: ['katana-male', 'katana-male', 'golem'],
   female: ['katana-female', 'katana-female'],
   naruto: ['windmill', 'toad'],
-  sasuke: ['katana'],
   sakura: [],
   kakashi: ['kunai', 'kunai', 'kunai'],
   itachi: ['shuriken', 'shuriken', 'shuriken', 'shuriken', 'shuriken', 'susanoo'],

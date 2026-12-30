@@ -51,7 +51,7 @@ export function locomotion(openStreet = free) {
       naruto: [0.38, 0.04],
       sakura: [0, 0.4],
       kakashi: [0.23, 0.19],
-      sasuke: [0.09, 0.31],
+      'sasuke-uchiha': [0.09, 0.31],
       itachi: [0.31, 0.1],
     }[hero] ?? [0, 0]
     speedBonus = 1 + speed * scale

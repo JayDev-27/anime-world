@@ -70,67 +70,89 @@ const hit = (t) => (1 - t) ** 3
 const swell = (t) => Math.sin(Math.PI * t ** 0.6) ** 1.5
 const settle = (t) => Math.min(1, t * 14) * (1 - t) ** 2.2
 
+// A sole compresses before it slides. Most of the energy is below the
+// click of the heel. Layers drift slightly apart on each foot.
+const press = (t) => Math.min(1, t * 26) * (1 - t) ** 3
+const brush = (t) => Math.sin(Math.PI * t ** 0.72) ** 2 * (1 - t)
+function weight(s, at, k, soft) {
+  const stop = s.between(0.098, 0.137)
+  s.wash(at, stop, 44, s.between(185, 255), 5.6 * k, press)
+  s.wash(at + 0.006, stop * 0.88, 112, 530, 1.7 * k, press)
+  s.wash(at, 0.046, 296, 1450, (soft ? 0.23 : 0.56) * k, press)
+  s.wash(at + 0.01, 0.08, 95, 780, 0.74 * k, brush)
+}
+
 const floors = {
   stone(s, at, k) {
-    s.wash(at, 0.035, 700, 3400, 1.5 * k, hit)
-    for (const hz of [410, 930, 1720]) s.ring(at, hz * s.between(0.93, 1.07), 0.009, 0.2 * k)
-    s.grains(at + 0.01, 0.05, 7, 2600, 7000, 0.35 * k, hit)
+    s.wash(at, 0.035, 660, 3590, 0.49 * k, press)
+    s.wash(at + 0.002, 0.07, 220, 1060, 0.85 * k, press)
+    s.grains(at + 0.012, 0.082, 16, 1400, 5900, 0.16 * k, brush)
+    s.wash(at + 0.017, 0.093, 960, 3200, 0.129 * k, brush)
   },
   wood(s, at, k) {
-    for (const [hz, d, a] of [
-      [128, 0.05, 0.6],
-      [214, 0.042, 0.45],
-      [365, 0.026, 0.3],
-      [612, 0.014, 0.2],
-    ])
-      s.ring(at, hz * s.between(0.92, 1.08), d, a * k, 0.96)
-    s.wash(at, 0.03, 300, 1900, 1.1 * k, hit)
+    // A plank flexes. Keep its short resonances under the broad knock.
+    for (const [hz, d, a] of [[123, 0.034, 0.095], [201, 0.02, 0.06], [390, 0.013, 0.038]])
+      s.ring(at, hz * s.between(0.91, 1.08), d, a * k, 0.98)
+    s.wash(at, 0.072, 155, 750, 1.89 * k, press)
+    s.wash(at + 0.004, 0.046, 640, 2500, 0.36 * k, press)
+    s.wash(at + s.between(0.02, 0.04), 0.096, 180, 1350, 0.58 * k, brush)
   },
   earth(s, at, k) {
-    s.wash(at, 0.075, 90, 620, 2.6 * k, hit)
-    s.grains(at + 0.006, 0.08, 14, 1200, 4200, 0.45 * k, hit)
+    s.wash(at, 0.119, 100, 755, 1.53 * k, press)
+    s.grains(at + 0.004, 0.115, 48, 700, 3700, 0.24 * k, settle)
+    s.wash(at + 0.012, 0.13, 350, 2250, 0.32 * k, brush)
+    s.grains(at + 0.017, 0.124, 13, 1300, 5300, 0.14 * k, brush)
   },
   sand(s, at, k) {
-    s.wash(at, 0.12, 900, 4300, 0.6 * k, swell)
-    s.grains(at, 0.13, 70, 1500, 6500, 0.4 * k, swell)
+    s.wash(at, 0.134, 154, 1210, 1.12 * k, settle)
+    s.wash(at + 0.008, 0.178, 608, 3700, 0.48 * k, brush)
+    s.grains(at + 0.01, 0.164, 104, 930, 4900, 0.148 * k, brush)
+    s.grains(at, 0.103, 25, 2050, 6300, 0.216 * k, settle)
   },
   grass(s, at, k) {
-    s.wash(at, 0.15, 2300, 7600, 0.62 * k, swell)
-    s.wash(at, 0.07, 120, 700, 1.3 * k, hit)
-    s.grains(at + 0.015, 0.12, 16, 2600, 8200, 0.55 * k, swell)
+    s.wash(at, 0.11, 125, 700, 1.13 * k, press)
+    s.wash(at + 0.01, 0.149, 730, 3400, 0.23 * k, brush)
+    // Uneven little clusters of stems bend, then slip past the sole.
+    for (let i = 0; i < 8; i++) {
+      const t = at + s.between(0, 0.094)
+      s.grains(t, 0.044, 7, 1920, 8040, 0.22 * k, settle)
+      s.wash(t, s.between(0.016, 0.044), 1040, 5350, 0.18 * k, press)
+    }
   },
   metal(s, at, k) {
-    for (const [hz, d] of [
-      [318, 0.12],
-      [857, 0.09],
-      [1493, 0.07],
-      [2411, 0.045],
-    ])
-      s.ring(at, hz * s.between(0.97, 1.03), d, 0.24 * k)
-    s.wash(at, 0.02, 1500, 6000, 1.1 * k, hit)
+    s.wash(at, 0.044, 770, 5280, 0.51 * k, press)
+    s.wash(at + 0.004, 0.129, 270, 1850, 1.21 * k, press)
+    for (const hz of [181, 258, 342, 497, 675, 894, 1293, 1910, 2718])
+      s.ring(at + s.between(0, 0.005), hz * s.between(0.95, 1.04),
+        s.between(0.026, 0.064), s.between(0.013, 0.031) * k)
+    s.grains(at + 0.005, 0.05, 14, 1950, 6750, 0.111 * k, press)
   },
   water(s, at, k) {
-    s.wash(at, 0.2, 420, 2300, 1.05 * k, settle)
-    s.wash(at + 0.03, 0.2, 2400, 7000, 0.32 * k, swell)
-    s.bubbles(at + 0.03, 0.16, 7, 420, 1500, 0.13 * k)
+    s.wash(at, 0.18, 210, 1550, 0.98 * k, settle)
+    s.wash(at + 0.02, 0.19, 780, 5200, 0.51 * k, brush)
+    s.grains(at + 0.01, 0.2, 47, 860, 4900, 0.31 * k, brush)
+    s.bubbles(at + 0.02, 0.114, 12, 345, 1900, 0.042 * k)
   },
 }
 export const surfaces = Object.keys(floors)
 
-// The heel lands first and the ball of the foot rolls down after it.
 function step(floor) {
+  const soft = ['grass', 'earth', 'sand', 'water'].includes(floor)
   return (s) => {
-    const roll = s.between(0.055, 0.075)
-    s.ring(0, s.between(74, 92), 0.022, 0.5, 0.7)
-    floors[floor](s, 0.001, 1)
-    floors[floor](s, roll, s.between(0.36, 0.5))
-    s.wash(0, 0.13, 1100, 3600, 0.05, swell)
+    const roll = s.between(0.041, 0.068)
+    const toe = s.between(0.32, 0.58)
+    weight(s, 0, 1, soft)
+    floors[floor](s, 0.002, 1)
+    weight(s, roll, toe, true)
+    floors[floor](s, roll + 0.004, toe)
+    s.wash(roll, 0.118, 350, 1800, 0.18, brush)
   }
 }
 // Both feet at once, with the weight of the body behind them.
 function land(floor) {
   return (s) => {
-    s.ring(0, s.between(56, 66), 0.055, 1, 0.62)
+    weight(s, 0, 1.5, false)
+    weight(s, 0.029, 1.24, false)
     s.wash(0, 0.1, 60, 420, 2, hit)
     floors[floor](s, 0.001, 1.25)
     floors[floor](s, s.between(0.018, 0.034), 1)

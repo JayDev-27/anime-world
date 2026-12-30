@@ -1,3 +1,5 @@
+import { MathUtils, Vector3 } from 'three'
+import { mount } from '../../../shared/cast/anchors.js'
 import { costume } from './costume.js'
 import { hairstyle } from './hairstyle.js'
 import { actRole } from './acting.js'
@@ -53,9 +55,16 @@ export function performer(name) {
     moisture.value.set(actor.position.y + (water?.line ?? 0), water?.damp ?? 0, clock * 2.4)
     follow?.(dt, clock, speed)
     walk(dt, speed, jump, clip, motion)
+    if (hero.role === 'survivor') {
+      const grip = actor.userData.grip ?? 0
+      for (const { curl, elbow } of rig.limbs) {
+        const rest = 0.26 + 0.28 * Math.min(1, Math.abs(elbow.rotation.x))
+        curl(MathUtils.lerp(rest, 1.35, grip))
+      }
+    }
     if (!rig.directed) face(clock, false, speed)
   }
-  return {
+  const model = {
     actor,
     role: hero.role,
     rig,
@@ -72,6 +81,7 @@ export function performer(name) {
       const owned = new Set()
       actor.traverse((o) => {
         if (o.isMesh) {
+          if (o.isSkinnedMesh) owned.add(o.skeleton)
           owned.add(o.geometry)
           owned.add(o.material)
         }
@@ -79,6 +89,18 @@ export function performer(name) {
       owned.forEach((o) => o.dispose())
     },
   }
+  if (hero.role === 'survivor') {
+    model.eye = 1.662 * size
+    model.eyeOffset = new Vector3(0, 0.148, 0.111)
+    model.focusZ = 0
+    model.poseHands = (run, elapsed) => {
+      actor.userData.grip = run && run.id !== 'crystal-bloom'
+        ? MathUtils.smoothstep(elapsed, 0, Math.min(0.15, run.wind)) *
+          (1 - MathUtils.smoothstep(elapsed - run.wind, 0.1, 0.35)) : 0
+    }
+    mount(actor, model)
+  }
+  return model
 }
 
 // Text-paced jaw and brows. Punctuation introduces actual rests, and

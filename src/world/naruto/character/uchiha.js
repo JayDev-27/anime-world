@@ -114,6 +114,8 @@ const visitor = {
   hair: 0x1c2031, skin: 0xffd3bd, length: 99, hairline: 60, sideStart: 1.38, fringe: 'none',
   top: indigo, pants: ivory, sleeve: 'short', leggings: 0xffd3bd, bootY: 0, noShoes: true, tucked: 369,
   fit: 1.085, drape: 0.58, baggy: 0.29, armOut: 0.12, spread: 0.078, stance: 1.1, headSize: 1.111,
+  chinProfile: [[-110, 12, 14, 51], [-109, 21, 21, 46], [-105, 32, 30, 40], [-98, 44, 44, 30]],
+  handSize: 1.08,
   face: { iris: ink, width: 25, size: 10.1, tilt: 0.137, height: 9.9, fierce: 0.076, brow: 3.6,
     browY: 20, mouth: 18, smile: -1.39, pupil: 0.78 }, form: 'Team 7', detail: shirt,
   curlHand: [0.91, 0.33], pose: carry(-1, 0.41),

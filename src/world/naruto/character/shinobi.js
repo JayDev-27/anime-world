@@ -1,4 +1,6 @@
 import { aura } from './aura.js'
+import { hundredSeal } from './sakura-fit.js'
+import { mount } from '../../../shared/cast/anchors.js'
 import { dress as morphora, hasFigure } from '../../../shared/figure.js'
 import * as T from 'three'
 import { studio, joint, sides } from './sculpt.js'
@@ -16,16 +18,6 @@ export const cast = [
     size: 0.963,
     color: 0xffad27,
     forms: ['Sage Mode', 'Kurama Chakra Mode'],
-  },
-  {
-    id: 'sasuke',
-    name: 'Sasuke',
-    skin: 0xffd2b3,
-    hair: 0x24243b,
-    iris: 0x403a4b,
-    size: 0.988,
-    color: 0xad7fff,
-    forms: ['Eternal Mangekyō Sharingan', 'Susanoo'],
   },
   {
     id: 'kakashi',
@@ -80,8 +72,20 @@ export function skeleton(hero) {
 export function shinobi(hero) {
   const rig = skeleton(hero)
   const { actor, hip, body, head, limbs } = rig
-  // Sasuke has no Morphora file yet and keeps the sculpted body.
-  const figure = hasFigure(hero.id) ? morphora(hero.id, rig) : null
+  const sakura = hero.id === 'sakura'
+  let seal
+  let mode = 0
+  function sockets(model) {
+    if (sakura) {
+      seal = hundredSeal(model.getObjectByName('Head'))
+      seal.visible = mode > 0
+    }
+    for (const limb of limbs) {
+      const wrist = model.getObjectByName(limb.s > 0 ? 'LeftHand' : 'RightHand')
+      limb.hand = joint(wrist, -limb.s * 0.022, -0.069, 0.003, 'Palm center')
+    }
+  }
+  const figure = hasFigure(hero.id) ? morphora(hero.id, rig, sakura ? sockets : null) : null
   let face = () => {}
   let dress = () => {}
   const damp = []
@@ -91,13 +95,13 @@ export function shinobi(hero) {
     face = portrait(s, head, hero)
     dress = outfit(s, rig, hero)
     s.bake()
+    if (sakura) sockets(actor)
   }
   actor.traverse((o) => {
     const wet = o.material?.userData.moisture
     if (wet && !damp.includes(wet)) damp.push(wet)
   })
   const effects = aura(hero, { ...rig, palette: figure?.chakra })
-  let mode = 0
   const poseRig = strideDriver({
     ...rig,
     update(pose) {
@@ -124,6 +128,14 @@ export function shinobi(hero) {
   }
   const transform = (i) => {
     mode = i
+    if (seal) seal.visible = mode > 0
+  }
+  function poseHands(run, elapsed) {
+    const fist = run?.id === 'chakra-fists' || run?.id === 'blossom-impact'
+    const weight = run ? T.MathUtils.smoothstep(elapsed, 0, Math.min(0.23, run.wind * 0.79)) *
+      (1 - T.MathUtils.smoothstep(elapsed - run.wind, 0.08, 0.32)) : 0
+    actor.userData.grip = fist ? weight : 0
+    if (seal) seal.visible = mode > 0 || run?.id === 'hundred-seal' && elapsed < run.end
   }
   function dispose() {
     actor.removeFromParent()
@@ -132,11 +144,20 @@ export function shinobi(hero) {
       if (o.geometry) {
         resources.add(o.material)
         resources.add(o.geometry)
+        if (!figure && o.isSkinnedMesh) resources.add(o.skeleton)
       }
     })
     for (const resource of resources) resource.dispose()
     figure?.dispose()
   }
   animate(0, 0, false)
-  return { ...hero, rig, face, actor, damp, animate, clips, transform, dispose }
+  const model = { ...hero, rig, face, actor, damp, animate, clips, transform, dispose }
+  if (sakura) {
+    model.poseHands = poseHands
+    model.eye = 1.56 * hero.size
+    model.eyeOffset = new T.Vector3(0, 0.07, 0.112)
+    model.focusZ = 0
+    mount(actor, model)
+  }
+  return model
 }

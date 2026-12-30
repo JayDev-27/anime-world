@@ -327,7 +327,7 @@ export async function explore() {
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
       tilt + ((dy * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
-      firstPerson() ? -1.1 : -0.24,
+      firstPerson() ? -1.1 : flight ? -0.62 : -0.24,
       1.05,
     )
   }
@@ -357,7 +357,8 @@ export async function explore() {
     clock.value = t
     folk.begin(dt, { x, y: body.y, z })
     if (document.querySelector('dialog[open]')) clearInput()
-    if (!firstPerson() && tilt < -0.24) tilt = min(-0.24, tilt + dt * 4)
+    const minTilt = firstPerson() ? -1.1 : flight ? -0.62 : -0.24
+    if (tilt < minTilt) tilt = min(minTilt, tilt + dt * 4)
     const moving =
       ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => keys.has(k)) || !!stick.x || !!stick.y
     const swing = strikes.move(dt, { on: true, x, y: body.y, z, yaw, air: lift > 0, moving })

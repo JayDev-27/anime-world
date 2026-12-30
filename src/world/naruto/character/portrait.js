@@ -17,6 +17,19 @@ const profile = [
   [0.267, 0.075, 0.079],
   [0.281, 0.001, 0.001],
 ]
+// Blend the lower lip into a rounded shelf under the chin. Keep the
+// existing eye and hair pivots, and close the underside above the neck.
+const survivorProfile = [
+  [0.005, 0.001, 0.001, 0.079],
+  [0.0058, 0.019, 0.017, 0.074],
+  [0.008, 0.03, 0.036, 0.061],
+  [0.012, 0.041, 0.059, 0.042],
+  [0.019, 0.055, 0.076, 0.028],
+  [0.028, 0.069, 0.09, 0.017],
+  [0.039, 0.082, 0.101, 0.009],
+  [0.052, 0.092, 0.109, 0.003],
+  ...profile.slice(3),
+]
 // Project markings onto the cheek rather than a flat plane.
 function surface(x, y) {
   const j = Math.max(
@@ -254,55 +267,10 @@ function plate(s, head, hero) {
 }
 
 function locks(s, head, { id, hair }) {
-  const { ball, seam } = s
-  const lock = id === 'sasuke' ? s.strand : s.lock
-  const sakura = id === 'sakura',
-    itachi = id === 'itachi',
-    sasuke = id === 'sasuke'
+  const { ball, seam, lock } = s
+  const sakura = id === 'sakura', itachi = id === 'itachi'
   ball(head, hair, 0, 0.207, -0.024, 0.139, 0.106, 0.134)
   ball(head, hair, 0, 0.159, -0.074, 0.129, 0.137, 0.093)
-  if (sasuke) {
-    // Cover the part even when the camera looks down between the bangs.
-    s.panel(head, hair, 40, 5, (u, t, i, j) => {
-      const [y, w, d] = profile[j + 6]
-      const z = Math.cos(tau * u)
-      const line = Math.max(0, z * 0.059 - 0.01) * Math.max(0, 1 - 4 * t)
-      return [(w + 0.003) * Math.sin(tau * u), y + line, z * (d + 0.004)]
-    })
-    for (const side of sides) {
-      for (let j = 0; j < 5; j++) {
-        const x = (0.012 + j * 0.016) * side
-        lock(head, j % 2 ? 0x2d2c46 : hair,
-          [x * 0.22, 0.301 - j * 0.002, 0.007], [x * 0.79, 0.303 - j * 0.004, 0.158],
-          [x + 0.005 * side, 0.16 - j * 0.011 + 0.012 * Math.sin(j * 4), 0.144 - j * 0.003],
-          0.019 - j * 0.001, 0.011)
-        lock(head, hair, [x * 0.23, 0.296, 0.021], [x, 0.337 - j * 0.01, -0.073],
-          [x * 2.1, 0.328 - j * 0.018 + 0.013 * Math.cos(j * 4), -0.184 - 0.014 * Math.sin(j * 2)],
-          0.02, 0.012)
-      }
-    }
-    for (let j = -5; j <= 5; j++) {
-      const x = 0.022 * j
-      lock(
-        head,
-        hair,
-        [x * 0.63, 0.24, -0.113],
-        [x, 0.178, -0.178],
-        [x * 1.18, 0.026 + Math.abs(j) * 0.007, -0.167],
-        0.026,
-        0.023,
-      )
-      lock(
-        head,
-        hair,
-        [x * 0.56, 0.231, -0.077],
-        [x * 0.91, 0.293, -0.133],
-        [x * 1.47, 0.303 + 0.032 * Math.cos(j * 2.1), -0.181],
-        0.045,
-        0.036,
-      )
-    }
-  }
   if (id === 'naruto' || id === 'kakashi') {
     for (let j = -6; j <= 6; j++) {
       const a = j * 0.241,
@@ -379,17 +347,13 @@ function locks(s, head, { id, hair }) {
       x = Math.sin(a),
       z = -Math.cos(a),
       r = 0.167 + 0.012 * Math.sin(i * 4)
-    const end = sasuke
-      ? 0.16 + 0.058 * Math.cos(i * 3.1)
-      : itachi
-        ? 0.021
-        : -0.053 + 0.024 * Math.cos(i * 5)
+    const end = itachi ? 0.021 : -0.053 + 0.024 * Math.cos(i * 5)
     lock(
       head,
       hair,
       [x * 0.056, 0.258, z * 0.057 - 0.024],
       [x * 0.161, 0.17, z * 0.139 - 0.01],
-      [x * r, end, z * (sasuke ? 0.217 : 0.169) - 0.027],
+      [x * r, end, z * 0.169 - 0.027],
       0.046,
       0.031,
       [-z, 0, x],
@@ -412,47 +376,7 @@ function locks(s, head, { id, hair }) {
         0.018,
       )
     }
-    if (sasuke) {
-      lock(
-        head,
-        hair,
-        [side * 0.036, 0.277, 0.04],
-        [side * 0.019, 0.23, 0.126],
-        [side * 0.024, 0.166, 0.113],
-        0.047,
-        0.023,
-      )
-      for (let j = 0; j < 6; j++) {
-        lock(
-          head,
-          hair,
-          [0.055 * side, 0.238, -0.017],
-          [side * (0.142 - j * 0.017), 0.239, -0.046],
-          [side * (0.179 - 0.023 * j), 0.225 + 0.017 * j + 0.013 * Math.sin(j * 4), -0.099],
-          0.044,
-          0.031,
-        )
-      }
-      lock(
-        head,
-        hair,
-        [0, 0.29, -0.019],
-        [side * 0.038, 0.308, 0.102],
-        [side * 0.082, 0.128, 0.128],
-        0.052,
-        0.025,
-      )
-      for (let j = 0; j < 3; j++)
-        lock(
-          head,
-          hair,
-          [0.039 * side, 0.273, 0.047],
-          [side * (0.021 + j * 0.037), 0.223, 0.142],
-          [side * (0.007 + j * 0.032), 0.137 - 0.019 * j, 0.139 - 0.009 * j],
-          0.034,
-          0.024,
-        )
-    } else if (sakura) {
+    if (sakura) {
       lock(
         head,
         hair,
@@ -527,7 +451,7 @@ export function portrait(s, head, hero) {
     kakashi = id === 'kakashi',
     sakura = id === 'sakura'
   let articulate
-  if (hero.role) facePlanes(s, head, hero, profile)
+  if (hero.role) facePlanes(s, head, hero, hero.role === 'survivor' ? survivorProfile : profile)
   else rings(head, skin, profile)
   const detail = (parent, c, p, r) =>
     seam(
@@ -746,7 +670,7 @@ export function portrait(s, head, hero) {
     )
   }
   if (id !== 'resident') locks(s, head, hero)
-  const band = !sakura && id !== 'resident' && id !== 'sasuke' ? plate(s, head, hero) : null
+  const band = !sakura && id !== 'resident' ? plate(s, head, hero) : null
   const ties = head.children.filter((o) => o.name === 'tie')
   const lips = head.getObjectByName('lips')
   return (time, active, speed, expression = {}) => {

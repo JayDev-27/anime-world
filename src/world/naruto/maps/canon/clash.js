@@ -164,6 +164,7 @@ export function performanceOf(k, actors, damaged, floor) {
     }
     for (const e of p.targets) {
       if (e.hp <= 0 && !p.ready) continue
+      const active = e === target
       const phased = (p.rule === 'shear' || p.rule === 'counter') && !p.open
       const hover = e.id === 'enel' && !p.open ? 0.53 + sin(age * 2.54) * 0.18 : 0
       if (p.rule === 'burrow') {
@@ -175,7 +176,6 @@ export function performanceOf(k, actors, damaged, floor) {
       actors.pose(e.id, dt, e.x, e.y, e.z, e.turn, { age, speed: e.run, wind: e.wind,
         hurt: p.ready ? 0.23 : e.hurt, hit: e.hit, focus: !p.ready, lift: hover,
         injured: p.ready, speaking: e.id === 'kisame' && p.rule === 'dome' && p.age < 6.58 && (p.age < 2.2 || p.age > 4.4) })
-      const active = e === target
       const c = p.ready || (active && (p.open || p.mark)) ? teal : gold
       if (active || p.id === 'paths') {
         k.band(c, e.x, y, e.z, active ? 0.91 : 0.59)

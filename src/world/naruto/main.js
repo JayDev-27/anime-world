@@ -1,6 +1,6 @@
 import { environmentClock } from '../../render/lighting-cycle.js'
 import { hours } from '../../shared/clock.js'
-import { activeAlly } from '../../shared/allies.js'
+import { activeAlly, playableId } from '../../shared/allies.js'
 import { prepareFighter } from '../../shared/cast/playable.js'
 import { stageParty } from '../../entry/party.js'
 import { bystanders } from '../../shared/combat/bystanders.js'
@@ -153,7 +153,12 @@ export async function village() {
     returnToGate,
     scene,
   )
-  await Promise.all([prepareFighter(activeAlly()), prepareFighter(new URLSearchParams(location.search).get('hero'))])
+  // The Bookmark journal can restore Sasuke before his riverside visitor loads.
+  await Promise.all([
+    prepareFighter('sasuke-uchiha'),
+    prepareFighter(activeAlly()),
+    prepareFighter(playableId(new URLSearchParams(location.search).get('hero'))),
+  ])
   const follow = forms(update.onActivate)
   const standing = () => {
     const { x, y, z } = camera.position

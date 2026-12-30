@@ -227,10 +227,7 @@ export async function runChapter({ book, slot }, host) {
       if (handled) e.preventDefault()
       return handled
     }
-    if (!physical()) {
-      if (!e.repeat && e.code === 'KeyP' && mode === 'scene') skip()
-      return true
-    }
+    if (!physical()) return true
     if (!allowed()) return ['KeyJ','KeyM','KeyK','KeyH','KeyI','KeyU','KeyY','KeyP','KeyR','KeyC','Semicolon','Quote'].includes(e.code)
     if (e.code === 'KeyJ') {
       if (!e.repeat) travel()

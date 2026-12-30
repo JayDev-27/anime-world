@@ -1,4 +1,5 @@
-import { sides, tau } from './sculpt.js'
+import { fittedHand } from './hand-fit.js'
+import { joint, sides, tau } from './sculpt.js'
 
 const ink = 0x272337,
   leather = 0x493238,
@@ -589,6 +590,13 @@ export function costume(s, rig, hero) {
           0.004,
         )
       } else insignia(s, arm, k * (w + 0.005), -0.107, 0, k)
+    }
+    if (role === 'survivor') {
+      l.curl = fittedHand(elbow, k, skin, s.cloth)
+      const wrist = elbow.getObjectByName(k > 0 ? 'LeftHand' : 'RightHand')
+      l.hand = joint(wrist, -k * 0.018, -0.064, 0.003, 'Palm center')
+      lower(s, l, hero)
+      continue
     }
     s.ball(elbow, skin, 0, -0.312, 0.005, 0.029, 0.055, 0.043)
     for (let i = 0; i < 4; i++) {

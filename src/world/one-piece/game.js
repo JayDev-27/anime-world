@@ -796,7 +796,7 @@ export async function sail() {
   listenRealm('blur', reset)
   const jumpButton = find('#sea-jump')
   function leap() {
-    if(swim?.cellar || (stop && !boat && !swim && feetAt(p.x,p.z)<2.45)) return
+    if (swim?.cellar || (stop && !flying && !boat && !swim && feetAt(p.x, p.z) < 2.45)) return
     if (ladder) return
     if (encounter) return
     if (
@@ -1251,12 +1251,12 @@ export async function sail() {
           const climb = key('Space') - key('KeyC')
           vy = flightVelocity(vy, climb, dt)
           const base = stop ? court.strata.landing(p.x-760,p.z,flyY,streetHeight(p.x,p.z)) : streetHeight(p.x,p.z)
-          if (stop) walking.place(p,base)
           flyY = T.MathUtils.clamp(flyY + vy * dt, base, 260)
           jump = flyY - base
           if (climb < 0 && jump <= 0.05) {
             flying = false
             jump = vy = 0
+            if (stop) walking.place(p, base)
           }
           camera.position.set(p.x, 1.69 + base + jump, p.z)
         } else {

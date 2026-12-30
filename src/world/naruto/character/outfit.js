@@ -104,75 +104,6 @@ function cloud(s, parent, x, y, z, scale, ry = 0) {
     0.033,
   )
 }
-function fan(s, body) {
-  const back = (x, y) => [x, 0.373 + y, -0.15]
-  s.patch(
-    body,
-    bandage,
-    [
-      [-0.01, -0.098],
-      [-0.01, -0.042],
-      [-0.062, -0.015],
-      [0.062, -0.015],
-      [0.01, -0.042],
-      [0.01, -0.098],
-    ],
-    back,
-  )
-  s.patch(
-    body,
-    red,
-    Array.from({ length: 33 }, (_, i) => {
-      const a = (i / 32 - 0.5) * 3.76
-      return [0.068 * Math.sin(a), 0.068 * Math.cos(a)]
-    }),
-    back,
-  )
-}
-function rope(s, hip) {
-  const violet = 0x625175
-  for (let j = 0; j < 3; j++) {
-    const rope = Array.from({ length: 166 }, (_, i) => {
-      const a = (tau * i) / 166,
-        phase = 18 * a + (tau * j) / 3
-      const d = 0.018 * Math.sin(phase)
-      return [
-        (0.205 + d) * Math.sin(a),
-        0.054 + 0.019 * Math.cos(phase) - 0.019 * Math.cos(a),
-        (0.166 + d) * Math.cos(a),
-      ]
-    })
-    s.seam(hip, violet, rope, 0.023, true)
-  }
-  for (const side of sides) {
-    s.seam(
-      hip,
-      0x594467,
-      [
-        [0, 0.031, 0.19],
-        [0.085 * side, 0.052, 0.193],
-        [0.154 * side, -0.023, 0.167],
-        [0.108 * side, -0.111, 0.175],
-        [0, 0.021, 0.193],
-      ],
-      0.026,
-    )
-    s.seam(
-      hip,
-      violet,
-      [
-        [0, 0.04, 0.194],
-        [0.046 * side, -0.081, 0.186],
-        [0.038 * side, -0.213, 0.198],
-        [0.06 * side, -0.286, 0.209],
-      ],
-      0.021,
-    )
-  }
-  s.ball(hip, 0x483959, 0, 0.016, 0.211, 0.056, 0.049, 0.041)
-}
-// Lower fabric in hip space. Bend only the unsupported part with each
-// thigh and let the rear edge trail behind a sprint.
 function skirt(s, hip, id) {
   const coat = id === 'itachi',
     sage = id === 'naruto'
@@ -259,11 +190,10 @@ export function outfit(s, rig, hero) {
   const naruto = id === 'naruto',
     sakura = id === 'sakura',
     kakashi = id === 'kakashi',
-    itachi = id === 'itachi',
-    sasuke = id === 'sasuke'
+    itachi = id === 'itachi'
   const upper =
     hero.coat ??
-    (naruto ? black : sasuke ? 0xd1d2de : kakashi ? olive : sakura ? 0xa8203c : 0x242333)
+    (naruto ? black : kakashi ? olive : sakura ? 0xa8203c : 0x242333)
   const lower = naruto ? 0xf17416 : kakashi ? navy : black
   const collar = itachi ? 0.615 : 0.547
   const width = sakura ? 0.157 : 0.195
@@ -276,7 +206,7 @@ export function outfit(s, rig, hero) {
   const hem = kakashi || id === 'resident' ? null : skirt(s, hip, id)
   const back = joint(body, 0, 0, 0, 'sage coat')
   const jacket = [
-    [sasuke || sakura ? -0.017 : -0.071, 0.193, 0.144],
+    [sakura ? -0.017 : -0.071, 0.193, 0.144],
     [0.045, 0.184, 0.141],
     [0.116, sakura ? 0.139 : 0.173, 0.122],
     [0.236, width * 0.96, 0.126],
@@ -325,29 +255,6 @@ export function outfit(s, rig, hero) {
         [y * 0.44 + 0.015, 0.101],
       ])
     }
-  } else if (sasuke) {
-    rings(
-      body,
-      skin,
-      [
-        [0, 0.157, 0.128],
-        [0.332, 0.163, 0.129],
-        [0.416, 0.169, 0.125],
-        [0.445, 0.143, 0.108],
-        [0.478, 0.064, 0.064],
-      ],
-      0.007,
-    )
-    s.panel(body, upper, 48, 14, (u, v) => {
-      const a = 0.025 + v * v * 0.69 + (tau - 2 * (0.025 + v * v * 0.69)) * u
-      return [(0.178 + 0.031 * v) * Math.sin(a), v * 0.469, 0.138 * Math.cos(a)]
-    })
-    fan(s, body)
-    rings(hip, 0x303047, [
-      [-0.013, 0.211, 0.164],
-      [0.137, 0.189, 0.153],
-    ])
-    rope(s, hip)
   } else {
     rings(body, upper, jacket, 0.024)
   }
@@ -422,32 +329,8 @@ export function outfit(s, rig, hero) {
       [0.126, 0.204, 0.16],
     ])
   }
-  const gap = sasuke ? 0.75 : itachi ? 0.32 : 0
-  if (sasuke) {
-    for (const sign of sides) {
-      seam(
-        body,
-        0x7d8090,
-        Array.from({ length: 13 }, (_, j) => {
-          const v = j / 12,
-            a = 0.025 + v * v * 0.69
-          return [sign * (0.178 + 0.031 * v) * Math.sin(a), v * 0.469, 0.139 * Math.cos(a)]
-        }),
-        0.0031,
-      )
-      seam(
-        body,
-        0xcb967e,
-        [
-          [sign * 0.007, 0.408, 0.128],
-          [sign * 0.059, 0.421, 0.118],
-          [sign * 0.109, 0.422, 0.097],
-        ],
-        0.0016,
-      )
-    }
-  }
-  const edge = itachi ? 0.17 : sasuke ? 0.17 : kakashi ? 0.15 : 0.105
+  const gap = itachi ? 0.32 : 0
+  const edge = itachi ? 0.17 : kakashi ? 0.15 : 0.105
   rings(
     body,
     upper,
@@ -462,7 +345,7 @@ export function outfit(s, rig, hero) {
   )
   rings(
     body,
-    itachi ? red : sasuke ? 0x797481 : kakashi ? 0x414b37 : black,
+    itachi ? red : kakashi ? 0x414b37 : black,
     [
       [0.48, edge * 0.96, edge * 0.97],
       [collar, edge * 1.055, edge * 1.033],
@@ -471,19 +354,19 @@ export function outfit(s, rig, hero) {
     gap,
     tau - 2 * gap,
   )
-  if (itachi || sasuke) {
+  if (itachi) {
     for (const side of sides) {
       const x = Math.sin(gap) * edge * side,
         z = edge * Math.cos(gap)
       seam(
         body,
-        itachi ? red : 0x797e94,
+        red,
         [
           [x * 0.91, 0.451, z * 0.86],
           [x, 0.495, z],
           [x * 1.08, collar, z * 1.04],
         ],
-        itachi ? 0.007 : 0.003,
+        0.007,
       )
     }
   }
@@ -540,7 +423,7 @@ export function outfit(s, rig, hero) {
         [-0.2, 0.095],
         [0.016, 0.095, 0.119],
       ])
-    if (side < 0 && !itachi && !sasuke) {
+    if (side < 0 && !itachi) {
       for (let j = 0; j < 2; j++) {
         const y = -0.314 + 0.077 * j
         rings(thigh, bandage, [
@@ -569,7 +452,7 @@ export function outfit(s, rig, hero) {
       ],
       0.025,
     )
-    if (naruto || kakashi || sasuke)
+    if (naruto || kakashi)
       rings(
         shin,
         lower,
@@ -612,28 +495,15 @@ export function outfit(s, rig, hero) {
     ball(foot, sandal, 0, -0.034, 0.091, 0.067, 0.031, 0.044)
     const r = sakura ? 0.053 : itachi ? 0.091 : 0.073
     ball(arm, sleeve, 0, 0, 0, r, r * 0.92, r)
-    rings(
-      arm,
-      sleeve,
-      [
-        [naruto || sasuke ? -0.204 : -0.306, r * (itachi ? 1.12 : 0.86)],
-        [naruto || sasuke ? -0.2 : -0.251, r],
-        [-0.19, r * 0.94],
-        [-0.101, r * 1.02],
-        [-0.033, r],
-        [0.01, r * 0.96],
-      ],
-      0.027,
-    )
+    rings(arm, sleeve, [
+      [naruto ? -0.204 : -0.306, r * (itachi ? 1.12 : 0.86)],
+      [naruto ? -0.2 : -0.251, r], [-0.19, r * 0.94], [-0.101, r * 1.02],
+      [-0.033, r], [0.01, r * 0.96],
+    ], 0.027)
     if (naruto)
       rings(arm, lower, [
         [-0.318, 0.072],
         [-0.197, 0.079],
-      ])
-    if (sasuke)
-      rings(arm, skin, [
-        [-0.312, 0.055],
-        [-0.198, 0.061],
       ])
     if (naruto || kakashi) {
       for (let j = 0; j < 3; j++) {
@@ -644,19 +514,8 @@ export function outfit(s, rig, hero) {
         ])
       }
     }
-    const fore =
-      id === 'resident'
-        ? skin
-        : sasuke
-          ? black
-          : sakura
-            ? skin
-            : itachi
-              ? upper
-              : kakashi
-                ? navy
-                : lower
-    ball(elbow, sasuke ? black : fore, 0, 0, 0, r * 0.78, r * 0.87, r * 0.78)
+    const fore = id === 'resident' || sakura ? skin : itachi ? upper : kakashi ? navy : lower
+    ball(elbow, fore, 0, 0, 0, r * 0.78, r * 0.87, r * 0.78)
     rings(
       elbow,
       fore,
@@ -680,12 +539,12 @@ export function outfit(s, rig, hero) {
         ],
         0.018,
       )
-    if (sasuke || kakashi || sakura || naruto) {
-      const guard = naruto || sasuke ? black : sakura ? 0x432e39 : navy
+    if (kakashi || sakura || naruto) {
+      const guard = naruto ? black : sakura ? 0x432e39 : navy
       rings(elbow, guard, [
         [-0.285, 0.05],
         [-0.224, 0.054],
-        [sasuke ? -0.016 : -0.179, sasuke ? 0.071 : 0.059],
+        [-0.179, 0.059],
       ])
       if (kakashi) ball(elbow, steel, side * 0.048, -0.292, 0, 0.007, 0.041, 0.032)
     }

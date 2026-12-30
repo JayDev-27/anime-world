@@ -70,7 +70,31 @@ async function scene(s) {
     await shot(id + '-' + String(s.line).padStart(2, '0') + (cue ? '-' + cue : ''))
     if (high) return act()
   }
-  await button('skip', 'p')
+  await use('#canon [data-action=skip]:visible')
+}
+
+// Steer with the active input method. A real touch drag exercises the same
+// capture, dead zone and release handling as movement on a phone.
+const input = touch && await page.context().newCDPSession(page)
+async function move(key, until) {
+  if (!touch) {
+    await page.keyboard.down('Shift')
+    await page.keyboard.down(key)
+    try { await until() }
+    finally {
+      await page.keyboard.up(key)
+      await page.keyboard.up('Shift')
+    }
+    return
+  }
+  const area = await page.locator('#stick').boundingBox()
+  const x = area.x + area.width * 0.45, y = area.y + area.height * 0.57
+  const send = (type, points) => input.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+  await send('touchStart', [{x, y}])
+  try {
+    await send('touchMove', [{ x: x + (key === 'a' ? -78 : key === 'd' ? 78 : 0), y: y - (key === 'w' ? 78 : 0) }])
+    await until()
+  } finally { await send('touchEnd', []) }
 }
 
 async function field(s) {
@@ -78,14 +102,7 @@ async function field(s) {
   if (id === 'collapse') {
     assert.ok(!s.near)
     await shot('collapse')
-    if (!touch) await page.keyboard.down('w')
-    else {
-      const pad = await page.locator('#pad').count()
-      if (!pad) throw new Error('Missing pad')
-      await page.keyboard.down('w')
-    }
-    try { await page.waitForFunction(() => window.canonStats().near === 'collapse', null, { timeout: 17000 }) }
-    finally { await page.keyboard.up('w') }
+    await move('w', () => page.waitForFunction(() => window.canonStats().near === 'collapse', null, { timeout: 17000 }))
     await shot('tower-rescue')
   } else if (id === 'wind' && !env.MAIN_ONLY) {
     const left = sideTasks.wind.filter(tag => !s.tasks.includes(tag))
@@ -119,6 +136,9 @@ async function battle(s, tick) {
     console.log('battle', phase, 'hp', f.hp)
   }
   if (f.open && !shots.has('ally-' + phase)) await shot('ally-' + phase)
+  if (f.rule === 'dome' && !f.open && f.warnings.some(([, left]) => left > 0.56)) {
+    return move(s.player.x > s.origin.x ? 'a' : 'd', () => wait(715))
+  }
   if (['shelter', 'extraction'].includes(f.rule)) return wait(233)
   if (['clash','water','conduct','thunder','shear','counter','dome','armor'].includes(f.rule) && !f.open) return wait(151)
   if (f.rule === 'domain' && !f.open && !f.warnings.length) return wait(134)
@@ -126,8 +146,18 @@ async function battle(s, tick) {
   const order = f.rule === 'paths' ? [3, 2, 1] : [1, 2, 3, 4]
   const special = order.find(i => available[i])
   const slot = special && (tick % 2 || f.rule === 'thunder' && !f.mark || f.rule === 'soul' && !f.mark) ? special : 0
-  if (touch) await page.locator('.kit .skill').nth(slot).tap({ timeout: 4000 })
-  else if (slot) await press(' qezx'[slot])
+  if (touch) {
+    // Recheck the live controls every beat. Waiting for a disabled attack
+    // can skip the entire opening, or wait on a bar removed by defeat.
+    const target = await page.locator('.kit .skill').evaluateAll((keys, slot) => {
+      const key = keys[slot]
+      if (!key || key.disabled) return
+      const r = key.getBoundingClientRect()
+      return [r.left + r.width / 2, r.top + r.height / 2]
+    }, slot)
+    if (!target) return wait(38)
+    await page.touchscreen.tap(...target)
+  } else if (slot) await press(' qezx'[slot])
   else await page.mouse.click(width * 0.52, height * 0.56)
   await wait(249)
 }
@@ -149,6 +179,8 @@ try {
     if (!localStorage.getItem(key) && seed.id !== 'storm') localStorage.setItem(key, JSON.stringify(seed))
   }, { storage: [...storage.entries()], slot, seed })
   await page.goto(origin + '/?measure=1&backend=' + backend)
+  await page.locator('#film-skip:visible, #choose:not([hidden])').first().waitFor()
+  if (await page.locator('#film-skip').isVisible()) await use('#film-skip')
   await use('.slot.' + slot)
   assert.equal(await page.locator('#enter').textContent(), 'Continue Story')
   await use('#enter')

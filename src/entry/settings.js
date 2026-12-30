@@ -1,5 +1,5 @@
 import { atDestination, destination, destinationName, directed } from './realm-looks.js'
-import { setVolume } from '../shared/sound.ts'
+import { playRealmMusic, setVolume } from '../shared/sound.ts'
 import { onRealmExit } from '../shared/realm-life.js'
 import {
   change,
@@ -178,13 +178,12 @@ const rows = [
   ],
   ['controls', 'invert', 'Invert vertical look', 'Move the mouse up to look down.'],
   ['controls', 'steady', 'Reduce camera motion', 'Calmer story cameras and fewer shakes.'],
-  [
-    'audio',
-    'volume',
-    'Sound effects',
-    'Volume for portal chimes, story effects and train whistles.',
-    percent,
-  ],
+  ['audio', 'volume', 'Master volume', 'Set all gameplay audio. Set to zero for silence.', percent],
+  ['audio', 'musicVolume', 'Realm music', 'Background score for your current destination.', percent],
+  ['audio', 'muteMusic', 'Mute music', 'Silence the score without changing your music volume.'],
+  ['audio', 'effectsVolume', 'Sound effects', 'Combat, travel, weather and menu sounds.', percent],
+  ['audio', 'footstepVolume', 'Footsteps', 'Footfalls, landings and clothing rustle within effects.', percent],
+  ['audio', 'muteEffects', 'Mute effects', 'Silence effects while keeping the music.'],
 ]
 
 // Only offer controls wired to the current renderer.
@@ -217,6 +216,11 @@ const shared = new Set([
   'invert',
   'steady',
   'volume',
+  'musicVolume',
+  'muteMusic',
+  'effectsVolume',
+  'footstepVolume',
+  'muteEffects',
 ])
 let available
 const categoryIcons = {
@@ -318,6 +322,7 @@ function show(id) {
 export function seaDestination(id) {
   if (place.id === id || place.outer || realm !== 'water-seven') return
   place = { id, outer: false }
+  playRealmMusic(id)
   if (selected.quality === 'auto') apply()
 }
 
@@ -360,7 +365,7 @@ function apply() {
     root.removeProperty('--realm-filter')
     document.body.classList.add('realm-hud')
   }
-  setVolume(preferences.volume)
+  setVolume(preferences.volume, preferences)
   updatePerformance()
   for (const fn of listeners) fn(preferences)
   window.dispatchEvent(new Event('realm-display-change'))

@@ -73,6 +73,7 @@ export const stops=[
 ]
 export const world=region(p,{id:'leaf',realm:'naruto',number:'01',title:'Shinobi Lands',
  portal:{x:-220,z:314,yaw:Math.PI},sky:0x4e9fde,fog:0xb5d4de,density:.0034,power:2.17,
+ musicAt:({x,z},previous)=>rainWeight(x,z)>(previous==='rain'?.35:.65)?'rain':'leaf',
  drawMap:districtMap(p),climateBands,surfaces:rainSurfaces,people,stops,water:(x,z)=>max(topRiver(x,z),water(x,z)),
  links:[[-224.52,276,'Follow the canal to Rain','rain'],[215,277,'Follow the gorge road','valley'],
  [-215.52,276,'Climb to Mount Myōboku','myoboku'],[-224,-190,'Return to the valley','valley'],

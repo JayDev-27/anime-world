@@ -71,7 +71,7 @@ try {
   await page.waitForSelector('#jump:enabled', { state: 'attached', timeout: 2800 })
   await key('u')
   await page.locator('#drop:not([hidden])').waitFor({ state: 'attached', timeout: 5200 })
-  await become(page, 'sasuke')
+  await become(page, 'sasuke uchiha')
   await key('y')
   await key('y')
   assert.equal(await mode.inputValue(), '2')

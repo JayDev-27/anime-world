@@ -1,7 +1,7 @@
 // Arena metres relative to the centre of the exam ground. No campaign rewards.
 const styles = {
   naruto: ['Cyclone', 0x55ecff, 'wind', 'Kite'],
-  sasuke: ['Arc lance', 0xb697ff, 'arc', 'Scarab'],
+  'sasuke-uchiha': ['Arc lance', 0xb697ff, 'arc', 'Scarab'],
   kakashi: ['Thunder fang', 0x6abfff, 'chain', 'Kite'],
   sakura: ['Fault line', 0xff99ad, 'quake', 'Scarab'],
   itachi: ['Night pyre', 0xed4966, 'burn', 'Kite'],

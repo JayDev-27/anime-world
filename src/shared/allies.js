@@ -48,14 +48,6 @@ export const allies = [
     errand('sakura'),
   ),
   ally(
-    'sasuke',
-    'Sasuke',
-    'Hidden Leaf',
-    '#ad7fff',
-    'Keeps his distance and his guard.',
-    errand('sasuke'),
-  ),
-  ally(
     'kakashi',
     'Kakashi',
     'Hidden Leaf',
@@ -158,6 +150,9 @@ export const allies = [
   ...fighters,
 ]
 
+// Preserve pre-upgrade party slots, quest references and saved session IDs.
+export const playableId = (id) => id === 'sasuke' ? 'sasuke-uchiha' : id
+
 // Everyone is free to play. Only the campaign holds people back until the
 // player meets them, and there both travelers' progress counts.
 export function unlocked(read = readCampaign, story = inStory()) {
@@ -167,6 +162,7 @@ export function unlocked(read = readCampaign, story = inStory()) {
     try {
       const { bonds } = read(id).data
       for (const a of allies) if (!a.realm && bonds[a.id] >= 2) open.add(a.id)
+      if (bonds.sasuke >= 2) open.add(playableId('sasuke'))
     } catch {
       /* Storage is optional */
     }
@@ -193,7 +189,7 @@ const saved = () =>
   )
 export function cleanParty(value, open, size = partySize) {
   const free = new Set([...travelers.map((t) => t.id), ...open])
-  const list = Array.isArray(value) ? [...new Set(value)].filter((id) => free.has(id)) : []
+  const list = Array.isArray(value) ? [...new Set(value.map(playableId))].filter((id) => free.has(id)) : []
   return (list.length ? list : [...free]).slice(0, size)
 }
 const lists = new Map()
@@ -237,7 +233,7 @@ let current
 export function activeAlly() {
   if (current === undefined) {
     try {
-      current = sessionStorage.getItem(key)
+      current = playableId(sessionStorage.getItem(key))
     } catch {
       current = null
     }
@@ -251,6 +247,7 @@ export function onParty(fn) {
   onRealmExit(() => listeners.delete(fn))
 }
 export function setAlly(id) {
+  id = playableId(id)
   current = id && unlocked().has(id) ? id : null
   try {
     if (current) sessionStorage.setItem(key, current)

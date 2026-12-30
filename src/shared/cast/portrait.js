@@ -339,7 +339,7 @@ export function headShape(p, d) {
   const maturity = clamp(0.48 + (chin - 1) * 2.6 + (nose - 1) * 0.42, 0, 1)
   const angle = clamp((jaw - 1) * 3.4 + (d.face?.angular ? 0.56 : 0), -0.35, 0.88)
   const rings = [
-    [-113, 7 * jaw, 12, 53], [-107, 25 * jaw, 29, 40], [-97, 44 * jaw, 43, 31],
+    ...(d.chinProfile ?? [[-113, 7 * jaw, 12, 53], [-107, 25 * jaw, 29, 40], [-97, 44 * jaw, 43, 31]]),
     // Blend angular jaws up into the cheek. A jump at -44 mm leaves
     // a protruding rim just below the ears on broad faces.
     [-88, 56 * jaw, 54, 22], [-80, 65 * jaw, 62, 16],

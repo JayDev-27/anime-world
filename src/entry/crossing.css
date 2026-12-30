@@ -221,7 +221,8 @@
   width: min(78vw, 135dvh, 1080px);
 }
 .seals span {
-  width: 5%;
+  flex: 1 1 0;
+  min-width: 0;
   display: grid;
   place-items: center;
   position: relative;
@@ -304,7 +305,7 @@
     row-gap: 1.6dvh;
   }
   .seals span {
-    width: 10%;
+    flex: 0 0 9%;
   }
 }
 @media (max-height: 480px) {

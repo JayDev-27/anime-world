@@ -4,6 +4,7 @@ import * as T from 'three/webgpu'
 import { wayfarer } from '../../character/wayfarer.js'
 import { travelerSlot } from '../../../../shared/realm-gate.js'
 import { eye } from '../route.js'
+import { lotAt } from './basin.js'
 import { ground } from './route.js'
 
 // Sample at less than a wall thickness. Pull in immediately, ease back out.
@@ -36,7 +37,7 @@ export function chase(scene, camera, blocked, sample = ground) {
   const state = {}
   let initialized = false
   const motion = (hero.motion = {})
-  function follow(dt, x, y, z, yaw, pitch, v, first) {
+  function follow(dt, x, y, z, yaw, pitch, v, first, flying = false) {
     const dx = x - actor.position.x,
       dz = z - actor.position.z
     const distance = Math.hypot(dx, dz)
@@ -52,7 +53,9 @@ export function chase(scene, camera, blocked, sample = ground) {
           Math.cos(yaw),
           4.2,
           lensRadius(camera),
-          (u, v) => sample(u, v, y) > y + 0.55 || blocked(u, v, y),
+          (u, v) =>
+            sample(u, v, y) > y + 0.55 ||
+            (flying ? (lotAt(u, v)?.h ?? -Infinity) > y + 0.21 : blocked(u, v, y)),
           dt,
           cut,
         )

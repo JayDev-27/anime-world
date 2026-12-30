@@ -395,9 +395,6 @@ body.steady #petals {
   font-size: clamp(13px, min(2vw, 2.32dvh), 27px);
   text-shadow: 0 1px 3px #191c35;
 }
-#launch #choose #preview-note > :nth-last-child(-n+3) {
-  border-bottom-color: transparent;
-}
 #launch #choose #preview-note svg {
   flex: none;
   width: 1.53em;
@@ -407,6 +404,11 @@ body.steady #petals {
 }
 #launch #choose #preview-note #realms-back {
   color: #ffe0a0;
+  grid-column: 1 / -1;
+  justify-self: center;
+  justify-content: center;
+  border-bottom: 0;
+  width: min(100%, 14em);
 }
 #launch #choose #preview-note > :is(a, button):is(:hover, :focus-visible) {
   color: #fff2c4;
@@ -436,9 +438,6 @@ body.steady #petals {
     padding-inline: .16em;
     font-size: clamp(12px, min(3.44vw, 2.2dvh), 18px);
     gap: .45em;
-  }
-  #launch #choose #preview-note > :nth-last-child(3) {
-    border-bottom-color: #dddafe2e;
   }
   #launch.browsing .traveler-row {
     gap: 6px;

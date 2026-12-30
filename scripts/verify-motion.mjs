@@ -59,7 +59,7 @@ try {
   assert.equal(await down.count(), 0)
   console.log('Free first person jump stayed on the street at 2x density')
   const tested = []
-  for (const [i, name] of ['Naruto', 'Sasuke', 'Kakashi', 'Sakura', 'Itachi'].entries()) {
+  for (const [i, name] of ['Naruto', 'Sasuke Uchiha', 'Kakashi', 'Sakura', 'Itachi'].entries()) {
     await key('Alt+Digit3')
     await become(page, name.toLowerCase())
     await wait(1020)

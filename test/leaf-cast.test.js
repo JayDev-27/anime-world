@@ -65,11 +65,13 @@ test('each Leaf portrait uses the model eye line, only the original river encoun
     guests.talk()
     assert.ok(caption.hidden)
     if (id === 'sasuke') {
-      follow.hero = id
-      tick(here)
-      assert.ok(!scene.children.includes(model.actor))
-      assert.equal(guests.prompt, '')
-      assert.ok(guests.clear(spot.x, spot.z))
+      for (const hero of [id, spot.design]) {
+        follow.hero = hero
+        tick(here)
+        assert.ok(!scene.children.includes(model.actor))
+        assert.equal(guests.prompt, '')
+        assert.ok(guests.clear(spot.x, spot.z))
+      }
       follow.hero = undefined
       tick(here)
       assert.ok(scene.children.includes(model.actor))

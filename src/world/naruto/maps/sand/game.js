@@ -236,6 +236,8 @@ export async function start() {
     until = performance.now() + 4200
   }
   const keys = new Set()
+  const flightTap = flightGesture()
+  let flying = false
   let x = 0,
     z = 362,
     y = 0,
@@ -249,6 +251,9 @@ export async function start() {
   function enter(a, level = 0) {
     interior?.dispose()
     interior = a ? suite(a, level, data.phase >= 2 && data.phase <= 5) : null
+    flying = false
+    v = 0
+    flightTap.reset()
     yaw = pitch = until = 0
     keys.clear()
   }
@@ -299,6 +304,8 @@ export async function start() {
     raid.pause()
     const [, tz, tx = 0, angle = 0] = destinations[index] ?? sites[0]
     terrace = false
+    flying = false
+    flightTap.reset()
     z = tz
     x = tx
     y = sample(x, z)
@@ -379,6 +386,8 @@ export async function start() {
     ring.show(sparring)
     controls.hidden = sparring
     keys.clear()
+    flying = false
+    flightTap.reset()
     if (!sparring) {
       hero.actor.rotation.set(0, yaw + Math.PI, 0)
       hero.actor.position.set(x, y, z)
@@ -483,7 +492,10 @@ export async function start() {
   onRealmExit(() => {
     window.onblur = window.onkeyup = window.onkeydown = null
   })
-  onblur = () => keys.clear()
+  onblur = () => {
+    keys.clear()
+    flightTap.reset()
+  }
   onkeyup = (e) => keys.delete(e.code)
   onkeydown = (e) => {
     if (activatesControl(e)) return
@@ -736,8 +748,6 @@ export async function start() {
       } else if (!flying && y === sample(x, z, y)) v = 10
     }
   }
-  const flightTap = flightGesture()
-  let flying = false
   let time = 48
   const daylight=environmentClock(8.2,hour => { time=((hour+19)%24)*15 })
   let engaged = false
@@ -1017,7 +1027,7 @@ export async function start() {
         v = 0
       }
     }
-    follow(dt, x, y, z, yaw, pitch, v, false)
+    follow(dt, x, y, z, yaw, pitch, v, false, flying)
     strikes.pose(dt, hero.actor, hero.rig, camera)
     gate.update({ x, y, z }, dt, (!chapter || chapter.traveling) && !map && !room && !terrace && !work.active && !v && !clean)
     if (
