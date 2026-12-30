@@ -3,7 +3,7 @@
 ## Rules
 
 - A supplied Morphora file may go into the game after `scripts/slim-model.mjs` has reduced it. Files stay under `src/world/<realm>/character/` and load through `src/shared/figure.js`.
-- New characters made here are original. Each has their own name, silhouette, colors and powers. None is modeled on a character from an existing series.
+- Use original designs unless the owner supplies the character material. The [Sand and Rain cast](canon-cast.md) uses the owner’s chapter pack. Keep reference images out of the game.
 - A playable character ships with five attacks, icons, body animation, effects and sounds, as [the realm rules](realm-rules.md) ask.
 - Budget: up to 81,000 triangles and 2.1 MB for one figure close by, and about 7,000 beyond 22 meters in the valley and 24 in the kingdom.
 

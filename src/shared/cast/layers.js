@@ -29,6 +29,7 @@ export function drape(p, color, rows, {
     p.link(first, n + 1, rows.length, false, false)
   }
   if (trim && seam > 0) for (const edge of edges) p.tube(trim, edge, seam, 7)
+  return edges
 }
 
 // Long skirts use the lower-body skin. The wider back clears the heel on
@@ -63,7 +64,7 @@ export function cape(cloak, color, {
     rows.push([y, r, (94 + stretch * 67 + Math.min(111, (1443 - hem) * 0.082) * t) * fullness, gap,
       -(12 + Math.min(86, (1443 - hem) * 0.07) * t + wind * t * t), y < hem + 16 && trim ? trim : color])
   }
-  drape(cloak, color, rows, { trim, depth, lining, fold: 13, seam: trim ? 4 : 0, wave })
+  return drape(cloak, color, rows, { trim, depth, lining, fold: 13, seam: trim ? 4 : 0, wave })
 }
 
 export function binding(p, primary, from, to, radius, n, { taper = 0, thread, phase = 0 } = {}) {
