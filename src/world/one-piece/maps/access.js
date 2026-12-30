@@ -79,10 +79,11 @@ export function canalWater(x, z) {
   const mouth = mouths.find((m) => m.x === center)
   return !!mouth && z <= 95 && Math.abs(x - center) < mouth.half - 1.7
 }
-export function sailing(boat, p, forward, strafe, bodies = []) {
-  const dx = strafe * Math.cos(p.yaw) - forward * Math.sin(p.yaw)
-  const dz = -forward * Math.cos(p.yaw) - strafe * Math.sin(p.yaw)
-  const water = boat.sea ? openSea : canalWater
+export function sailing(boat, p, forward, strafe, bodies = [],channel,dt=0) {
+  const drift=channel?.flow(p,dt)
+  const dx = (drift?.x??0) + strafe * Math.cos(p.yaw) - forward * Math.sin(p.yaw)
+  const dz = (drift?.z??0) -forward * Math.cos(p.yaw) - strafe * Math.sin(p.yaw)
+  const water = (x,z)=>(boat.sea ? openSea : canalWater)(x,z) && (!channel || channel.sea(x,z,2.7))
   const can = (x, z) => water(x, z) && clear(p, { x, z, yaw: p.yaw }, bodies)
   if (can(p.x + dx, p.z)) p.x += dx
   if (can(p.x, p.z + dz)) p.z += dz

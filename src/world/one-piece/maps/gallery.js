@@ -3,8 +3,8 @@ import { cream, gold, iron, pi } from './kit.js'
 import { gallery } from './steps.js'
 const { axis, outer, start, steps, tread, rise, width, depth, end } = gallery
 const top = start - steps * tread
-const floor = 2.54,
-  level = floor + rise * steps
+import { paving as floor } from './enies/layout.js'
+const level = floor + rise * steps
 const marble = 0xfff9ec,
   slate = 0x6a8598,
   jade = 0x14775e
@@ -14,9 +14,10 @@ export function courtGallery(k, side) {
   // Replace the solid ground floor with two wings and a load-bearing lintel.
   const left = axis - width / 2,
     right = axis + width / 2
-  box(marble, (side * (7 + left)) / 2, 6, -161, left - 7, 12, 31)
+  const edge=side===1?12.8:7
+  box(marble,side*(edge+left)/2,6,-161,left-edge,12,31)
   box(marble, (side * (43 + right)) / 2, 6, -161, 43 - right, 12, 31)
-  box(marble, side * 25, 20, -161, 36, 16, 31)
+  box(marble,side*27.9,20,-161,30.2,16,31)
   for (let j = 0; j <= 6; j++) {
     const z = -145.17 - 5.27 * j
     part('arch', marble, x, 7.86, z, width - 0.24, 6.95, 8)

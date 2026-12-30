@@ -1,3 +1,4 @@
+import { hesitation, falls } from './enies/layout.js'
 import { courtX, onQuay, pierDeck, piers } from './coast.js'
 import { onKeep } from './greens.js'
 import { axis, jetties } from './route.js'
@@ -58,7 +59,7 @@ export function jettyAt(x, z) {
 }
 
 // The Bridge of Hesitation: 14 m wide, on columns 8 m apart.
-const underBridge = (u, z) => z < -262 && z > -319 && u < 7.98
+const underBridge = (u, z) => z < hesitation.start && z > hesitation.end - 0.5 && u < hesitation.width / 2 + 0.98
 
 /** Directly below the boards of a pier or jetty. */
 export function roofed(x, z) {
@@ -86,7 +87,7 @@ export function sheltered(x, z) {
     const u = Math.abs(x - courtX)
     if (underBridge(u, z)) {
       // Stay out of the falls and off the island.
-      if (Math.hypot(u, z + 128) < 151.82 || onKeep(u, z, -0.72)) return false
+      if (Math.hypot(u, z - falls.z) < falls.radius + 0.82 || onKeep(u, z, -0.72)) return false
       return !post(u - 6.68, z + 267.5 - 8 * Math.round((z + 267.5) / 8), 0.32)
     }
     if (z < 26 || z > 73 || u > 49 || onQuay(u, z, 0.72)) return false

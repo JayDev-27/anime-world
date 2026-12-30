@@ -1,3 +1,4 @@
+import { crossing, gates, hesitation } from './enies/layout.js'
 import { gallery, galleryWalk } from './steps.js'
 import { hitsTree, keepWalk } from './greens.js'
 // Gate, corridors and side streets share a single local frame with the renderer.
@@ -73,6 +74,7 @@ for (const side of [-1, 1]) {
     for (const u of [15, 25]) avenueFixtures.push({ x: side * u, z, tree: true })
 }
 export function judicialWalk(x, z) {
+  if(x>11.62 && x<16.38 && z>=-400.4 && z<=-377) return true
   const u = Math.abs(x)
   if (
     u > 7.8 &&
@@ -90,10 +92,7 @@ export function judicialWalk(x, z) {
     if (u > 36.31) return false
     // A garden path on each flank bypasses both gatehouses. Only the
     // masonry, attached columns and round bastions obstruct the route.
-    for (const [centre, half, gap] of [
-      [13, 26.5, 5.53],
-      [-36, 18, 6.08],
-    ]) {
+    for (const { z: centre, half, gap } of gates) {
       const dz = z - centre
       if ((u - half) ** 2 + dz * dz < 4.73 ** 2) return false
       if ((u - gap - 2.78) ** 2 + (dz - 4) ** 2 < 2.47 ** 2) return false
@@ -114,15 +113,15 @@ export function judicialWalk(x, z) {
     return !barracks.some((b) => hitsOffice(b, x, z))
   }
   if (z >= -177) return u < 6.52 || Math.abs(u - gallery.axis) < gallery.width / 2 - 0.68
-  if (z >= -186) return u < 71 && (u - 8) ** 2 + (z + 182) ** 2 > 2.54 ** 2
-  if (z >= -226) return u < 5.23 || galleryWalk(x, z)
+  if (z >= crossing.start) return u < 71 && (u - 8) ** 2 + (z + 182) ** 2 > 2.54 ** 2
+  if (z >= crossing.end) return u < crossing.width / 2 - crossing.margin || galleryWalk(x, z)
   // Tower promenade continues around the circular corner towers.
-  if (z >= -262) {
+  if (z >= hesitation.start) {
     if (u > 28.27 || (z < -259.94 && Math.abs(u - 7.15) < 1.48)) return false
     if (z < -255.99 || z > -237) return true
     return u < 5.26 || (u > 20.01 && (u - 14) ** 2 + (z + 247) ** 2 > 8.86 ** 2)
   }
-  if (z > -318.5) return u < 5.78
+  if (z > hesitation.end) return u < hesitation.width / 2 - hesitation.margin
   return keepWalk(x, z)
 }
 export const courtStops = [

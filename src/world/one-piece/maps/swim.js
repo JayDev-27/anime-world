@@ -1,3 +1,4 @@
+import { belowDeck, soffit } from './enies/layout.js'
 import { shoreTarget } from './coast.js'
 import { jettyAt, lowRail, roofed, sheltered } from './shallows.js'
 import { openSea } from './access.js'
@@ -183,7 +184,7 @@ export function stroke(p, state, dx, dz, dt, boats) {
   state.cycle += dt * (2.46 + state.motion * 3.15)
   if (t < 1) return t
   const free = (x, z) => {
-    if (!passable(x, z)) return false
+    if (!(state.allowed??passable)(x,z)) return false
     for (const b of boats) {
       const [u, v] = beside(b, x, z)
       if (u >= 1.16 || v >= 2.94) continue
@@ -289,18 +290,18 @@ export function swimView(camera, p, state, t, pitch, wakes, now) {
       0.084 * Math.sin(p.x * 0.23 - p.z * 0.12 - now * 1.57))
   const x = from.x + (p.x - from.x) * reach,
     z = from.z + (p.z - from.z) * reach
-  const y = (from.y - 1.02) * (1 - t * t) + (state.arc ?? 0.89) * Math.sin(Math.PI * t) + wave
+  const y = state.cellar ? state.surface : (from.y - 1.02) * (1 - t * t) + (state.arc ?? 0.89) * Math.sin(Math.PI * t) + wave
   const sx = Math.sin(p.yaw),
     sz = Math.cos(p.yaw)
   let boom = 0,
-    cap = 4
+    cap = state.cellar ? 0.73-y : 4
   for (let i = 0; i <= 23; i++) {
     const d = i * 0.155,
       u = p.x + sx * d,
       v = p.z + sz * d
     if (
       i &&
-      (!passable(u, v) ||
+      (!(state.allowed??passable)(u,v) ||
         wakes.some((b) => {
           const [s, t] = beside(b, u, v)
           return s < 1.24 && t < 3.03
@@ -310,7 +311,9 @@ export function swimView(camera, p, state, t, pitch, wakes, now) {
     if (Math.abs(u) < 68 && ((v > 75.9 && v < 94) || crossings.some((b) => Math.abs(b - v) < 3.64)))
       cap = 1.11
     // Stay below the boards of a pier.
-    if (roofed(u, v)) cap = 1.11
+    if (roofed(u, v)) cap = Math.min(cap, 1.11)
+    // Reserve near-plane clearance along the entire boom, including wave crests.
+    if (belowDeck(u, v)) cap = Math.min(cap, soffit - 0.14 - 0.51 - y)
     boom = d
   }
   const angle = Math.max(0.09, Math.min(1.22, 0.25 - pitch))

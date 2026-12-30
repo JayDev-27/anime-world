@@ -1,0 +1,51 @@
+{
+  "browser": "159.0.8154.113",
+  "loadMs": 5449,
+  "samples": [
+    {
+      "name": "Judicial Avenue",
+      "from": "760.00,-46.00",
+      "to": "760.00,-59.53",
+      "width": 2560,
+      "height": 1440,
+      "medianMs": 33.30000000000109,
+      "p95Ms": 50.100000000000364,
+      "maxMs": 83.29999999999927,
+      "over100ms": 0,
+      "peakDrawCalls": 737,
+      "peakTriangles": 2715000,
+      "rendererTrackedBytes": 314055980,
+      "heapBytes": 176120100
+    },
+    {
+      "name": "Falls Gallery",
+      "from": "705.25,-204.00",
+      "to": "705.25,-204.00",
+      "width": 2560,
+      "height": 1440,
+      "medianMs": 33.29999999999927,
+      "p95Ms": 33.399999999999636,
+      "maxMs": 50.100000000000364,
+      "over100ms": 0,
+      "peakDrawCalls": 253,
+      "peakTriangles": 1949597,
+      "rendererTrackedBytes": 331515979,
+      "heapBytes": 197511064
+    },
+    {
+      "name": "Judicial Avenue",
+      "from": "760.00,-46.00",
+      "to": "760.00,-60.93",
+      "width": 2560,
+      "height": 1440,
+      "medianMs": 33.39999999999782,
+      "p95Ms": 66.60000000000218,
+      "maxMs": 116.70000000000073,
+      "over100ms": 1,
+      "peakDrawCalls": 742,
+      "peakTriangles": 2736656,
+      "rendererTrackedBytes": 331516811,
+      "heapBytes": 187445984
+    }
+  ]
+}

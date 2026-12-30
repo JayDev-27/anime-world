@@ -145,6 +145,11 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
           grove: garden ? canopy(0) : crown(random(421), 0, 0),
           bloom: garden ? new T.IcosahedronGeometry(0.5, 0) : null,
           ball: new T.SphereGeometry(0.5, 7, 5),
+          ...(garden ? {
+            disk: new T.CylinderGeometry(0.5, 0.5, 1, 32),
+            bowl: new T.CylinderGeometry(0.5, 0.29, 1, 28),
+            cone: new T.CylinderGeometry(0.08, 0.5, 1, 8),
+          } : {}),
           post: new T.CylinderGeometry(0.5, 0.5, 1, 8),
           arch: new T.TorusGeometry(0.5, 0.047, 4, 12, pi),
         }
