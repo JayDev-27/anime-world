@@ -6,12 +6,16 @@ import { ink } from '../../../naruto/maps/canon/script-ink.js'
 import { castMember, enemyCast } from '../../character/false-faces.js'
 import { crew, distance, locate, sites, speaker, trainingPosts } from './sites.js'
 import { paradisLines } from './script.js'
+import { freedomCues, freedomStage } from './freedom-stage.js'
+import { futureSites } from './freedom-sites.js'
+import { collapsed } from './props.js'
 import { advanceColumns, atmosphere, camp, crate, debris, ruins, vault } from './scenery.js'
 
 const { sin, cos, PI, max, min, atan2, abs } = Math
 const ease = MathUtils.smoothstep
 const gold = 0xfbd08a, blue = 0x75e9fc, red = 0xf14e27
 const cues = {
+  ...freedomCues,
   arrival: { 0: 'gather', 1: 'rumble', 2: 'thunder', 3: 'boom' },
   signal: { 0: 'whoosh', 2: 'slash' }, regroup: { 0: 'rumble' },
   sage: { 0: 'gather', 1: 'chime', 9: 'poof' },
@@ -43,7 +47,11 @@ export function staging({ scene, camera, floor, obstructed }, slot) {
   const steady = matchMedia('(prefers-reduced-motion: reduce)')
   let t = 0, dt = 0, stageId, cached, began = false, previous, shoulder, impulse = 0
   const height = (x, z, level = 41) => floor(x, z, level)
+  const extra = freedomStage({k,scene,camera,actors,actor,cloud,foes,frame,single,scouts,ride,hook,
+    barricade,marker,steady,height,obstructed,telegraph})
   async function prepare(id) {
+    extra.prepare(id)
+    foes.trim()
     cached = undefined
     const extras = ['arrival','signal','bells'].includes(id) ? ['miller','shepherd'] :
       id === 'briefing' ? ['soldier','messenger'] : []
@@ -55,6 +63,7 @@ export function staging({ scene, camera, floor, obstructed }, slot) {
     dt = delta
     k.start(time)
     cloud.reset(time)
+    extra.begin(time,delta)
     actors.reset()
     foes.reset()
     began = false
@@ -240,13 +249,16 @@ export function staging({ scene, camera, floor, obstructed }, slot) {
     actor('annie',p.x,z,PI,{ speed: 2.26 * sin(u*PI) },y)
     frame('descent',p.x-1.13,p.y+1.48,p.z+.14,p.x,y+1.05,z,true)
   }
+  function millRoad(damage = 1, horizon = true) {
+    if (horizon) advanceColumns(k,cloud,t,height)
+    for (const [i,[x,z]] of collapsed.entries()) ruins(k,cloud,t,height,x,z,i===0 ? damage : 1)
+  }
   function story(id,p,line,elapsed,age) {
+    if (futureSites[id]) return extra.play(id,p,line,elapsed,age)
     const who = speaker(paradisLines[id][line][0])
     if (['arrival','signal','regroup'].includes(id)) {
-      advanceColumns(k,cloud,t,height)
       const damage = id !== 'arrival' || line>3 ? 1 : line===3 ? ease(elapsed,0,1.3) : 0
-      ruins(k,cloud,t,height,-209,95,damage)
-      ruins(k,cloud,t,height,-231,85,1)
+      millRoad(damage)
     }
     if (['briefing','invitation','stranger'].includes(id)) camp(k,t,height)
     castScene(id,p,line,elapsed,who)
@@ -351,17 +363,28 @@ export function staging({ scene, camera, floor, obstructed }, slot) {
       k.plane(0x3a231f,p.x,p.y+.037,p.z,1.24,2.08,.17)
     }
   }
+  function evacuation(list, rescue = null, age = 0) {
+    millRoad()
+    for (const p of list) {
+      const clearing = rescue?.id === p.id
+      const impact = clearing ? ease(age,.57,1.12) : 0
+      const away = clearing ? ease(age,.83,1.82) : 0
+      debris(k,p,impact)
+      const id = p.id==='cart' ? 'miller' : 'shepherd'
+      // Run toward the central road once the timbers are out of the way.
+      // The unopened lane stays occupied throughout the other rescue.
+      const d = p.id==='cart' ? 1 : -1
+      actor(id,p.x+d*away*1.27,p.z-.73-away*3.01,away > 0 ? PI-.4*d : 0,
+        {injured:!away, brace:impact*.44, speed:away ? 3.83 : 0})
+    }
+  }
   function field(data, list, active, player) {
+    if (futureSites[data.id]) return extra.field(data,list,active,player)
     if (data.id === 'evacuate') {
-      ruins(k,cloud,t,height,-209,95,1)
-      ruins(k,cloud,t,height,-231,85,1)
-      advanceColumns(k,cloud,t,height)
-      for(const p of list) {
-        debris(k,p)
-        actor(p.id==='cart'?'miller':'shepherd',p.x,p.z-.73,0,{injured:true})
-      }
+      evacuation(list)
     } else if (data.id === 'camp' || data.id==='escort') {
       if (distance(player,locate(sites.camp,floor))<114) camp(k,t,height)
+      if (distance(player,locate(sites.evacuate,floor))<114) millRoad(1,false)
       if (data.id==='camp') {
         actor('hange',-218.52,44.51,-2.82,{hand:.61})
         if (!data.tasks.includes('patrol')) {
@@ -380,22 +403,29 @@ export function staging({ scene, camera, floor, obstructed }, slot) {
       marker(k,p,p.id===active?.id,t)
     }
   }
-  function traverse(start,pose,age,cable) {
+  function traverse(start,pose,age,cable,list) {
     const p = start.point
     if (cable) {
       camp(k,t,height)
-      const [u,v] = trainingPosts[age < 1.65 ? 0 : age < 3.1 ? 1 : 2]
+      const [u,v] = trainingPosts[cable.mast]
       const { x,y,z,yaw } = pose
-      ride('mc',x,y,z,yaw+PI,{x:u,y:height(u,v)+9.4,z:v})
+      const hook = height(u,v)+9.4
+      ride('mc',x,y,z,yaw+PI,{x:u,y:hook,z:v})
+      k.band(cable.ready ? blue : gold,u,hook,v,.49+.09*sin(t*7),PI/2)
+      if (cable.boost > 0) {
+        for (const side of [-1,1]) for (let i=0;i<7;i++) {
+          const q = (i + t*12 % 1)*.29
+          cloud.add(0xdaf8ff,x+side*.31+q*sin(yaw),y+.86-.23*q,z+q*cos(yaw),
+            cable.boost*(.13+.12*q),.67)
+        }
+      }
       frame('swing',x+sin(yaw)*4.6,y+2.18,z+cos(yaw)*4.6,x,y+1.2,z-1.6,true)
-      if (age < dt || (age > 1.65 && age-dt<=1.65) || (age>3.1 && age-dt<=3.1))
-        foley('whoosh',{gain:.54})
     } else {
       const {x,y,z} = start
+      evacuation(list,p,age)
       const impact = ease(age,.57,1.12)
       const a = atan2(p.x-x,p.z-z)
       actor('mc',x,z,a,{hand:min(1,age*2.5),wind:sin(min(1,age/.63)*PI),hit:sin(impact*PI)})
-      debris(k,p,impact)
       if (age>.57 && age-dt<=.57) foley('boom',{gain:.54})
       if (age>.57 && age<1.31) k.flash(p.x,p.y+1,p.z,(age-.57)/.74,36,blue)
       const q=ease(age,.16,.67)
@@ -425,18 +455,29 @@ export function staging({ scene, camera, floor, obstructed }, slot) {
     // lets the rider leave the top of the frame on the steepest ascent.
     frame('hook',x+sin(a)*5.34,y+1.73,z+cos(a)*5.34,x,y+1.08,z)
   }
+  function telegraph(s) {
+    for (const w of s.warnings) {
+      if (w.canceled) continue
+      const u = w.age/w.duration
+      k.pool(red,w.x,w.y+.055,w.z,w.r)
+      k.band(red,w.x,w.y+.1,w.z,w.r)
+      k.band(gold,w.x,w.y+.12,w.z,w.r*u)
+      if (w.wall) k.ray(red,.024,w.foe.x,w.foe.y+2.07,w.foe.z,w.x,w.y+.17,w.z)
+    }
+    if (s.flash) k.flash(s.flash.x,s.flash.y+.94,s.flash.z,s.flash.age/.48,31,red)
+  }
   function combat(s,p,player) {
+    if (s.station) return extra.battle(s,player,t,dt)
     const siege = s.id==='siege'
+    if (s.id==='patrol') millRoad(1,false)
     const sign = siege ? -1 : 1
     if (siege) {
       barricade(p,true)
       actor('annie',p.x-3.42,p.z-4.61,0,{brace:.61})
+      if(s.age>2.4) extra.reinforcement(p,s.age-2.4)
     }
     if (s.id==='defence' || siege) {
-      if (!siege) {
-        ruins(k,cloud,t,height,-209,95,1)
-        ruins(k,cloud,t,height,-231,85,1)
-      }
+      if (!siege) millRoad()
       scouts(p,siege)
       for(const [i,name] of ['miller','shepherd'].entries()) {
         const x = p.x + (i ? 3.63 : -3.63)
@@ -462,15 +503,7 @@ export function staging({ scene, camera, floor, obstructed }, slot) {
         cloud.add(0xe1d8cc,x+sin(a)*h*.18,y+h*u*.72,z+cos(a)*h*.16,h*size*.41)
       }
     }
-    for (const w of s.warnings) {
-      if (w.canceled) continue
-      const u = w.age/w.duration
-      k.pool(red,w.x,w.y+.055,w.z,w.r)
-      k.band(red,w.x,w.y+.1,w.z,w.r)
-      k.band(gold,w.x,w.y+.12,w.z,w.r*u)
-      if (w.wall) k.ray(red,.024,w.foe.x,w.foe.y+2.07,w.foe.z,w.x,w.y+.17,w.z)
-    }
-    if (s.flash) k.flash(s.flash.x,s.flash.y+.94,s.flash.z,s.flash.age/.48,31,red)
+    telegraph(s)
     if (s.rule==='demon') {
       const foe = s.targets[0]
       k.hoop(0xc09d67,p.x+5,height(p.x+5,p.z)+1,p.z,.92,.74,-PI/2)
@@ -502,10 +535,11 @@ export function staging({ scene, camera, floor, obstructed }, slot) {
     cloud.end()
   }
   function dispose() {
+    extra.dispose()
     k.dispose()
     cloud.dispose()
     actors.dispose()
     foes.dispose()
   }
-  return { prepare, begin, end, cue, passage, scene: story, field, combat, traverse, dispose }
+  return { prepare, begin, end, cue, passage, scene: story, field, combat, traverse, cross:extra.cross, dispose }
 }

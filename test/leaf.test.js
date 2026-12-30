@@ -116,7 +116,7 @@ test('wade off the banks and keep both railings of every arched crossing solid',
 })
 
 import { Vector3 } from 'three'
-import { roof, flight, nextRoof } from '../src/world/naruto/maps/roofs.js'
+import { roof, flight, flightRoof, nextRoof, roofDescent } from '../src/world/naruto/maps/roofs.js'
 test('all roofs have safe landings and a reversible route to the door', () => {
   for (const a of buildings) {
     const [x, z] = a.door
@@ -204,5 +204,48 @@ test('roof cameras clear open edges and respect fixtures beyond walking limits',
   assert.ok(tower.obstructed(x - 1.15, z + 0.7))
   for (const deck of [hospital, tower, at('ichiraku'), at('tower')]) {
     assert.ok(!deck.obstructed(deck.at[0], deck.at[2]))
+  }
+})
+
+test('the same deck receives a free fall from above each of the village roof anchors', () => {
+  for (const a of buildings) {
+    const [x,y,z] = roof(a).at
+    const match = flightRoof(x,z)
+    assert.equal(match?.a, a, a.id)
+    assert.equal(match.y + eye, y)
+    const pos = new Vector3(x,y+16,z)
+    const down = roofDescent(pos,match)
+    let previous = pos.y
+    for (let i=0; i<166; i++) {
+      const done = down(1/60)
+      assert.ok(pos.y <= previous && pos.y>=y-.00001)
+      assert.ok(Math.abs(pos.x-x)+Math.abs(pos.z-z)<.00001)
+      previous = pos.y
+      if (done) break
+    }
+    assert.ok(Math.abs(pos.y-y)<.00001, a.id)
+  }
+  assert.equal(flightRoof(0,32),null)
+  assert.equal(flightRoof(46,-54.28),null)
+  assert.equal(flightRoof(1,-149.5)?.y,82.5)
+})
+
+test('descent off a tank, sign or roof ridge finds an open landing without a camera cut', () => {
+  for (const [x,z] of [[39,-67],[53,-67],[46,-57],[-46,-64],[10.3,18.8],[164,-78]]) {
+    const deck = flightRoof(x,z)
+    assert.ok(deck && !deck.free(x,z), [x,z].join(','))
+    for (const rate of [30,60,120]) {
+      const pos = new Vector3(x,deck.y+eye+3,z)
+      const down = roofDescent(pos,deck)
+      const prev = pos.clone()
+      for(let i=0;i<rate*3;i++) {
+        const done=down(1/rate)
+        assert.ok(pos.distanceTo(prev)<25/rate)
+        prev.copy(pos)
+        if (done) break
+      }
+      assert.ok(deck.free(pos.x,pos.z) && !deck.obstructed(pos.x,pos.z),deck.a.name)
+      assert.ok(Math.abs(pos.y-eye-deck.y)<1e-7)
+    }
   }
 })

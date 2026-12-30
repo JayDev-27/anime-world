@@ -130,7 +130,9 @@ test('flight mode prevents camera snaps, duplicate movement and key conflicts ac
   assert.match(castle, /flying \? y \+ 0\.4 : y \+ d \* 0\.5/)
 
   const leafControls = read('src/world/naruto/maps/controls.js')
-  assert.match(leafControls, /roof: rooftop,\s*flying,/)
+  assert.match(leafControls, /roof: rooftop,\s*flying: flying \|\| !!roofDrop,/)
+  assert.match(leafControls, /if \(deck && camera\.position\.y>=deck\.y\+eye-\.05\) return landOn\(deck\)/)
+  assert.match(leafControls, /rooftop = deck\s+motor\.reset\(\)/)
   assert.match(leafControls, /motion\.air = true/)
   assert.match(leafControls, /motion\.flying = true/)
   assert.match(leafControls, /motion\.vy = flyVy/)
@@ -146,7 +148,9 @@ test('flight mode prevents camera snaps, duplicate movement and key conflicts ac
   const leafForms = read('src/world/naruto/character/forms.js')
   assert.match(leafForms, /if \(e\.code === 'KeyC' && !inFlight\) modal\.showModal\(\)/)
   assert.match(leafForms, /inFlight = !!state\?\.flying/)
-  assert.match(leafForms, /if \(state\.flying\)/)
+  assert.match(leafForms, /const soar = state\.flying \|\| \(state\.motion\.air/)
+  assert.match(leafForms, /if \(soar\) \{\s*const deck = flightRoof/)
+  assert.match(leafForms, /if \(freeOrbit\) pitch = frameTorso/)
   assert.match(leafForms, /\(state\.flying \? 0 : state\.motion\.height \* 0\.27\)/)
 
   const onePiece = read('src/world/one-piece/game.js')
@@ -208,5 +212,20 @@ test('realm HUD footer hints show the tilde Traveler menu shortcut', () => {
     'src/world/naruto/maps/sand/game.js',
   ]) {
     assert.match(read(file), /~\s*(?:·\s*)?Menu/, file + ' must show tilde Menu hint')
+  }
+})
+
+test('hover settles exactly within half a millimetre of the integrated glide at all frame rates', () => {
+  for (const rate of [30, 60, 120]) {
+    for (const initial of [-22, 12, 22]) {
+      let v = initial, distance = 0
+      for (let i=0;i<rate*2;i++) {
+        v = flightVelocity(v, 0, 1/rate)
+        distance += v/rate
+      }
+      assert.equal(v, 0)
+      assert.ok(Math.abs(distance-initial/rate/Math.expm1(8/rate)) < .0005)
+      assert.ok(flightVelocity(0, 1, 1/rate)>0)
+    }
   }
 })

@@ -1,5 +1,5 @@
 import { buildings, groundLevel } from './city.js'
-import { clamp, eye } from './route.js'
+import { clamp, eye, summit } from './route.js'
 
 // Walk on the flat portion of each roof. Keep the player off the sloping
 // tiles and clear of water tanks, chimney stacks, parapets and cupolas.
@@ -82,6 +82,65 @@ export function roof(a) {
     0,
     1.8,
   )
+}
+
+// The camera tests the same airspace many times per tick. Index the fixed
+// footprints once so a lens sweep does not scan the whole village.
+const grid = new Map()
+const cell = v => Math.floor(v / 12)
+const tile = (i,j) => 1024*i+j
+for (const a of buildings) {
+  const deck = roof(a)
+  for (let i=cell(a.x-a.w/2-1); i<=cell(a.x+a.w/2+1); i++)
+    for (let j=cell(a.z-a.d/2-1); j<=cell(a.z+a.d/2+1); j++) {
+      const key = tile(i,j)
+      if (!grid.has(key)) grid.set(key,[])
+      grid.get(key).push(deck)
+    }
+}
+
+export function flightRoof(x,z,pad = 0) {
+  if (summit.free(x,z)) return summit
+  const lot = grid.get(tile(cell(x),cell(z)))
+  if (!lot) return null
+  let top = null
+  for (const deck of lot) {
+    const a = deck.a, u = Math.abs(x-a.x), v = Math.abs(z-a.z)
+    if (u > a.w/2+pad || v > a.d/2+pad) continue
+    if ((a.round || a.kind==='exam') && Math.hypot(u,v)>a.w/2+pad) continue
+    if (a.id==='tower' && u>19+pad && v>9+pad) continue
+    if (!top || top.y<deck.y) top=deck
+  }
+  return top
+}
+
+// Above an eave or water tank, choose the nearest safe point on the way
+// to the existing roof-leap anchor. A clear vertical landing never drifts.
+export function roofDescent(pos, deck) {
+  const x = pos.x, y = pos.y, z = pos.z
+  let u=x, v=z
+  if (!deck.free(x,z)) {
+    const [X,,Z] = deck.at
+    const n = Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/.14))
+    for (let i=1; i<=n; i++) {
+      u=x+(X-x)*i/n
+      v=z+(Z-z)*i/n
+      if (deck.free(u,v) && !deck.obstructed?.(u,v)) break
+    }
+  }
+  const target = deck.y + eye
+  const span = Math.hypot(u-x,v-z)
+  const lift = Math.max(0, Math.min(3,span) - (y-target)*.5)
+  const duration = Math.max(.15, Math.sqrt(Math.max(0,y-target)/10), span/9, lift*.24)
+  let elapsed=0
+  return dt => {
+    elapsed = Math.min(duration,elapsed+dt)
+    const t = elapsed/duration
+    const f = Math.min(1,t*1.6)
+    const drift = f*f*(3-2*f)
+    pos.set(x+(u-x)*drift, y+(target-y)*t*t + lift*4*t*(1-t), z+(v-z)*drift)
+    return elapsed===duration
+  }
 }
 
 export function nextRoof(pos, yaw, current) {

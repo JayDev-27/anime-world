@@ -26,6 +26,7 @@ Ten campaign worlds and one additional exploration world currently share these r
 | --- | --- | --- |
 | The attacks work on the same keys and buttons: click, Q, E, Z and X. No other feature may use those keys while the attacks are shown. F interacts | `combat()` | `realm-rules.test.js` |
 | Residents can be hit, fall, leave and come back. Call `folk.begin` right before drawing the crowd. The Infinity Castle is the one exception: nobody lives there | `bystanders()` | `realm-rules.test.js`, `bystanders.test.js` |
+| On open routes, double-tap Space to fly. Hold Space to climb or C to descend. Keep the camera on the traveler through takeoff, V, free fall and landing. A map jump clears flight input | `flightGesture()`, `flightOrbit()` | `flight-gesture.test.js`, `flight-camera.test.js`, `verify-flight.mjs` |
 | V changes between third and first person. No other feature may use V | `eyeView()` | `realm-rules.test.js` |
 | The round map, heading strip and party rail are in the same place | `explorer()` | `realm-rules.test.js` |
 | Touch controls cover everything the keyboard can do, in landscape | `touchControls()` | `realm-rules.test.js`, `scripts/verify-mobile.mjs` |

@@ -364,7 +364,10 @@ export async function explore() {
       if (e.code === 'KeyB') return mount()
       if (e.code === 'KeyF' && !receive.hidden) return receive.click()
       if (e.code === 'Space') {
+        // The second press remains down for several simulation frames. Only
+        // a fresh press after the landing gesture can cancel the descent.
         if (flightTap.press(e.timeStamp)) mount()
+        else if (sky3?.landing) sky3.landing = false
         else tap = true
       }
     }
@@ -425,7 +428,6 @@ export async function explore() {
       vx *= 0.15
       vz *= 0.15
       vy = -max(2.6, min(15, (s.y - floor) * 1.5))
-      if (keys.has('Space')) s.landing = false
     }
     const old = atan2(s.vx, s.vz)
     s.vx = damp(s.vx, vx, 2.6, dt)

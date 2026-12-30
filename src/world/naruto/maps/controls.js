@@ -5,7 +5,7 @@ import { captureMouse } from '../../../entry/cursor.js'
 import { dress, moreMenu, plain, sprinting, stick, touchControls } from '../../../entry/touch.js'
 import { inOffice, foyer, hall, passage } from './residence.js'
 import { locomotion } from '../character/locomotion.js'
-import { flight, nextRoof } from './roofs.js'
+import { flight, flightRoof, nextRoof, roofDescent } from './roofs.js'
 import { doorsteps } from '../../../shared/doorway.js'
 import { doorSpec } from './doors.js'
 import { atlas } from './atlas.js'
@@ -56,7 +56,7 @@ export function controls(
   let guidedWalk = null
   const residence = buildings.find((a) => a.id === 'tower')
   const inside = () =>
-    !interior && !rooftop && !elevated && inOffice(camera.position.x, camera.position.z)
+    !interior && !rooftop && !elevated && !flying && !roofDrop && inOffice(camera.position.x, camera.position.z)
   const lens = (x, z) => threshold.passage(x, z) || (free(x, z) && gates.clear(x, z))
   const open = (x, z) =>
     free(x, z) &&
@@ -72,13 +72,34 @@ export function controls(
   let flying = false,
     flyVy = 0,
     overlookJump = 0,
-    waterCrossing = null
+    waterCrossing = null,
+    roofDrop = null
+  function landOn(deck) {
+    flying = false
+    flyVy = 0
+    motion.flying = false
+    motion.air = true
+    const pos = camera.position
+    const descend = roofDescent(pos, deck)
+    soaring = roofDrop = dt => {
+      const before = pos.y
+      const done = descend(dt)
+      motion.vy = (pos.y-before)/Math.max(.001,dt)
+      motion.height = Math.max(0,pos.y-eye-deck.y)
+      if (!done) return
+      rooftop = deck
+      motor.reset()
+      motion.land = .24
+      soaring = roofDrop = null
+      get('place').value = deck===summit ? summit.name : deck.a.name + ' · Roof'
+    }
+  }
   function hop(event) {
-    if (guidedWalk || (soaring && soaring !== waterCrossing) || threshold.busy || map.modal.open || get('wardrobe').open) return
+    if (guidedWalk || (soaring && soaring !== waterCrossing && soaring !== roofDrop) || threshold.busy || map.modal.open || get('wardrobe').open) return
     const now = event?.timeStamp ?? performance.now()
-    if (flightTap.press(now) && !interior) {
+    if (flightTap.press(now) && !interior && !inside()) {
       overlookJump = 0
-      if (waterCrossing) soaring = waterCrossing = null
+      if (waterCrossing || roofDrop) soaring = waterCrossing = roofDrop = null
       if (auto) walk(false)
       if (elevated) {
         // Keep the high viewpoint's position and heading. Only fixed interior
@@ -96,6 +117,8 @@ export function controls(
       } else {
         flyVy = 0
         motion.flying = false
+        const deck = flightRoof(camera.position.x, camera.position.z)
+        if (deck && camera.position.y>=deck.y+eye-.05) return landOn(deck)
         const floor = eye + groundLevel(camera.position.x, camera.position.z)
         if (camera.position.y > floor + 0.05) {
           motion.air = true
@@ -166,6 +189,7 @@ export function controls(
   let rooftop = null,
     soaring = null
   function leap(down = false, landing = null) {
+    if (flying) return
     if (rooftop === summit) {
       if (down) travelTo(trailhead)
       return
@@ -207,7 +231,7 @@ export function controls(
     guidedWalk = null
     cut++
     motor.reset()
-    soaring = waterCrossing = null
+    soaring = waterCrossing = roofDrop = null
     overlookJump = 0
     flightTap.reset()
     rooftop = null
@@ -248,7 +272,7 @@ export function controls(
     get('place').value = a.name
   }
   function interact() {
-    if (motion.air || soaring || guidedWalk || threshold.busy) return
+    if (flying || motion.air || soaring || guidedWalk || threshold.busy) return
     if (inside() && camera.position.z <= -56.85) return
     if (inside() || (target === residence && !interior && !rooftop && !elevated && !auto)) {
       motor.reset()
@@ -469,9 +493,9 @@ export function controls(
   const state = () => ({
     interior,
     roof: rooftop,
-    flying,
+    flying: flying || !!roofDrop,
     jump: !!soaring || motion.air || flying,
-    guided: !!soaring,
+    guided: !!soaring && !roofDrop,
     roaming: !(threshold.busy || interior || rooftop || guidedWalk || soaring || auto || elevated || motion.air || flying),
     elevated,
     cut,
@@ -480,7 +504,7 @@ export function controls(
   })
   let swinging = false
   const update = (dt) => {
-    gates.update(dt, interior || elevated ? null : camera.position)
+    gates.update(dt, interior || elevated || flying || roofDrop ? null : camera.position)
     for (const g of gates.gates) {
       const k = g.residence ? 'residence' : g.sliding ? 'forestGate' : 'mainGate'
       const label = g.open === 1 ? 'open' : g.open === 0 ? 'shut' : 'moving'
@@ -526,7 +550,7 @@ export function controls(
     get('jump').disabled = false
     get('drop').hidden = !rooftop || rooftop === summit || !!soaring || motion.air
     get('leap').hidden =
-      !!(interior || inside() || guidedWalk || auto || elevated || soaring || motion.air) ||
+      !!(interior || inside() || guidedWalk || auto || elevated || soaring || motion.air || flying) ||
       !nextRoof(pos, camera.rotation.y, rooftop)
     if (guidedWalk) {
       if (guidedWalk.step(dt)) guidedWalk = null
@@ -539,17 +563,28 @@ export function controls(
       const len = Math.max(1, Math.hypot(forward, right))
       const dx = ((right * Math.cos(yaw) - forward * Math.sin(yaw)) * pace) / len
       const dz = ((-forward * Math.cos(yaw) - right * Math.sin(yaw)) * pace) / len
-      pos.x = clamp(pos.x + dx, -320, 320)
-      pos.z = clamp(pos.z + dz, -320, 320)
+      const clear = (x,z) => {
+        const deck = flightRoof(x,z,.28)
+        if (!deck) return true
+        if (deck===summit && pos.y<deck.y-2) return true
+        const clearance = deck.obstructed?.(x,z) ? 3 : 0
+        return pos.y-eye >= deck.y+clearance-.05
+      }
+      if (dx && clear(pos.x+dx,pos.z)) pos.x = clamp(pos.x + dx, -320, 320)
+      if (dz && clear(pos.x,pos.z+dz)) pos.z = clamp(pos.z + dz, -320, 320)
       const climb = Number(keys.has('Space')) - Number(keys.has('KeyC'))
       flyVy = flightVelocity(flyVy, climb, dt)
       const surface = levelAt(pos.x, pos.z)
-      const floor = eye + Math.max(groundLevel(pos.x, pos.z), surface ?? -Infinity)
+      const deck = flightRoof(pos.x,pos.z)
+      const landing = deck && pos.y >= deck.y+eye-.05 ? deck : null
+      const floor = eye + Math.max(groundLevel(pos.x, pos.z), surface ?? -Infinity, landing?.y ?? -Infinity)
       pos.y = clamp(pos.y + flyVy * dt, floor, eye + 240)
       motion.flying = true
       motion.vy = flyVy
       motion.height = Math.max(0, pos.y - floor)
-      if (climb < 0 && pos.y <= floor + 0.05) {
+      if (landing && climb<0 && pos.y <= floor + (landing.free(pos.x,pos.z) ? .07 : 3)) {
+        landOn(landing)
+      } else if (climb < 0 && pos.y <= floor + 0.05) {
         pos.y = floor
         flyVy = 0
         motion.vy = 0
@@ -590,10 +625,10 @@ export function controls(
       pos.set(0, eye + 0.018 * Math.sin(12 * elapsed), travel(elapsed))
     }
     target =
-      interior || auto || elevated || soaring || motion.air || rooftop
+      interior || auto || elevated || soaring || motion.air || flying || rooftop
         ? null
         : nearest(pos.x, pos.z)
-    if (!interior && !soaring && !elevated && !rooftop && foyer(pos.x, pos.z)) target = residence
+    if (!interior && !soaring && !elevated && !rooftop && !flying && foyer(pos.x, pos.z)) target = residence
     const prompt = guidedWalk
       ? ''
       : inside()
@@ -613,7 +648,7 @@ export function controls(
                   : visitors.prompt
     const label = plain(prompt || '')
     if (action.textContent !== label) action.textContent = label
-    action.hidden = !label || motion.air || !!soaring || threshold.busy
+    action.hidden = !label || flying || motion.air || !!soaring || threshold.busy
     map.move(...(interior ? lastDoor.door : [pos.x, rooftop === summit ? -110 : pos.z]))
     const water = soak(dt, pos.x, pos.y - eye, pos.z, !interior && !elevated && !rooftop)
     motion.water = water

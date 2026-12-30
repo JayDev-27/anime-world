@@ -18,5 +18,8 @@ export function flightGesture() {
 
 export function flightVelocity(current, rise, dt, speed = 22) {
   const target = rise * speed
-  return target + (current - target) * Math.exp(-dt * 8)
+  const velocity = target + (current - target) * Math.exp(-dt * 8)
+  // End the exponential hover tail when less than half a millimetre of
+  // travel remains. A stationary camera can then reuse the reflection.
+  return !rise && Math.abs(velocity) < .003 ? 0 : velocity
 }

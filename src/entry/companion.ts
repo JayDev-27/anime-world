@@ -11,7 +11,7 @@ import { realms, realmFromQuery } from '../shared/realm-path.js'
 import { currentWorldTime, menuKey, openWorldClock } from './world-clock.ts'
 import { chapters, chapter, skills, ringIds, errands } from '../story/quest.js'
 import { readCampaign, readChapter, chapterSaved, playingChapter } from '../story/record.ts'
-import { books, checkpoint, conclusions, reached, returned, affinity } from '../story/canon/route.js'
+import { books, checkpoint, conclusions, reached, returned, rescued, affinity } from '../story/canon/route.js'
 import { opens, heldRings, resumeRoute } from '../story/canon/save.js'
 import './companion.css'
 
@@ -111,6 +111,13 @@ function details(action: string) {
             (!playingChapter()
               ? `<button data-action="story">${next ? 'Continue' : 'Begin'} · ${books[(next?.chapter ?? 2) - 2]}</button>`
               : '<button data-action="leaf">Return to Konoha</button>') +
+            (progress && reached(progress, 'disclosure')
+              ? `<h3>Warriors rescued · ${rescued(progress).length} / 7</h3><ul>${[
+                  ['The western cells', 'Annie, Reiner and Bertholdt', 'recognition'],
+                  ['Marley', 'Pieck, Porco and Lara Tybur', 'bloodline'],
+                  ['Royal relay', 'Zeke', 'mutiny'],
+                ].map(([place, names, checkpoint]) => item(place, names, reached(progress, checkpoint))).join('')}</ul>`
+              : '') +
             (progress ? `<h3>Sand affinity</h3><ul>${Object.entries(affinity(progress)).map(([id, rank]) =>
               item(({ kankuro: 'Kankurō', ebizo: 'Ebizō' } as Record<string, string>)[id] ?? id[0].toUpperCase() + id.slice(1), rank + ' / 3', rank > 0)).join('')}</ul>` : '') +
             '<h3>Opening episode</h3>'
@@ -149,7 +156,7 @@ function details(action: string) {
     case 'rings':
       return (
         title('Dimensional rings') +
-        `<div class="ring-inlay">${ringIds.map((id) => `<span class="${rings.includes(id) ? 'lit' : ''}">${badge('rings')}</span>`).join('')}</div><h3>${rings.length} of ${ringIds.length} collected</h3><p>${reached(progress, 'intruder') ? 'The first ring was taken through a rift. The forest road investigation is complete.' : rings.length ? 'You recovered the first ring on the forest road.' : data.step !== 'explore' ? 'Finish the opening episode to begin your search.' : data.clue ? 'Follow the trail to the forest road.' : 'Check the memorial or the river for the first clue.'}</p>`
+        `<div class="ring-inlay">${ringIds.map((id) => `<span class="${rings.includes(id) ? 'lit' : ''}">${badge('rings')}</span>`).join('')}</div><h3>${rings.length} of ${ringIds.length} collected</h3><p>${reached(progress, 'firstRing') ? 'You recovered the first Dimensional Ring on Paradis. Nine remain.' : reached(progress, 'intruder') ? 'The first ring was taken through a rift. The forest road investigation is complete.' : rings.length ? 'You recovered the first ring on the forest road.' : data.step !== 'explore' ? 'Finish the opening episode to begin your search.' : data.clue ? 'Follow the trail to the forest road.' : 'Check the memorial or the river for the first clue.'}</p>`
       )
     case 'controls': {
       const local: Record<Gate, string[][]> = {

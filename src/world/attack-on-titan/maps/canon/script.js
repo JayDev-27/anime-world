@@ -1,3 +1,5 @@
+import { freedomLines } from './freedom-lines.js'
+
 // The owner's alternate timeline. The party learns only what is spoken here.
 export const paradisLines = {
   arrival: [
@@ -127,6 +129,7 @@ export const paradisLines = {
     ['MC (thinking)', 'But there can’t be two Annies.'],
     ['Levi', 'INCOMING!'],
   ],
+  ...freedomLines,
 }
 
 export function subtitle(id, line, slot) {

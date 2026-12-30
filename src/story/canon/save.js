@@ -1,4 +1,4 @@
-import { journal } from '../quest.js'
+import { journal, uniqueRings } from '../quest.js'
 import { checkpoint, route, objectiveReady, reached, routeURL, sideTasks } from './route.js'
 
 const versions = 1
@@ -7,8 +7,10 @@ const validSlot = slot => slots.includes(slot)
 const fresh = () => ({ version: versions, id: 'storm', revision: 0, tasks: [] })
 export const keyFor = slot => 'aw:canon:' + slot
 export const opens = first => first?.step === 'explore' && !first.legacy && first.rings?.includes('leaf')
-export const heldRings = (first, record) => first.rings.filter(id =>
-  id !== 'leaf' || !reached(record, 'intruder'))
+// The ring from the forest road was pulled through the rift in Chapter II.
+// Taking it back restores that same slot. The opening save remains untouched.
+export const heldRings = (first, record) => uniqueRings(first.rings).filter(id =>
+  id !== 'leaf' || !reached(record, 'intruder') || reached(record, 'firstRing'))
 
 // A checkpoint has exactly one progression path. Derive the rescued people,
 // unlocked actions and returns from it instead of trusting reward flags.
@@ -72,6 +74,7 @@ export function continuation(slot, first, storage = browser) {
   }
   function mark(id) {
     if (stale || !sideTasks[data.id]?.includes(id) || data.tasks.includes(id)) return false
+    if (data.id === 'pursuit' && sideTasks.pursuit.find(t => !data.tasks.includes(t)) !== id) return false
     if (data.id === 'insulation' && id !== 'boots' && !data.tasks.includes('boots')) return false
     data.tasks.push(id)
     save()
@@ -83,8 +86,8 @@ export function continuation(slot, first, storage = browser) {
     if (!step) return false
     data.id = step.id
     save()
-    // Crossing unloads the current map. Keep the exit usable on a full disk.
-    if (!saved && step.region !== checkpoint(id).region) {
+    // An exit, Recall or ring handover must remain available on a full disk.
+    if (!saved && (step.region !== checkpoint(id).region || ['sendBack','claim','departure'].includes(id))) {
       data.id = id
       return false
     }

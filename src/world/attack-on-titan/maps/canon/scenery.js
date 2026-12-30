@@ -1,6 +1,6 @@
 import { DoubleSide, InstancedMesh, MeshBasicNodeMaterial, Object3D, PlaneGeometry, Color } from 'three/webgpu'
-import { float, length, mx_noise_float, positionLocal, smoothstep, uniform, vec3 } from 'three/tsl'
-import { mapTable, stair, tentDeck, tents, flagpoles } from './props.js'
+import { float, length, mx_noise_float, smoothstep, uniform, uv, vec3 } from 'three/tsl'
+import { mapTable, millRoof, stair, tentDeck, tents, flagpoles } from './props.js'
 import { trainingPosts } from './sites.js'
 
 const { cos, sin, PI, min, max } = Math
@@ -12,30 +12,47 @@ const sides = [-1, 1]
 export function atmosphere(scene, camera) {
   const turn = uniform(0)
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true })
-  const p = positionLocal.xy
+  // Instance translations are part of positionLocal. A UV-centred mask
+  // survives the move away from the origin, even on a long world route.
+  const p = uv().sub(.5)
   const base = vec3(p.mul(2.7), turn.mul(0.12))
   const grain = mx_noise_float(base).mul(0.19).add(mx_noise_float(base.mul(3.8)).mul(0.055))
-  material.opacityNode = smoothstep(0.03, 0.54, length(p).add(grain)).oneMinus().mul(float(0.59))
+  material.opacityNode = smoothstep(0.03, 0.54, length(p).add(grain)).oneMinus().mul(float(0.45))
   const smoke = new InstancedMesh(new PlaneGeometry(), material, 150)
   smoke.frustumCulled = false
   smoke.name = 'Rumbling · steam and ash'
   const part = new Object3D(), color = new Color()
+  const billows = new Float32Array(smoke.instanceMatrix.count * 5)
   scene.add(smoke)
   function reset(t) { turn.value = t; smoke.count = 0 }
   function add(c, x, y, z, size, w = 1.1) {
-    if (smoke.count >= 150) return
-    part.position.set(x, y, z)
-    part.scale.set(size, w * size, 1)
-    part.quaternion.copy(camera.quaternion)
-    part.rotateZ(smoke.count * 1.65 + turn.value * 0.1)
-    part.updateMatrix()
-    smoke.setMatrixAt(smoke.count, part.matrix)
+    if (smoke.count >= smoke.instanceMatrix.count) return
+    const i = smoke.count * 5
+    billows[i] = x
+    billows[i+1] = y
+    billows[i+2] = z
+    billows[i+3] = size
+    billows[i+4] = w * size
     smoke.setColorAt(smoke.count++, color.set(c))
   }
   function end() {
     smoke.visible = smoke.count > 0
     if (!smoke.visible) return
-    smoke.instanceMatrix.needsUpdate = smoke.instanceColor.needsUpdate = true
+    // Facing is resolved after the cinematic camera for this frame.
+    for (let n=0; n<smoke.count; n++) {
+      const i = 5*n
+      part.position.fromArray(billows,i)
+      part.scale.set(billows[i+3],billows[i+4],1)
+      part.quaternion.copy(camera.quaternion)
+      part.rotateZ(n * 1.65 + turn.value * 0.1)
+      part.updateMatrix()
+      smoke.setMatrixAt(n, part.matrix)
+    }
+    for (const a of [smoke.instanceMatrix, smoke.instanceColor]) {
+      a.clearUpdateRanges()
+      a.addUpdateRange(0, smoke.count * a.itemSize)
+      a.needsUpdate = true
+    }
   }
   function dispose() {
     smoke.removeFromParent()
@@ -223,16 +240,97 @@ export function debris(k, p, amount = 0) {
     for (let j=0;j<5;j++) k.box(dark,x+1.02,y+.51,z,.045,1.12*(1-amount),.044,0,.19,j*PI/5)
   }
 }
-export function ruins(k, cloud, t, floor, x, z, broken) {
-  const y = floor(x,z), dip = min(1, max(0, broken))
-  for (const s of sides) {
-    k.box(0xb79977, x + 2.51*s, y + 1.91 - 1.35*dip, z, .22, 3.8-1.48*dip, 6.1, 0, .03, s*dip*.62)
-    k.box(0x99482a, x + 1.82*s, y + 4.8 - dip*3.36, z, 4.53,.34,7.05, .04,0, s*(-.55+dip*1.2))
-    for (let i=0;i<6;i++) {
-      k.box(dark, x+s*2.64, y+2-dip, z-2.5+i, .18, 4.74-dip, .19, .02, 0, dip*s*sin(1.5*i))
-      k.box(wood,x+i-2.5,y+1.8-dip,z+s*2.93,.19,3.8-dip,.21,dip*cos(i),0,-.43*dip)
+const plaster = 0xe0bc8f, slate = 0x4b535c, tiles = [0x93402c, 0xa44a31, 0xa14932, 0x853524]
+// Panels turn around their sills. The sash, shutters and beams stay attached
+// to the same rotating wall until they disappear under the two roof slopes.
+function halfTimber(k, x, y, z, s, fall) {
+  const lean = fall * 1.43, c = cos(lean), r = sin(lean)
+  const side = (color, offset, up, along, depth, height, span) =>
+    k.box(color, x+s*(2.52+c*offset-r*up), y+r*offset+c*up, z+along,
+      depth, height, span, 0, 0, s*lean)
+  side(plaster, 0, 1.93, 0, .21, 3.85, 5.96)
+  for (const h of [.36, 2.89, 3.73]) side(dark, .15, h, 0, .17, .168, 6.08)
+  side(0x827573, .043, .124, 0, .4, .356, 6.15)
+  side(dark, .124, 1.42, 0, .134, 2.56, 1.57)
+  for (let i=0; i<6; i++) side(i%2 ? 0x70422d : 0x7b4a32, .21, 1.41, (i-2.5)*.22, .07, 2.31, .208)
+  for (const h of [.64, 2.18]) side(iron, .253, h, -.33, .045, .089, .66)
+  side(0xc99a55, .275, 1.31, .49, .092, .092, .131)
+  for (const d of [-1.89, 1.89]) {
+    side(dark, .13, 1.84, d, .12, 1.67, 1.31)
+    side(slate, .201, 1.84, d, .046, 1.43, 1.12)
+    side(0xc19668, .224, 1.84, d, .054, 1.42, .058)
+    side(0xc19668, .225, 1.99, d, .056, .066, 1.13)
+    side(wood, .205, .99, d, .39, .137, 1.48)
+    for (const j of sides) {
+      side(0x415449, .145, 1.84, d+j*.795, .15, 1.59, .264)
+      for (const h of [1.25,2.36]) side(iron, .234, h, d+j*.795, .046, .092, .245)
     }
   }
+  const angle = fall*1.48, a = cos(angle), b = sin(angle)
+  const end = (color, u, h, v, w, height, depth) =>
+    k.box(color,x+u,y+a*h+b*v,z+s*(2.98+a*v-b*h),w,height,depth,-s*angle)
+  end(plaster, 0,1.93,0,5.12,3.85,.178)
+  for (let i=0; i<8; i++) end(plaster,0,3.947+i*.21,0,5.02-i*.624,.213,.168)
+  for (const d of [-1.46,0,1.46]) end(dark,d,1.9,.113,.147,3.8,.156)
+  for (const h of [.35,2.9,3.81]) end(dark,0,h,.119,5.23,.148,.161)
+  end(wood,0,4.59,.12,.142,1.51,.17)
+  end(0x827573,0,.14,.091,5.43,.35,.3)
+  if (s===1) {
+    // The flue comes down with the gable, pivoting behind the roof.
+    end(0x965340,1.46,3.14,-.42,.64,6.28,.64)
+    end(0x522a25,1.46,6.27,-.42,.78,.235,.78)
+    end(0x2e2422,1.46,6.39,-.42,.54,.022,.54)
+  }
+}
+export function ruins(k, cloud, t, floor, x, z, broken) {
+  const y = floor(x,z), dip = min(1, max(0, broken))
+  const {half,depth,pitch,ridge,skin} = millRoof
+  const slope = -.56 + (pitch+.56)*dip
+  const height = 5.52 + (ridge-5.52)*dip
+  for (const s of sides) {
+    if (dip<1) halfTimber(k,x,y,z,s,min(1,dip*1.34))
+    // The posts give way at the sill, but the tops are pinned to the
+    // rafters. Shorten with the fall so an eave cannot hang in midair.
+    const post = 2.65, top = height + Math.tan(slope)*post
+    for (const d of [-2.91, -.87, .87, 2.91]) {
+      const drift = dip*(.63*sin(d*4+s)-.2*d)
+      k.box(dark,x+s*post,y+top*.5,z+d+drift*.5,.188,Math.hypot(top,drift),.182,
+        Math.atan2(drift,top))
+    }
+    // Broken bays and a wedge of stone catch each half of the roof.
+    if (dip>.47) {
+      const rise = min(1,(dip-.47)*3.6)
+      k.box(0x827573,x+s*2.52,y+.194*rise,z,.47,.45*rise,6.12)
+      k.box(0x514039,x+s*1.35,y+.51*rise,z,2.73,1.04*rise,5.97)
+      k.box(0xb48e70,x+s*2.55,y+.91*rise,z,.38,1.87*rise,5.86)
+      for (let i=0; i<7; i++) {
+        const u = Math.sin(8.89*i+s)
+        k.box(i%2?wood:dark,x+s*(2.81+.12*u),y+.71*rise,z+(i-3)*.81,
+          .18,1.94*rise,.2,.32+.74*u,0,-s*.16)
+        k.fleck(i%2?0x85776b:0x9f856b,x+s*(2.98-.24*u),y+.21*rise,z+(i-3)*.91,
+          .51,.48*rise,.76,i*.21,u)
+      }
+      for (let j=0;j<4;j++)
+        k.box(j%2?0x684331:0x90785f,x+s*(.39+j*.71),y+(.49+.127*j)*rise,z,.712,(1.01+.254*j)*rise,6.11)
+    }
+    const layer = (color, d, h, v, w, thick, length) =>
+      k.box(color,x+s*(d-sin(slope)*h),y+height+Math.tan(slope)*d+cos(slope)*h,z+v,
+        w/cos(slope),thick,length,0,0,s*slope)
+    layer(dark,half/2,0,0,half,.224,depth*2)
+    for (let i=0; i<10; i++)
+      layer(tiles[(i+1)%4],(i+.5)*half/10,skin-.046,0,half/10-.004,.092,2*depth-.056)
+    for (const g of sides) layer(wood, half/2, .017, g*depth, half+.08, .29, .139)
+    layer(dark, half,-.07,0,.132,.24,depth*2+.23)
+    if (dip>0) for (let j=0;j<25;j++) {
+      const u = sin(j*2.36), v = cos(j*1.782)
+      const size = (.12+.041*(j%4))*dip
+      const h = sin(dip*PI)*(1.32+1.27*u)
+      k.fleck(j%4 ? tiles[j%4] : 0xb99476, x+s*(2.72+dip*(.72+u*.52)),
+        y+.046+h, z+v*3.24, size,.108,size*1.42, h+j,v)
+    }
+  }
+  for (let j=-5; j<=5; j++)
+    k.box(tiles[(j+7)%4],x,y+height+.142,z+j*.642,.328,.16,.634,0,0,.04*sin(j))
   if (dip < .01) return
   for (let n = 0; n < 18; n++) {
     const u = (n*.421 + t*.12)%1

@@ -1,7 +1,7 @@
 // Stable checkpoints shared by the title, journal, the maps and combat.
 // Presentation, dialogue and geometry stay in the lazy chapter modules.
-export const books = ['The Fall of the Sand', 'The Fallen Gods', 'The False Faces of Humanity']
-export const conclusions = ['border', 'end', 'vigil']
+export const books = ['The Fall of the Sand', 'The Fallen Gods', 'The False Faces of Humanity', 'The Price of Freedom']
+export const conclusions = ['border', 'end', 'reports', 'onward']
 const sand = [
   ['storm', 'scene', 'Two sandstorms'],
   ['intruder', 'fight', 'The Desert Intruder'],
@@ -76,19 +76,73 @@ const titan = [
   ['witness', 'scene', 'Trouble at the treeline'],
   ['bells', 'scene', 'The Siege of the Wall'],
   ['siege', 'fight', 'The Siege of the Wall'],
+  ['relief', 'scene', 'The Enemy Within'],
   ['inspect', 'field', 'Investigate the Female Titan'],
-  ['vigil', 'field', 'Keep watch at Wall Rose'],
+  ['vigil', 'field', 'An invitation to headquarters'],
+  ['audience', 'scene', 'A Conversation Between Two Liars'],
+  ['doubts', 'scene', 'The Secret Investigation'],
+  ['casework', 'field', 'Hange’s case files'],
+  ['pursuit', 'field', 'A Familiar Face'],
+  ['impostor', 'scene', 'Beneath the Walls'],
+  ['envy', 'fight', 'The Changing Face'],
+  ['archive', 'field', 'Seven names'],
+  ['disclosure', 'scene', 'The Seven Captive Titans'],
+  ['warriors', 'fight', 'The Lost Warriors'],
+  ['recognition', 'scene', 'The Right Annie'],
+  ['laboratory', 'fight', 'The Marleyan Facility'],
+  ['bloodline', 'fight', 'The Royal Connection'],
+  ['mutiny', 'scene', 'The Fall of the False Commander'],
+  ['wrath', 'fight', 'The Ultimate Eye'],
+  ['dispatch', 'field', 'The commander’s private files'],
+  ['alliance', 'scene', 'Saving Eren'],
 ]
-export const route = [sand, rain, titan].flatMap((beats, book) =>
-  beats.map(([id, mode, title]) => ({ id, mode, title, region: ['sand', 'rain', 'titan'][book], chapter: book + 2 })),
+const freedom = [
+  ['reports', 'scene', 'The Truth Behind the Rumbling'],
+  ['reunion', 'scene', 'The Warriors’ Reunion'],
+  ['lastWarning', 'scene', 'Eren’s Last Warning'],
+  ['waking', 'scene', 'Outside the Paths'],
+  ['onslaught', 'fight', 'The Battle of the Nine Titans'],
+  ['symbols', 'scene', 'The Source of the Corruption'],
+  ['sever', 'fight', 'Sever the connection'],
+  ['thresholdPaths', 'scene', 'The Artificial Gateway'],
+  ['beyond', 'scene', 'Entering Eren’s World'],
+  ['pride', 'fight', 'Guardian of the Paths'],
+  ['futureChoice', 'scene', 'The Future That Never Existed'],
+  ['ascension', 'scene', 'Father’s Ascension'],
+  ['father', 'fight', 'The False God'],
+  ['lastStand', 'scene', 'The Final Strike'],
+  ['sendBack', 'field', 'Dimensional Recall'],
+  ['claim', 'field', 'Recover the Dimensional Ring'],
+  ['firstRing', 'scene', 'The First Dimensional Ring'],
+  ['decision', 'scene', 'Eren’s Decision'],
+  ['shore', 'scene', 'A World That Must Heal'],
+  ['departure', 'field', 'Leave the island'],
+  ['onward', 'field', 'One down. Nine to go.'],
+]
+export const route = [sand, rain, titan, freedom].flatMap((beats, book) =>
+  beats.map(([id, mode, title]) => ({ id, mode, title, region: ['sand', 'rain', 'titan', 'titan'][book], chapter: book + 2 })),
 ).map((beat, index) => ({ ...beat, index }))
 const byId = new Map(route.map(r => [r.id, r]))
 export const checkpoint = id => byId.get(id)
 export const reached = (state, id) => (checkpoint(state?.id)?.index ?? -1) >= (checkpoint(id)?.index ?? Infinity)
-export const visitors = { crocodile: 'One Piece', mahito: 'Jujutsu Kaisen', enel: 'One Piece' }
-export const returned = state => Object.keys(visitors).filter((_, i) =>
-  reached(state, ['alabasta', 'return', 'recall'][i]))
+const alchemist = 'Fullmetal Alchemist'
+export const visitors = {
+  crocodile: 'One Piece', mahito: 'Jujutsu Kaisen', enel: 'One Piece',
+  father: alchemist, envy: alchemist, wrath: alchemist, pride: alchemist,
+}
+const home = { crocodile: 'alabasta', mahito: 'return', enel: 'recall',
+  father: 'claim', envy: 'claim', wrath: 'claim', pride: 'claim' }
+export const returned = state => Object.keys(visitors).filter(id => reached(state, home[id]))
+export const rescueTeams = {
+  warriors: ['annie','reiner','bertholdt'],
+  laboratory: ['pieck','porco','lara'],
+  bloodline: ['zeke'],
+}
+export const rescued = state => Object.entries(rescueTeams)
+  .flatMap(([id, people]) => (checkpoint(state?.id)?.index ?? -1) > checkpoint(id).index ? people : [])
 export function canRecall(state, id, resistance) {
+  if (state?.id === 'sendBack')
+    return Number.isFinite(resistance) && resistance <= 0 && home[id] === 'claim'
   const current = { king: 'crocodile', soul: 'mahito', lightning: 'enel' }
   return Number.isFinite(resistance) && resistance <= 0 && reached(state, 'king') &&
     Object.hasOwn(visitors, id) && current[state.id] === id
@@ -101,6 +155,8 @@ export const sideTasks = {
   evacuate: ['cart', 'beams'],
   camp: ['supplies', 'shepherd', 'patrol', 'cable', 'armin', 'mikasa'],
   inspect: ['footprint', 'testimony'],
+  casework: ['cadets', 'research', 'markings', 'orders'],
+  pursuit: ['lantern', 'stairwell', 'sealDoor'],
 }
 
 export function affinity(state) {

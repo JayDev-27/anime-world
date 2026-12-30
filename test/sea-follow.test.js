@@ -120,3 +120,26 @@ test('coastal foliage has seeded, folded leaves on both sides of the crown', () 
     g.dispose()
   }
 })
+
+test('a steep upward look over the court survives flight release and the whole landing', () => {
+  const camera = new PerspectiveCamera(61, 16 / 9, 0.08, 1400)
+  const chest = new Vector3()
+  for (const rate of [30, 60, 120]) {
+    const state = {}
+    const body = { x: 760, z: -100, flying: true }
+    let last
+    for (let i = -rate; i <= 2 * rate; i++) {
+      body.altitude = 12 * (1 - Math.max(0, Math.min(1, i / rate)))
+      body.y = 2.54 + body.altitude
+      body.flying = i < 0
+      follow(camera, state, body, 0, 1.16, 1 / rate)
+      camera.updateMatrixWorld()
+      const { x, y } = chest.set(body.x, body.y + 1.03, body.z).project(camera)
+      assert.ok(Math.abs(x) < 0.001 && Math.abs(y) < 0.35, 'traveler slipped below frame ' + y)
+      assert.ok(chest.set(body.x, body.y, body.z).project(camera).y > -1, 'feet below the pavement shot')
+      if (last !== undefined) assert.ok(Math.abs(y - last) < 5 / rate, 'camera snapped at touchdown')
+      last = y
+    }
+    assert.equal(state.orbit, 0)
+  }
+})

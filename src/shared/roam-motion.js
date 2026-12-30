@@ -1,3 +1,4 @@
+import { flightVelocity } from './flight-gesture.js'
 import { leapTarget, mantle, nearestBank, plunge } from './mantle.js'
 
 const { hypot, min, max, atan2, PI } = Math
@@ -117,7 +118,7 @@ export function roamMotion(world) {
     }
     const support = top(x, z, y)
     const ground = max(standing(x, z, y), support <= y + step ? support : -Infinity)
-    if (flying) vy = approach(vy, 22 * rise, 8, dt)
+    if (flying) vy = flightVelocity(vy, rise, dt)
     else vy = max(-45, vy - 19 * dt)
     const next = y + vy * dt
     const roof = min(overhead(x, z, y), flying ? (world.ceilingY ?? 400) : Infinity)

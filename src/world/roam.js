@@ -14,7 +14,7 @@ import '../shared/roam.css'
 import { playRealmMusic } from '../shared/sound.ts'
 import { clamp } from '../shared/terrain-math.js'
 import * as T from 'three/webgpu'
-import { aimBoom, flightOrbit, followHeight, glideBoom, lensRadius, settleBoom, shoulderLift } from '../render/boom.ts'
+import { aimBoom, flightOrbit, followHeight, glideBoom, lensRadius, pavementLook, settleBoom, shoulderLift } from '../render/boom.ts'
 import { impact, reactions } from '../render/reactions.ts'
 import { device } from '../render/device.ts'
 import { timeline } from '../render/timeline.ts'
@@ -241,11 +241,9 @@ export async function roam(world, entry = {}) {
 
   // Keep quest-only structures out of the region registry. The camera and
   // movement share this surface, including open tent fronts and sloped covers.
-  const terrain = page && chapterRegion === 'titan' ? {
-    ...world,
-    obstacle: (x, z, pad, y) => max(world.obstacle(x, z, pad, y), chapter?.support(x, z, y, pad) ?? -Infinity),
-    ceiling: (x, z, y) => min(world.ceiling?.(x, z, y) ?? Infinity, chapter?.cover(x, z, y) ?? Infinity),
-  } : world
+  const terrain = page && chapterRegion === 'titan'
+    ? (await import('./attack-on-titan/maps/canon/freedom-sites.js')).stageTerrain(world, page.book.data, () => chapter)
+    : world
   const motion = roamMotion(terrain)
   const { body } = motion
   const keys = new Set(),
@@ -543,7 +541,8 @@ export async function roam(world, entry = {}) {
     body.reset = false
     const reach = distance
     const aimY = y + 1.32 + 0.42 * body.swim
-    const orbit = flightOrbit(arm, body.flying, dt, firstPaint || cut)
+    const soaring = body.flying || (body.air > 0 && arm.orbit > 0 && !cut)
+    const orbit = flightOrbit(arm, soaring, dt, firstPaint || cut)
     target.set(x, followHeight(arm, aimY, !!body.air, dt, firstPaint || cut), z)
     let boom = reach * cos(tilt),
       incline = Math.tan(tilt)
@@ -574,7 +573,7 @@ export async function roam(world, entry = {}) {
     // Once the boom skims the pavement the lens can still pitch up.
     // Pitch follows the requested angle without driving the camera underground.
     if (tilt < -0.24 && !firstPerson())
-      target.y += (1 - orbit) * Math.min(aim * 0.18, aim * (Math.tan(-tilt) - Math.tan(0.24)))
+      target.y += pavementLook(tilt, aim, orbit, eye.y, target.y, y + 0.9, camera.fov)
     camera.lookAt(target)
     strikes.lens(camera, obstacle)
     sight.apply(
@@ -627,9 +626,9 @@ export async function roam(world, entry = {}) {
     const action = locked || chapter?.nearby || chapter && !chapter.traveling || ride || duel?.active() ? '' : plain(challenge?'F · '+challenge:link ? 'F · ' + link.label : near ? 'F · Talk to ' + near.name : '')
     ask.hidden = !action
     if (ask.textContent !== action) ask.textContent = action
-    const name = max(Math.abs(x), Math.abs(z)) > half
+    const name = chapter?.area ?? (max(Math.abs(x), Math.abs(z)) > half
       ? world.outside ?? 'Open sea'
-      : world.areaName?.(body) ?? nearest()[1]
+      : world.areaName?.(body) ?? nearest()[1])
     if (title.textContent !== name) title.textContent = name
     explore.update({
       x,

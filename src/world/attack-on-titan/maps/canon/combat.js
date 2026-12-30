@@ -1,7 +1,10 @@
+import { operation, operations, opponents } from './freedom-combat.js'
+
 // No renderer or input dependencies. Positions are in metres. Hostile shifters
 // retreat at zero resistance. Their identity is not a reward or an unlock.
 const { sin, cos, hypot, min, max } = Math
 export const enemies = {
+  ...opponents,
   pure: { title: 'Pure Titan', height: 6.4, hp: 60, speed: 1.36, attack: 'Heel drop', radius: 2.3, damage: 13 },
   demon: { title: 'Regenerating demon', height: 2.12, hp: 80, speed: 3.15, attack: 'Raking claws', radius: 2, damage: 16 },
   shell: { title: 'Mannequin Soldier', height: 1.97, hp: 69, speed: 2.13, attack: 'Piercing rush', radius: 1.58, damage: 12 },
@@ -13,12 +16,14 @@ export const encounters = {
   patrol: [['pure']],
   trail: [['pure'], ['demon'], ['shell', 'shell']],
   siege: [['armored', 'female']],
+  ...operations,
 }
 const flat = (a, b) => hypot(a.x - b.x, a.z - b.z)
 const large = t => t.height > 4
 const living = t => t.hp > 0
 const dec = (v, dt) => max(0, v - dt)
 export function defence(id, origin, floor, signal = () => {}) {
+  if (Object.hasOwn(operations,id)) return operation(id,origin,floor,signal)
   const waves = encounters[id]
   const line = id === 'siege' || id === 'defence'
   const sign = id === 'siege' ? -1 : 1

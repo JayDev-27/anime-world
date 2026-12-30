@@ -7,11 +7,13 @@ import { kit, uniform } from './gear.js'
 import { cast } from './cast.js'
 import { femaleTitan } from './annie.js'
 import { shift } from './shift.js'
+import { coalition, constructs } from './coalition.js'
 
 const { sin, cos, min, PI } = Math
 const characters = new Map(cast.map(d => [d.id.split('-')[0], d]))
 const wool = 0x352e39, linen = 0xe8d3a6, brass = 0xcca96b
 const designs = {
+  ...coalition, ...constructs,
   messenger: { ...kit, cm: 167, hair: 0x94471f, top: 0xb59f6e, part: -26, length: 83, detail: uniform },
   soldier: { ...kit, cm: 181, hair: 0x392720, length: 48, skin: 0xa96c4e, detail: uniform },
   miller: { cm: 175, hair: 0x736454, top: linen, pants: wool, sleeves: 0xbda78a,
@@ -119,7 +121,7 @@ function opponent(id, index) {
   }) : castMember(id)
   root.add(m.actor)
   return { root, dispose: () => m.dispose(), animate(t, dt, k) {
-    m.actor.scale.setScalar(k.height/1.72)
+    m.actor.scale.setScalar(k.height / 1.72)
     m.animate(dt, k.wind || k.open || !k.moving ? 0 : k.speed, false)
     const { body, head, limbs } = m.rig
     body.rotation.x += (k.open ? 0.68 : 0.14) - 0.36 * k.wind + k.swing - k.hurt
@@ -141,6 +143,17 @@ export function enemyCast(scene) {
   const group = new Group(), pool = new Map()
   group.name = 'Paradis adversaries'
   scene.add(group)
+  // Allow the cast to reappear in a neighbouring cut, then release the
+  // resources when the story moves to a new location.
+  function trim() {
+    for (const [key,m] of pool) {
+      if (!m.used) {
+        m.root.removeFromParent()
+        m.dispose()
+        pool.delete(key)
+      } else m.used=false
+    }
+  }
   function reset() { for (const m of pool.values()) m.root.visible = false }
   function place(k, time, dt) {
     const key = k.id + k.index
@@ -151,6 +164,7 @@ export function enemyCast(scene) {
       pool.set(key, m)
     }
     const m = pool.get(key)
+    m.used = true
     m.root.visible = true
     const leaving = MathUtils.smoothstep(k.retreat, 0.07, 1.32)
     const major = k.height > 9
@@ -158,7 +172,7 @@ export function enemyCast(scene) {
     m.root.position.set(k.x - step * sin(k.yaw), k.y - (major ? 0 : k.height * leaving), k.z - step * cos(k.yaw))
     m.root.rotation.set(major ? 0 : -leaving * 0.24, k.yaw, 0)
     m.animate(time, dt, k)
-    if (!major) m.root.scale.setScalar(1 - leaving * 0.99)
+    if (k.id !== 'female' && k.id !== 'armored') m.root.scale.setScalar(1 - leaving * 0.99)
     if (major) m.root.position.y += 0.037 * sin(time * PI)
   }
   function dispose() {
@@ -166,5 +180,5 @@ export function enemyCast(scene) {
     pool.clear()
     group.removeFromParent()
   }
-  return { reset, place, dispose }
+  return { reset, place, trim, dispose }
 }

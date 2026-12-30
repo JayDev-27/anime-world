@@ -134,6 +134,10 @@ export async function explore() {
   let room = null,
     crossing = null,
     shower = 0
+  const flightTap = flightGesture()
+  let toggleFlight = false,
+    flying = false,
+    spaceHeld = false
   const keys = new Set(),
     body = {}
   const duel = sparring(scene, ui, artisans)
@@ -285,6 +289,9 @@ export async function explore() {
                 : 0.16
     if (key === 'shrine') tilt = 0.065
     velocity = lift = 0
+    flying = toggleFlight = spaceHeld = false
+    flightTap.reset()
+    keys.clear()
     Object.assign(body, {
       yaw: yaw + Math.PI,
       stride: 0,
@@ -320,10 +327,6 @@ export async function explore() {
     daylight.set(nightNow?'day':'night',true)
     lightLabel()
   }
-  const flightTap = flightGesture()
-  let toggleFlight = false,
-    flying = false,
-    spaceHeld = false
   listenRealm('keydown', (e) => {
     if (activatesControl(e)) return
     if (document.querySelector('dialog[open]')) return
@@ -383,12 +386,15 @@ export async function explore() {
     if (!document.pointerLockElement) canvas.setPointerCapture(e.pointerId)
     if (!panel.hidden) menu(false)
   }
+  // Keep a held look after the second tap until the feet reach a walkable surface.
+  const airborne = () => flying || (lift > 0 && arm.orbit > 0 && !body.reset)
+  const pitchFloor = flying => firstPerson() ? -1.1 : flying ? -0.62 : -0.12
   function look(dx, dy) {
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
       tilt + ((dy * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
       // Through the traveler's own eyes (or while flying) there is a sky to look up at.
-      firstPerson() ? -1.1 : flying ? -0.62 : -0.12,
+      pitchFloor(airborne()),
       1.05,
     )
   }
@@ -436,7 +442,6 @@ export async function explore() {
     sight.unveil()
     t += dt
     folk.begin(dt, { x, y: body.y, z })
-    if (!firstPerson() && tilt < -0.12) tilt = Math.min(-0.12, tilt + dt * 4)
     const lightPhase=daylight.step(dt)
     dark=lightPhase.night>.55
     lightLabel()
@@ -571,11 +576,17 @@ export async function explore() {
       if (dx && !collides(x + dx * scale, z)) x += dx * scale
       if (dz && !collides(x, z + dz * scale)) z += dz * scale
     }
+    const water = room || crossing ? 0 : swimming(x, z)
+    const height = surface?.y ?? floor(x, z)
+    const support = T.MathUtils.lerp(height, plateau(z) - 1.72 + .397 * body.gait, water)
     if (flying) {
       keys.delete('Space')
       const climb = Number(spaceHeld) - Number(keys.has('KeyC'))
       velocity = flightVelocity(velocity, climb, dt)
-      lift = clamp(lift + velocity * dt, 0, 260)
+      // The river, bridge and trail have different floors. Hold world
+      // altitude across them so a bank cannot tug the player or lens down.
+      const previous = body.reset ? support + lift : body.y
+      lift = clamp(previous + velocity * dt - support, 0, 260 - support)
       if (climb < 0 && lift <= 0.05) {
         flying = false
         lift = velocity = 0
@@ -598,12 +609,11 @@ export async function explore() {
       if (moment.done) act = null
     }
     if (swing.held) body.yaw = swing.yaw
-    const swim = room || crossing ? 0 : swimming(x, z)
+    const swim = water * (1 - T.MathUtils.smoothstep(lift, 0, 1.28))
     body.swim = moment ? 0 : swim
     body.mantle = moment?.mantle
     body.plunge = moment?.plunge
-    const height = surface?.y ?? floor(x, z)
-    let y = T.MathUtils.lerp(height, plateau(z) - 1.72 + 0.397 * body.gait, swim) + lift + deck,
+    let y = support + lift + deck,
       len = Math.hypot(x - a, z - b)
     if (moment) y = moment.plunge === undefined ? Math.max(moment.y, height) : moment.y
     if (len > 0.00001 && !swing.held) body.yaw = Math.atan2(x - a, z - b)
@@ -649,8 +659,8 @@ export async function explore() {
     target.set(x, y + 1.32 + 0.43 * swim, z)
     let boom = distance * Math.cos(tilt)
     let incline = Math.tan(tilt)
-    const orbit = flightOrbit(arm, flying, dt, firstPaint || cut)
-    const minTilt = firstPerson() ? -1.1 : flying ? -0.62 : -0.12
+    const orbit = flightOrbit(arm, airborne(), dt, firstPaint || cut)
+    const minTilt = pitchFloor(airborne())
     if (tilt < minTilt) tilt = Math.min(minTilt, tilt + dt * 4)
     const obstacle = (u, v) => {
       if (flying) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { URLSearchParams } from 'node:url'
 import { journal } from '../src/story/quest.js'
-import { route, reached, sideTasks, returned, canRecall, affinity } from '../src/story/canon/route.js'
+import { route, reached, sideTasks, returned, rescued, canRecall, affinity } from '../src/story/canon/route.js'
 import { loadChapter, continuation, resumeRoute, current, keyFor, heldRings } from '../src/story/canon/save.js'
 import { paradisLines } from '../src/world/attack-on-titan/maps/canon/script.js'
 import { sandLines } from '../src/story/canon/sand-lines.js'
@@ -55,13 +55,13 @@ test('Both histories reach Rain and Paradis with one interrupted ring trail and 
       const { book } = loadChapter(step.region, url, storage)
       assert.equal(book.beat.id, step.id)
       assert.ok(book.saved)
-      if (['factions','insulation','evacuate','camp','inspect'].includes(step.id)) assert.equal(book.next(step.id), false)
+      if (['factions','insulation','evacuate','camp','inspect','casework','pursuit'].includes(step.id)) assert.equal(book.next(step.id), false)
       if (step.id === 'insulation') assert.equal(book.mark('north'), false)
       for (const task of sideTasks[step.id] ?? []) {
         assert.ok(book.mark(task))
         assert.equal(book.mark(task), false)
       }
-      assert.equal(heldRings(first.data, book.data).length, Number(step.id === 'storm'))
+      assert.equal(heldRings(first.data, book.data).length, Number(step.id === 'storm' || reached(step, 'firstRing')))
       for (const id of ['obito', 'tobi', 'sasori', 'kisame', 'deva', '__proto__'])
         assert.equal(canRecall(book.data, id, 0), false)
       for (const [id, match] of [['crocodile', 'king'], ['mahito', 'soul'], ['enel', 'lightning']]) {
@@ -72,7 +72,14 @@ test('Both histories reach Rain and Paradis with one interrupted ring trail and 
         assert.deepEqual(returned(book.data), ['crocodile', 'mahito', 'enel'])
         assert.ok(Object.values(affinity(book.data)).every(v => v === 3))
       }
-      if (step.id !== 'vigil') assert.ok(book.next(step.id))
+      for (const id of ['father','envy','wrath','pride']) {
+        assert.equal(canRecall(book.data,id,1),false)
+        assert.equal(canRecall(book.data,id,0),step.id==='sendBack')
+      }
+      if (step.id === 'onward') {
+        assert.deepEqual(rescued(book.data), ['annie','reiner','bertholdt','pieck','porco','lara','zeke'])
+        assert.deepEqual(returned(book.data), ['crocodile','mahito','enel','father','envy','wrath','pride'])
+      } else assert.ok(book.next(step.id))
       assert.equal(book.next(step.id), false)
       assert.equal(storage.getItem('aw:arrival:' + slot), record)
     }
@@ -173,3 +180,60 @@ test('A completed v1 Rain save crosses once, even after a full disk and a stale 
   // A corrupted checkpoint cannot silently skip the camp or investigation.
   assert.equal(open().data.id,'evacuate')
 })
+
+test('Wall Rose v1 saves still leave a choice, and the investigation survives a reload', () => {
+  const { storage,first }=history()
+  const key=keyFor('male')
+  const tasks=[...sideTasks.factions,...sideTasks.insulation,...sideTasks.evacuate,
+    'shepherd','supplies','patrol','testimony','footprint']
+  storage.setItem(key,JSON.stringify({version:1,revision:57,id:'vigil',tasks}))
+  const open=()=>continuation('male',first.data,storage)
+  const b=open()
+  assert.equal(b.beat.id,'vigil')
+  assert.ok(b.next('vigil') && b.next('audience') && b.next('doubts'))
+  assert.equal(b.beat.id,'casework')
+  for(const clue of ['orders','markings','cadets']) assert.ok(b.mark(clue))
+  const c=open()
+  assert.deepEqual(c.data.tasks.slice(-3),['orders','markings','cadets'])
+  assert.ok(!c.next('casework'))
+  assert.ok(c.mark('research') && c.next('casework'))
+  assert.ok(!c.mark('sealDoor'))
+  assert.ok(c.mark('lantern'))
+  const chase=open()
+  assert.ok(!chase.mark('sealDoor'))
+  assert.ok(chase.mark('stairwell') && chase.mark('sealDoor') && chase.next('pursuit'))
+  assert.equal(open().beat.id,'impostor')
+})
+
+for (const stop of ['sendBack','claim','departure']) {
+  test('An interrupted '+stop+' can be retried without a second reward', () => {
+    const {storage,first}=history()
+    const key=keyFor('male')
+    const entry=storage.getItem('aw:arrival:male')
+    const open=()=>continuation('male',first.data,storage)
+    const b=open()
+    while (b.beat.id!==stop) {
+      for(const id of sideTasks[b.beat.id]??[]) assert.ok(b.mark(id))
+      assert.ok(b.next(b.beat.id))
+    }
+    const original={...b.data,tasks:[...b.data.tasks]}
+    for(const fail of [key+':previous',key]) {
+      storage.fail=fail
+      assert.ok(!b.next(stop))
+      assert.equal(b.saved,false)
+      assert.deepEqual(b.data,original)
+      assert.deepEqual(open().data,original)
+      assert.equal(heldRings(first.data,b.data).length,stop==='departure'?1:0)
+    }
+    storage.fail=undefined
+    assert.ok(b.next(stop) && b.saved)
+    assert.ok(!b.next(stop))
+    const after=open()
+    assert.deepEqual(after.data,b.data)
+    assert.ok(!after.next(stop))
+    assert.equal(returned(after.data).length,7)
+    assert.deepEqual(heldRings(first.data,after.data),stop==='sendBack'?[]:['leaf'])
+    assert.equal(storage.getItem('aw:arrival:male'),entry)
+    assert.equal(current('female',first.data,storage),undefined)
+  })
+}

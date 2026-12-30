@@ -1,5 +1,5 @@
 import { contactShade } from '../../../render/contact.ts'
-import { aimBoom, flightOrbit, glideBoom, lensRadius, settleBoom } from '../../../render/boom.ts'
+import { aimBoom, flightOrbit, floorOrbit, frameTorso, glideBoom, lensRadius, settleBoom } from '../../../render/boom.ts'
 import { fighters } from '../../../shared/cast/techniques.js'
 import { fighterModel } from '../../../shared/cast/playable.js'
 import { listenRealm, onRealmExit } from '../../../shared/realm-life.js'
@@ -17,7 +17,8 @@ import { partyRail } from '../../../entry/party.js'
 import { costumes, courier } from './courier.js'
 import * as T from 'three'
 import { eye, clamp } from '../maps/route.js'
-import { buildings, free, groundLevel } from '../maps/city.js'
+import { free, groundLevel } from '../maps/city.js'
+import { flightRoof } from '../maps/roofs.js'
 
 // User-supplied binary glTF files only. Deny referenced network resources
 // and release model resources when replaced. No asset is sent to a server.
@@ -471,21 +472,29 @@ export function forms(onActivate) {
     // A change of pitch in open air moves the lens around the traveler.
     // Keep the orbit during a long free fall, then ease back to foot framing.
     const soar = state.flying || (state.motion.air && state.motion.height > 1.5 && arm.orbit > 0)
-    const orbit = flightOrbit(arm, !front && !close && soar, dt, reset)
-    const angle = clamp(Math.atan2(eye + 0.78 - 1.32, reach) - eyePitch, -0.94, 1.12)
+    const flyingBlend = flightOrbit(arm, !front && !close && soar, dt, reset)
+    const freeOrbit = !(front || close || state.interior || state.guided)
+    // Keep using the orbit for a steep look when the player touches down.
+    // The old on-foot lens would stay still and rotate past the character.
+    const tilt = freeOrbit ? clamp((Math.abs(eyePitch) - .15) / .64, 0, 1) : 0
+    const orbit = flyingBlend + (1 - flyingBlend) * tilt * tilt * (3 - 2 * tilt)
+    const tiltAngle = clamp(Math.atan2(eye + 0.78 - 1.32, reach) - eyePitch, -0.94, 1.12)
+    // The arm extends at a limited speed. Start swinging it clear of a
+    // landing about eight frames ahead, without moving the player's eyes.
+    const clearance = Math.max(0, state.motion.height + .14 * Math.min(0, state.motion.vy))
+    const angle = orbit && tiltAngle < 0
+      ? floorOrbit(tiltAngle, reach, .9 + clearance)
+      : tiltAngle
     const radius = reach * (1 + orbit * (Math.cos(angle) - 1))
     const sx = Math.sin(yaw),
       sz = Math.cos(yaw)
     const obstacle = (x, z) => {
       if (state.roof) return !!state.roof.obstructed?.(x, z)
-      if (state.flying) {
-        const feet = pos.y - eye
-        return buildings.some(
-          (b) =>
-            Math.abs(x - b.x) < b.w * 0.5 + 0.34 &&
-            Math.abs(z - b.z) < b.d * 0.5 + 0.34 &&
-            feet < groundLevel(b.x, b.z) + (b.height ?? 14) + 1.5,
-        )
+      if (soar) {
+        const deck = flightRoof(x,z,.34)
+        if (!deck) return false
+        const feet = pos.y-eye
+        return feet+.05 < deck.y || (feet < deck.y+3 && !!deck.obstructed?.(x,z))
       }
       return !open(x, z)
     }
@@ -541,13 +550,14 @@ export function forms(onActivate) {
     let pitch = computed
     if (orbit > 0) {
       const pivot = actor.position.y + 1.32
-      const height = Math.max(
-        pivot + distance * Math.tan(angle),
-        groundLevel(camera.position.x, camera.position.z) + 0.42,
-      )
+      const { x, z } = camera.position
+      const deck = soar || state.roof ? flightRoof(x,z) : null
+      const surface = deck && deck.y <= pos.y-eye+.05 ? deck.y : groundLevel(x,z)
+      const height = Math.max(pivot + distance * Math.tan(angle), surface + .42)
       camera.position.y += (height - camera.position.y) * orbit
       pitch += (Math.atan2(pivot - height, aim) - pitch) * orbit
     }
+    if (freeOrbit) pitch = frameTorso(pitch, distance, camera.position.y - pos.y + .66, camera.fov, eye - .66)
     const near = front ? 1 : clamp((distance - 0.65) / 1.6, 0, 1)
     camera.rotation.x = eyePitch + (pitch - eyePitch) * (near * near * (3 - 2 * near))
     follow.combat?.lens(camera, state.guided || front || close ? null : obstacle)

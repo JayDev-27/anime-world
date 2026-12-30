@@ -270,3 +270,41 @@ body[data-chapter="fight"]:has(#canon [data-scale="giant"]) #explorer .map {
   #canon .cb-fight[data-scale="giant"] .cb-adversary { width: min(56vw, 310px); padding: 6px 9px }
   #canon [data-scale="giant"] .cb-adversary small { font-size: 9px; letter-spacing: .04em }
 }
+
+/* One small timing strip and a separate, thumb-sized action below the rider. */
+#canon .cb-drill {
+  position: absolute;
+  top: max(4vh, var(--cb-edge));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px 16px;
+  width: min(86vw, 390px);
+  padding: 11px 15px;
+  box-sizing: border-box;
+  background: linear-gradient(110deg,#131926ef,#1c2039ed);
+  border: 1px solid var(--cb-border);
+  border-radius: 9px;
+  box-shadow: 0 5px 28px #0d0e1f4d;
+  font-variant-numeric: tabular-nums;
+}
+#canon .cb-drill strong { font: 700 15px var(--cb-title); white-space: nowrap }
+#canon .cb-drill b { text-align: right; font-size: 12px }
+#canon .cb-drill [role="meter"] { grid-column: 1 / -1; height: 6px; background: #070a198a }
+#canon .cb-drill [role="meter"] i { background: var(--cb-gold) }
+#canon .cb-drill[data-phase="ready"] [role="meter"] i,
+#canon .cb-drill[data-phase="boost"] [role="meter"] i { background: #7ef7e8 }
+#canon .cb-drill[data-phase="boost"] b { color: #8bffef }
+#canon .cb-drill:not([hidden]) + .cb-use {
+  bottom: max(8vh, calc(env(safe-area-inset-bottom) + 18px));
+  min-height: 48px;
+  background: #102b3ce8;
+  border-color: #a2fff2;
+  box-shadow: 0 0 20px #62dbc74d;
+}
+@media (max-width: 420px) {
+  #canon .cb-drill { column-gap: 6px; padding-inline: 10px }
+  #canon .cb-drill small { letter-spacing: .08em }
+}

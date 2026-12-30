@@ -53,6 +53,54 @@ export function shoulderLift(reach: number, incline: number, flight = 0) {
   return lift + Math.max(0, clearance - lift) * (1 - flight * t * t * (3 - 2 * t))
 }
 
+/** Shortening only the vertical component of a low camera orbit pushes the
+ * subject into the lens. Swing the unused length back out along the floor.
+ * The final sweep still checks the actual surface under the camera. */
+export function floorOrbit(angle: number, reach: number, clearance: number) {
+  if (angle >= 0 || clearance >= reach) return angle
+  return Math.max(angle, -Math.asin(Math.max(0, clearance) / reach))
+}
+
+/** At the end of a free orbit the ground can prevent the lens from going
+ * any lower. Clamp the angular offset of the torso, not the player's look
+ * input, so the same pitch can be restored if the traveler takes off again.
+ * Leave very short arms to the doorway and first-person blends. */
+export function frameTorso(
+  pitch: number, distance: number, above: number, fov: number, chestHeight = 0,
+) {
+  const t = Math.max(0, Math.min(1, (distance - 1.7) / 0.85))
+  const center = Math.atan2(-above, distance)
+  const half = Math.tan((Math.PI / 360) * fov)
+  // Leave space below the chest for the feet, even on a steep landing.
+  const limit = Math.atan(0.34 * half)
+  const offset = Math.max(-limit, Math.min(limit, pitch - center))
+  // An arm recovering from an obstruction can lag the last metre of a
+  // fast fall. Reserve the bottom of the frame for the boots in that gap.
+  const lift = above + chestHeight
+  const ceiling = chestHeight > 0
+    ? Math.max(
+        Math.atan2(-lift, distance) + Math.atan(.86 * half),
+        // When a wall leaves too little space to fit the whole figure,
+        // keep the top of the head visible.
+        Math.atan2(1.95 - lift, distance) - Math.atan(.96 * half),
+      )
+    : Infinity
+  return pitch + (Math.min(center + offset, ceiling) - pitch) * t * t * (3 - 2 * t)
+}
+
+/** Allow a little extra sky when the lens reaches the floor. Keep the
+ * traveler's feet in shot as the flight orbit blends back to walking. */
+export function pavementLook(
+  tilt: number, aim: number, orbit: number, lens: number,
+  target: number, chest: number, fov: number,
+) {
+  if (tilt >= -0.24) return 0
+  const rise = (1 - orbit) ** 2 * aim * Math.min(0.18, Math.tan(-tilt) - Math.tan(0.24))
+  const pitch = Math.atan2(target + rise - lens, aim)
+  const limit = frameTorso(pitch, aim, lens - chest, fov, .9)
+  return Math.max(0, Math.min(rise, lens - target + Math.tan(limit) * aim))
+}
+
 export function settleBoom(last: number | undefined, limit: number, dt: number, cut = false) {
   if (cut || last === undefined || last >= limit) return limit
   return Math.min(limit, last + Math.min(6.7 * dt, (limit - last) * (1 - Math.exp(-12 * dt))))

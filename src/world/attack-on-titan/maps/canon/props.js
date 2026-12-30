@@ -4,6 +4,12 @@ import { sites, tasks, trainingPosts } from './sites.js'
 // and slope samples for the stage, the controller and the shoulder camera.
 export const tents = [-1, 1].flatMap(side => [47, 39].map(z => ({ x: -220 + side * 8.62, z, side })))
 export const collapsed = [[-209, 95], [-231, 85]]
+// The two halves of the clay roof fold down on either side of the ridge.
+// The final cross section is also the surface used by the motor.
+export const millRoof = { half: 3.4, depth: 3.46, pitch: .36, ridge: 1.03, skin: .185 }
+export const rubbleHeight = d =>
+  millRoof.ridge + Math.min(millRoof.half, Math.abs(d)) * Math.tan(millRoof.pitch)
+    + millRoof.skin / Math.cos(millRoof.pitch)
 export const mapTable = { x: -220, z: 43 }
 export const flagpoles = [-1, 1].map(side => ({ side, x: -220 + side * 4.43, z: 44 }))
 export const tentDeck = (floor, x, z) => floor(x, z - 2.5, 41) + 0.036
@@ -14,10 +20,21 @@ const { abs, max, min } = Math
 // Return a fresh set when the player clears a lane or collects supplies.
 // Do not attach any of these bounds to ordinary exploration or cinematics.
 export function stagingBounds(id, done, floor) {
-  const boxes = [], roofs = []
+  const boxes = [], roofs = [], rubble = []
   const ground = (x,z) => floor(x,z,41)
   function box(x,z,w,d,h,y=ground(x,z)) {
     boxes.push({ x, z, u:w/2, v:d/2, base:y, top:y+h })
+  }
+  if (id === 'casework') for(const key of ['cadets','orders','research']) {
+    if(done.includes(key)) continue
+    const {x,z}=tasks[key]
+    box(x,z,1.06,.87,.83)
+  }
+  if (id === 'pursuit') {
+    const {x,z,level}=tasks.sealDoor
+    const base=floor(x,z,level)
+    box(x,z-1.49,18.1,.54,5.8,base)
+    box(x,z-1.49,17.9,2.1,3.91,base+5.8)
   }
   if (id === 'camp' || id === 'escort') {
     for (const {x,z,side} of tents) {
@@ -49,11 +66,9 @@ export function stagingBounds(id, done, floor) {
       box(x+.87,z,1.06,.86,.78,ground(x,z))
     }
   }
-  if(id==='evacuate'||id==='defence') {
-    for(const [x,z] of collapsed) {
-      for(const s of [-1,1]) box(x+s*1.82,z,3.39,6.9,2.71,ground(x,z))
-    }
-    if(id==='evacuate') for(const key of ['cart','beams']) {
+  if (['evacuate','defence','patrol','camp','escort'].includes(id)) {
+    for (const [x,z] of collapsed) rubble.push({ x, z, base: ground(x,z) })
+    if (id==='evacuate') for(const key of ['cart','beams']) {
       if(done.includes(key)) continue
       const {x,z} = tasks[key]
       box(x,z,1.84,1.83,.71)
@@ -72,6 +87,11 @@ export function stagingBounds(id, done, floor) {
       if(feet < b.base-1.78) {
         if(ceiling) level=min(level,b.base)
       } else if(!ceiling) level=max(level,b.top)
+    }
+    if (!ceiling) for (const r of rubble) {
+      const d = abs(x-r.x)
+      if (feet >= r.base-1.78 && d <= millRoof.half+pad && abs(z-r.z) <= millRoof.depth+pad)
+        level = max(level, r.base + rubbleHeight(d))
     }
     for(const roof of roofs) {
       const d = abs(x-roof.x)

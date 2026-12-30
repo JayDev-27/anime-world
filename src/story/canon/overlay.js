@@ -9,7 +9,7 @@ function write(el, value) {
   if (el.textContent !== value) el.textContent = value
 }
 const names = { deva: 'Deva', asura: 'Asura', animal: 'Animal', human: 'Human', preta: 'Preta', naraka: 'Naraka' }
-const roman = ['I', 'II', 'III', 'IV']
+const roman = ['I', 'II', 'III', 'IV', 'V']
 const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5l7 7-7 7" /></svg>'
 const gem = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 14-12 14L4 16zM16 9l6 7-6 7-6-7z"/><path d="M1 16h9m12 0h9"/></svg>'
 const key = code => isTouch() ? '' : '<kbd>' + code + '</kbd>'
@@ -48,6 +48,10 @@ export function overlay(slot, book, actions, script = { lines, caption }) {
     </div>
     <div class="cb-life"><span></span><div role="meter" aria-label="Traveler health" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
   </div>
+  <div class="cb-drill" hidden>
+    <small>ODM practice</small><strong></strong><b></b>
+    <div role="meter" aria-label="Cable route" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  </div>
   <button class="cb-use" data-action="act" hidden>${key('F')} <span></span>${arrow}</button>
   <div class="cb-result" hidden><div>${gem}<small></small><strong></strong><p></p><button data-action="act">${key('F')} <span></span>${arrow}</button></div></div>
   <div class="cb-veil" hidden><div>${gem}<small></small><strong></strong></div></div>
@@ -56,7 +60,7 @@ export function overlay(slot, book, actions, script = { lines, caption }) {
   document.body.append(el)
   const q = sel => el.querySelector(sel)
   const badge = q('.cb-badge'), cut = q('.cb-cut'), fight = q('.cb-fight'), mission = q('.cb-mission')
-  const use = q('.cb-use'), result = q('.cb-result'), veil = q('.cb-veil')
+  const drill = q('.cb-drill'), use = q('.cb-use'), result = q('.cb-result'), veil = q('.cb-veil')
   const save = q('.cb-save'), auto = q('[data-action=auto]'), log = q('dialog')
   const traveler = slot === 'female' ? 'Anya' : 'Alex'
   const action = button => {
@@ -95,6 +99,7 @@ export function overlay(slot, book, actions, script = { lines, caption }) {
     badge.hidden = cut.hidden = next !== 'scene'
     fight.hidden = next !== 'fight'
     mission.hidden = next !== 'field'
+    drill.hidden = true
     result.hidden = next !== 'result'
     use.hidden = true
     veil.hidden = next !== 'loading'
@@ -104,6 +109,15 @@ export function overlay(slot, book, actions, script = { lines, caption }) {
   function useful(text) {
     use.hidden = !text
     if (text) write(use.querySelector('span'), text)
+  }
+  function training({ time, mast, ready, count, boost }) {
+    drill.hidden = false
+    write(drill.querySelector('strong'), 'Mast ' + (mast + 1) + ' / 3')
+    write(drill.querySelector('b'), count + ' timed ' + (count === 1 ? 'reel' : 'reels'))
+    meter(drill.querySelector('[role=meter]'), time / 4.8 * 100)
+    const phase = ready ? 'ready' : boost > .05 ? 'boost' : 'glide'
+    if (drill.dataset.phase !== phase) drill.dataset.phase = phase
+    useful(ready ? 'Reel in' : '')
   }
   function line(id, index) {
     screen('scene')
@@ -183,7 +197,7 @@ export function overlay(slot, book, actions, script = { lines, caption }) {
     el.remove()
   }
   return {
-    line, field, battle, show, screen, dispose,
+    line, field, battle, training, show, screen, dispose,
     prelude(on) { q('.cb-sub').hidden = on },
     hide() { el.hidden = true },
     get auto() { return auto.ariaPressed === 'true' },

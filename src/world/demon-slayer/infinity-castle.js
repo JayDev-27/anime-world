@@ -131,6 +131,10 @@ export async function explore() {
     caught = 0,
     laps = 0
   const safe = { x: 0, y: 0, z: 118 }
+  const flightTap = flightGesture()
+  let tap = false,
+    toggleFlight = false,
+    flying = false
   const keys = new Set(),
     body = {}
   const url = new URL(location.href)
@@ -210,7 +214,9 @@ export async function explore() {
     y = under(a, b, h) ?? 0
     yaw = angle
     velocity = 0
-    aloft = false
+    aloft = flying = toggleFlight = tap = false
+    flightTap.reset()
+    keys.clear()
     aboard = -1
     Object.assign(safe, { x, y, z })
     Object.assign(body, {
@@ -293,21 +299,20 @@ export async function explore() {
     }
     keys.add(e.code)
   })
-  const flightTap = flightGesture()
-  let tap = false,
-    toggleFlight = false,
-    flying = false
   listenRealm('keyup', (e) => keys.delete(e.code))
   listenRealm('blur', () => {
     keys.clear()
     tap = toggleFlight = false
     flightTap.reset()
   })
+  // Keep a held look after the second tap until the feet reach a walkable surface.
+  const airborne = () => flying || (aloft && arm.orbit > 0 && !body.reset)
+  const pitchFloor = flying => firstPerson() ? -1.1 : flying ? -0.62 : -0.34
   function look(dx, dy) {
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
       tilt + ((dy * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
-      firstPerson() ? -1.1 : flying ? -0.62 : -0.34,
+      pitchFloor(airborne()),
       1.05,
     )
   }
@@ -499,8 +504,8 @@ export async function explore() {
       }
       return false
     }
-    const orbit = flightOrbit(arm, flying, dt, firstPaint || cut)
-    const minTilt = firstPerson() ? -1.1 : flying ? -0.62 : -0.34
+    const orbit = flightOrbit(arm, airborne(), dt, firstPaint || cut)
+    const minTilt = pitchFloor(airborne())
     if (tilt < minTilt) tilt = min(minTilt, tilt + dt * 4)
     boom = glideBoom(arm, x, z, sx, cz, boom, lensRadius(camera), obstacle, dt, firstPaint || cut)
     for (let s = 0.32; s <= boom + 0.1; s += 0.2) {

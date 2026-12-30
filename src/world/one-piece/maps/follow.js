@@ -1,4 +1,4 @@
-import { aimBoom, flightOrbit, glideBoom, lensRadius } from '../../../render/boom.ts'
+import { aimBoom, flightOrbit, frameTorso, glideBoom, lensRadius } from '../../../render/boom.ts'
 import { clearFloor } from './households.js'
 import { walkable, streetHeight } from './route.js'
 import { swimmable } from './swim.js'
@@ -54,12 +54,17 @@ export function follow(camera, state, body, yaw, pitch, dt, room, vehicle, passa
   // pulls the lens in, and aiming with that short arm would pitch the
   // view at the traveler's feet. The lens stays at the traced distance.
   const aim = aimBoom(d, 1.8)
-  const orbit = flightOrbit(state, !!body.flying, dt, body.reset)
-  const point = 1.39 + (1 - orbit) * Math.max(-0.35, Math.min(1.51, pitch * 1.41))
+  // Keep the orbit until contact. Releasing it halfway down raises the
+  // lens again when its ground guard is already resting on the pavement.
+  const soar = body.flying || (body.altitude > 0 && state.orbit > 0)
+  const orbit = flightOrbit(state, !!soar, dt, body.reset)
+  const point = 1.39 + (1 - orbit) ** 2 * Math.max(-0.35, Math.min(1.51, pitch * 1.41))
   const floor = 2.98 - 0.68 * aim - orbit * Math.min(5, body.altitude ?? 0)
   const height = Math.max(floor, Math.min(room ? 3 : 5.2, point + aim * Math.tan(angle)))
   camera.position.set(x + sx * d, y + height, z + sz * d)
-  camera.rotation.set(Math.atan2(Math.min(point, 1.31 + aim * 0.49) - height, aim + 0.1), yaw, 0, 'YXZ')
+  const look = Math.atan2(Math.min(point, 1.31 + aim * 0.49) - height, aim + 0.1)
+  const grounded = room || vehicle ? look : frameTorso(look, d, height - 1.03, camera.fov, 1.03)
+  camera.rotation.set(grounded, yaw, 0, 'YXZ')
   return obstacle
 }
 

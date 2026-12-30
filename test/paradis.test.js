@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Box3, Scene } from 'three/webgpu'
+import { Box3, Raycaster, Scene, Vector3 } from 'three/webgpu'
 import { world } from '../src/world/attack-on-titan/maps/journeys.js'
-import { stagingBounds, tents, tentDeck } from '../src/world/attack-on-titan/maps/canon/props.js'
+import { ink } from '../src/world/naruto/maps/canon/script-ink.js'
+import { advanceColumns, debris, ruins } from '../src/world/attack-on-titan/maps/canon/scenery.js'
+import { collapsed, stagingBounds, tents, tentDeck } from '../src/world/attack-on-titan/maps/canon/props.js'
 import { roamMotion } from '../src/shared/roam-motion.js'
 import { defence, encounters } from '../src/world/attack-on-titan/maps/canon/combat.js'
-import { crew, distance, goals, locate, sites, swingPath, tasks } from '../src/world/attack-on-titan/maps/canon/sites.js'
+import { cablePractice, crew, distance, goals, locate, sites, swingPath, tasks } from '../src/world/attack-on-titan/maps/canon/sites.js'
 import { paradisLines, subtitle } from '../src/world/attack-on-titan/maps/canon/script.js'
 import { castMember, enemyCast } from '../src/world/attack-on-titan/character/false-faces.js'
 import { objectiveReady, route } from '../src/story/canon/route.js'
@@ -22,10 +24,10 @@ function clear(p) {
   assert.ok(world.ceiling(p.x,p.z,p.y) >= p.y+1.79, label)
 }
 
-test('the 19 Paradis checkpoints and all objectives have a dry, reachable approach', () => {
+test('the 57 Paradis checkpoints and all objectives have a dry, reachable approach', () => {
   const chapter = route.filter(beat => beat.region === 'titan')
-  assert.equal(chapter.length,19)
-  assert.equal(Object.values(paradisLines).flat().length,105)
+  assert.equal(chapter.length,57)
+  assert.equal(Object.values(paradisLines).flat().length,257)
   for(const { id } of chapter) {
     assert.equal(crew[id].length,new Set(crew[id]).size)
     for(const d of [0,1,1.85,2.3,3]) clear(locate(sites[id],world.floor,d))
@@ -62,8 +64,10 @@ test('camp tasks advance without either optional talk, which remains accessible'
 })
 test('the visitor stays anonymous, Armin stays human and both travelers get their own lines', () => {
   for (const slot of ['male','female']) {
-    const lines = Object.entries(paradisLines).flatMap(([id, part]) =>
+    const beforeVoss = route.slice(0,route.findIndex(beat=>beat.id==='relief')).map(beat=>beat.id)
+    const lines = Object.entries(paradisLines).filter(([id])=>beforeVoss.includes(id)).flatMap(([id, part]) =>
       part.map((_,i) => subtitle(id,i,slot)))
+    assert.equal(lines.length,105)
     assert.equal(lines[0].name,slot==='female'?'Anya':'Alex')
     for (const l of lines) assert.doesNotMatch(l.name+' '+l.words,/\b(Father|Wrath|fake Annie)\b/i)
     assert.ok(lines.some(l=>l.name==='Mysterious Man'))
@@ -197,4 +201,76 @@ test('Camp props allow tent entry and rooftop landings and disappear with the ch
   bounds = stagingBounds('evacuate',['cart'],world.floor)
   assert.ok(motion.canEnter(tasks.cart.x,tasks.cart.z,at('cart').y))
   assert.ok(motion.canEnter(-220,43,floor(-220,43)))
+})
+
+test('the mill road fits its effect batches and each fallen roof supports the traveler at the visible tiles', () => {
+  const k = ink(new Scene())
+  const floor = (x,z) => world.floor(x,z,41)
+  const cloud = { count: 0, add() { this.count++ } }
+  const bounds = stagingBounds('evacuate',[],world.floor)
+  const motion = roamMotion({
+    ...world,
+    obstacle: (x,z,r,y) => Math.max(world.obstacle(x,z,r,y),bounds(x,z,y,r)),
+    ceiling: (x,z,y) => Math.min(world.ceiling(x,z,y),bounds(x,z,y,.32,true)),
+  })
+  try {
+    for (const damage of [0,.5,.94,1]) {
+      cloud.count = 0
+      k.start(0)
+      advanceColumns(k,cloud,0,floor)
+      for (const [i,[x,z]] of collapsed.entries()) ruins(k,cloud,0,floor,x,z,i===0 ? damage : 1)
+      if (damage===1) for (const p of goals({ id:'evacuate', tasks:[] },world.floor)) debris(k,p)
+      k.end()
+      for (const mesh of k.root.children) {
+        if (!mesh.isInstancedMesh) continue
+        assert.ok(mesh.count < mesh.instanceMatrix.count, mesh.geometry.type + ' capacity')
+        assert.ok(mesh.instanceMatrix.array.every(Number.isFinite))
+      }
+      assert.ok(cloud.count < 150)
+    }
+    const blocks = k.root.children.filter(m => m.isInstancedMesh && m.geometry.type==='BoxGeometry')
+    k.root.updateMatrixWorld(true)
+    for (const [x,z] of collapsed) {
+      assert.ok(!motion.canEnter(x+3.3,z,floor(x,z)))
+      for (const d of [-3.1,-1.76,-.67,0,.67,1.76,3.1]) {
+        const start = new Vector3(x+d,floor(x,z)+9,z+.4)
+        const ray = new Raycaster(start,new Vector3(0,-1,0))
+        const tile = ray.intersectObjects(blocks)[0]?.point.y
+        assert.ok(Number.isFinite(tile))
+        motion.place(start.x,start.z,0,41)
+        motion.body.y = start.y
+        for (let n=0; n<100; n++) motion.move(1/60, { dx:0, dz:0, run:false, rise:0, swing:{x:0,z:0} })
+        assert.equal(motion.body.air,0)
+        assert.ok(Math.abs(motion.body.y-tile)<.051, [x,d,motion.body.y,tile].join(' '))
+        for (const id of ['defence','camp','patrol','escort']) {
+          const same = stagingBounds(id, [], world.floor)
+          assert.equal(same(start.x,start.z,tile,.32),motion.body.y)
+        }
+      }
+    }
+  } finally { k.dispose() }
+})
+
+test('ODM practice accepts one timed pull per anchor and lands on the same path on a missed input', () => {
+  const start = locate(tasks.cable,world.floor,2.13)
+  for (const hz of [30,60,120]) for (const hits of [0,1,2,3]) {
+    const { state, step, reel } = cablePractice()
+    let prev = start
+    assert.ok(!reel())
+    for (let i=0; i<5*hz && !state.done; i++) {
+      step(1/hz)
+      if (state.ready && state.count < hits) {
+        assert.ok(reel())
+        assert.ok(!reel())
+      }
+      const pose = swingPath(start,world.floor,state.time)
+      assert.ok(distance(prev,pose) < 23/hz)
+      assert.ok(pose.y >= world.floor(pose.x,pose.z,41)-1e-8)
+      prev=pose
+    }
+    assert.equal(state.count,hits)
+    assert.ok(state.done && !reel())
+    assert.ok(Math.abs(state.elapsed-(4.8-.22*hits)) <= 1/hz + 1e-8)
+    assert.ok(Math.abs(prev.x+220)<1e-7 && prev.z===7 && prev.lift<1e-8)
+  }
 })

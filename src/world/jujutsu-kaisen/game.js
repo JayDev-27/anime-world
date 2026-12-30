@@ -42,7 +42,7 @@ import { interior } from './maps/interior.js'
 import { residents } from './character/residents.js'
 import { clamp } from '../../shared/terrain-math.js'
 import * as T from 'three/webgpu'
-import { aimBoom, flightOrbit, followHeight, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
+import { aimBoom, flightOrbit, followHeight, glideBoom, lensRadius, pavementLook, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
 import { device } from '../../render/device.ts'
 import { timeline } from '../../render/timeline.ts'
@@ -759,7 +759,8 @@ export async function explore() {
     const closeup = crossing && !crossing.arrived && !firstPerson() ? crossing.motion.align : 0
     const reach = T.MathUtils.lerp(distance, 2.42, closeup)
     const aimY = y + 1.32 + 0.42 * body.swim
-    const orbit = flightOrbit(arm, flying, dt, firstPaint || cut)
+    const soaring = flying || (lift > 0 && arm.orbit > 0 && !cut)
+    const orbit = flightOrbit(arm, soaring, dt, firstPaint || cut)
     target.set(x, followHeight(arm, aimY, flying || lift > 0, dt, firstPaint || cut), z)
     let boom = reach * cos(tilt),
       incline = Math.tan(tilt)
@@ -816,7 +817,7 @@ export async function explore() {
     // Once the boom skims the pavement the lens can still pitch up.
     // Pitch follows the requested angle without driving the camera underground.
     if (tilt < -0.24 && !firstPerson())
-      target.y += (1 - orbit) * Math.min(aim * 0.18, aim * (Math.tan(-tilt) - Math.tan(0.24)))
+      target.y += pavementLook(tilt, aim, orbit, eye.y, target.y, y + 0.9, camera.fov)
     camera.lookAt(target)
     strikes.lens(camera, closeup ? null : obstacle)
     sight.apply(
