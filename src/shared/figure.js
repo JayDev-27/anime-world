@@ -7,6 +7,7 @@ import { corps } from '../world/demon-slayer/character/corps-cast.js'
 import { handBones, handPose } from './morphora.js'
 import { weave } from './weave.js'
 import { castRealm } from './cast/techniques.js'
+import { combCostume } from './cast/morphora-hair.js'
 import { prepareFighter } from './cast/playable.js'
 
 // Morphora bodies for the cast. scripts/slim-model.mjs makes each file from the
@@ -58,6 +59,7 @@ export function prepareFigure(id, read = fetchModel) {
         ({ scene }) => {
           for (const name of ['Hips', 'Chest', 'Head', 'LeftUpperArm', 'RightFoot'])
             if (!scene.getObjectByName(name)) throw new Error(`${id} has no ${name} bone`)
+          combCostume(scene, id, corps)
           loaded.set(id, scene)
         },
         (error) => {
@@ -70,7 +72,7 @@ export function prepareFigure(id, read = fetchModel) {
 }
 
 /** Cloth and skin share the light of the rest of the cast. */
-function surface(source, moisture, chakra, pattern) {
+function surface(source, moisture, chakra, pattern, hair) {
   const m = new T.MeshLambertNodeMaterial({ side: source.side })
   m.name = source.name
   const paint = N.attribute('color', 'vec4').rgb
@@ -80,7 +82,7 @@ function surface(source, moisture, chakra, pattern) {
   } else {
     // Stored as square roots, so dark cloth keeps its shading in eight bits.
     m.colorNode = pattern ? weave(pattern, paint.mul(paint)) : paint.mul(paint)
-    clothLight(m, { moisture, chakra })
+    clothLight(m, { moisture, chakra, hair })
   }
   return m
 }
@@ -186,7 +188,8 @@ export function dress(id, rig, worn, fit = false) {
       node.visible = !coarse
       // Only a file made with --coat knows where its cloth lies.
       const pattern = node.geometry.hasAttribute('_coat') && id
-      node.material = surface(node.material, moisture, chakra, pattern)
+      const hair = !coarse && node.geometry.hasAttribute('comb')
+      node.material = surface(node.material, moisture, chakra, pattern, hair)
       node.frustumCulled = false
       node.castShadow = node.receiveShadow = true
       owned.push(node.material, node.skeleton)
@@ -243,7 +246,11 @@ export function dress(id, rig, worn, fit = false) {
       const { time = 0, pace = 0 } = rig.wind ?? {}
       loose.forEach(([bone, still], i) => {
         const wave = Math.sin(time * (2.6 + pace) - i * 0.8)
-        angle.set(-0.05 * pace + 0.03 * wave, 0, 0.025 * Math.sin(time * 1.9 - i))
+        if (bone.name === 'Hair') {
+          // Backward lift with speed. The side swing lags the head turn.
+          angle.set(0.081 * pace + 0.024 * wave, 0.02 * Math.sin(time * 2.3),
+            (0.024 + 0.018 * pace) * Math.sin(time * (1.8 + pace) - 0.67))
+        } else angle.set(-0.05 * pace + 0.03 * wave, 0, 0.025 * Math.sin(time * 1.9 - i))
         bone.quaternion.copy(still).multiply(turn.setFromEuler(angle))
       })
       update.call(this, force)

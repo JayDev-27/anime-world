@@ -254,13 +254,33 @@ function plate(s, head, hero) {
 }
 
 function locks(s, head, { id, hair }) {
-  const { ball, lock, seam } = s
+  const { ball, seam } = s
+  const lock = id === 'sasuke' ? s.strand : s.lock
   const sakura = id === 'sakura',
     itachi = id === 'itachi',
     sasuke = id === 'sasuke'
   ball(head, hair, 0, 0.207, -0.024, 0.139, 0.106, 0.134)
   ball(head, hair, 0, 0.159, -0.074, 0.129, 0.137, 0.093)
   if (sasuke) {
+    // Cover the part even when the camera looks down between the bangs.
+    s.panel(head, hair, 40, 5, (u, t, i, j) => {
+      const [y, w, d] = profile[j + 6]
+      const z = Math.cos(tau * u)
+      const line = Math.max(0, z * 0.059 - 0.01) * Math.max(0, 1 - 4 * t)
+      return [(w + 0.003) * Math.sin(tau * u), y + line, z * (d + 0.004)]
+    })
+    for (const side of sides) {
+      for (let j = 0; j < 5; j++) {
+        const x = (0.012 + j * 0.016) * side
+        lock(head, j % 2 ? 0x2d2c46 : hair,
+          [x * 0.22, 0.301 - j * 0.002, 0.007], [x * 0.79, 0.303 - j * 0.004, 0.158],
+          [x + 0.005 * side, 0.16 - j * 0.011 + 0.012 * Math.sin(j * 4), 0.144 - j * 0.003],
+          0.019 - j * 0.001, 0.011)
+        lock(head, hair, [x * 0.23, 0.296, 0.021], [x, 0.337 - j * 0.01, -0.073],
+          [x * 2.1, 0.328 - j * 0.018 + 0.013 * Math.cos(j * 4), -0.184 - 0.014 * Math.sin(j * 2)],
+          0.02, 0.012)
+      }
+    }
     for (let j = -5; j <= 5; j++) {
       const x = 0.022 * j
       lock(

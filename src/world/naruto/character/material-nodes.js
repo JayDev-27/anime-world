@@ -1,4 +1,5 @@
 import * as N from 'three/tsl'
+import { hairLight } from '../../../shared/cast/hair-light.js'
 import { unlitSurface } from '../../../render/materials.js'
 
 // aura.js
@@ -154,6 +155,13 @@ export function clothLight(m, u) {
       ),
     )
 
+    if (u.hair) {
+      // Zero marks the rest of the costume. Live values map to the same
+      // negative U interval as the hand-built cuts.
+      const comb = N.attribute('comb', 'vec2')
+      const uv = N.vec2(comb.x.add(0.995).negate(), comb.y)
+      outgoingLight.assign(hairLight(outgoingLight, diffuseColor.rgb, key, uv))
+    }
     N.If(moisture.y.greaterThan(0.001), () => {
       const fibre = N.vec2(garmentPoint.xy.add(garmentPoint.zz.mul(N.vec2(0.31, 0.59)))).toVar()
       const edgeWet = N.float(

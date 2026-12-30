@@ -18,9 +18,8 @@ export function studio(compact = false) {
   const cloth = new T.MeshLambertNodeMaterial({ side: T.DoubleSide, vertexColors: true })
   cloth.userData.chakra = { value: 0 }
   cloth.userData.moisture = { value: new T.Vector3() }
-  nodes.clothLight(cloth, {moisture: cloth.userData.moisture, chakra: cloth.userData.chakra})
   const batches = new Map()
-  function add(parent, tint, g, shade) {
+  function add(parent, tint, g, shade, flow) {
     let batch = batches.get(parent)
     if (!batch) {
       batch = { positions: [], normals: [], colors: [], indices: [] }
@@ -28,6 +27,10 @@ export function studio(compact = false) {
     }
     const { positions, normals, colors, indices } = batch
     const start = positions.length / 3
+    if (flow) {
+      batch.locks ??= []
+      batch.locks.push({ start, flow })
+    }
     const c = new T.Color(tint)
     if (!g.attributes.normal) g.computeVertexNormals()
     const { position: p, normal: n } = g.attributes
@@ -42,12 +45,21 @@ export function studio(compact = false) {
     g.dispose()
   }
   function bake() {
-    for (const [parent, { positions, normals, colors, indices }] of batches) {
+    const hair = [...batches.values()].some((batch) => batch.locks)
+    nodes.clothLight(cloth, { ...cloth.userData, hair })
+    for (const [parent, { positions, normals, colors, indices, locks }] of batches) {
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
       g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
       g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
       g.setIndex(indices)
+      // Every joint of a costume shares its material. Only actual hair
+      // receives a nonzero coordinate in this two-byte stream.
+      if (hair) {
+        const comb = new Uint8Array((positions.length / 3) * 2)
+        for (const { start, flow } of locks ?? []) comb.set(flow, start * 2)
+        g.setAttribute('comb', new T.Uint8BufferAttribute(comb, 2, true))
+      }
       const m = new T.Mesh(g, cloth)
       m.name = 'garment'
       m.receiveShadow = true
@@ -71,19 +83,24 @@ export function studio(compact = false) {
     const path = new T.CatmullRomCurve3(pts.map(point), closed)
     add(parent, tint, new T.TubeGeometry(path, pts.length === 2 ? 1 : pts.length * 3, r, 7, closed))
   }
-  function panel(parent, tint, cols, rows, sample, shade) {
+  function panel(parent, tint, cols, rows, sample, shade, comb = 0) {
+    const flow = comb ? new Uint8Array((cols + 1) * (rows + 1) * 2) : null
     const p = [],
       ids = []
     for (let j = 0; j <= rows; j++)
       for (let i = 0; i <= cols; i++) {
         const k = p.length / 3
+        if (flow) {
+          flow[k * 2] = Math.round(128 + 122 * Math.sin(tau * i / cols))
+          flow[k * 2 + 1] = Math.round(255 * (comb > 0 ? j / rows : 1 - j / rows))
+        }
         p.push(...sample(i / cols, j / rows, i, j))
         if (i && j) ids.push(k - cols - 2, k - cols - 1, k, k - cols - 2, k, k - 1)
       }
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(p, 3))
     g.setIndex(ids)
-    add(parent, tint, g, shade)
+    add(parent, tint, g, shade, flow)
   }
   function rings(parent, tint, levels, fold = 0, angle = 0, span = tau) {
     panel(
@@ -101,7 +118,10 @@ export function studio(compact = false) {
     )
   }
   // Quadratic tapered locks, with curved flutes and a darker root.
-  function lock(parent, tint, a, b, c, width, depth = width * 0.54, axis = [1, 0, 0]) {
+  function strand(parent, tint, a, b, c, width, depth, axis) {
+    lock(parent, tint, a, b, c, width, depth, axis, 1)
+  }
+  function lock(parent, tint, a, b, c, width, depth = width * 0.54, axis = [1, 0, 0], comb = 0) {
     const start = point(a),
       mid = point(b),
       end = point(c)
@@ -136,6 +156,7 @@ export function studio(compact = false) {
           (k === 2 || k === 8 ? 0.71 : k === 0 || k === 6 ? 1.13 : 1)
         )
       },
+      comb,
     )
   }
   function patch(parent, tint, points, place) {
@@ -151,5 +172,5 @@ export function studio(compact = false) {
     g.setIndex(T.ShapeUtils.triangulateShape(loop, []).flat())
     add(parent, tint, g)
   }
-  return { add, ball, seam, rings, lock, panel, patch, bake }
+  return { add, ball, seam, rings, lock, strand, panel, patch, bake }
 }

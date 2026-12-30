@@ -3,9 +3,9 @@ import * as N from 'three/tsl'
 // Keep the drawn lines attached to a lock as the head turns. Fade fine
 // lines first with projected width, then the broad highlight. The cel band
 // follows a moving view-space highlight, with a softer inner bounce on ink.
-export function hairLight(cloth, base, key) {
-  const u = N.uv().x.negate().sub(1.5)
-  const along = N.uv().y
+export function hairLight(cloth, base, key, flow = N.uv()) {
+  const u = flow.x.negate().sub(1.5)
+  const along = flow.y
   const cross = u.add(N.sin(along.mul(3.1).add(u.mul(4.6))).mul(0.037))
   const weave = cross.mul(33).add(N.sin(cross.mul(12)).mul(0.62))
   const footprint = N.fwidth(cross)
@@ -21,5 +21,5 @@ export function hairLight(cloth, base, key) {
   const tint = N.sqrt(base).mul(0.37).add(N.vec3(0.05, 0.061, 0.086))
   const shadow = N.oneMinus(lines.mul(0.33).add(edge.mul(0.19)))
   const value = cloth.mul(shadow).add(tint.mul(satin).mul(N.smoothstep(-0.3, 0.41, key)))
-  return N.mix(cloth, value, N.step(1, N.uv().x.negate()))
+  return N.mix(cloth, value, N.step(1, flow.x.negate()))
 }

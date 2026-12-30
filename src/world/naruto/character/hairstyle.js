@@ -5,6 +5,7 @@ import { joint, sides, tau } from './sculpt.js'
 export function hairstyle(s, rig, hero, shine) {
   const { head } = rig,
     { hair, role } = hero
+  const lock = role === 'survivor' ? s.strand : s.lock
   const straight = role === 'witness',
     chief = role === 'commander'
   const { sin, cos, abs, PI } = Math
@@ -56,6 +57,7 @@ export function hairstyle(s, rig, hero, shine) {
         return [x + w * sin(tau * u), y, z + d * cos(tau * u)]
       },
       (i) => 0.94 + 0.048 * cos((i % 15) * 3.1),
+      role === 'survivor' ? -1 : 0,
     )
   }
   if (straight) {
@@ -72,7 +74,7 @@ export function hairstyle(s, rig, hero, shine) {
     for (let i = -10; i <= 10; i++) {
       const u = i / 10,
         y = -0.586 + 0.072 * u * u + 0.026 * sin(i * 7)
-      s.lock(
+      lock(
         sway,
         i % 5 ? hair : dark,
         [u * 0.096, 0.112, -0.016],
@@ -81,7 +83,7 @@ export function hairstyle(s, rig, hero, shine) {
         0.024,
         0.014,
       )
-      s.lock(
+      lock(
         sway,
         shine,
         [u * 0.12, 0, -0.072],
@@ -113,7 +115,7 @@ export function hairstyle(s, rig, hero, shine) {
         [0.267, 0.01, 0.016, end - 0.04, x * 0.77],
         [0.291, 0.008, 0.009, 0.049, x * 0.49],
       ])
-      s.lock(
+      lock(
         head,
         shine,
         [x * 0.84, 0.254, end - 0.011],
@@ -133,7 +135,7 @@ export function hairstyle(s, rig, hero, shine) {
         [0.278, 0.01, 0.026, 0.028, k * 0.075],
       ])
       for (let j = 0; j < 4; j++)
-        s.lock(
+        lock(
           head,
           j === 1 ? shine : hair,
           [k * 0.099, 0.221, 0.084],
@@ -148,7 +150,7 @@ export function hairstyle(s, rig, hero, shine) {
       // Two low ties sit below the ears and fan out over the back of the coat.
       for (let i = 0; i < 7; i++) {
         const q = (i - 3) * 0.008
-        s.lock(
+        lock(
           head,
           i % 3 ? hair : shine,
           [k * 0.018, 0.276, -0.039],
@@ -168,7 +170,7 @@ export function hairstyle(s, rig, hero, shine) {
         [-0.051, 0.024, 0.022, -0.028, k * 0.084],
       ])
       for (let i = -2; i <= 2; i++)
-        s.lock(
+        lock(
           sway,
           i === 0 ? shine : hair,
           [k * 0.085, -0.088, -0.055],
@@ -215,11 +217,19 @@ export function hairstyle(s, rig, hero, shine) {
   } else {
     // Fold overlapping arcs into the low bun and wrap a small strand around its base.
     s.ball(head, hair, 0, 0.125, -0.166, 0.098, 0.091, 0.078)
+    // Tuck the ends into a spiral over the axis of the bun.
+    for (let i = 0; i < 7; i++) {
+      const a = i * tau / 7
+      const at = (r, u, z) => [r * sin(a + u), 0.122 + r * cos(a + u), z]
+      lock(head, i % 3 ? 0xd8af68 : hair, at(0.046, 0, -0.212),
+        at(0.041, 0.87, -0.271), at(0.006, 1.88, -0.253),
+        0.015, 0.009, [sin(a), cos(a), 0])
+    }
     for (let i = 0; i < 13; i++) {
       const a = (i * tau) / 13,
         x = sin(a),
         y = cos(a)
-      s.lock(
+      lock(
         head,
         i % 4 ? hair : shine,
         [0.075 * x, 0.125 + 0.067 * y, -0.123],
@@ -233,7 +243,7 @@ export function hairstyle(s, rig, hero, shine) {
     for (const k of sides) {
       for (let i = 0; i < 10; i++) {
         const q = i / 9
-        s.lock(
+        lock(
           head,
           i % 4 ? hair : shine,
           [k * 0.063, 0.275, 0.06 - q * 0.06],
@@ -244,7 +254,13 @@ export function hairstyle(s, rig, hero, shine) {
           [0, 1, 0],
         )
       }
-      s.lock(
+      for (let j = 0; j < 4; j++) {
+        lock(head, j % 2 ? 0xd8ae64 : hair, [k * 0.057, 0.28 - j * 0.017, 0.037],
+          [k * (0.228 - j * 0.004), 0.202 - j * 0.027, -0.052],
+          [k * 0.042, 0.116 + j * 0.009, -0.18],
+          0.008, 0.006, [0, 1, 0])
+      }
+      lock(
         head,
         hair,
         [k * 0.102, 0.209, 0.079],
@@ -273,7 +289,7 @@ export function hairstyle(s, rig, hero, shine) {
       ])
     }
     for (let i = 0; i < 5; i++)
-      s.lock(
+      lock(
         head,
         i === 2 ? shine : hair,
         [0.039, 0.287, 0.059],
@@ -282,7 +298,7 @@ export function hairstyle(s, rig, hero, shine) {
         0.023,
         0.013,
       )
-    s.lock(
+    lock(
       fringe,
       hair,
       [0.043, 0.036, 0.006],
@@ -291,7 +307,7 @@ export function hairstyle(s, rig, hero, shine) {
       0.005,
       0.003,
     )
-    s.lock(
+    lock(
       fringe,
       hair,
       [0.007, 0.034, 0.012],
