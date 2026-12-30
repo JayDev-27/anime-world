@@ -1,6 +1,7 @@
 import { castModel } from '../../../../shared/cast/model.js'
 import { crocodile, enel } from '../../../one-piece/character/intruders.js'
-import { mahito, spirit } from '../../../jujutsu-kaisen/character/visitor.js'
+import { coat, uniform } from './coat.js'
+import { mahito, spirit, stitchedBraid } from '../../../jujutsu-kaisen/character/visitor.js'
 import { jiraiya } from '../sage.js'
 import { gaara } from '../sand-envoy.js'
 import { paths } from './paths.js'
@@ -11,8 +12,12 @@ import { sasori, core, hiruko, third } from './puppets.js'
 
 // Encounter actors are independent of the playable roster. Keep the same
 // skeleton and facial controls through dialogue, a form swap and battle.
+const recruit = {
+  ...mahito, ...uniform, id: 'mahito-coat', hairline: mahito.hairline, neckline: 1452,
+  detail(parts, d) { coat(parts, d); stitchedBraid(parts.h) },
+}
 const figures = [
-  gaara, temari, kankuro, chiyo, ebizo, baki, crocodile, mahito, spirit, sasori, core, hiruko, third,
+  recruit, gaara, temari, kankuro, chiyo, ebizo, baki, crocodile, mahito, spirit, sasori, core, hiruko, third,
   jiraiya, obito(true), obito(false), blackZetsu, whiteZetsu, kisame, konan, nagato(), nagato(true),
   ...paths, enel,
 ]

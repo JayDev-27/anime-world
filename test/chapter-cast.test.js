@@ -5,13 +5,14 @@ import { paths } from '../src/world/naruto/character/canon/paths.js'
 
 test('Story actors keep distinct identities and both stages of each reveal', () => {
   const expected = [
-    'crocodile', 'mahito', 'mahito-spirit', 'sasori-core', 'hiruko', 'third',
+    'crocodile', 'mahito', 'mahito-coat', 'mahito-spirit', 'sasori-core', 'hiruko', 'third',
     'kisame', 'deva', 'asura', 'human', 'animal', 'preta', 'naraka', 'nagato', 'konan',
     'tobi', 'obito', 'black-zetsu', 'white-zetsu', 'enel', 'temari', 'kankuro', 'chiyo', 'ebizo', 'baki',
     'gaara', 'jiraiya', 'sasori', 'nagato-hurt',
   ]
   assert.deepEqual(Object.keys(designs).sort(), expected.sort())
   assert.equal(new Set(paths.map(d => d.id)).size, 6)
+  assert.equal(designs['mahito-coat'].cm, designs.mahito.cm)
   assert.equal(designs.tobi.cm, designs.obito.cm)
   assert.equal(designs.sasori.cm, designs['sasori-core'].cm)
   assert.equal(designs.nagato.cm, designs['nagato-hurt'].cm)

@@ -110,7 +110,7 @@ export function atlas(jump, close, returnToGate) {
   }
   byId('here').innerHTML =
     '<path d="M0 -11L6 6L0 3L-6 6Z" fill="#ffbc19" stroke="#3f2416" stroke-width="1.6"/>'
-  return (open, districts, x, z, yaw, data) => {
+  return (open, districts, x, z, yaw, data, objective) => {
     if (!open) {
       if (modal.open) modal.close()
       return
@@ -135,12 +135,13 @@ export function atlas(jump, close, returnToGate) {
     const state = [
       districts,
       data.stage,
+      objective,
       data.checkpoint,
       data.visited.length,
     ].join()
     if (state === previous) return
     previous = state
-    const target = [1, 6, 5, 7, -1, 6][data.stage]
+    const target = objective ?? [1, 6, 5, 7, -1, 6][data.stage]
     let markup = base
     rows.forEach(({ row, name }, i) => {
       const [, pz, px = 0] = destinations[i]

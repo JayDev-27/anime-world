@@ -12,12 +12,12 @@ export const vulnerable = (a) =>
     a.venue?.lot === 4 ||
     a.venue?.lot === 3 ||
     a.venue?.lot === 1)
-export function structures() {
+export function structures(scriptedSite) {
   const parts = new Map(),
     broken = new Set()
   let revision = 0
   function bind(a, mesh, i) {
-    if (!a || !vulnerable(a)) return
+    if (!a || (!vulnerable(a) && (!scriptedSite || scriptedSite !== a.id))) return
     if (!parts.has(a.id)) parts.set(a.id, [])
     parts.get(a.id).push({ mesh, i })
   }

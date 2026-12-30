@@ -1,6 +1,8 @@
 import { listenRealm } from '../shared/realm-life.js'
 import { relic } from './relic.js'
 import { sites, groundLevel } from '../world/naruto/maps/city.js'
+import { current as currentChapter, heldRings, opens } from './canon/save.js'
+import { checkpoint, books, routeURL } from './canon/route.js'
 import { errands } from './quest.js'
 
 const techniques = {
@@ -19,6 +21,8 @@ const techniques = {
 }
 export function assignments(log, world, camera, menu, list, update, slot) {
   const { data } = log
+  const sequel = currentChapter(slot, data)
+  const chapter = checkpoint(sequel?.id)
   const banner = document.createElement('button')
   banner.id = 'objective'
   menu.prepend(banner)
@@ -147,9 +151,10 @@ export function assignments(log, world, camera, menu, list, update, slot) {
         near = d < 3.6 && Math.abs(ring.position.y - camera.position.y) < 3 ? id : null
       }
     }
-    const progress = data.rings.length + ' / 10 rings'
+    const count = sequel ? heldRings(data, sequel).length : data.rings.length
+    const progress = count + ' / 10 rings'
     const goal = data.rings.includes('leaf')
-      ? 'Konoha stabilized'
+      ? chapter?.title ?? 'Konoha stabilized'
       : data.clue
         ? 'Find the ring · Forest road'
         : 'Memorial Stone or Naka River'
@@ -183,15 +188,24 @@ export function assignments(log, world, camera, menu, list, update, slot) {
       note.textContent = data.legacy
         ? 'Continue from the interrogation with your existing bonds.'
         : data.rings.includes('leaf')
-          ? 'Konoha stabilized. Follow the turquoise markers for remaining assignments.'
+          ? sequel
+            ? 'Konoha stabilized. ' + (count < data.rings.length ? 'The first ring was taken. ' : '') + chapter.title + '.'
+            : 'Konoha stabilized. Travel to the Land of Wind when you’re ready.'
           : goal + '. Approach a gold marker and press I. Turquoise markers indicate side missions.'
       if (!log.saved) note.textContent += ' Session only.'
       report.append(note)
       if (!data.legacy && log.saved && ['male', 'female'].includes(slot)) {
+        if (opens(data)) {
+          const next = document.createElement('a')
+          next.href = routeURL(sequel, slot, new URLSearchParams(location.search))
+          next.textContent = (chapter ? 'Resume' : 'Begin') + ' · ' + books[(chapter?.chapter ?? 2) - 2] + ' ↗'
+          next.style.cssText = 'display:block;color:#ffd795;margin:8px 0;'
+          report.append(next)
+        }
         const link = document.createElement('a')
         link.href = '?realm=sand&traveler=' + slot
         link.style.color = '#ffd795'
-        link.textContent = 'Land of Wind · Investigate the threat to Gaara ↗'
+        link.textContent = 'Hidden Sand · Free roam ↗'
         report.append(link)
       }
       if (!data.legacy)

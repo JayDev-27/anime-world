@@ -10,7 +10,9 @@ import { depart, travelerSlot } from '../shared/realm-gate.js'
 import { realms, realmFromQuery } from '../shared/realm-path.js'
 import { currentWorldTime, menuKey, openWorldClock } from './world-clock.ts'
 import { chapters, chapter, skills, ringIds, errands } from '../story/quest.js'
-import { readCampaign } from '../story/record.ts'
+import { readCampaign, readChapter, chapterSaved, playingChapter } from '../story/record.ts'
+import { books, checkpoint, reached, returned, affinity } from '../story/canon/route.js'
+import { opens, heldRings, resumeRoute } from '../story/canon/save.js'
 import './companion.css'
 
 type Gate = keyof typeof realms
@@ -34,6 +36,12 @@ function overview() {
   const slot = slots.find((s) => s.id === travelerSlot()) ?? slots[0]
   const { index, data } = readCampaign(slot.id)
   const episode = chapter(index)
+  const progress = readChapter(slot.id, data)
+  const next = checkpoint(progress?.id)
+  const chapterName = next ? books[next.chapter - 2] : chapters[episode]
+  const chapterCount = next ? books.length + 1 : chapters.length
+  const position = next?.chapter ?? episode + 1
+  const rings = heldRings(data, progress)
   const gate = currentGate()
   const free = !ui('#mission')
   const ally = allies.find((a) => a.id === activeAlly())
@@ -41,10 +49,10 @@ function overview() {
   const head = `<div class="companion-card">
     <div class="traveler-portrait">${bust(ally?.id ?? slot.id)}<i>${crest(gate)}</i></div>
     <div><h2>${ally?.name ?? slot.name}</h2><p>${realms[gate][0]}</p>
-      <div class="meter-heading">Chapter <span>${episode + 1} / ${chapters.length}</span></div>
-      <meter value="${episode + 1}" min="0" max="${chapters.length}" aria-label="Story chapter"></meter>
-      <div class="meter-heading">Rings <span>${data.rings.length} / ${ringIds.length}</span></div>
-      <div class="ring-track" aria-hidden="true">${ringIds.map((_, i) => `<i class="${i < data.rings.length ? 'lit' : ''}"></i>`).join('')}</div>
+      <div class="meter-heading">Chapter <span>${position} / ${chapterCount}</span></div>
+      <meter value="${position}" min="0" max="${chapterCount}" aria-label="Story chapter"></meter>
+      <div class="meter-heading">Rings <span>${rings.length} / ${ringIds.length}</span></div>
+      <div class="ring-track" aria-hidden="true">${ringIds.map((_, i) => `<i class="${rings.includes(ringIds[i]) ? 'lit' : ''}"></i>`).join('')}</div>
     </div>
   </div>`
   return (
@@ -64,7 +72,7 @@ function overview() {
     ${link('controls', 'Controls')}
     ${link('settings', 'Settings')}
   </div>
-  <div class="companion-foot">${crest('origin')}<div><small>${free ? 'Story progress' : 'Current chapter'}</small><b>${chapters[episode]}</b></div></div>
+  <div class="companion-foot">${crest('origin')}<div><small>${free ? 'Story progress' : 'Current chapter'}</small><b>${chapterName}</b></div></div>
   ${!free ? '<p class="menu-note">Finish the episode to explore the realms.</p>' : ''}`
   )
 }
@@ -72,6 +80,9 @@ function overview() {
 function details(action: string) {
   const log = readCampaign(travelerSlot())
   const { data } = log
+  const progress = readChapter(travelerSlot(), data)
+  const next = checkpoint(progress?.id)
+  const rings = heldRings(data, progress)
   const scene = chapter(log.index)
   const title = (text: string) => `<h2 tabindex="-1">${text}</h2>`
   const item = (name: string, hint: string, lit = false) =>
@@ -92,6 +103,18 @@ function details(action: string) {
     case 'journal':
       return (
         title('Story journal') +
+        (opens(data)
+          ? `<h3>Canon Breaker</h3><ol>${books.map((name, i) => {
+              const done = reached(progress, i ? 'end' : 'border')
+              return item(name, done ? 'Complete' : next?.chapter === 2 + i ? next.title : i ? 'Locked' : 'Available', done)
+            }).join('')}</ol>` +
+            (!playingChapter()
+              ? `<button data-action="story">${next ? 'Continue' : 'Begin'} · ${books[(next?.chapter ?? 2) - 2]}</button>`
+              : '<button data-action="leaf">Return to Konoha</button>') +
+            (progress ? `<h3>Sand affinity</h3><ul>${Object.entries(affinity(progress)).map(([id, rank]) =>
+              item(({ kankuro: 'Kankurō', ebizo: 'Ebizō' } as Record<string, string>)[id] ?? id[0].toUpperCase() + id.slice(1), rank + ' / 3', rank > 0)).join('')}</ul>` : '') +
+            '<h3>Opening episode</h3>'
+          : '') +
         `<ol>${chapters.map((name, i) => item(i > scene ? 'Chapter ' + (i + 1) : name, i < scene || data.step === 'explore' ? 'Complete' : i === scene ? 'Current' : 'Locked', i <= scene)).join('')}</ol>` +
         (data.step === 'explore'
           ? `<h3>Field errands</h3><ul>${Object.entries(errands)
@@ -108,6 +131,7 @@ function details(action: string) {
       const bonds = data.bonds as Record<string, number>
       return (
         title('Techniques') +
+        (reached(progress, 'king') ? `<h3>Dimensional Recall</h3><p>Weaken a displaced visitor and press F to return them home. Native inhabitants cannot be recalled. Visitors returned · ${returned(progress).length}</p>` : '') +
         `<p>Story missions teach temporary forms. Speak with a friend to extend one from 30 to 45 seconds. Everyone is free to play from Characters.</p><ul>${Object.entries(
           skills,
         )
@@ -125,7 +149,7 @@ function details(action: string) {
     case 'rings':
       return (
         title('Dimensional rings') +
-        `<div class="ring-inlay">${ringIds.map((id) => `<span class="${(data.rings as string[]).includes(id) ? 'lit' : ''}">${badge('rings')}</span>`).join('')}</div><h3>${data.rings.length} of ${ringIds.length} collected</h3><p>${data.rings.length ? 'You recovered the first ring on the forest road.' : data.step !== 'explore' ? 'Finish the opening episode to begin your search.' : data.clue ? 'Follow the trail to the forest road.' : 'Check the memorial or the river for the first clue.'}</p>`
+        `<div class="ring-inlay">${ringIds.map((id) => `<span class="${rings.includes(id) ? 'lit' : ''}">${badge('rings')}</span>`).join('')}</div><h3>${rings.length} of ${ringIds.length} collected</h3><p>${reached(progress, 'intruder') ? 'The first ring was taken through a rift. The forest road investigation is complete.' : rings.length ? 'You recovered the first ring on the forest road.' : data.step !== 'explore' ? 'Finish the opening episode to begin your search.' : data.clue ? 'Follow the trail to the forest road.' : 'Check the memorial or the river for the first clue.'}</p>`
       )
     case 'controls': {
       const local: Record<Gate, string[][]> = {
@@ -232,7 +256,7 @@ function details(action: string) {
     case 'leave':
       return (
         title('Return to title?') +
-        `<p>${log.saved ? 'Your story resumes from the last saved step.' : 'This session cannot be saved. Your story progress may be lost.'} Your current free-roam position will be lost.</p><button data-action="back">Keep playing</button><button data-action="exit">Return to title</button>`
+        `<p>${log.saved && chapterSaved() ? 'Your story resumes from the last saved step.' : 'This session cannot be saved. Your story progress may be lost.'} Your current free-roam position will be lost.</p><button data-action="back">Keep playing</button><button data-action="exit">Return to title</button>`
       )
     default:
       return ''
@@ -313,7 +337,7 @@ export function setupCompanion() {
         break
       case 'characters':
         close()
-        openCharacters(!ui('#mission'))
+        openCharacters(!ui('#mission') && !playingChapter())
         break
       case 'clock':
         close()
@@ -331,6 +355,9 @@ export function setupCompanion() {
         else void document.documentElement.requestFullscreen().catch(() => {})
         break
       case 'story':
+        location.assign(resumeRoute(travelerSlot(), new URLSearchParams(location.search)) ?? '?resume=' + travelerSlot())
+        break
+      case 'leaf':
         location.assign('?resume=' + travelerSlot())
         break
       case 'exit':

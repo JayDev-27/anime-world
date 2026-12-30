@@ -57,6 +57,9 @@ function plaid({ t, h, limbs }, d) {
       fore.tube(stitch, [[49 * sin(a), 983, 55 * cos(a)], [53 * sin(a), 1003, 58 * cos(a)]], 1.5, 5)
     }
   }
+  stitchedBraid(h)
+}
+export function stitchedBraid(h) {
   h.tress(blue, [[-54, 62, -64, 49, 43], [-107, -41, -23, 41, 54], [-123, -149, 99, 54, 47],
     [-158, -269, 171, 49, 39], [-114, -382, 157]])
   braid(h, blue, [[-114, -102, 49], [-131, -144, 113], [-147, -198, 159],

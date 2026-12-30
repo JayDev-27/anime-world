@@ -1,3 +1,4 @@
+import { current, continuation } from './canon/save.js'
 import { journal } from './quest.js'
 import { onRealmExit } from '../shared/realm-life.js'
 
@@ -21,3 +22,17 @@ export function readCampaign(slot: string) {
   // until the traveler actually resumes play.
   return journal({ getItem: (key: string) => localStorage.getItem(key), setItem: () => {} }, slot)
 }
+
+type ChapterBook = NonNullable<ReturnType<typeof continuation>>
+let sequel: { slot: string; book: ChapterBook } | undefined
+
+export function trackChapter(slot: string, book: ChapterBook) {
+  sequel = { slot, book }
+  onRealmExit(() => { sequel = undefined })
+}
+
+export function readChapter(slot: string, first: RecordBook['data']) {
+  return sequel?.slot === slot ? sequel.book.data : current(slot, first)
+}
+export const playingChapter = () => !!sequel
+export const chapterSaved = () => sequel?.book.saved ?? true

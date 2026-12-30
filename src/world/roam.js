@@ -129,6 +129,10 @@ function residents(scene, world, folk) {
   }
 }
 export async function roam(world) {
+  const query = new URLSearchParams(location.search)
+  const page = world.id === 'leaf' && query.get('journey') === 'outer' && query.get('canon') === '1'
+    ? (await import('../story/canon/enter.js')).openChapter('rain', query) : null
+  let chapter
   const { stops, half } = world
   const portal = { id: world.id, y: world.floor(world.portal.x, world.portal.z), ...world.portal }
   const landing = emerge(portal)
@@ -275,7 +279,7 @@ export async function roam(world) {
   }
   function interact() {
     const link = interactTarget()
-    if (ride) return
+    if (ride || chapter?.locked || chapter?.battle) return
     if(duel?.start(body)){
       clearInput()
       strikes.stop()
@@ -302,14 +306,15 @@ export async function roam(world) {
   const strikes = combat(scene, {
     open: (u, v) => motion.canEnter(u, v, body.y),
     floor: motion.floor,
-    aim: (range, heading) => duel?.active()?duel.aim(body,heading,range):folk.aim(body, heading, range),
+    aim: (range, heading) => chapter?.battle ? chapter.aim(range, heading) : duel?.active()?duel.aim(body,heading,range):folk.aim(body, heading, range),
     land(attack, point, slot) {
-      if(duel?.active())duel.strike(point,attack.radius,slot)
+      if (chapter?.battle) chapter.land(attack, point, slot)
+      else if(duel?.active())duel.strike(point,attack.radius,slot)
       else folk.strike(point, attack.radius, slot, body, attack)
       impact(scene, point, 'stone', attack.radius > 3)
     },
   })
-  const sight = eyeView({ blocked: () => !panel.hidden })
+  const sight = eyeView({ blocked: () => chapter?.locked || !panel.hidden })
   get('nav').insertBefore(sight.button, get('nav a'))
   let previous
   const markers = atlasPins(stops, half)
@@ -348,6 +353,8 @@ export async function roam(world) {
     return best
   }
   function menu(open) {
+    if (open && page && !chapter?.traveling) return
+    chapter?.suspend(open)
     clearInput()
     panel.hidden = !open
     for (const child of ui.children) if (child !== panel) child.inert = open
@@ -417,6 +424,7 @@ export async function roam(world) {
       }
       return
     }
+    if (!ride && chapter?.key(e)) return
     if (e.code === 'Space') e.preventDefault()
     if (!e.repeat) {
       if (e.code === 'KeyM') {
@@ -425,7 +433,7 @@ export async function roam(world) {
       }
       if (e.code === 'Space') {
         const now = performance.now()
-        toggle = world.fly && now - lastTap <= 320
+        toggle = world.fly && (!chapter || chapter.traveling) && now - lastTap <= 320
         tap = !toggle
         lastTap = toggle ? -Infinity : now
       }
@@ -436,7 +444,7 @@ export async function roam(world) {
   listenRealm('keyup', (e) => keys.delete(e.code))
   listenRealm('blur', clearInput)
   function look(dx, dy) {
-    if (!panel.hidden) return
+    if (chapter?.locked || !panel.hidden) return
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
       tilt + ((dy * 0.004 * preferences.sensitivity) / 100) * (preferences.invert ? -1 : 1),
@@ -444,7 +452,7 @@ export async function roam(world) {
       1.05,
     )
   }
-  touchControls({ canvas, turn: (dx, dy) => look(dx, dy), still: () => !panel.hidden })
+  touchControls({ canvas, turn: (dx, dy) => look(dx, dy), still: () => chapter?.locked || !panel.hidden })
   keyButton(dress(get('#valley-jump'), 'jump', 'jump'), ['Space'])
   const down = get('#descend')
   if (down) keyButton(dress(down, 'down'), ['KeyC'])
@@ -457,7 +465,7 @@ export async function roam(world) {
   }
   captureMouse(canvas, {
     turn: (dx, dy) => look(dx * 0.55, dy * 0.55),
-    blocked: () => !panel.hidden,
+    blocked: () => chapter?.locked || !panel.hidden,
   })
   canvas.onwheel = (e) => {
     distance = clamp(distance + 0.004 * e.deltaY, 2.8, 9)
@@ -477,10 +485,11 @@ export async function roam(world) {
     folk.begin(dt, body)
     if (document.querySelector('dialog[open]')) clearInput()
     if (!firstPerson() && tilt < -0.88) tilt = min(-0.88, tilt + dt * 4)
-    const forward = clamp(keys.has('KeyW') - keys.has('KeyS') + stick.y, -1, 1)
-    const right = clamp(keys.has('KeyD') - keys.has('KeyA') + stick.x, -1, 1)
+    const locked = !!chapter?.locked
+    const forward = locked ? 0 : clamp(keys.has('KeyW') - keys.has('KeyS') + stick.y, -1, 1)
+    const right = locked ? 0 : clamp(keys.has('KeyD') - keys.has('KeyA') + stick.x, -1, 1)
     const swing = strikes.move(dt, {
-      on: !ride && !motion.busy && body.swim < 0.45 && !body.flying,
+      on: !locked && !ride && !motion.busy && body.swim < 0.45 && !body.flying,
       x: body.x,
       y: body.y,
       z: body.z,
@@ -497,7 +506,7 @@ export async function roam(world) {
     }
     const sx = sin(yaw),
       cz = cos(yaw)
-    if(!ride) motion.move(dt, {
+    if(!ride && !locked) motion.move(dt, {
       dx: right * cz - forward * sx,
       dz: -forward * cz - right * sx,
       run: keys.has('ShiftLeft') || keys.has('ShiftRight') || sprinting(),
@@ -573,6 +582,12 @@ export async function roam(world) {
       cut,
     )
 
+    if (chapter) {
+      chapter.suspend(!!ride || !panel.hidden)
+      if (chapter.cutscene) traveler.visible = false
+      else if (!firstPerson() || locked) traveler.visible = true
+      chapter.frame(dt)
+    }
     camera.updateMatrixWorld()
     const tx = Math.round(x / 32) * 32,
       ty = Math.round(y / 32) * 32,
@@ -590,11 +605,11 @@ export async function roam(world) {
     climate?.(body,timeOfDay)
     beam.value.copy(sunDir)
     cull(camera)
-    gate.update(body, dt, panel.hidden && !body.air)
+    gate.update(body, dt, panel.hidden && !body.air && (!chapter || chapter.traveling))
     near = talk(t, dt, body)
     const link = interactTarget()
     const challenge=duel?.prompt(body)
-    const action = ride || duel?.active() ? '' : plain(challenge?'F · '+challenge:link ? 'F · ' + link.label : near ? 'F · Talk to ' + near.name : '')
+    const action = locked || chapter?.nearby || chapter?.battle || ride || duel?.active() ? '' : plain(challenge?'F · '+challenge:link ? 'F · ' + link.label : near ? 'F · Talk to ' + near.name : '')
     ask.hidden = !action
     if (ask.textContent !== action) ask.textContent = action
     const name = max(Math.abs(x), Math.abs(z)) > half
@@ -606,7 +621,8 @@ export async function roam(world) {
       z,
       yaw,
       facing: body.yaw - PI,
-      visible: true,
+      visible: !locked,
+      party: !page,
       radius: body.flying ? 105 : 55,
     })
     particles.step(dt, { x, y: wet ? sea + 0.04 : y, z }, wet ? 'water' : 'stone', !!body.air, {
@@ -635,6 +651,16 @@ export async function roam(world) {
     frame,
     () => !!document.querySelector('dialog[open]') || !panel.hidden,
   )
+  if (page) {
+    const { runChapter } = await import('../story/canon/run.js')
+    chapter = await runChapter(page, {
+      scene, camera, floor: motion.floor,
+      obstructed: (x, z, y) => !motion.canEnter(x, z, y),
+      read: () => ({ x: body.x, y: body.y, z: body.z, yaw, air: body.air > 0, flying: body.flying, busy: motion.busy }),
+      stop() { clearInput(); strikes.stop() },
+      place(p) { place(p.x, p.z, p.yaw, 0.17, p.y) },
+    })
+  }
   const clearStage = await stageParty(scene)
   // Prime already renders the visible materials into the real HDR target.
   // Let that submission finish before enabling play and starting the clock.

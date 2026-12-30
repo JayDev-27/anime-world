@@ -58,7 +58,7 @@ export function obstruction(x, z, y, broken) {
 }
 export function traversal(damage, layout) {
   const { broken } = damage
-  const sample = (x, z, y) => ground(x, z, y, broken)
+  const sample = (x, z, y) => damage.debris?.(x, z) ?? ground(x, z, y, broken)
   const blocked = (x, z, y = 0) =>
     obstruction(x, z, y, broken) || layout.blocked(x, z, y, broken)
   return { sample, blocked, room: (x, y, z) => inside(x, y, z, broken) }

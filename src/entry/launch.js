@@ -13,6 +13,7 @@ import { preloadOpening, showOpening } from './opening.js'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/manrope/latin-500.css'
 import '@fontsource/manrope/latin-700.css'
+import { resumeRoute } from '../story/canon/save.js'
 import '../story/story.css'
 import './hud.css'
 import '../story/dialogue.css'
@@ -132,6 +133,8 @@ function choose(leaf, preview) {
   async function enter() {
     if (entering) return
     entering = true
+    const story = !params.has('rehearse') && resumeRoute(slots[selected].id, params)
+    if (story) return location.assign(story)
     stage.inert = true
     // Stop repeated Enter or movement keys reaching the mission during the fade.
     addEventListener('keydown', (e) => e.stopImmediatePropagation(), { capture: true, signal })

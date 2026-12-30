@@ -1,0 +1,242 @@
+/* Scene framing shares the exploration HUD's warm gold and book face. */
+body[data-chapter] :is(.sand-status, #valley header, #valley footer, #explorer .rail),
+body:is([data-chapter="loading"],[data-chapter="scene"],[data-chapter="result"]) :is(
+  .skills.kit,#explorer,#valley,.sand-tools,.sand-hint,#cursor-tip,.only-touch,.thumb-prompts,.touch-pad
+),
+body[data-chapter="fight"] :is(#compass, #valley #ask, .sand-hint, .thumb-prompts),
+body[data-chapter="field"] :is(#valley #ask, .sand-hint):has(~ #canon .cb-use:not([hidden])),
+body[data-chapter="scene"] :is(#companion-toggle,#preferences-toggle) {
+  display: none !important;
+}
+#canon {
+  --cb-gold: #ffd894;
+  --cb-edge: max(var(--edge, 20px), env(safe-area-inset-top));
+  --cb-border: #f5d79560;
+  --cb-title: Cinzel, Georgia, serif;
+  position: fixed;
+  z-index: 8;
+  inset: 0;
+  pointer-events: none;
+  color: #fff9ee;
+  font: 600 14px/1.45 Manrope, system-ui, sans-serif;
+  text-shadow: 0 1px 4px #05050ade;
+}
+#canon [hidden], #canon[hidden] { display: none !important }
+#canon :is(strong,b,small,p,span,kbd,button,svg,i) { box-sizing: border-box }
+#canon :is(strong,b,small) { display: block }
+#canon p { margin: 0; text-wrap: pretty }
+#canon small {
+  font-size: 11px;
+  color: var(--cb-gold);
+  font-weight: 800;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+#canon button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  width: auto;
+  height: auto;
+  min-height: 40px;
+  white-space: nowrap;
+  padding: .42em 1em;
+  cursor: pointer;
+  border-radius: 999px;
+  border: 1px solid var(--cb-border);
+  background: #141929d9;
+  color: inherit;
+  font: 700 13px/1.4 Manrope, system-ui, sans-serif;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#canon button:is(:hover, :focus-visible), #canon [aria-pressed="true"] {
+  color: #ffdf9f;
+  border-color: var(--cb-gold);
+  background: #302b35;
+}
+#canon svg { width: 1.42em; height: 1.42em; fill: none; stroke: currentColor; stroke-width: 1.5; flex-shrink: 0 }
+#canon kbd { font: 800 12px Manrope,sans-serif; color: #282536; background: #fcf4e7; padding: 2px 6px; border-radius: 4px }
+#canon .cb-cut {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#060610 0%, #0b0a14d1 5%, #0c0e1800 24%, #0c0e1800 52%, #0a0d18c9 81%, #080813 100%);
+  border-block: clamp(8px, 2.65vh, 40px) solid #060610;
+  pointer-events: auto;
+}
+#canon .cb-badge,#canon .cb-cut nav {
+  position: absolute;
+  top: calc(var(--cb-edge) + 2.4vh);
+  display: flex;
+  align-items: center;
+  z-index: 1;
+}
+#canon .cb-badge { left: 3.5vw; gap: 15px; max-width: calc(93vw - 274px) }
+#canon .cb-badge svg { width: 31px; height: 31px; color: var(--cb-gold) }
+#canon .cb-badge b { font: 600 clamp(17px,1.46vw,26px)/1.23 var(--cb-title); margin-top: 5px }
+#canon .cb-cut nav { right: 3.5vw; gap: 9px; top: var(--cb-edge) }
+#canon .cb-cut nav button { min-width: 63px; min-height: 36px; font-size: 12px }
+#canon .cb-cut nav svg + svg { margin-left: -1.35em }
+#canon .cb-sub {
+  position: absolute;
+  left: 50%;
+  bottom: max(2vh, env(safe-area-inset-bottom));
+  translate: -50%;
+  display: flex;
+  flex-direction: column;
+  width: min(93vw, 1040px);
+  align-items: center;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 4px #030308, 0 0 16px #04051a;
+}
+#canon .cb-sub strong { font: 700 clamp(21px,1.93vw,35px)/1.35 var(--cb-title); color: var(--cb-gold) }
+#canon .cb-sub > span {
+  margin: 10px auto 15px;
+  width: min(32vw, 350px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cb-gold), transparent);
+}
+#canon .cb-sub > span::after { display: block; content: ""; background: var(--cb-gold); margin: -3px auto; width: 7px; height: 7px; rotate: 45deg }
+#canon .cb-sub p {
+  line-height: 1.62;
+  font-size: clamp(16px,1.33vw,25px);
+  max-width: 52em;
+  min-height: 3.25em;
+  text-wrap: balance;
+}
+#canon [data-who="thought"] p { color: #edecff; font-style: italic }
+#canon [data-who="ability"] strong { color: #92ffec }
+#canon .cb-sub button { backdrop-filter: none; background: transparent; border: 0; color: var(--cb-gold); font-size: 14px; margin-top: 1.2vh }
+#canon .cb-sub button i { color: #dedee9; font-size: 12px; font-variant-numeric: tabular-nums; font-style: normal; margin-right: .85em }
+#canon .cb-mission {
+  position: absolute;
+  left: var(--cb-edge);
+  top: calc(var(--cb-edge) + var(--map-size) + 18px);
+  width: clamp(222px, 21vw, 324px);
+  background: linear-gradient(106deg,#101728ed,#111829af 79%,#11172570);
+  border-left: 2px solid var(--cb-gold);
+  border-radius: 2px 16px 16px 2px;
+  padding: 11px 17px 13px;
+}
+#canon .cb-row { display: flex; align-items: center; justify-content: space-between; min-height: 35px; gap: 6px }
+#canon .cb-row > div { display: flex; gap: 5px }
+#canon .cb-row button { padding: .32em .8em; min-height: 34px; font-size: 12px }
+#canon .cb-row > div button { width: 35px; padding: 3px }
+#canon .cb-row > div button:first-child svg { rotate: 180deg }
+#canon .cb-row span { display: flex; align-items: center; gap: .54em; font-variant-numeric: tabular-nums; color: var(--cb-gold) }
+#canon .cb-row span i { font-size: 19px; font-weight: 800; line-height: 1; font-style: normal }
+#canon .cb-route strong { font-size: 17px; margin-block: 4px 2px }
+#canon .cb-route p { color: #e4e5ef; font-size: 13px; margin-bottom: 6px }
+#canon .cb-use {
+  position: absolute;
+  left: 50%;
+  bottom: max(13vh, 92px);
+  transform: translateX(-50%);
+  padding: 11px 24px;
+  width: max-content;
+  max-width: 87vw;
+  white-space: normal;
+  font-size: 15px;
+  box-shadow: 0 0 24px #0004, inset 0 0 28px #ac804737;
+  border-color: #ffda93bb;
+}
+#canon .cb-adversary {
+  position: absolute;
+  top: max(1.4vh, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(46vw,640px);
+  text-align: center;
+  background: radial-gradient(ellipse closest-side,#11142ddd 10%,#0e101f7a 70%,transparent 100%);
+  padding: 11px 0;
+  filter: drop-shadow(0 1px 5px #0007);
+}
+#canon .cb-adversary strong { font: 700 clamp(18px,1.62vw,28px) var(--cb-title); margin-block: 3px }
+#canon [role="meter"] { display: block; height: 9px; padding: 1px; background: #131325c7; border: 1px solid #f6cd917c; border-radius: 6px; overflow: hidden }
+#canon [role="meter"] i { display: block; height: 100%; background: linear-gradient(90deg,#c03b38,#ffad69); border-radius: 5px }
+#canon .cb-adversary p { margin: 9px auto; font-size: clamp(12px,1vw,16px); text-wrap: balance }
+#canon .cb-adversary output:not(:empty) {
+  display: inline-block;
+  border-radius: 7px;
+  color: #ffdfae;
+  padding: 5px 13px;
+  background: #2a1722cc;
+  font-size: clamp(12px,1vw,15px);
+  font-variant-numeric: tabular-nums;
+}
+#canon [data-open="yes"] .cb-adversary output:not(:empty) { background: #0c2734e0; color: #bafff8 }
+#canon .cb-life {
+  position: absolute; bottom: max(3.3vh, 30px); left: 50%; transform: translateX(-50%);
+  width: clamp(164px, 22vw, 420px); text-align: center; font-variant-numeric: tabular-nums;
+}
+#canon .cb-life [role="meter"] { margin: 5px 0; border-color: #ebf9ffb0 }
+#canon .cb-life [role="meter"] i { background: linear-gradient(90deg,#25b895,#a0ffd1) }
+#canon .cb-wash { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 8vw 3vw #ff2020 }
+#canon .cb-veil, #canon .cb-result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, #0d142a8f, #090a13ef);
+  pointer-events: auto;
+  text-align: center;
+}
+#canon .cb-veil { background: #101423; animation: cb-in .26s both }
+#canon .cb-veil > div, #canon .cb-result > div { width: min(88vw,640px); max-height: 91vh; overflow: auto; padding: 16px }
+#canon :is(.cb-veil,.cb-result) > div > svg { display: block; margin: 5px auto 14px; color: var(--cb-gold); width: 42px; height: 42px }
+#canon :is(.cb-veil,.cb-result) strong { font: 700 clamp(23px,2.55vw,42px) var(--cb-title); margin-block: .41em }
+#canon .cb-result p { font-size: clamp(15px,1.17vw,19px); line-height: 1.67; line-break: auto; white-space: pre-line }
+#canon .cb-result button { margin-top: 24px; font-size: 15px; min-width: 170px }
+#canon .cb-save { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); color: #ffc586; background: #13111b; padding: 4px 14px; border-radius: 5px; font-size: 11px; width: max-content; max-width: 90vw }
+#canon dialog { pointer-events: auto; color: inherit; width: min(87vw,640px); max-height: 78vh; padding: 0; background: #14182a; border: 1px solid var(--cb-border); border-radius: 16px }
+#canon dialog::backdrop { background: #0a0b1cc5 }
+#canon dialog header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; background: #14182afa; color: var(--cb-gold); font: 600 22px var(--cb-title); border-bottom: 1px solid var(--cb-border) }
+#canon dialog ol { padding: 4px 24px 18px; list-style: none }
+#canon dialog li { margin-top: 1em; line-height: 1.65 }
+#canon dialog li b { color: var(--cb-gold) }
+@keyframes cb-in { from {opacity:0} to {opacity:1} }
+@media (max-width: 940px), (max-height: 620px) {
+  #canon .cb-badge svg, body[data-chapter="fight"] #explorer .map { display: none }
+  #canon .cb-badge { max-width: calc(93vw - 236px) }
+  #canon .cb-cut nav { gap: 4px }
+  #canon .cb-cut nav button { padding: .32em .62em; min-width: 49px }
+  #canon .cb-mission { top: calc(var(--cb-edge) + 110px); width: 212px; padding: 8px 11px }
+  #canon .cb-fight .cb-adversary { width: min(59vw,560px); left: 38% }
+  #canon .cb-adversary p { margin-block: 3px }
+  #canon .cb-route strong { font-size: 15px }
+  #canon .cb-route p { font-size: 12px }
+  #canon .cb-adversary [role="meter"] { height: 7px }
+  #canon .cb-sub { bottom: 4px }
+  #canon .cb-sub p { line-height: 1.4 }
+  #canon .cb-sub > span { margin: 6px auto 9px }
+}
+@media (max-width: 625px) {
+  #canon .cb-badge { top: calc(2.6vh + 14px); max-width: 48vw }
+  #canon .cb-badge small { font-size: 9px; letter-spacing: .11em }
+  #canon .cb-badge b { display: none }
+  #canon .cb-cut nav { top: 9px; gap: 3px }
+  #canon .cb-cut nav button { min-width: 42px; font-size: 11px; min-height: 36px }
+  #canon .cb-sub { width: 92vw }
+  #canon .cb-sub p { font-size: 15px }
+  #canon .cb-fight .cb-adversary { top: 104px; width: 89vw; left: 50% }
+  #canon .cb-mission { top: 128px; width: min(73vw,252px) }
+  #canon .cb-use { bottom: 31vh; max-width: 76vw; padding: 9px 15px; font-size: 14px }
+  #canon .cb-life { bottom: 19vh }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #canon .cb-mission { left: 127px; top: 14px; width: 220px; padding-block: 5px }
+  body[data-chapter="field"] #compass { display: none }
+  #canon .cb-row { min-height: 30px }
+  #canon .cb-route strong { margin: 0; font-size: 13px }
+  #canon .cb-route p, #canon .cb-badge b { display: none }
+  #canon .cb-sub p { font-size: 14px; min-height: 2.94em }
+  #canon .cb-sub strong { font-size: 17px }
+  #canon .cb-sub button { margin: 0; min-height: 31px }
+  #canon .cb-adversary { top: 0; padding-top: 6px }
+  #canon .cb-adversary strong { margin-block: 0; font-size: 16px }
+  #canon .cb-life { bottom: 8px; font-size: 12px }
+  #canon .cb-use { bottom: 18vh }
+}
+@media (prefers-reduced-motion: reduce) { #canon .cb-veil { animation: none } }

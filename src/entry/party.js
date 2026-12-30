@@ -2,6 +2,7 @@ import { bust, drawBusts, onBust } from './busts.js'
 import { activatesControl, listenRealm, onRealmExit } from '../shared/realm-life.js'
 import { travelerSlot } from '../shared/realm-gate.js'
 import { activeAlly, everyone, onParty, party } from '../shared/allies.js'
+import { playingChapter } from '../story/record.ts'
 import { playAs, wings } from '../shared/wayfarer.js'
 
 export const leader = () => activeAlly() ?? travelerSlot()
@@ -44,7 +45,7 @@ export function partyRail(host) {
   host.setAttribute('aria-label', 'Party')
   let shown = ''
   async function choose(id, button) {
-    if (id === leader()) return
+    if (playingChapter() || id === leader()) return
     button.ariaBusy = 'true'
     try {
       await playAs(id)
@@ -105,7 +106,7 @@ export function partyRail(host) {
     if (front && host.contains(front)) button.click()
   })
   // Someone left out of the party cannot stay on the field.
-  if (!party().includes(leader()) && !document.querySelector('#mission'))
+  if (!playingChapter() && !party().includes(leader()) && !document.querySelector('#mission'))
     queueMicrotask(() => playAs(party()[0]))
   return show
 }
