@@ -4,6 +4,7 @@ import { gear as ghoulGear } from '../../world/tokyo-ghoul/character/gear.js'
 import { gear as titanGear } from '../../world/attack-on-titan/character/field-gear.js'
 import { gear as dragonGear } from '../../world/dragon-ball/character/gear.js'
 import { gear as chainsawGear } from '../../world/chainsaw-man/character/gear.js'
+import { gear as soloGear } from '../../world/solo-leveling/character/gear.js'
 import { fighters } from '../cast/techniques.js'
 import { femaleTitan } from '../../world/attack-on-titan/character/annie.js'
 import { guardian } from '../../world/naruto/character/aura.js'
@@ -203,6 +204,7 @@ const builders = {
   ...titanGear.items,
   ...dragonGear.items,
   ...chainsawGear.items,
+  ...soloGear.items,
   kunai,
   shuriken,
   katana: blade(0.86, 0.036, 0.24, 0xd8dbe6),
@@ -238,6 +240,7 @@ export const carried = {
   ...titanGear.bags,
   ...dragonGear.bags,
   ...chainsawGear.bags,
+  ...soloGear.bags,
   male: ['katana-male', 'katana-male', 'golem'],
   female: ['katana-female', 'katana-female'],
   naruto: ['windmill', 'toad'],

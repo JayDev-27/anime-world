@@ -23,7 +23,7 @@ export function staff(hand, c, { cap = gold, rod = 17, length = 837, base = -699
 }
 
 export function sword(t, { s = 1, c = ink, metal = gold, grip = 0x67463a, blade = 0x98bdcf,
-  y = 1002, h = 776, x = 193, z = 11, lean = 0.67, draw = false, guard = 140, gripLength = 238,
+  y = 1002, h = 776, x = 193, z = 11, lean = 0.67, draw = false, empty = false, guard = 140, gripLength = 238,
 } = {}) {
   const at = (u, dx = 0, dz = 0, ...r) => [s * (x + dx - 0.058 * u), y + u * Math.cos(lean) - dz * Math.sin(lean),
     z + u * Math.sin(lean) + dz * Math.cos(lean), ...r]
@@ -37,6 +37,7 @@ export function sword(t, { s = 1, c = ink, metal = gold, grip = 0x67463a, blade 
     along(blade, [at(-h, 0, 0, 1, 1), at(-h + 150, 0, 0, 10, 32), at(0, 0, 0, 12, 44)], 1.8)
     t.tube(pearl, [at(-h), at(-h + 150, 0, 32), at(0, 0, 44)], 3)
   }
+  if (empty) return
   const segment = gripLength / 238
   along(grip, [at(0, 0, 0, 19, 21), at(gripLength, 0, 0, 18, 19)])
   for (let j = 0; j < 8; j++)

@@ -251,7 +251,8 @@ export function castModel(design) {
   animate(0, 0, false)
   const model = {
     id: d.id, name: d.name, cm: d.cm, size, eye, eyeOffset, bounds, actor, rig, clips, portraitDistance, focusZ,
-    tipsOfArms: d.tipsOfArms, grip: d.grip, tip: d.tip, creature: !!d.creature, contact: resources.contact,
+    summons: d.summons,
+    tipsOfArms: d.tipsOfArms, grip: d.grip, dualGrip: d.dualGrip, tip: d.tip, creature: !!d.creature, contact: resources.contact,
     animate, distance: resources.distance, surge: resources.surge, crank: resources.crank, damp: [resources.moisture], dispose: resources.dispose,
     triangles: geometry.index.count / 3,
   }

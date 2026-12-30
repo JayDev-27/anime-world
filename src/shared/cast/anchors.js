@@ -14,8 +14,10 @@ export const mounted = (root) => fitted.get(root)
 export function rollGrip(model, weight = model?.gripWeight) {
   if (!model?.grip || !weight) return
   const [rest, forward] = model.grip
-  const { held } = model.rig.limbs.find((l) => l.s < 0)
-  held.rotation.set(rest + (forward - rest) * weight, 0, 0.25 - 0.16 * weight)
+  for (const { s, held } of model.rig.limbs) {
+    if (s > 0 && !model.dualGrip) continue
+    held.rotation.set(rest + (forward - rest) * weight, 0, -s * (0.25 - 0.16 * weight))
+  }
 }
 
 export function locate(root, shot) {
@@ -28,6 +30,10 @@ export function locate(root, shot) {
     side.foot.getWorldPosition(side.s < 0 ? shot.heel : shot.toe)
     if (side.s < 0 && side.held && model.tip)
       side.held.localToWorld(shot.tip.fromArray(model.tip))
+    if (side.s > 0 && model.dualGrip && shot.otherTip) {
+      const [x, y, z] = model.tip
+      side.held.localToWorld(shot.otherTip.set(-x, y, -z))
+    }
   }
   rig.head.localToWorld(shot.eye.copy(model.eyeOffset))
   if (model.tip && !model.grip) rig.head.localToWorld(shot.tip.fromArray(model.tip))

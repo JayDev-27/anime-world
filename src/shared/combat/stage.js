@@ -1,5 +1,6 @@
 import { Color, Euler, Group, MathUtils, Matrix4, Quaternion, Vector3 } from 'three/webgpu'
 import { locate, mounted, rollGrip } from '../cast/anchors.js'
+import { fighterModel } from '../cast/playable.js'
 import { createAlly } from '../guest.js'
 import { onRealmExit } from '../realm-life.js'
 import { effects } from './effects.js'
@@ -42,6 +43,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   scene.add(root)
   const free = new Map(),
     runs = new Set(),
+    guests = new Map(),
     clones = []
   let camera,
     body,
@@ -75,6 +77,17 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
       clones[i] = { hero, rig: bones(hero.rig) }
     }
     return clones[i]
+  }
+
+  // Summons borrow the already loaded realm library. Keep the two actors
+  // separate from the party so switching, cooldowns and saves stay intact.
+  function summon(id) {
+    if (!guests.has(id)) {
+      const model = fighterModel(id)
+      model.contact.visible = true
+      guests.set(id, { model, rig: bones(model.rig) })
+    }
+    return guests.get(id)
   }
 
   // Build and draw everything a character needs before it is asked for.
@@ -139,6 +152,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
       off: from.clone().setY(from.y + 1.2),
       palms: from.clone().setY(from.y + 1.2),
       tip: from.clone().setY(from.y + 1.9),
+      otherTip: from.clone().setY(from.y + 1.2),
       heel: from.clone(),
       toe: from.clone(),
       scale: 1,
@@ -190,6 +204,14 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
           m.quaternion.slerpQuaternions(hang, m.quaternion, held)
         })
         pieces.at(-1).saber = true
+      },
+      summon(id, t0, t1, draw) {
+        const { model, rig } = summon(id)
+        pieces.push({ t0, t1,
+          start() { root.add(model.actor) },
+          stop() { model.actor.removeFromParent() },
+          draw(u, age, dt) { draw(model, rig, u, age, dt, floor) },
+        })
       },
       clone(i, t0, t1, side, move, late = 0) {
         const { hero, rig } = clone(i)
@@ -268,6 +290,11 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     gain.value = preferences.flashes ? 1 : 0.45
     warm.tick?.()
     const model = body && mounted(body.root)
+    if (traveler && model?.summons) {
+      // Fit one ally per frame while the player is idle, before the release.
+      const next = model.summons.find((id) => !guests.has(id))
+      if (next) summon(next)
+    }
     let active
     if (rollingGrip && (rollingGrip !== model || !runs.size)) resetGrip()
     if (model?.grip || model?.rig?.action || model?.surge || model?.crank)
@@ -315,6 +342,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
           hand(right, s.hand)
           hand(left, s.off)
           s.tip.copy(s.hand)
+          s.otherTip.copy(s.off)
           right.foot.getWorldPosition(s.heel)
           left.foot.getWorldPosition(s.toe)
           body.rig.head.localToWorld(s.eye.set(0, 0.12, 0.06))
@@ -344,8 +372,8 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   function resetGrip() {
     if (!rollingGrip) return
     rollingGrip.gripWeight = 0
-    const { held } = rollingGrip.rig.limbs.find((l) => l.s < 0)
-    held.rotation.set(rollingGrip.grip[0], 0, 0.25)
+    for (const { s, held } of rollingGrip.rig.limbs)
+      if (s < 0 || rollingGrip.dualGrip) held.rotation.set(rollingGrip.grip[0], 0, -s * 0.25)
     rollingGrip = null
   }
   function resetSurge() {
@@ -363,6 +391,8 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   onRealmExit(() => {
     clear()
     for (const one of clones) one?.hero.dispose?.()
+    for (const { model } of guests.values()) model.dispose()
+    guests.clear()
     // Props are normally off-scene in the free pool on exit, so the
     // renderer's scene traversal cannot find their skins or materials.
     const resources = new Set()

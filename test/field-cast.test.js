@@ -115,3 +115,37 @@ for (const gallery of galleries) {
     assert.equal(root.parent, null)
   })
 }
+
+test('Arise borrows two moving shadows and returns them on interruption or exit', async () => {
+  const scene = new Scene()
+  const scope = new globalThis.AbortController()
+  const fx = untilAborted(scope.signal, () => stage(scene, false))
+  const before = party()
+  await prepareFighter('sung-jinwoo')
+  const hero = fighterModel('sung-jinwoo')
+  const body = { root: hero.actor, rig: bones(hero.rig) }
+  const attack = castKits['sung-jinwoo'][4]
+  const view = new PerspectiveCamera()
+  const from = new Vector3(0, 0, 0), to = new Vector3(0, 0, 8)
+  let models
+  for (let i = 0; i < 2; i++) {
+    const run = fx.play(attack, { from, to, yaw: 0, floor: (x) => x < 0 ? 1.2 : 0.3 })
+    fx.draw(attack.wind, view, body)
+    const pair = hero.summons.map((id) => scene.getObjectByName(id))
+    assert.ok(pair[0].position.x < 0 && pair[1].position.x > 0)
+    assert.ok(pair[0].position.y > 1 && pair[1].position.y < 0.6)
+    const z = pair.map((m) => m.position.z)
+    fx.draw(run.hit - run.age, view, body)
+    assert.ok(pair.every((m, j) => m.position.z > z[j]))
+    if (i) assert.ok(pair.every((m, j) => models[j] === m))
+    models = pair
+    fx.clear()
+    assert.ok(pair.every((m) => m.parent === null))
+  }
+  let released = 0
+  for (const m of models) m.getObjectByName('Costume').geometry.addEventListener('dispose', () => released++)
+  scope.abort()
+  assert.equal(released, 2)
+  assert.deepEqual(party(), before)
+  hero.dispose()
+})

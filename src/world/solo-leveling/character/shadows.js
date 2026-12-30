@@ -2,7 +2,7 @@ import { sides } from '../../../shared/cast/sculpt.js'
 import { cape, robe } from '../../../shared/cast/layers.js'
 import { belt, collar } from '../../../shared/cast/tailor.js'
 import { lames, pauldron, knuckles, greave } from '../../../shared/cast/plate.js'
-import { blade, carry } from '../../../shared/cast/arms.js'
+import { blade, bladeGrip, carry } from '../../../shared/cast/arms.js'
 
 const voidBlack = 0x0b0819, armor = 0x191731, rim = 0x383456
 const blue = 0x51daf8, violet = 0xb38cee, flame = 0xc12d40, white = 0xbef7ff
@@ -52,6 +52,14 @@ function knight(parts) {
     [101, 99, 103], [149, 44, 68]], 12)
   h.loft(armor, [[38, 113, 133], [94, 114, 118], [131, 89, 94], [177, 17, 61]], 12)
   h.lock(rim, [[0, 6, 131, 12, 11], [0, 96, 132, 14, 15], [0, 229, 104]])
+  for (let j = -4; j <= 4; j++) {
+    const x = j * 12
+    const y = Math.sin(j * 1.7) * 16
+    h.tress(j % 2 ? 0x98142e : 0xe23948,
+      [[0, 145, 16, 12], [x * 0.86, 237, 16, 19, 12], [x - 23, 283 + y, -121, 16, 13],
+        [x - 120, 172 + y, -351, 13, 9], [x * 0.62 - 284, -3 + y, -473, 12, 6],
+        [-357 + x * 1.17, -70 + y, -429 + x * 0.77]])
+  }
   h.tube(flame, [[0, 133, 23, 19, 27], [0, 217, 19, 58, 26], [-24, 269, -137, 66, 19],
     [-126, 164, -342, 48, 16], [-292, -11, -464, 35, 15], [-376, -68, -396, 5, 7]], 1, 14)
   t.tube(0x8a213a, [[90, 1374, -69, 27, 9], [244, 1367, -199, 33, 13],
@@ -75,6 +83,11 @@ function antKing(parts) {
     [82, 117, 131, 0, -11], [158, 103, 109, 0, -38], [211, 41, 81, 0, -63]], 12)
   h.loft(voidBlack, [[-124, 32, 32, 0, 122], [8, 66, 52, 0, 107], [79, 36, 41, 0, 92]], 10)
   for (const { s, hand } of limbs) {
+    for (let i = 0; i < 5; i++) {
+      const x = s * (42 + i * 14)
+      h.tube(i === 2 ? violet : rim, [[x * 0.43, 184 - i * 14, 5, 3],
+        [x * 0.81, 141 - i * 11, 69 - i * 9, 5], [x, 88 - i * 8, 114 - i * 12, 2]], 1, 7)
+    }
     h.lock(armor, [[s * 51, 124, -59, 38, 35], [s * 117, 227, -95, 24, 28], [s * 183, 316, -44]])
     h.lock(rim, [[s * 66, -112, 98, 13, 27], [s * 104, -53, 116, 31, 23],
       [s * 83, 12, 159, 17, 13], [s * 49, -44, 190]])
@@ -110,7 +123,7 @@ const shadow = {
 export const igris = {
   ...shadow, id: 'igris', name: 'Igris', role: 'Blood-Red Commander · Shadow Knight', cm: 207,
   bulk: 1.14, build: 1.146, leg: 1.06, curlHand: [0.94, 0.69],
-  pose: carry(-1, 0.27), detail: knight,
+  pose: carry(-1, 0.27), detail: knight, equip: { ...bladeGrip, tip: [0, 1.1, 0] },
 }
 export const beru = {
   ...shadow, id: 'beru', name: 'Beru', role: 'Ant King · Jeju Island', cm: 213,
