@@ -3,9 +3,23 @@ import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 const fur = 0xd49957, tan = 0xe6b678, hoof = 0x4a3631, antler = 0x855332
 const ink = 0x241b23, pink = 0xe7747d, blue = 0x37b6cf, white = 0xfffbeb, pants = 0xc5492b
 
-function head(h, old) {
+export function doctorHead(h, old) {
   h.ball(fur, [0, 16, 0], [361, 312, 317], null, 32)
   h.ball(tan, [0, -89, 92], [346, 209, 254], null, 32)
+  for (let i = 0; i < 40; i++) {
+    const a = tau * i / 40
+    const sn = Math.sin(a), cs = Math.cos(a)
+    if (cs > 0.71) continue
+    const r = 36 * Math.sin(i * 1.27)
+    h.tress(tone(fur, 0.94 + 0.071 * Math.cos(i * 2.88)),
+      [[331 * sn, 68, 301 * cs, 34, 21], [361 * sn, -27, 314 * cs, 36, 12],
+        [339 * sn, -103 + 0.42 * r, 299 * cs, 26, 14], [321 * sn, -194 + r, 264 * cs, 3, 2]],
+    [cs, 0, -sn], 7)
+  }
+  for (const s of sides) for (let i = 0; i < 4; i++)
+    h.tress(tone(tan, 0.98 + 0.024 * i), [[s * (221 + i * 29), -82, 256 - i * 32, 22, 8],
+      [s * (249 + i * 24), -127, 262 - i * 32, 19, 11], [s * (246 + i * 29), -196 + i * 13, 233 - i * 38]],
+    [s, 0, -0.64], 7)
   h.ball(0x324780, [0, -47, 343], [41, 27, 24], null, 16)
   h.ball(0x9fb2d2, [-8, -37, 364], [16, 5, 3])
   for (const s of sides) {
@@ -53,7 +67,7 @@ function head(h, old) {
 }
 
 function doctor({ h, pelvis, t, limbs }, d) {
-  head(h, d.old)
+  doctorHead(h, d.old)
   t.loft(fur, [[1381, 81, 78], [1491, 93, 87], [1558, 97, 88]], 16)
   const rings = [[935, 194, 147], [1036, 204, 159], [1195, 172, 142], [1321, 154, 128], [1437, 111, 102]]
   if (d.old) t.loft(fur, rings, 24)

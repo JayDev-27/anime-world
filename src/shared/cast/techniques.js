@@ -11,10 +11,11 @@ import { techniques as solo } from '../../world/solo-leveling/character/techniqu
 import { techniques as jjk } from '../../world/jujutsu-kaisen/character/techniques.js'
 import { techniques as bleach } from '../../world/bleach/character/techniques.js'
 import { techniques as clover } from '../../world/black-clover/character/techniques.js'
+import { techniques as water } from '../../world/one-piece/character/techniques.js'
 
 // Plain cards and move descriptions are independent of meshes and shaders.
 // Only the body of a selected guest and the local residents are constructed.
-const books = { academy, frieren, tempest, alchemy, ghoul, titan, dragon, chainsaw, solo, jjk, bleach, clover }
+const books = { academy, frieren, tempest, alchemy, ghoul, titan, dragon, chainsaw, solo, jjk, bleach, clover, water }
 export const fighters = Object.entries(books).flatMap(([realm, rows]) =>
   rows.map(({ id, name, color, skill, note }) => ({
     id, name, color, skill, note, realm, home: realms[realm][0], hint: 'Plays in free roam',

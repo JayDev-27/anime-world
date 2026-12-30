@@ -557,7 +557,7 @@ export async function roam(world) {
     // Pitch follows the requested angle without driving the camera underground.
     if (tilt < -0.24 && !firstPerson()) target.y += aim * (Math.tan(-tilt) - Math.tan(0.24))
     camera.lookAt(target)
-    strikes.lens(camera)
+    strikes.lens(camera, obstacle)
     sight.apply(
       camera,
       {

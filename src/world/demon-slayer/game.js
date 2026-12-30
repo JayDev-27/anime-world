@@ -730,7 +730,7 @@ export async function explore() {
       target.y += ((focus.y - y) * 0.5 - (room ? 0.64 : 0.35)) * k
     }
     camera.lookAt(target)
-    strikes.lens(camera)
+    strikes.lens(camera, room ? null : obstacle)
     if (!chat.id && !speaking && !duel.state)
       sight.apply(
         camera,

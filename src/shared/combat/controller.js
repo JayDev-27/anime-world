@@ -1,4 +1,6 @@
 import { MathUtils, Vector3 } from 'three'
+import { mounted } from '../cast/anchors.js'
+import { fighterFraming } from './framing.js'
 import { powerOf, recover, skill } from '../../entry/skills.js'
 import { clickAttack } from '../../entry/click.js'
 import { preferences } from '../../entry/settings.js'
@@ -260,6 +262,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
       fly: melee ? 0 : fly,
       floor: () => goal.y,
     })
+    run.staged = true
     const move = moveOf(attack, step)
     cast = {
       slot,
@@ -278,13 +281,15 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     sing(0)
   }
 
-  const wearer = { root: null, rig: null, lift: 0 }
+  const frameFighter = fighterFraming()
+  const wearer = { root: null, rig: null, lift: 0, dt: 0 }
   let source
   function pose(dt, root, rig, camera) {
     if (source !== rig) {
       source = rig
       wearer.rig = bones(rig)
     }
+    wearer.dt = dt
     wearer.root = root
     wearer.lift = 0
     if (cast) {
@@ -335,13 +340,14 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
   }
 
   // A push in while the attack gathers, room for the big ones, and one shake.
-  function lens(camera) {
+  function lens(camera, blocked) {
     if (fx.hiding && wearer.root) {
       wearer.root.visible = false
       hidden = true
     }
     if (lensFov !== camera.fov) pushed = 0
     let next = 0,
+      shoulder = 0,
       rise = 0,
       shake = 0
     if (!preferences.steady)
@@ -356,6 +362,10 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
         const wide = attack.form ? 18 : attack.radius >= 8 ? 15 : attack.radius >= 5 ? 6 : 0
         const out = 1 - Math.min(1, Math.max(0, (age - run.hit) / Math.max(0.5, attack.rest)))
         const eased = out * out * (3 - 2 * out)
+        if (!attack.form && !run.staged) {
+          const activity = MathUtils.smoothstep(age, 0, Math.min(0.39, run.wind * 0.87))
+          shoulder = Math.max(shoulder, activity * eased * (quick ? 0.51 : attack.fly ? 1 : 0.59))
+        }
         if (attack.form) {
           const focus = MathUtils.smoothstep(age, run.wind - 0.18, run.wind + 0.45)
           rise = Math.max(rise, (attack.form === 'colossal' ? 0.36 : 0.23) * focus * eased)
@@ -370,6 +380,9 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
         if (after > 0)
           shake += Math.min(1, attack.radius / 9) * Math.exp(-after * 6) * Math.sin(after * 46)
       }
+    const frame = frameFighter(camera, mounted(wearer.root), wearer.dt, shoulder, preferences.steady, blocked)
+    next += frame.widen
+    rise += frame.tilt
     camera.fov += next - pushed
     pushed = next
     lensFov = camera.fov

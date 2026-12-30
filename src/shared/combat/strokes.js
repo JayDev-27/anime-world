@@ -32,7 +32,7 @@ export function boom(
   s,
   at,
   r,
-  { tone = s.color, edge = '#ffffff', t = s.hit, dirt = 1, dome = 1, crater = 1 } = {},
+  { tone = s.color, edge = '#ffffff', t = s.hit, dirt = 1, dome = 1, crater = 1, flash = 1 } = {},
 ) {
   const lift = (m, y) => m.position.copy(at).setY(at.y + y)
   s.put('glow', t, t + 0.26, (u, _, m, f) => {
@@ -40,7 +40,7 @@ export function boom(
     m.scale.setScalar(r * (1.1 + 1.1 * u))
     s.face(m)
     // A wide blast is seen from inside. It must not hide the character.
-    f.alpha = Math.min(1, 3.4 / r) * (1 - u) ** 2
+    f.alpha = flash * Math.min(1, 3.4 / r) * (1 - u) ** 2
     f.hot = 0.9
     f.tone.set(tone)
   })

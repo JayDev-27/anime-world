@@ -626,7 +626,7 @@ export async function explore() {
     const room = within(x, z)?.room
     if (room && !sky3) camera.position.y = min(camera.position.y, room.y + room.h - 0.28)
     camera.lookAt(target)
-    strikes.lens(camera)
+    strikes.lens(camera, obstacle)
     if (!chat.id && !speaking)
       sight.apply(
         camera,

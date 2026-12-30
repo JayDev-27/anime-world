@@ -467,6 +467,7 @@ export function forms(onActivate) {
           : 4.2
     const sx = Math.sin(yaw),
       sz = Math.cos(yaw)
+    const obstacle = (x, z) => state.roof ? !!state.roof.obstructed?.(x, z) : !open(x, z)
     const distance = state.guided
       ? (arm.boom = settleBoom(arm.boom, reach, dt, reset))
       : glideBoom(
@@ -477,7 +478,7 @@ export function forms(onActivate) {
           sz,
           reach,
           lensRadius(camera),
-          (x, z) => (state.roof ? !!state.roof.obstructed?.(x, z) : !open(x, z)),
+          obstacle,
           dt,
           reset,
         )
@@ -517,7 +518,7 @@ export function forms(onActivate) {
     )
     const near = front ? 1 : clamp((distance - 0.65) / 1.6, 0, 1)
     camera.rotation.x = eyePitch + (computed - eyePitch) * (near * near * (3 - 2 * near))
-    follow.combat?.lens(camera)
+    follow.combat?.lens(camera, state.guided || front || close ? null : obstacle)
     return camera
   }
   // The attacks belong to whoever is on stage.

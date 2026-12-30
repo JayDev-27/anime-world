@@ -40,6 +40,15 @@ const motions = {
   curveBall: technique(0.43, 0.55, 23, 2.95, 'blaze', 'boom'),
   fanPitch: technique(0.73, 0.73, 23, 5.15, 'blaze', 'boom'),
   chainCast: technique(0.76, 0.68, 18, 3.82, 'wire', 'ringsteel'),
+  slingShots: technique(0.22, 0.17, 23, 1.46, 'wire', 'punch'),
+  slingDraw: technique(0.63, 0.36, 29, 3.74, 'wire', 'poof'),
+  slingArc: technique(0.71, 0.79, 24, 5.41, 'wire', 'boom'),
+  airStep: technique(0.78, 0, 10, 3.62, 'jump', 'punch', 7.21, 1.47),
+  hammerHeel: technique(0.91, 0, 8, 4.11, 'whoosh', 'boom', 5.37, 1.31),
+  blueKick: technique(1.07, 0, 9, 5.87, 'blaze', 'thunder', 6.16, 1.44),
+  crossedBloom: technique(0.58, 0.47, 18, 3.08, 'cloth', 'whoosh'),
+  rocketArm: technique(0.51, 0.31, 23, 3.53, 'ringsteel', 'recoil'),
+  surgePalm: technique(0.94, 0.52, 21, 6.11, 'splash', 'boom'),
   beam: technique(0.77, 0.34, 26, 4.2, 'gather', 'boom'),
   grapple: technique(0.61, 0, 10, 2.98, 'wire', 'slash', 7.14, 1.52),
   corkscrew: technique(0.94, 0, 11, 4.15, 'wire', 'ringsteel', 7.61, 1.64),
@@ -93,6 +102,7 @@ const motions = {
 // Click advances through these beats on successive presses. The last step
 // uses a slightly wider accent in both the action and its effect.
 export const chains = {
+  slingShots: ['slingDraw', 'slingArc', 'slingDraw'],
   arrows: ['arrowFast', 'arrowWide', 'longbow'],
   fists: ['jab', 'hook', 'uppercut'],
   palms: ['palm', 'backhand', 'push'],

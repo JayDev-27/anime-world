@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { chain } from '../../../shared/combat/chain.js'
 import { sides, tone, tau } from '../../../shared/cast/sculpt.js'
 import { familiar } from '../../../shared/combat/familiar.js'
 import { feline } from '../../../shared/combat/cat.js'
@@ -35,33 +35,6 @@ const dial = familiar((joint, part) => {
     minute.rotation.z = 1.07 - time * tau
   }
 }, 0x5a3811)
-
-const chain = familiar((joint, part) => {
-  const links = [], axis = joint()
-  for (let i = 0; i < 38; i++) {
-    const link = joint(axis)
-    const p = part(link)
-    p.loop(i % 5 === 0 ? gold : 0xa97849, [0, 0, 0], 97, 375, 22, 'xy', 14, 6)
-    links.push(link)
-  }
-  const point = new Vector3(), step = new Vector3(), up = new Vector3(0, 1, 0)
-  return (length, age, slack) => {
-    point.set(0, 0, 0)
-    for (const [i, link] of links.entries()) {
-      const t = (i + 1) / links.length
-      const r = slack * Math.sin(Math.PI * t)
-      step.set((Math.sin(12 * t - age * 11) - 2.27) * r,
-        r * (0.46 + 0.65 * Math.cos(t * 8.13 - age * 6.47)), length * t)
-      link.position.lerpVectors(point, step, 0.5)
-      step.sub(point)
-      const d = Math.max(0.001, step.length())
-      point.add(step)
-      link.quaternion.setFromUnitVectors(up, step.multiplyScalar(1 / d))
-      link.rotateY(i * Math.PI / 2)
-      link.scale.y = 1.83 * d
-    }
-  }
-}, 0x341c05)
 
 const wing = (night) => familiar((joint, part) => {
   const s = night ? -1 : 1
@@ -147,7 +120,7 @@ const zephyr = craft(({ rod, block, hoop }) => {
 export const gear = {
   items: {
     ...books, 'clover-dial': dial, 'dark-wing': wing(true), 'wind-wing': wing(false),
-    'soul-link': chain, 'water-spear': lance, 'zephyr-edge': zephyr,
+    'soul-link': chain(0xa97849, gold, 0x341c05, -2.27), 'water-spear': lance, 'zephyr-edge': zephyr,
     'flower-face': bud, 'shadow-hoof': hoof, 'thread-cat': feline(0xea1b3e, 0x710917),
   },
   bags: {

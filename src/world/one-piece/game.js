@@ -1424,13 +1424,13 @@ export async function sail() {
       body.bank = boat?.bank ?? 0
       body.flying = flying
       if (facing !== null) body.yaw = facing
-      follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, threshold.passage)
+      const obstacle = follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, threshold.passage)
       avatar(current, body, clock.value)
       view = chase
       previousMode = base
       if (fighting) {
         strikes.pose(dt, avatar.subjects[0], avatar.bones, chase)
-        strikes.lens(chase)
+        strikes.lens(chase, obstacle)
       }
     } else {
       previousMode = mode

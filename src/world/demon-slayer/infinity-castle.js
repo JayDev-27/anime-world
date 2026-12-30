@@ -515,7 +515,7 @@ export async function explore() {
     }
     camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline), z + cz * boom)
     camera.lookAt(target)
-    strikes.lens(camera)
+    strikes.lens(camera, obstacle)
     sight.apply(
       camera,
       { x, y: y + 1.56, z, yaw, pitch: -tilt },

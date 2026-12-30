@@ -1,12 +1,12 @@
 import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
-import { brassPlate } from './pirate-gear.js'
+import { brassPlate, coils } from './pirate-gear.js'
 import { cape } from '../../../shared/cast/layers.js'
 import { ascot } from '../../../shared/cast/accessories.js'
 import { carry } from '../../../shared/cast/arms.js'
 
 const ivory = 0xf7ebcb, ink = 0x18131f, plum = 0x732547, rose = 0xd7506c, straw = 0xf5bd4f
 
-function skull(h, d) {
+export function musicianSkull(h, d) {
   // Keep the eye cavities deep and the individual teeth separated at the
   // corners. The curly outer edge belongs to the head, not the collar.
   h.ball(ink, [0, 53, -53], [181, 170, 155], null, 26)
@@ -14,8 +14,10 @@ function skull(h, d) {
     const a = j * 2.4, y = 1 - (2 * j + 1) / 42, r = Math.sqrt(1 - y * y)
     const x = Math.sin(a) * r, z = Math.cos(a) * r
     if (z > 0.48 && y < 0.42 && Math.abs(x) < 0.59) continue
-    h.ball(tone(ink, 0.91 + 0.24 * Math.cos(j * 4.19)), [x * 158, 51 + 154 * y, z * 143 - 48],
-      [55, 48, 51], null, 10)
+    const center = [x * 158, 51 + 154 * y, z * 143 - 48]
+    const c = tone(ink, 0.93 + 0.19 * Math.cos(j * 4.19))
+    h.ball(c, center, [55, 48, 51], null, 12)
+    coils(h, 0x262335, center, 53, [x, y, z], j, 3)
   }
   h.ball(ivory, [0, 34, 53], [89, 108, 77], null, 24)
   h.loft(ivory, [[-114, 44, 31, 0, 84], [-101, 63, 44, 0, 78], [-34, 71, 51, 0, 77],
@@ -49,7 +51,7 @@ function skull(h, d) {
 }
 
 function musician({ h, t, cloak, limbs, pelvis }, d) {
-  skull(h, d)
+  musicianSkull(h, d)
   cape(cloak, plum, { trim: ivory, lining: 0x685381, hem: 157, width: 428, wind: 51, opening: 1.31 })
   t.loft(rose, [[945, 156, 123], [1119, 132, 98], [1341, 177, 132], [1400, 128, 108]], 24)
   t.loft(ivory, [[1389, 38, 34], [1517, 32, 31]], 12)
@@ -83,14 +85,22 @@ function musician({ h, t, cloak, limbs, pelvis }, d) {
     }
   }
   const p = limbs[0].held
-  p.loft(0x3a262d, [[-734, 11], [-709, 17], [73, 14]], 12)
-  p.tube(straw, [[0, 49, 0], [0, 98, 0], [0, 122, 19], [0, 126, 64], [0, 93, 89], [0, 68, 81]], 15)
+  const dir = d.battle ? -1 : 1
+  if (d.battle) {
+    p.loft(0x7693b5, [[69, 9, 8], [682, 7, 6], [734, 0.51, 0.51]], 9)
+    p.tube(0xe2fbff, [[-7, 69, 3], [-6, 682, 3], [0, 734, 0]], 2.8, 6)
+    p.loft(straw, [[52, 16], [67, 24], [79, 17]], 13)
+    p.loft(0x503445, [[-55, 13], [51, 13]], 12)
+  } else p.loft(0x3a262d, [[-734, 11], [-709, 17], [73, 14]], 12)
+  p.tube(straw, [[0, 49, 0], [0, 98, 0], [0, 122, 19], [0, 126, 64], [0, 93, 89], [0, 68, 81]]
+    .map(([x, y, z]) => [x, y * dir, z]), 15)
 }
 
 const basic = {
   id: 'brook', name: 'Brook', cm: 277, role: 'Musician · Straw Hat Pirates', helmet: true,
   customBody: true, noHands: true, rigidHead: true, build: 0.773, bulk: 0.783, leg: 0.926,
   armOut: 0.125, headSize: 0.876, stance: 0.94, spread: 0.069, portraitDistance: 1.981, focusZ: 71,
+  equip: { grip: [1.18, 2.51], tip: [0, 0.734, 0], pose: carry(-1, 0.78) },
   pose: carry(-1, 0.02), form: 'Top hat', detail: musician,
 }
 export const brook = { ...basic, alternate: { ...basic, id: 'brook-crown', form: 'Crown', crown: true } }

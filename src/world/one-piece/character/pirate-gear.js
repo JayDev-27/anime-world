@@ -41,3 +41,30 @@ export function trousers({ s, thigh, shin }, c, band, trim) {
   thigh.tube(tone(c, 0.76), [[s * 98, 484, 9], [s * 117, 561, 21], [s * 106, 774, 24],
     [s * 91, 928, 19]], 4, 6)
 }
+
+// A tuft curves around the surface of a puff. The two outer tangents
+// change with the normal, including on top of the head and at the nape.
+export function coils(h, c, center, radius, normal, seed, count = 3) {
+  const [x, y, z] = center
+  const [a, b, e] = normal
+  const yaw = Math.atan2(a, e), pitch = Math.atan2(b, Math.hypot(a, e))
+  const ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch)
+  const axis = [sa * cb, sb, ca * cb]
+  for (let i = 0; i < count; i++) {
+    const curve = []
+    const spin = seed * 2.39 + i * tau / count
+    const spread = 0.56 + 0.063 * Math.cos(i * 1.8 + seed)
+    for (let j = 0; j <= 9; j++) {
+      const t = j / 9
+      const angle = spin + t * 6.18
+      const r = (0.41 - t * 0.24) * radius
+      const u = Math.cos(spin) * radius * spread + r * Math.cos(angle)
+      const v = Math.sin(spin) * radius * spread + r * Math.sin(angle)
+      const lift = Math.sqrt(Math.max(0, radius * radius - u * u - v * v)) + radius * 0.076 * Math.sin(Math.PI * t)
+      const width = radius * (0.012 + 0.163 * Math.sin(Math.PI * t) ** 0.68)
+      curve.push([x + lift * axis[0] + u * ca - v * sa * sb,
+        y + lift * axis[1] + v * cb, z + lift * axis[2] - u * sa - v * ca * sb, width, width * 1.14])
+    }
+    h.tress(tone(c, 1.13 + Math.sin(spin) * 0.1), curve, axis, 6)
+  }
+}

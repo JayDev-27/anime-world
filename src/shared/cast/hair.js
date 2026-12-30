@@ -32,6 +32,7 @@ export function hair(p, d) {
   p.link(start, n, polar.length, false)
   p.ball(base, [0, top - 6, -10], [32, 7, 33])
   if (d.surge) p.undercoat(start)
+  if (d.crop) return d.crop(p, d)
   if (!d.flatCrown) crown(p, d, top, tint)
   if (d.coils) curls(p, d, tint)
   else if (spikes) {

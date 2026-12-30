@@ -56,6 +56,7 @@ export function follow(camera, state, body, yaw, pitch, dt, room, vehicle, passa
   const height = Math.max(2.98 - 0.68 * aim, Math.min(room ? 3 : 5.2, point + aim * Math.tan(angle)))
   camera.position.set(x + sx * d, y + height, z + sz * d)
   camera.rotation.set(Math.atan2(Math.min(point, 1.31 + aim * 0.49) - height, aim + 0.1), yaw, 0, 'YXZ')
+  return obstacle
 }
 
 export { blocksView } from '../../../shared/passers.js'

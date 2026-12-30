@@ -71,6 +71,11 @@ async function cast(id) {
   for (const [n, attack] of castKits[id].entries()) {
     const room = await page.evaluate(() => !!window.roamPose)
     const street = castRealm.get(id) === 'chainsaw' ? [-22, 22, 0.075, 0.16] : [0, 36, 0.12, 0.14]
+    if (env.LOCATION && castRealm.get(id) === 'water') {
+      await $('#route').click()
+      await page.getByRole('button', { name: env.LOCATION, exact: true }).click()
+      await page.waitForTimeout(420)
+    }
     if (room) await page.evaluate((position) => window.roamPose(...position), pose || street)
     await page.waitForTimeout(180)
     if (!n) await page.mouse.click(796, 370)

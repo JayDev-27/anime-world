@@ -10,6 +10,8 @@ import { strike, lengthOf } from '../src/shared/combat/poses.js'
 import { activeAlly, party, setParty, setAlly, unlocked } from '../src/shared/allies.js'
 import { untilAborted } from '../src/shared/realm-life.js'
 import { mount, mounted } from '../src/shared/cast/anchors.js'
+import { fighterFraming } from '../src/shared/combat/framing.js'
+import { makeProp } from '../src/shared/combat/props.js'
 
 test('free-roam appearances never create a story bond or enlarge a party', () => {
   const members = fighters.map(({ id }) => id)
@@ -84,6 +86,21 @@ for (const gallery of galleries) {
               assert.ok(Math.abs(strand.y - 1.084 * model.size) < 0.0001, attack.id + ' bow height')
               assert.ok(Math.hypot(strand.x, strand.z) < 0.0001, attack.id + ' bow upright')
               assert.ok(run.release.distanceTo(run.off) < 0.0001, attack.id + ' bow release')
+            }
+            if (i === 3 && run.leftProng) {
+              const width = run.leftProng.distanceTo(run.rightProng)
+              assert.ok(Math.abs(width - 0.246 * model.size) < 0.0001, attack.id + ' sling width')
+              assert.ok(run.release.distanceTo(run.tip) < 0.0001, attack.id + ' sling release')
+            }
+            if (i === 3 && run.jawEdge && !attack.slot && step === 0) {
+              const skin = actor.getObjectByName('Costume')
+              const p = new Vector3()
+              let distance = Infinity
+              for (let k = 0; k < skin.geometry.attributes.position.count; k++) {
+                skin.getVertexPosition(k, p).applyMatrix4(skin.matrixWorld)
+                distance = Math.min(p.distanceTo(run.jawEdge), distance)
+              }
+              assert.ok(distance < 0.002, 'tip must touch the mouth blade, distance ' + distance)
             }
             if (model.otherTip && i === 3) {
               const long = run.hand.distanceTo(run.tip)
@@ -178,4 +195,65 @@ test('Arise borrows two moving shadows and returns them on interruption or exit'
   assert.equal(released, 2)
   assert.deepEqual(party(), before)
   hero.dispose()
+})
+
+test('wide fighters leave room for aim on an open arm without slipping into cover', async () => {
+  await prepareFighter('jinbe')
+  const model = fighterModel('jinbe')
+  const camera = new PerspectiveCamera(58, 16 / 9, 0.029, 280)
+  const frame = fighterFraming()
+  const origin = new Vector3(0, 2.67, 4)
+  const sweep = (strength, steady, obstacle, aspect = 16 / 9) => {
+    camera.aspect = aspect
+    camera.position.copy(origin)
+    camera.lookAt(0, 1.34, 0)
+    return { ...frame(camera, model, 1 / 60, strength, steady, obstacle) }
+  }
+  const clear = () => false
+  try {
+    const idle = sweep(0, false, clear)
+    assert.ok(idle.tilt > 0 && idle.widen > 0 && idle.offset === 0)
+    let previous = 0
+    for (let i = 0; i < 75; i++) {
+      const { offset } = sweep(1, false, clear)
+      assert.ok(offset >= previous && offset <= 2.47)
+      assert.ok(camera.position.distanceTo(origin) <= offset + 0.0001)
+      previous = offset
+    }
+    assert.ok(previous > 2.25)
+    const wall = (x, z) => x > 0.53 && z > 3.2
+    for (let i = 0; i < 20; i++) assert.equal(sweep(1, false, wall).offset, 0)
+    assert.equal(sweep(1, false, (x, z) => z > 1.95 && z < 2.42 && x > 0.13).offset, 0)
+    for (let i = 0; i < 90; i++) sweep(1, false, clear, 0.52)
+    assert.ok(camera.position.x > 0.4 && camera.position.x < 0.83)
+    assert.equal(sweep(1, true, clear).offset, 0)
+    assert.equal(sweep(1, false, undefined).offset, 0)
+    assert.deepEqual(camera.position, origin)
+  } finally { model.dispose() }
+})
+
+test('the growth form keeps both front hooves on the impact plane at different animation phases', () => {
+  const form = makeProp('heavy-hoof')
+  const mesh = form.children.find((m) => m.isSkinnedMesh)
+  const p = new Vector3()
+  const { position, skinIndex } = mesh.geometry.attributes
+  try {
+    for (const t of [0, 0.33, 1.58, 1.73, 3.49]) {
+      const low = [Infinity, Infinity]
+      form.pose(t, 0, 1, 1)
+      form.updateMatrixWorld(true)
+      for (let i = 0; i < position.count; i++) {
+        mesh.getVertexPosition(i, p)
+        assert.ok(p.y >= -0.001, 'ground penetration at ' + t)
+        if (p.z < 2.9 || p.z > 3.65 || !skinIndex.getX(i)) continue
+        const side = p.x < 0 ? 0 : 1
+        low[side] = Math.min(low[side], p.y)
+      }
+      assert.ok(low.every((y) => Math.abs(y) < 0.001), 'impact height ' + low)
+    }
+  } finally {
+    mesh.skeleton.dispose()
+    mesh.geometry.dispose()
+    mesh.material.dispose()
+  }
 })

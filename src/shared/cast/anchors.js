@@ -33,6 +33,14 @@ export function rollGrip(model, weight = model?.gripWeight) {
   }
 }
 
+// Extra sockets belong to the attack. Avoid allocating points for every
+// actor or walking the scene graph in search of a named weapon each frame.
+export function socket(shot, name, on, x, y, z) {
+  shot.sockets ??= []
+  const point = shot[name] = shot.from.clone()
+  shot.sockets.push({ point, on, x, y, z })
+}
+
 export function locate(root, shot) {
   const model = mounted(root)
   if (!model) return false
@@ -51,6 +59,12 @@ export function locate(root, shot) {
       const [x, y, z] = model.tip
       side.held.localToWorld(model.otherTip ? shot.otherTip.fromArray(model.otherTip) : shot.otherTip.set(-x, y, -z))
     }
+  }
+  if (shot.sockets) for (const { point, on, x, y, z } of shot.sockets) {
+    const bone = on === 'head' ? rig.head : rig.limbs.find(l => l.s === on).held
+    // Head details use eye-line coordinates. Held props use the grip
+    // origin. Do not count the head bone's neck-to-eye rise twice.
+    bone.localToWorld(point.set(x, y + (on === 'head' ? model.eyeOffset.y : 0), z))
   }
   rig.head.localToWorld(shot.eye.copy(model.eyeOffset))
   if (model.tip && !model.grip) rig.head.localToWorld(shot.tip.fromArray(model.tip))

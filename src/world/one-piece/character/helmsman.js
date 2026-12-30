@@ -1,3 +1,4 @@
+import { coils } from './pirate-gear.js'
 import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { pearl, ink } from '../../../shared/cast/tailor.js'
 import { cape } from '../../../shared/cast/layers.js'
@@ -18,18 +19,30 @@ function helm({ t, h, skirt, cloak, limbs }, d) {
     h.tube(0x654838, [[s * 69, -17, 64], [s * 89, -21, 49], [s * 108, -5, 23]], 3, 6)
     for (let j = 0; j < 8; j++) {
       const y = 53 - j * 22
-      h.ball(hair, [s * (92 + j * 3), y, -46], [36, 38, 51], null, 13)
+      const at = [s * (92 + j * 3), y, -46]
+      h.ball(hair, at, [36, 38, 51], null, 13)
+      coils(h, 0x2d2337, at, 41, [s, -0.03, 0.71], j, 2)
+      coils(h, 0x211c31, at, 39, [s, -0.13, -0.79], j + 11, 2)
     }
     t.ball(d.skin, [s * 73, 1291, 86], [102, 104, 65], null, 18)
-    h.lock(hair, [[s * 5, -101, 66, 12, 10], [s * 12, -122, 63, 16, 13], [s * 4, -152, 59]])
+    h.tress(hair, [[s * 5, -101, 66, 12, 10], [s * 12, -122, 63, 16, 13], [s * 4, -152, 59]])
   }
   h.ball(hair, [0, -13, -86], [104, 111, 61], null, 21)
   t.loft(sea, [[1321, 103, 94], [1417, 84, 81], [1484, 63, 78]], 23)
   h.ball(sea, [0, -24, 96], [23, 19, 19])
+  for (let j = -5; j <= 5; j++) {
+    const x = j * 16, z = 93 - x * x * 0.0041
+    h.tress(tone(hair, 1.24 + 0.14 * Math.cos(j * 1.81)),
+      [[x, 71, z - 9, 9, 7], [x * 0.83, 108, z - 11, 13, 7],
+        [x * 0.53, 136, 34, 11, 8], [x * 0.18, 157, -31, 3, 3]], [1, 0, -x * 0.005], 7)
+  }
   h.ball(hair, [0, 161, -39], [32, 41, 33])
+  h.loop(0xc59a5c, [0, 164, -39], 33, 35, 5, 'xz')
   for (let i = 0; i < 7; i++) {
     const a = i * tau / 7
-    h.ball(hair, [23 * Math.sin(a), 198 + 23 * Math.cos(a), -57], [22, 25, 28])
+    const at = [23 * Math.sin(a), 198 + 23 * Math.cos(a), -57]
+    h.ball(hair, at, [22, 25, 28])
+    coils(h, 0x292438, at, 27, [Math.sin(a) * 0.53, Math.cos(a) * 0.57, 1], i, 2)
   }
   const fold = { folds: 12, seam: 0.022 }
   t.loft(sea, [[1063, 161, 138], [1196, 195, 147], [1341, 171, 139], [1440, 97, 81]], 28)

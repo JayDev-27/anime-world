@@ -1,4 +1,4 @@
-import { sides, tau } from '../../../shared/cast/sculpt.js'
+import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { pearl, steel } from '../../../shared/cast/tailor.js'
 
 const red = 0xa61c2c, brass = 0xeabb39, dark = 0x232035, cyan = 0x5dbac9, navy = 0x154880
@@ -33,11 +33,19 @@ function mechanical({ h, limbs, t, pelvis }, d) {
   h.tube(steel, [[0, 26, 104, 7, 9], [0, -25, 119, 19, 19],
     [0, -43, 140, 13, 14], [0, -51, 104, 21, 9]], 1, 5)
   h.loft(d.hair, [[79, 114, 124], [137, 101, 124], [159, 72, 97]], 24)
+  for (let i = 0; i < 47; i++) {
+    const a = i * tau / 47, cs = Math.cos(a), sn = Math.sin(a)
+    const rise = 9 * Math.sin(i * 2.489), lean = Math.sin(2.92 * i) * 9
+    h.tress(tone(d.hair, 0.86 + 0.17 * Math.sin(i * 1.72)),
+      [[sn * 108, 76 + rise, cs * 119, 0.7, 0.7], [sn * 109, 121, cs * 126, 11, 9],
+        [sn * 82, 153, cs * 109, 12, 7], [sn * 54 + lean, 172 + rise, cs * 61 - 7]],
+    [cs, 0, -sn], 6)
+  }
   h.loop(dark, [0, 104, 0], 116, 129, 7, 'xz')
   for (const s of sides) {
     h.ball(dark, [s * 44, 108, 119], [44, 22, 13], [0, s * 0.22, s * 0.13])
     h.tube(pearl, [[s * 38, 106, 133], [s * 48, 116, 131]], 2.4)
-    h.lock(d.hair, [[s * 89, 76, 19, 24, 19], [s * 99, -37, 18, 19, 16], [s * 86, -44, 61]])
+    h.tress(d.hair, [[s * 89, 76, 19, 24, 19], [s * 99, -37, 18, 19, 16], [s * 86, -44, 61]])
   }
   t.loft(c, [[933, 137, 136], [1073, 162, 135], [1257, 201, 163], [1360, 204, 143],
     [1400, 137, 97], [1423, 73, 61]], 32)
@@ -83,12 +91,14 @@ function mechanical({ h, limbs, t, pelvis }, d) {
     fore.box(0x448996, [0, 1073, 17], [271, 38, 296], 17)
     fore.box(0x316079, [0, 782, 19], [288, 42, 301], 13)
     star(fore, 0, 926, 181, 118, navy)
+    const wrist = hand.start()
     hand.box(red, [0, -59, 17], [219, 157, 229], 37)
     for (let j = -1.5; j <= 1.5; j++) {
       hand.box(0xb12d32, [s * 8, -126, j * 54 + 13], [222, 99, 49], 19)
       hand.box(0xd65253, [s * 113, -121, j * 54 + 13], [17, 69, 38], 8)
     }
     hand.box(red, [-s * 85, -59, 137], [100, 119, 65], 26)
+    if (d.battle && s < 0) hand.fold(wrist, (x, y, z) => [0.23 * x, 44 + y * 0.084, 0.23 * z])
     thigh.loft(c, [[511, 43, 59], [746, 62, 81], [951, 75, 89]], 16)
     thigh.loft(red, [[745, 76, 91], [894, 91, 101], [971, 79, 88]], 18)
     thigh.loft(0x77a0ba, [[491, 44, 61], [698, 57, 79]], 16)
