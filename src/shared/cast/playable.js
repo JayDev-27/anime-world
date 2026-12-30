@@ -21,7 +21,7 @@ export function prepareFighter(id) {
 // combat gear with the blade, gauntlet or bow already in the hand.
 const armed = new Set([
   'denji', 'roronoa-zoro', 'uryu-ishida', 'yasutora-sado',
-  'choi-jong-in', 'asta',
+  'choi-jong-in', 'asta', 'yuno-grinberryall', 'noelle-silva', 'luck-voltia',
 ])
 export function fighterModel(id) {
   const realm = castRealm.get(id)

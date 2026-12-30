@@ -1,7 +1,8 @@
+import { fringe } from '../../../shared/cast/fringe.js'
 import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { ink, pearl, steel, collar, belt, pleats } from '../../../shared/cast/tailor.js'
 import { gem, studs, spectacles, ascot } from '../../../shared/cast/accessories.js'
-import { sword, carry, earring } from '../../../shared/cast/arms.js'
+import { sword, blade, bladeGrip, carry, earring } from '../../../shared/cast/arms.js'
 import { bandolier, cape, drape, robe, binding } from '../../../shared/cast/layers.js'
 import { sandals } from '../../../shared/cast/eastern.js'
 import { ponytail } from '../../../shared/cast/hair.js'
@@ -40,7 +41,7 @@ function antiMagic(parts, d) {
   bullPin(h, 51, 52, 120, 0.482)
   h.tube(red, [[-104, 49, 76], [-58, 59, 126], [-32, 36, 139], [-11, 56, 137]], 6)
   h.tube(red, [[-68, 31, 121], [-53, 58, 128], [-68, 89, 118]], 5)
-  h.lock(ash, [[-22, 144, 47, 27, 21], [8, 193, 28, 17, 16], [-24, 261, -13]])
+  h.tress(ash, [[-22, 144, 47, 27, 21], [8, 193, 28, 17, 16], [-24, 261, -13]])
   for (const { arm, shin, fore } of limbs) {
     shin.loft(denim, [[354, 66, 81], [377, 84, 92], [449, 86, 101], [532, 89, 107]], 18)
     shin.loft(0x293448, [[336, 76, 85], [382, 82, 98]], 22)
@@ -50,7 +51,7 @@ function antiMagic(parts, d) {
   }
   if (!d.drawn) return
   iron(limbs[0].held)
-  grimoire(extensions[0], 0x291c26, red, 5)
+  if (!d.battle) grimoire(extensions[0], 0x291c26, red, 5)
 }
 
 function breeze({ t, h, cloak, limbs, skirt, extensions }, d) {
@@ -74,8 +75,8 @@ function breeze({ t, h, cloak, limbs, skirt, extensions }, d) {
     [253, 1220, 57, 97, 71], [292, 1106, -29, 86, 115]], 1, 13)
   sunPin(t, -105, 1331, 134, 0.8)
   gem(t, 0x3b9189, [0, 1361, 136], 18)
-  h.lock(ink, [[-13, 105, 6, 33, 34], [42, 176, -19, 29, 22], [13, 253, -28]])
-  if (d.wind) grimoire(extensions[0], 0x3c775a, 0xbbf796, 4)
+  h.tress(ink, [[-13, 105, 6, 33, 34], [42, 176, -19, 29, 22], [13, 253, -28]])
+  if (d.wind && !d.battle) grimoire(extensions[0], 0x3c775a, 0xbbf796, 4)
 }
 
 function sea(parts, d) {
@@ -132,13 +133,17 @@ function darkness({ h, t, cloak, limbs, skirt }, d) {
   folio(t, leather, -1)
   belt(t, 0x342824, steel, 1024, 101, 167, 115)
   belt(skirt, 0x785130, brass, 914, 58, 181, 123)
-  if (!d.seated) sword(t, { c: ink, x: 178, z: 135, y: 982, h: 834, lean: 1.24, guard: 72, grip: 0x735641, metal: brass })
+  if (d.battle) blade(limbs[0].held, { grip: 0x735641, trim: brass, length: 834, width: 26, swept: 51, guard: 72, dir: 1 })
+  if (!d.seated) sword(t, { empty: d.battle, c: ink, x: 178, z: 135, y: 982, h: 834, lean: 1.24, guard: 72, grip: 0x735641, metal: brass })
   for (const { fore, shin } of limbs) {
     fore.loft(leather, [[792, 48, 54], [866, 52, 61]], 16)
     for (const j of [334, 411]) shin.loft(0x28242b, [[j, 79, 99], [j + 39, 83, 98]], 21)
     shin.box(steel, [0, 356, 96], [44, 31, 13], 3)
   }
-  h.lock(0x21202c, [[-17, 119, 77, 18, 16], [-21, 41, 116, 17, 8], [-24, 2, 108]])
+  for (const s of sides)
+    h.tress(0x242336, [[s * 31, 114, 61, 19, 17], [s * 43, 77, 102, 16, 11],
+      [s * 52 + 5, 41, 102, 11, 7], [s * 36, 26, 104]])
+  h.tress(0x21202c, [[-17, 119, 77, 18, 16], [-21, 41, 116, 17, 8], [-24, 2, 108]])
 }
 
 function thunder(parts, d) {
@@ -171,8 +176,14 @@ function fire(parts, d) {
   spectacles(h, 0x929099, { width: 26, radius: 2.8, height: 14, lens: 0x322245 })
   for (let i = 0; i < 9; i++) {
     const z = 109 - i * 27
-    h.lock(0x191522, [[0, 69, z, 28, 28], [4, 142 + 32 * Math.cos(i * 0.53), z - 12, 26, 28],
+    h.tress(0x191522, [[0, 69, z, 28, 28], [4, 142 + 32 * Math.cos(i * 0.53), z - 12, 26, 28],
       [0, 224 + 39 * Math.cos(i * 0.48), z - 52]])
+    for (const s of sides) {
+      const peak = 215 + 33 * Math.cos(i * 0.47) + s * 12 * Math.cos(i * 2.3)
+      h.tress(tone(0x2c253a, 0.77 + 0.37 * Math.cos(4.78 * i + s)),
+        [[s * 19, 93, z - 4, 11, 16], [s * 24, 146 + 16 * Math.cos(i), z - 13, 14, 19],
+          [s * 15, peak - 44, z - 34, 7, 14], [s * (3 + i % 3), peak, z - 61]], [0, 0, 1])
+    }
   }
   for (const { s, fore } of limbs) {
     earring(h, s, brass, { drop: 12 })
@@ -195,7 +206,7 @@ function flora(parts, d) {
       stripe: i === 2 ? brass : 0xbc9683, band: 8, fold: 14, depth: 0.074 })
   folio(t, leather, 1, 0x567848)
   for (const { s, fore, thigh } of limbs) {
-    h.lock(d.hair, [[s * 84, 87, 11, 21, 24], [s * 119, -60, 4, 27, 26], [s * 96, -147, 54, 25, 21],
+    h.tress(d.hair, [[s * 84, 87, 11, 21, 24], [s * 119, -60, 4, 27, 26], [s * 96, -147, 54, 25, 21],
       [s * 129, -221, 47, 15, 14], [s * 158, -211, 29]])
     fore.loft(linen, [[824, 61, 75], [908, 72, 87], [1038, 73, 78]], 20, { folds: 8, seam: 0.057 })
     fore.loft(brass, [[780, 51, 61], [838, 62, 71]], 18)
@@ -227,7 +238,7 @@ function time({ t, h, cloak, skirt, limbs }) {
     [0, 1124, 149, 24, 23]], 1, 15)
   sunPin(t, 72, 1325, 224)
   gem(t, 0x397190, [72, 1325, 237], 23)
-  h.lock(0xc09862, [[-33, 101, 59, 27, 18], [-46, 61, 91, 20, 18], [-71, -22, 92]])
+  h.tress(0xc09862, [[-33, 101, 59, 27, 18], [-46, 61, 91, 20, 18], [-71, -22, 92]])
 }
 
 function night({ h, t, cloak, limbs }, d) {
@@ -282,7 +293,7 @@ function hoveringBook(rig, { breath, stride }) {
 const armed = carry(-1, 0.31)
 const asta = {
   id: 'asta', name: 'Asta', role: 'Anti Magic · Black Bulls', cm: 155,
-  hair: ash, skin: 0xf1b085, hairline: 68, length: 57, spikes: 73, volume: 1.047, fringe: 'none',
+  hair: ash, skin: 0xf1b085, hairline: 68, length: 57, spikes: 68, sweep: 0.27, shards: true, volume: 1.047, fringe: 'none',
   build: 1.14, armOut: 0.137, bulk: 1.17, headSize: 1.053, jaw: 1.041, chin: 0.971, stance: 1.09,
   face: { iris: 0x399856, width: 26, size: 10.7, height: 12, tilt: 0.222, browY: 19,
     brows: 0x514a3d, brow: 5.2, fierce: 0.096, teeth: 7, mouth: 29, smile: 8 },
@@ -291,13 +302,25 @@ const asta = {
 }
 const yuno = {
   id: 'yuno-grinberryall', name: 'Yuno Grinberryall', role: 'Wind Magic · Golden Dawn', cm: 172,
-  hair: 0x161626, skin: 0xffdaba, part: -17, length: 113, sweep: 0.186, bangY: 5, spikes: 38, curl: 18,
+  bangs: fringe(-17, [
+    [-102, -51, 23, 19], [-91, -14, 11, 17], [-66, 2, 26, 19], [-51, 19, 13, 16],
+    [-27, 4, 7, 14], [-17, 21, -8, 17], [3, 18, -19, 21], [17, -31, -23, 15],
+    [34, 16, 6, 17], [60, 6, -17, 19], [66, 16, 9, 13], [94, -18, -29, 21],
+    [99, -102, -11, 17],
+  ]),
+  hair: 0x161626, skin: 0xffdaba, part: -17, length: 113, sweep: 0.186, bangY: 5, spikes: 29, shards: true, curl: 18,
   jaw: 0.943, chin: 1.066, headWidth: 0.928, build: 0.951, leg: 0.965, armOut: 0.124,
   face: { iris: 0x9b7737, width: 23.7, size: 8.5, height: 9.4, brow: 3.5, tilt: 0.192, smile: -1, mouth: 18 },
   top: oxblood, sleeves: linen, pants: linen, shoe: dark, bootY: 461, detail: breeze, form: 'Golden Dawn',
 }
 const noelle = {
   id: 'noelle-silva', name: 'Noelle Silva', role: 'Water Magic · Black Bulls', cm: 161,
+  bangs: fringe(-4, [
+    [-102, -69, 13, 17], [-94, -16, 13, 16], [-78, 5, 2, 11], [-68, 15, 12, 13],
+    [-51, 7, 21, 15], [-30, 10, 4, 18], [-23, 12, 0, 13], [-7, 21, 2, 15],
+    [7, 14, -4, 17], [26, 18, -5, 11], [36, 7, 4, 13], [55, 10, -13, 16],
+    [66, 13, -7, 14], [82, 2, -14, 13], [93, -33, -12, 13], [107, -81, -9, 18],
+  ]),
   body: 'f', hair: 0xd6d6e7, length: 102, part: -9, fringe: 'straight', bangY: 7, skin: 0xffd8bd,
   volume: 1.032, headWidth: 0.954, chin: 0.966, leg: 0.896, armOut: 0.129,
   face: { iris: 0xb35289, width: 26, size: 12.4, height: 12.4, tilt: 0.199, lashes: true,
@@ -306,7 +329,12 @@ const noelle = {
 }
 const luck = {
   id: 'luck-voltia', name: 'Luck Voltia', role: 'Lightning Magic · Black Bulls', cm: 167,
-  hair: straw, length: 89, fringe: 'layered', sweep: 0.32, spikes: 39, wave: 0.43, skin: 0xffd3ad,
+  bangs: fringe(14, [
+    [-101, -31, 6, 17], [-88, 4, 8, 14], [-75, -15, 3, 21], [-59, 11, 16, 19],
+    [-28, -6, -8, 17], [-11, 2, -19, 18], [3, 11, -11, 13], [19, -12, -13, 23],
+    [32, 9, -7, 15], [60, 4, -25, 19], [81, 1, -19, 20], [102, -41, -31, 15],
+  ]),
+  hair: straw, length: 89, fringe: 'layered', sweep: 0.32, spikes: 31, shards: true, wave: 0.43, skin: 0xffd3ad,
   chin: 0.96, headSize: 1.053, headWidth: 0.971, jaw: 0.923, build: 0.937, leg: 0.904, armOut: 0.112,
   face: { iris: 0x369cc1, width: 26, size: 9.3, height: 13.9, brow: 2.9, browY: 23, tilt: 0.023,
     smile: 11, teeth: 10, mouth: 30, brows: 0x805934 }, top: mint, pants: 0x2b4b50, shoe: 0x704137,
@@ -314,6 +342,11 @@ const luck = {
 }
 const vanessa = {
   id: 'vanessa-enoteca', name: 'Vanessa Enoteca', role: 'Thread Magic · Black Bulls', cm: 170, body: 'f',
+  bangs: fringe(-26, [
+    [-94, -89, -2, 17], [-74, -1, 4, 13], [-58, 16, 21, 18], [-39, 21, 8, 15],
+    [-17, 39, -13, 16], [14, 44, -29, 18], [61, 28, -42, 23], [87, 7, -45, 17],
+    [101, -41, -22, 18],
+  ]),
   hair: 0xda8195, length: 433, sideStart: 1.091, part: -32, sweep: 0.642, fringe: 'parted', wave: 1.34,
   volume: 1.139, skin: 0xf7caaf, jaw: 0.961, chin: 1.069, nose: 1.089, build: 0.924, armOut: 0.131,
   face: { iris: 0x8e6293, width: 27, size: 10.4, height: 10, tilt: 0.196, lashes: true, lash: 3.3,
@@ -322,7 +355,7 @@ const vanessa = {
 }
 
 export const cast = [
-  { ...asta, alternate: { ...asta, id: 'asta-iron', drawn: true, form: 'Demon-Slayer Sword',
+  { ...asta, alternate: { ...asta, id: 'asta-iron', drawn: true, equip: { grip: [0.71, 2.43], tip: [0, 1.511, 0] }, form: 'Demon-Slayer Sword',
     anchors: [[454, 1207, 207]], curlHand: [0.94, 0.51],
     pose(rig, state) { armed(rig, state); rig.limbs[0].held.rotation.z -= 0.27; hoveringBook(rig, state) } } },
   { ...yuno, alternate: { ...yuno, id: 'yuno-wind', form: 'Four-leaf grimoire', wind: true,
@@ -330,8 +363,8 @@ export const cast = [
   { ...noelle, alternate: { ...noelle, id: 'noelle-armor', form: 'Valkyrie dress',
     armor: true, top: 0x83bddf, sleeves: 0x5c8caa, pants: 0xb0d8ea, shoe: 0x679ebf } },
   {
-    id: 'yami-sukehiro', name: 'Yami Sukehiro', role: 'Captain · Black Bulls', cm: 183,
-    hair: 0x1c1b22, skin: 0xd59870, hairline: 76, length: 89, spikes: 45, fringe: 'none', sideStart: 1.64,
+    id: 'yami-sukehiro', equip: { ...bladeGrip, tip: [0.042, 0.968, 0.029] }, name: 'Yami Sukehiro', role: 'Captain · Black Bulls', cm: 183,
+    hair: 0x1c1b22, skin: 0xd59870, hairline: 76, length: 89, spikes: 49, shards: true, sweep: -0.63, fringe: 'none', sideStart: 1.64,
     chin: 1.15, nose: 1.32, jaw: 1.172, headWidth: 1.048, build: 1.278, depth: 1.212, bulk: 1.372,
     stance: 1.156, spread: 0.109, armOut: 0.148, athletic: 1.297, curlHand: 0.579,
     face: { iris: 0x524a43, width: 23, size: 6.5, height: 7.6, tilt: 0.167, browY: 17,
@@ -355,6 +388,12 @@ export const cast = [
   },
   {
     id: 'mimosa-vermillion', name: 'Mimosa Vermillion', role: 'Plant Magic · Golden Dawn', cm: 158,
+    bangs: fringe(10, [
+      [-104, -117, 5, 21], [-82, -53, 3, 25], [-69, 17, 12, 18], [-54, 14, 9, 14],
+      [-31, 19, 9, 22], [-22, 18, 16, 16], [6, 22, 11, 19], [19, 19, 3, 18],
+      [41, 17, 14, 19], [59, 19, -3, 19], [76, 10, -3, 18], [85, -36, 2, 23],
+      [104, -93, -1, 16],
+    ]),
     body: 'f', skin: 0xffd9b9, hair: 0xdb8835, length: 435, part: 9, wave: 1.26, curl: 53, fringe: 'straight',
     bangY: 13, volume: 1.134, jaw: 0.953, headSize: 1.064, armOut: 0.148,
     face: { iris: 0x84a142, width: 26, height: 13.3, size: 13.4, lashes: true, tilt: 0.07,
@@ -364,6 +403,11 @@ export const cast = [
   },
   {
     id: 'julius-novachrono', name: 'Julius Novachrono', role: 'Wizard King · Clover Kingdom', cm: 180,
+    bangs: fringe(32, [
+      [-94, -19, 16, 18], [-71, 1, 27, 19], [-53, 28, 36, 17], [-42, 36, 51, 20],
+      [-24, 37, 37, 18], [-12, 57, 32, 18], [19, 51, 8, 16], [49, 48, -14, 17],
+      [66, 28, -18, 17], [84, -2, -31, 19], [98, -36, -21, 16],
+    ]),
     hair: 0xc4a06c, skin: 0xf5c395, length: 86, sweep: 0.62, part: 32, fringe: 'parted',
     chin: 1.087, jaw: 1.061, nose: 1.139, build: 1.079, armOut: 0.181,
     face: { iris: 0x765097, width: 24.6, size: 8.9, height: 9.6, browY: 19, brows: 0x725033,
@@ -375,6 +419,11 @@ export const cast = [
   },
   {
     id: 'nacht-faust', name: 'Nacht Faust', role: 'Vice-captain · Black Bulls', cm: 180,
+    bangs: fringe(4, [
+      [-94, -71, 13, 16], [-84, -14, 8, 18], [-61, 7, 2, 18], [-44, 6, 3, 17],
+      [-29, 4, -2, 15], [-11, -2, 6, 15], [6, 8, 3, 16], [27, 5, 3, 14],
+      [39, 4, -3, 14], [56, 6, -4, 14], [79, 5, -16, 18], [89, -53, -12, 19],
+    ]),
     hair: 0x11111e, skin: 0xf6d5bc, length: 106, part: 2, bangY: -3, fringe: 'straight',
     headWidth: 0.905, jaw: 0.927, chin: 1.06, build: 0.913, bulk: 0.908, leg: 0.925,
     face: { iris: 0x718395, height: 8.8, size: 8.2, width: 23.4, tilt: 0.013, browY: 17,

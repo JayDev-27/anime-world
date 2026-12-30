@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Vector3 } from 'three/webgpu'
-import { occupants, speakers } from '../src/world/black-clover/character/townsfolk.js'
-import { squadKey, squadModel } from '../src/world/black-clover/character/squad-model.js'
+import { MeshBasicMaterial, Scene, Vector3 } from 'three/webgpu'
+import { bystanders } from '../src/shared/combat/bystanders.js'
+import { activeAlly, setAlly } from '../src/shared/allies.js'
+import { occupants, speakers, townsfolk } from '../src/world/black-clover/character/townsfolk.js'
+import { squadKey, squadMember, squadModel } from '../src/world/black-clover/character/squad-model.js'
 import { strike } from '../src/world/black-clover/character/poses.js'
 import { cast } from '../src/world/black-clover/character/reference-cast.js'
 import { wordsOf } from '../src/world/black-clover/character/words.js'
@@ -64,5 +66,40 @@ test('hands, toes and seated feet meet the floor in the hideout', () => {
       for (const value of lowest) assert.ok(Math.abs(value) < 0.01, id + ' floor gap ' + value)
     }
     one.dispose()
+  }
+})
+
+test('choosing a squad member vacates just that post and restores the same resident on return', () => {
+  const scene = new Scene(), material = new MeshBasicMaterial()
+  const folk = bystanders(), town = townsfolk(scene, folk, material)
+  const before = activeAlly()
+  try {
+    setAlly(null)
+    let t = 0
+    for (const { id } of [...speakers, ...occupants()].filter((s) => squadKey(s.id))) {
+      const player = town.at(id)
+      const visit = () => {
+        folk.begin(1 / 60, player)
+        town.update(t += 1 / 60, 1 / 60, player)
+      }
+      const hero = squadMember(id)
+      visit()
+      const resident = scene.getObjectByName(hero)
+      assert.ok(resident?.parent.visible, hero + ' arrived')
+      assert.equal(town.near, id)
+      assert.equal(setAlly(hero), hero)
+      visit()
+      assert.equal(resident.parent.visible, false)
+      assert.notEqual(town.near, id)
+      setAlly(null)
+      visit()
+      assert.equal(town.near, id)
+      assert.equal(resident.parent.visible, true)
+      assert.equal(scene.getObjectByName(hero), resident)
+    }
+  } finally {
+    setAlly(before)
+    town.dispose()
+    material.dispose()
   }
 })

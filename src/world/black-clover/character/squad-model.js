@@ -5,6 +5,7 @@ import { cast } from './reference-cast.js'
 // The town uses short dialogue keys. Keep them separate from gallery
 // identities and shared crowd styles, including for the two new posts.
 const models = new Map(cast.map((d) => [d.id.split('-')[0], d]))
+export const squadMember = (id) => models.get(id)?.id
 export const squadKey = (id) => models.has(id) ? 'squad:' + id : undefined
 
 // Solve the two segments against the floor. These elbows and wrists

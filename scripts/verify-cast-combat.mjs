@@ -1,6 +1,7 @@
 /* global window,document,sessionStorage,localStorage */
 import { chromium } from './chrome.mjs'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { Buffer } from 'node:buffer'
 import { env } from 'node:process'
 import console from 'node:console'
 import assert from 'node:assert/strict'
@@ -85,13 +86,25 @@ async function cast(id) {
     // On a heavy map a second of wall time can represent less than a second
     // of gameplay. Follow the real cooldown clock for the release capture.
     const flight = attack.wind + attack.fly * 0.69
-    if (n) await page.waitForFunction(({ key, progress }) => {
+    if (n && env.CANVAS) {
+      // Read the frame at presentation, before the compositor queues
+      // another frame. Use only for appearance checks, never timing.
+      const frame = await page.waitForFunction(({ key, progress }) => {
+        const el = document.querySelector('[data-attack="' + key + '"]')
+        const ready = Number(el?.style.getPropertyValue('--ready'))
+        if (ready < progress || ready >= 1) return false
+        return document.querySelector('body > canvas').toDataURL('image/jpeg', 0.94)
+      }, { key: attack.id, progress: flight / attack.cool })
+      const data = await frame.jsonValue()
+      await frame.dispose()
+      await writeFile(output + '/' + attack.id + '.jpg', Buffer.from(data.split(',')[1], 'base64'))
+    } else if (n) await page.waitForFunction(({ key, progress }) => {
       const el = document.querySelector('[data-attack="' + key + '"]')
       const ready = Number(el?.style.getPropertyValue('--ready'))
       return ready >= progress && ready < 1
     }, { key: attack.id, progress: Math.max(0.01, (flight - 0.056) / attack.cool) })
     else await page.waitForTimeout(Math.round(flight * 1000) - lead)
-    await shot(attack.id)
+    if (!n || !env.CANVAS) await shot(attack.id)
     if (room) await page.waitForFunction(() => !window.roamStats().casting)
     await page.waitForTimeout(810)
     console.log('cast', attack.id)

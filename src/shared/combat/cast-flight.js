@@ -8,7 +8,7 @@ const a = new Vector3(), b = new Vector3(), c = new Vector3()
 // physical point on the release frame even if the original arm has recovered.
 export function converge(s, { tone = s.color, count = 6, radius = 2.87, size = 0.26, high = 0.94,
   origin = effectHand(s), from = s.wind, end = s.hit, lift = 1.15, delay = 0.16, twist = 0,
-  orbit = 0, tail = true, kind = 'orb' } = {}) {
+  orbit = 0, tail = true, kind = 'orb', edge } = {}) {
   for (let i = 0; i < count; i++) {
     const a0 = 2 * pi * (i + 0.33) / count
     const start = from + delay * (end - from) * (i % 4) / 3
@@ -31,6 +31,7 @@ export function converge(s, { tone = s.color, count = 6, radius = 2.87, size = 0
       m.rotation.set(t * 6 + a0, a0 + t * 4.5, t * 2)
       Object.assign(f, { k: u, seed: i, alpha: 0.92, hot: kind === 'rock' ? 0 : 0.91, spin: 7 })
       f.tone.set(tone)
+      if (edge) f.edge.set(edge)
     })
     if (tail) s.put('tether', start, end, (u, _, m, f) => {
       span(m, f, point(a, Math.max(0, u - 0.09)), point(b, u), size * 0.29 * fade(u))

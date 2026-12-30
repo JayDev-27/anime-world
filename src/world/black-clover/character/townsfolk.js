@@ -14,7 +14,8 @@ import {
 } from '../maps/plan.js'
 import { astride, broomGeometry } from './broom.js'
 import { cast, shapeOf } from './cast.js'
-import { squadKey, squadModel } from './squad-model.js'
+import { activeAlly } from '../../../shared/allies.js'
+import { squadKey, squadMember, squadModel } from './squad-model.js'
 import { person } from './figure.js'
 import { glance, seated, strike } from './poses.js'
 
@@ -351,7 +352,9 @@ export function townsfolk(scene, folk, material) {
       let best = 2.6
       const room = within(player.x, player.z)?.room
       const list = []
+      const hero = activeAlly()
       const consider = (p, reach) => {
+        if (hero && squadMember(p.id) === hero) return
         const d = hypot(p.x - player.x, p.z - player.z)
         if (d < reach) list.push([d, p])
       }
