@@ -671,7 +671,7 @@ export async function explore() {
       ? 'WASD  Fly    Mouse  Steer    Space  Climb    C  Sink    Shift  Fast    B  Land'
       : wet > 0.2
         ? 'WASD  Swim    Shift  Fast stroke    Mouse  Look'
-        : 'WASD  Move   Shift  Run   Space  Jump   B  Broom   V  View   M  Map'
+        : 'WASD  Move   Shift  Run   Space  Jump   B  Broom   V  View   M  Map   ~  Menu'
     const foot = get('footer')
     if (foot.textContent !== hint) foot.textContent = hint
     const road = way(x, z)

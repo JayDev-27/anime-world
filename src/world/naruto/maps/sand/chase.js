@@ -60,7 +60,7 @@ export function chase(scene, camera, blocked, sample = ground) {
           cut,
         )
     actor.visible = reach > 1.15
-    shade.visible = actor.visible && !v
+    shade.visible = actor.visible && !v && !flying
     shade.position.set(x, y + 0.04, z)
     const angle = Math.max(-0.16, Math.min(1.25, 0.27 - pitch))
     if (!actor.visible) {
@@ -79,7 +79,9 @@ export function chase(scene, camera, blocked, sample = ground) {
       const turn = Math.atan2(dx, dz) - actor.rotation.y
       actor.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-17 * dt))
     }
-    animate(dt, distance > 3 ? 0 : distance / Math.max(0.001, dt), v !== 0, -1, motion)
+    motion.flying = flying
+    motion.vy = v
+    animate(dt, flying || distance > 3 ? 0 : distance / Math.max(0.001, dt), v !== 0 || flying, -1, motion)
     const arm = reach * Math.cos(angle)
     camera.position.set(
       x + arm * Math.sin(yaw),

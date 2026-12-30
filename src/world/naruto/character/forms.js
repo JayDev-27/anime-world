@@ -400,11 +400,9 @@ export function forms(onActivate) {
     const dx = pos.x - previous.x,
       dz = pos.z - previous.z
     const speed =
-      reset && state.motion
-        ? Math.hypot(state.motion.vx, state.motion.vz)
-        : reset || state.guided
-          ? 0
-          : Math.hypot(dx, dz) / Math.max(0.001, dt)
+      state.flying || reset || state.guided
+        ? 0
+        : Math.hypot(dx, dz) / Math.max(0.001, dt)
     // Inspection should never force a moving player to run backwards.
     if (speed > 0.12 || state.jump) {
       if (front) {
@@ -476,12 +474,11 @@ export function forms(onActivate) {
       if (state.roof) return !!state.roof.obstructed?.(x, z)
       if (state.flying) {
         const feet = pos.y - eye
-        const base = groundLevel(x, z)
         return buildings.some(
           (b) =>
             Math.abs(x - b.x) < b.w * 0.5 + 0.34 &&
             Math.abs(z - b.z) < b.d * 0.5 + 0.34 &&
-            feet < base + (b.height ?? 14) + 1.5,
+            feet < groundLevel(b.x, b.z) + (b.height ?? 14) + 1.5,
         )
       }
       return !open(x, z)
@@ -514,7 +511,8 @@ export function forms(onActivate) {
     }
     camera.position.y += (state.motion.water?.depth ?? 0) * 0.46
     camera.position.y +=
-      (front ? -0.15 : Math.min(0.78, distance * 0.22)) - state.motion.height * 0.27
+      (front ? -0.15 : Math.min(0.78, distance * 0.22)) -
+      (state.flying ? 0 : state.motion.height * 0.27)
     const framing = state.roof && !state.guided ? roofFraming(distance) : null
     if (framing) camera.position.y += framing.lift
     // Aim with a floored arm: a wall behind the traveler pulls the lens in,

@@ -200,7 +200,7 @@ export async function explore() {
  <div id="notice" role="status"></div>
  <nav><button id="route" aria-expanded="false">Map · M</button><a href="?">Exit to title</a></nav>
  <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Jujutsu Kaisen map" hidden></aside>
- <footer>WASD  Move   Shift  Run   F  Interact   V  View   M  Map</footer><button id="ask" hidden>Talk</button>
+ <footer>WASD  Move   Shift  Run   F  Interact   V  View   M  Map   ~  Menu</footer><button id="ask" hidden>Talk</button>
  <button id="valley-jump" data-key="Space">Jump</button>`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
@@ -728,8 +728,8 @@ export async function explore() {
     const y = T.MathUtils.lerp(base, floatY, afloat) + lift
     const len = body.reset ? 0 : hypot(x - a, z - b)
     if (len > 0.00001 && !crossing && !swing.held) body.yaw = atan2(x - a, z - b)
-    body.gait = damp(body.gait ?? 0, len > 0.00001 ? 1 : 0, 19, dt)
-    body.stride = (body.stride ?? 0) + hypot(len, 0) * (3.32 - 1.26 * body.sprint)
+    body.gait = damp(body.gait ?? 0, len > 0.00001 && !flying ? 1 : 0, 19, dt)
+    if (!flying) body.stride = (body.stride ?? 0) + hypot(len, 0) * (3.32 - 1.26 * body.sprint)
     if (swing.held) body.yaw = swing.yaw
     if (noticeTime > 0) {
       noticeTime -= dt

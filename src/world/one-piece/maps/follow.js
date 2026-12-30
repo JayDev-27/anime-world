@@ -16,12 +16,13 @@ export function locomotion(body, x, y, z, yaw, dt, jump = 0, vehicle = false, re
   else if (speed > 0.02) body.yaw = Math.atan2(dx, dz)
   const weight = cut ? 1 : 1 - Math.exp(-dt * 16)
   const run = Math.min(1, Math.max(0, (speed - 4) / 4.6))
-  body.run = (body.run ?? 0) * (1 - weight) + run * weight
-  body.gait = (body.gait ?? 0) * (1 - weight) + Math.min(1, speed / 3) * weight
+  const flying = !!body.flying
+  body.run = (body.run ?? 0) * (1 - weight) + (flying ? 0 : run) * weight
+  body.gait = (body.gait ?? 0) * (1 - weight) + (flying ? 0 : Math.min(1, speed / 3)) * weight
   body.altitude = jump
-  body.air = Math.min(1, jump * 3.8)
+  body.air = flying ? 1 : Math.min(1, jump * 3.8)
   body.stride =
-    (body.stride ?? 0) + (speed > 0 && !jump ? (length * 2 * Math.PI) / strideLength(body.run) : 0)
+    (body.stride ?? 0) + (speed > 0 && !jump && !flying ? (length * 2 * Math.PI) / strideLength(body.run) : 0)
   body.x = x
   body.z = z
   body.y = y

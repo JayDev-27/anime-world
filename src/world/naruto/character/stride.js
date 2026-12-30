@@ -21,7 +21,8 @@ export function strideDriver({ hip, body, head, limbs, orbit, update, legLength 
     gesture = 0
   return function animate(dt, speed, jump, clip = -1, motion = {}) {
     const preview = clip >= 0
-    const v = preview ? ([0, 2.45, 8.5, 0, 0, 0][clip] ?? 0) : clamp(speed, 0, 9)
+    const flying = !preview && !!motion.flying
+    const v = preview ? ([0, 2.45, 8.5, 0, 0, 0][clip] ?? 0) : flying ? 0 : clamp(speed, 0, 9)
     const ease = 1 - Math.exp(-dt * 16)
     time += dt
     const run = clamp((v - 2.65) / 4.45, 0, 1)
@@ -29,7 +30,7 @@ export function strideDriver({ hip, body, head, limbs, orbit, update, legLength 
     // phase at rest and during flight to resume on a consistent leg.
     const length = 1.57 + run * 1.97
     const hop = clip === 3 ? time % 1.67 : -1
-    const airborne = preview ? hop >= 0 && hop < 0.72 : !!jump
+    const airborne = preview ? hop >= 0 && hop < 0.72 : !!(jump || flying)
     if (!airborne) phase = (phase + (v * dt) / length) % 1
     moving += (clamp(v / 0.85, 0, 1) - moving) * ease
     sprint += (run - sprint) * ease
@@ -46,7 +47,7 @@ export function strideDriver({ hip, body, head, limbs, orbit, update, legLength 
     }
     swimming += ((motion.water?.swim ?? 0) - swimming) * (1 - Math.exp(-dt * 20))
     stroke += dt * (2.85 + v * 0.88)
-    const stride = moving * (1 - air) * (1 - swimming)
+    const stride = flying ? 0 : moving * (1 - air) * (1 - swimming)
     // The sound of a step starts on the frame the sole touches down.
     motion.beat = phase * 2
     motion.paddle = stroke / tau

@@ -464,8 +464,8 @@ export async function explore() {
       12,
       dt,
     )
-    body.stride += hypot(len, climb) * (3.32 - 1.26 * body.sprint)
-    body.gait = damp(body.gait, len > 0.00001 ? 1 : 0, 19, dt)
+    if (!flying) body.stride += hypot(len, climb) * (3.32 - 1.26 * body.sprint)
+    body.gait = damp(body.gait, len > 0.00001 && !flying ? 1 : 0, 19, dt)
     tap = false
     if (swing.held) body.yaw = swing.yaw
     const cut = body.reset
@@ -475,7 +475,7 @@ export async function explore() {
         y,
         z,
         flying,
-        air: min(lift * 4, 1),
+        air: flying ? 1 : min(lift * 4, 1),
         altitude: lift,
         run: body.sprint * body.gait,
       }),
@@ -545,7 +545,7 @@ export async function explore() {
     const hint =
       aboard >= 0
         ? 'Stay aboard. The room waits at each side'
-        : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map'
+        : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map   ~  Menu'
     const foot = get('footer')
     if (foot.textContent !== hint) foot.textContent = hint
     particles.step(

@@ -213,7 +213,7 @@ export async function sail() {
   root.innerHTML = `<header><div class="rose">✥</div><div><small>REALM 02 &nbsp; / &nbsp; GRAND LINE</small><h1></h1></div></header>
  <nav><button id="atlas-open" aria-haspopup="dialog" aria-keyshortcuts="M"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>Map · M</button><button id="vista">Panorama</button><button id="route">Destinations</button><a href="./">Exit</a></nav>
  <aside hidden></aside>
- <div class="guides"><span>WASD · Move</span><span>Mouse · Look</span><span>Shift · Run</span><span>Space · Jump</span></div>
+ <div class="guides"><span>WASD · Move</span><span>Mouse · Look</span><span>Shift · Run</span><span>Space · Jump</span><span>~ · Menu</span></div>
  <button id="sea-jump" hidden>Jump</button><button id="travel" hidden></button>
  <div id="voyage-line" role="status" aria-atomic="true" hidden><b></b><span></span></div>
  <button id="coach-view" hidden></button>
@@ -1534,6 +1534,7 @@ export async function sail() {
       const seatOffset = boat ? -0.09 : 0
       const seatX = camera.position.x + Math.sin(launch.rotation.y) * seatOffset
       const seatZ = camera.position.z + Math.cos(launch.rotation.y) * seatOffset
+      body.flying = flying
       locomotion(
         body,
         seatX,
@@ -1549,7 +1550,6 @@ export async function sail() {
       body.reins = boat ? 1 : 0
       body.pace = boat?.pace ?? 0
       body.bank = boat?.bank ?? 0
-      body.flying = flying
       if (facing !== null) body.yaw = facing
       const upper = stop && !room && !vehicle && (floor>10 || /^(justice|tribunal|B1|tower-deck)/.test(walking.state.id)) && !flying
       const obstacle = follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, upper ? () => true : threshold.passage)

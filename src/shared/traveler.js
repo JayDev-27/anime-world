@@ -273,7 +273,11 @@ export function rig(index, role, close = false, civic = false) {
     root.rotation.y = p.heading
     if (p.laid !== undefined) recline(p)
     const speaking = p.talking || p.speech ? 1 : 0
-    const work = 1 - p.gait
+    const flying = !!p.flying
+    const gait = flying ? 0 : p.gait
+    const run = flying ? 0 : p.run || 0
+    const air = flying ? 1 : p.air || 0
+    const work = 1 - gait
     const beat = Math.sin(t * 3.4 + index)
     const rest = task === 'drink' ? 1 : 0
     const sip = rest * (0.5 + 0.5 * Math.sin(t * 1.68 + index)) ** 3
@@ -308,23 +312,23 @@ export function rig(index, role, close = false, civic = false) {
     // Swimming pitches the pelvis and splays the thighs. Restore the
     // land pose before applying any motion on this frame.
     hips.rotation.x = 0
-    hips.rotation.y = -Math.cos(wave) * 0.057 * p.gait
-    chest.rotation.z = -0.042 * Math.cos(wave) * p.gait + 0.033 * Math.sin(localTime) * work * calm
-    hips.position.y = 0.886 - 0.027 * Math.cos(wave) ** 2 * p.gait - 0.046 * lean
-    hips.position.x = 0.025 * Math.cos(wave) * p.gait
+    hips.rotation.y = -Math.cos(wave) * 0.057 * gait
+    chest.rotation.z = -0.042 * Math.cos(wave) * gait + 0.033 * Math.sin(localTime) * work * calm
+    hips.position.y = 0.886 - 0.027 * Math.cos(wave) ** 2 * gait - 0.046 * lean
+    hips.position.x = 0.025 * Math.cos(wave) * gait
     // A trekking traveler covers far more ground per step than a resident.
     // Contact lasts for `duty` of the cycle and sweeps back at ground speed.
-    const pace = p.run || 0
+    const pace = run
     const duty = 0.4 - 0.13 * pace
     if (p.trek) {
       const vault = Math.cos(2 * wave - 2 * pi * duty)
       hips.position.y =
-        0.886 - p.gait * (0.032 + 0.043 * pace - vault * (0.014 - 0.045 * pace)) - 0.046 * lean
+        0.886 - gait * (0.032 + 0.043 * pace - vault * (0.014 - 0.045 * pace)) - 0.046 * lean
     }
-    chest.rotation.y = Math.cos(wave) * 0.117 * p.gait + working * 0.074 * beat - hips.rotation.y
-    chest.rotation.x = lean + 0.014 * Math.sin(t * 2) + p.gait * 0.031
+    chest.rotation.y = Math.cos(wave) * 0.117 * gait + working * 0.074 * beat - hips.rotation.y
+    chest.rotation.x = lean + 0.014 * Math.sin(t * 2) + gait * 0.031
     chest.position.y = 0.04 + 0.005 * Math.sin(t * 2.2 + index)
-    hips.rotation.z = 0.025 * Math.sin(wave) * p.gait + 0.016 * work * calm * Math.sin(localTime * 1.67)
+    hips.rotation.z = 0.025 * Math.sin(wave) * gait + 0.016 * work * calm * Math.sin(localTime * 1.67)
     hips.position.x += 0.024 * work * calm * Math.sin(localTime * 1.67)
     const glance = Math.sin(Math.floor(localTime * 1.23) * 2.31)
     pupils.position.x = 0.0043 * glance + 0.007 * (p.look ?? 0)
@@ -335,7 +339,7 @@ export function rig(index, role, close = false, civic = false) {
       (attending ? 0.216 : task === 'lookout' ? -0.17 : lean * 0.57) -
       sip * 0.174 +
       speaking * 0.058 * Math.sin(t * 5.1)
-    hairTie.rotation.x = 0.08 * beat * calm + 0.1 * p.gait * Math.sin(wave - 0.53)
+    hairTie.rotation.x = 0.08 * beat * calm + 0.1 * gait * Math.sin(wave - 0.53)
     hairTie.rotation.z = 0.122 * calm * Math.sin(0.98 * t + index) + 0.043 * Math.sin(wave)
     eyes.scale.y =
       (1 + surprise * 0.17) *
@@ -361,10 +365,10 @@ export function rig(index, role, close = false, civic = false) {
       const dz = p.trek
         ? (duty / 2 - step / 2 + recovery * recovery * (3 - 2 * recovery)) *
           strideLength(pace) *
-          p.gait
-        : 0.285 * travel * p.gait
+          gait
+        : 0.285 * travel * gait
       const dy =
-        hips.position.y - 0.089 - (p.trek ? (0.085 + 0.2 * pace) * swing : height) * p.gait
+        hips.position.y - 0.089 - (p.trek ? (0.085 + 0.2 * pace) * swing : height) * gait
       const bend = Math.acos(
         T.MathUtils.clamp(
           (dy * dy + dz * dz - 0.394 ** 2 - 0.404 ** 2) / (2 * 0.394 * 0.404),
@@ -379,10 +383,10 @@ export function rig(index, role, close = false, civic = false) {
         -knee.rotation.x -
         thigh.rotation.x +
         (p.trek
-          ? (0.24 + 0.5 * pace) * swing * (1.4 - recovery) * p.gait
-          : 0.36 * height * p.gait * Math.sin(wave * 2))
-      arm.rotation.x = role === 'porter' ? -0.19 : 0.379 * travel * p.gait
-      fore.rotation.x = role === 'porter' ? -1.23 : -0.247 + 0.11 * travel * p.gait
+          ? (0.24 + 0.5 * pace) * swing * (1.4 - recovery) * gait
+          : 0.36 * height * gait * Math.sin(wave * 2))
+      arm.rotation.x = role === 'porter' ? -0.19 : 0.379 * travel * gait
+      fore.rotation.x = role === 'porter' ? -1.23 : -0.247 + 0.11 * travel * gait
       arm.rotation.z = s * 0.124
       arm.rotation.y = 0
     }
@@ -454,9 +458,7 @@ export function rig(index, role, close = false, civic = false) {
         fore.rotation.x = -0.72
       }
     }
-    if (p.run || p.air) {
-      const run = p.run || 0,
-        air = p.air || 0
+    if (run || air) {
       chest.rotation.x += run * 0.18 + air * 0.14
       const legs = p.trek ? 0 : run
       hips.position.y += 0.054 * legs * Math.abs(Math.sin(wave))

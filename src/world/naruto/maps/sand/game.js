@@ -1147,7 +1147,7 @@ export async function start() {
           ? message
           : trailHint ||
             [action, activityHint, roof ? 'R   Climb roof' : ''].filter(Boolean).join('     ') ||
-            'WASD   Move     Shift   Run     ↔   Look     M   Travel     U   Drone'
+            'WASD   Move     Shift   Run     ↔   Look     M   Travel     U   Drone     ~   Menu'
     if (hud.textContent !== prompt) hud.textContent = prompt
     outside(t)
   }

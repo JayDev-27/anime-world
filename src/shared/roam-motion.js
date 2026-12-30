@@ -134,7 +134,7 @@ export function roamMotion(world) {
     body.swim = approach(body.swim, wet ? 1 : 0, 10, dt)
     if (body.swim < 0.001) body.swim = 0
     body.gait = approach(body.gait, len > 0.00001 && !body.flying ? 1 : 0, 15, dt)
-    body.stride += len * (3.12 - 1.43 * body.sprint)
+    if (!body.flying) body.stride += len * (3.12 - 1.43 * body.sprint)
     body.run = body.sprint * body.gait
     body.altitude = y - ground
     body.air = body.flying ? 1 : min(1, body.altitude * 4)

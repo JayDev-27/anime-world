@@ -73,7 +73,6 @@ export function controls(
     flyVy = 0
   function hop() {
     if (guidedWalk || soaring || threshold.busy || map.modal.open || get('wardrobe').open) return
-    if (update.combat?.held) return
     if (flightTap.press(performance.now()) && !interior) {
       flying = !flying
       if (flying) {
@@ -82,8 +81,11 @@ export function controls(
         rooftop = null
         motor.reset()
         flyVy = 12
+        motion.flying = true
+        motion.vy = flyVy
       } else {
         flyVy = 0
+        motion.flying = false
         const floor = eye + groundLevel(camera.position.x, camera.position.z)
         if (camera.position.y > floor + 0.05) {
           motion.air = true
@@ -94,7 +96,7 @@ export function controls(
       }
       return
     }
-    if (flying) return
+    if (update.combat?.held || flying) return
     if (auto) walk(false)
     if (elevated) show(2)
     if (!interior && !rooftop && !motion.air && !soaring && throughWater()) return
@@ -195,6 +197,7 @@ export function controls(
     rooftop = null
     flying = false
     flyVy = 0
+    motion.flying = false
     if (!interior) return
     enter(null)
     interior = null
@@ -420,6 +423,32 @@ export function controls(
     stick.x + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
   ]
   let northUp
+  function zoneLabel(x, z) {
+    const a = nearest(x, z, sites, 10)
+    const zone =
+      z > 77
+        ? Math.hypot(x - 133, z - 181) < 102
+          ? 'Forest of Death'
+          : 'Forest road'
+        : z > 54
+          ? 'Forest road'
+          : x > 113
+            ? 'East district'
+            : x < -104
+              ? 'West district'
+              : Math.abs(x - 100) < 9
+                ? 'River walk'
+                : z < -40
+                  ? 'Civic quarter'
+                  : Math.abs(x) < 17
+                    ? 'Market street'
+                    : 'Residential lanes'
+    return inside() || foyer(x, z)
+      ? residence.name
+      : z > 63 && a?.id === 'village-gate'
+        ? zone
+        : a?.name || zone
+  }
   const state = () => ({
     interior,
     roof: rooftop,
@@ -473,7 +502,7 @@ export function controls(
       swinging = false
     }
     get('jump').hidden = !!(auto || soaring || elevated)
-    get('jump').disabled = !flying && motion.air
+    get('jump').disabled = false
     get('drop').hidden = !rooftop || rooftop === summit || !!soaring || motion.air
     get('leap').hidden =
       !!(interior || inside() || guidedWalk || auto || elevated || soaring || motion.air) ||
@@ -493,16 +522,23 @@ export function controls(
       pos.z = clamp(pos.z + dz, -320, 320)
       const climb = Number(keys.has('Space')) - Number(keys.has('KeyC'))
       flyVy = flightVelocity(flyVy, climb, dt)
-      const floor = eye + groundLevel(pos.x, pos.z)
+      const surface = levelAt(pos.x, pos.z)
+      const floor = eye + Math.max(groundLevel(pos.x, pos.z), surface ?? -Infinity)
       pos.y = clamp(pos.y + flyVy * dt, floor, eye + 240)
+      motion.flying = true
+      motion.vy = flyVy
       motion.height = Math.max(0, pos.y - floor)
       if (climb < 0 && pos.y <= floor + 0.05) {
         pos.y = floor
         flyVy = 0
+        motion.vy = 0
         motion.height = 0
+        motion.flying = false
         flying = false
-      }
-      if (get('place').value !== 'In flight') get('place').value = 'In flight'
+        if (surface !== null) motion.air = true
+        const label = zoneLabel(pos.x, pos.z)
+        if (get('place').value !== label) get('place').value = label
+      } else if (get('place').value !== 'In flight') get('place').value = 'In flight'
     } else if (soaring) soaring(dt)
     else if (crossThreshold(dt)) target = null
     else if (forward || right || motion.air || motion.vx || motion.vz || motion.land > 0) {
@@ -521,34 +557,10 @@ export function controls(
       if (landing) leap(true, landing)
       const { x, z } = pos
       if (!interior && !rooftop) {
-        const a = nearest(x, z, sites, 10)
-        const zone =
-          z > 77
-            ? Math.hypot(x - 133, z - 181) < 102
-              ? 'Forest of Death'
-              : 'Forest road'
-            : z > 54
-              ? 'Forest road'
-              : x > 113
-                ? 'East district'
-                : x < -104
-                  ? 'West district'
-                  : Math.abs(x - 100) < 9
-                    ? 'River walk'
-                    : z < -40
-                      ? 'Civic quarter'
-                      : Math.abs(x) < 17
-                        ? 'Market street'
-                        : 'Residential lanes'
         if (Math.abs(x) < 5 && z < -32 && z > -51 && forward > 0 && camera.rotation.x > 0.12) {
           camera.rotation.x += (0.046 - camera.rotation.x) * (1 - Math.exp(-dt * 4))
         }
-        const label =
-          inside() || foyer(x, z)
-            ? residence.name
-            : z > 63 && a?.id === 'village-gate'
-              ? zone
-              : a?.name || zone
+        const label = zoneLabel(x, z)
         if (get('place').value !== label) get('place').value = label
         if (Math.abs(x) < 4) index = z > 45 ? 1 : z < -21 ? 4 : 2
       }

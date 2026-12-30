@@ -45,6 +45,77 @@ export const figures = {
   ),
   ...Object.fromEntries(Object.keys(corps).map((id) => [id, valley('corps-' + id)])),
 }
+/** Remove hidden sleeve skin and free torso-pinned elbow weights on Naruto's jacket. */
+function fitNaruto(scene) {
+  scene.traverse((node) => {
+    if (!node.isSkinnedMesh) return
+    const { geometry: g, skeleton } = node
+    const { position, skinIndex, skinWeight } = g.attributes
+    if (!skinIndex || !skinWeight) return
+    const names = skeleton.bones.map((b) => b.name)
+    const armBones = new Set(
+      names.map((n, i) => (/^(Left|Right)(Upper|Lower)Arm$/.test(n) ? i : -1)).filter((i) => i >= 0),
+    )
+    if (node.name.startsWith('cloth') || node.material?.name === 'cloth') {
+      if (g.userData.freedSleeves) return
+      const torsoBones = new Set(
+        names
+          .map((n, i) => (/^(Hips|Spine|Chest|UpperChest)$/.test(n) ? i : -1))
+          .filter((i) => i >= 0),
+      )
+      const upperL = names.indexOf('LeftUpperArm'),
+        upperR = names.indexOf('RightUpperArm')
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i),
+          y = position.getY(i)
+        if (Math.abs(x) <= 0.145 || y <= 0.9 || y >= 1.13) continue
+        const js = [0, 1, 2, 3].map((k) => skinIndex.getComponent(i, k))
+        const ws = [0, 1, 2, 3].map((k) => skinWeight.getComponent(i, k))
+        let wArm = 0,
+          wTorso = 0
+        for (let k = 0; k < 4; k++) {
+          if (armBones.has(js[k])) wArm += ws[k]
+          else if (torsoBones.has(js[k])) wTorso += ws[k]
+        }
+        if (wArm <= 0.25 || wTorso <= 0) continue
+        const upper = x > 0 ? upperL : upperR
+        let target = js.indexOf(upper)
+        if (target < 0) target = ws.findIndex((_, k) => torsoBones.has(js[k]))
+        for (let k = 0; k < 4; k++) if (torsoBones.has(js[k])) ws[k] = 0
+        js[target] = upper
+        ws[target] += wTorso
+        const sum = ws[0] + ws[1] + ws[2] + ws[3] || 1
+        skinIndex.setXYZW(i, js[0], js[1], js[2], js[3])
+        skinWeight.setXYZW(i, ws[0] / sum, ws[1] / sum, ws[2] / sum, ws[3] / sum)
+      }
+      skinIndex.needsUpdate = skinWeight.needsUpdate = true
+      g.userData.freedSleeves = true
+      return
+    }
+    if (!node.name.startsWith('skin') && node.material?.name !== 'mat_body_skin') return
+    if (!g.index || g.userData.trimmedSleeve) return
+    const inside = new Uint8Array(position.count)
+    for (let i = 0; i < position.count; i++) {
+      const x = Math.abs(position.getX(i)),
+        y = position.getY(i)
+      if (x <= 0.155 || y <= 0.85 || y >= 1.16) continue
+      let w = 0
+      for (let k = 0; k < 4; k++) {
+        if (armBones.has(skinIndex.getComponent(i, k))) w += skinWeight.getComponent(i, k)
+      }
+      if (w > 0.75) inside[i] = 1
+    }
+    const old = g.index.array
+    const keep = []
+    for (let i = 0; i < old.length; i += 3) {
+      if (inside[old[i]] && inside[old[i + 1]] && inside[old[i + 2]]) continue
+      keep.push(old[i], old[i + 1], old[i + 2])
+    }
+    if (keep.length < old.length) g.setIndex(keep)
+    g.userData.trimmedSleeve = true
+  })
+}
+
 export const hasFigure = (id) => Object.hasOwn(figures, id)
 
 const loaded = new Map()
@@ -62,6 +133,7 @@ export function prepareFigure(id, read = fetchModel) {
           for (const name of ['Hips', 'Chest', 'Head', 'LeftUpperArm', 'RightFoot'])
             if (!scene.getObjectByName(name)) throw new Error(`${id} has no ${name} bone`)
           if (id === 'sakura') fitSakura(scene)
+          if (id === 'naruto') fitNaruto(scene)
           combCostume(scene, id, corps)
           loaded.set(id, scene)
         },

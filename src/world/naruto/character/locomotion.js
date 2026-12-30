@@ -61,6 +61,7 @@ export function locomotion(openStreet = free) {
   function reset() {
     motion.vx = motion.vz = motion.vy = motion.land = motion.height = pressure = 0
     motion.air = false
+    motion.flying = false
     motion.mantle = motion.plunge = motion.facing = undefined
   }
   function jump(indoors = false) {

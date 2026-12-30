@@ -113,7 +113,7 @@ export async function explore() {
  <div id="practice" hidden><span></span><div><i></i></div></div><div id="bout" hidden></div><div id="actions"><button id="spar" hidden></button><button id="train" hidden></button><button id="talk" hidden></button><span id="threshold" hidden></span></div><div class="skills"><button id="strike" hidden></button><button id="guard" hidden></button></div>
  <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><nav><button id="storm">Rain</button><button id="route" aria-expanded="false">Map · M</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
  <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Valley map" hidden></aside>
- <footer>WASD  Move   Shift  Run   Space  Jump   V  View   M  Map</footer>
+ <footer>WASD  Move   Shift  Run   Space  Jump   V  View   M  Map   ~  Menu</footer>
  <button id="valley-jump" data-key="Space">Jump</button>`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
@@ -616,8 +616,8 @@ export async function explore() {
       body.yaw = (body.direction * Math.PI) / 2
       body.tread = body.direction > 0 ? surface.at : 16 - surface.at
     }
-    body.stride += Math.hypot(len, climb) * (3.32 - 1.26 * body.sprint)
-    body.gait += ((len > 0.00001 ? 1 : 0) - body.gait) * (1 - Math.exp(-dt * 19))
+    if (!flying) body.stride += Math.hypot(len, climb) * (3.32 - 1.26 * body.sprint)
+    body.gait += ((len > 0.00001 && !flying ? 1 : 0) - body.gait) * (1 - Math.exp(-dt * 19))
     const speaker = chat.id && (chat.id === 'ledger' ? room?.ledger : artisans.speaker(chat.id))
     if (speaker) {
       body.yaw = Math.atan2(speaker.x - x, speaker.z - z)
@@ -846,7 +846,7 @@ export async function explore() {
         ? 'WASD  Swim    Shift  Fast stroke    Mouse  Look'
         : room && house.rooms.length > 1
           ? 'WASD  Walk   Mouse  Look   Follow the wooden steps between floors'
-          : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map'
+          : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map   ~  Menu'
     if (hint.textContent !== controls) hint.textContent = controls
     particles.step(
       dt,

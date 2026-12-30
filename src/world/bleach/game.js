@@ -421,8 +421,8 @@ export async function explore() {
     const y = base + lift
     const len = hypot(x - a, z - b)
     if (len > 0.00001 && !swing.held) body.yaw = atan2(x - a, z - b)
-    body.gait = damp(body.gait ?? 0, len > 0.00001 ? 1 : 0, 19, dt)
-    body.stride = (body.stride ?? 0) + hypot(len, 0) * (3.32 - 1.26 * body.sprint)
+    body.gait = damp(body.gait ?? 0, len > 0.00001 && !flight ? 1 : 0, 19, dt)
+    if (!flight) body.stride = (body.stride ?? 0) + hypot(len, 0) * (3.32 - 1.26 * body.sprint)
     if (swing.held) body.yaw = swing.yaw
     if (noticeTime > 0) {
       noticeTime -= dt
@@ -434,7 +434,8 @@ export async function explore() {
         x,
         y,
         z,
-        air: min(lift * 4, 1),
+        flying: !!flight,
+        air: flight ? 1 : min(lift * 4, 1),
         altitude: lift,
         run: body.sprint * body.gait,
       }),
@@ -513,7 +514,7 @@ export async function explore() {
     const name = hypot(x, z) <= hill.r || hypot(near.x - x, near.z - z) < 130 ? near.name : 'Soul Society'
     if (title.textContent !== name) title.textContent = name
     explore.update({ x, z, yaw, facing: body.yaw - PI, visible: true, radius: 90 })
-    const hint = flight ? 'Space  Rise   C  Descend   Shift  Boost   Double Jump  Land' : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map'
+    const hint = flight ? 'Space  Rise   C  Descend   Shift  Boost   Double Jump  Land' : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map   ~  Menu'
     const foot = get('footer')
     if (foot.textContent !== hint) foot.textContent = hint
     particles.step(dt, { x, y, z }, hypot(x, z) < wall.r ? 'stone' : 'grass', lift > 0, {

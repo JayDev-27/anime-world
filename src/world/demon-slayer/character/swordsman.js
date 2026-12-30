@@ -333,7 +333,10 @@ export function company(scene) {
     const pose = (p, t) => {
       const dt = Math.min(0.1, t - prev)
       prev = t
-      const { gait: g = 0, run: r = 0, stride: a = 0, swim = 0, air = 0 } = p
+      const { gait: rawG = 0, run: rawR = 0, stride: a = 0, swim = 0, air: rawAir = 0, flying = false } = p
+      const air = flying ? 1 : rawAir
+      const g = rawG * (1 - air)
+      const r = rawR * (1 - air)
       if (heading === undefined || p.reset || p.tread != null) heading = p.yaw
       heading +=
         Math.atan2(Math.sin(p.yaw - heading), Math.cos(p.yaw - heading)) * (1 - Math.exp(-dt * 18))
