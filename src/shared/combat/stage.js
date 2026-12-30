@@ -300,7 +300,12 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     let active
     if (rollingGrip && (rollingGrip !== model || !runs.size)) resetGrip()
     if (model?.expression || model?.grip || model?.rig?.action || model?.surge || model?.crank || model?.uncover)
-      for (const run of runs) if (!run.loose) active = run
+      for (const run of runs) {
+        // A projectile may outlive its caster. Never transfer the previous
+        // grip, expression or release socket to the incoming fighter.
+        if (model.expression && run.attack.hero !== model.id) run.loose = true
+        if (!run.loose) active = run
+      }
     const face = active && (!model.selective || active.attack.awaken) &&
       active.age + dt < active.hit + 0.29 ? model.expression : null
     if (face !== focused) {
@@ -308,6 +313,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
       focused = face
       focused?.focus(true)
     }
+    face?.articulate?.(active.age + dt, active.wind, active.hit)
     if (model?.crank && active?.attack.rev) {
       const pedal = 1 - MathUtils.smoothstep(active.age, active.hit, active.hit + 0.45)
       model.crank(dt * active.attack.rev * pedal)

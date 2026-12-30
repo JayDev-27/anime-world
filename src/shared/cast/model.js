@@ -38,6 +38,14 @@ function rigFor(actor, d) {
   const body = joint(hip, 'Chest', 0, 0)
   const head = joint(body, 'Head', 0, pivot - bind.hip, 18)
   const locks = hairMotion(joint, head, body, bind, headSize, d)
+  const jaw = d.battle && d.face?.shout && !d.helmet
+    ? joint(head, 'Jaw', 0, (bind.eye - bind.head - 24) * headSize, -24 * headSize)
+    : null
+  const faceWeights = jaw ? (x, y, z, t, u) => {
+    if (u <= 0) return locks.weight(x, y, z, t)
+    if (y > -47 || z < -8) return null
+    return [jaw, T.MathUtils.smoothstep(-y, 47, 93) * T.MathUtils.smoothstep(z, -8, 42)]
+  } : locks.weight
   const armSpan = (bind.arm + (fem ? 24 : 0)) * reach
   const foreSpan = (bind.fore + (fem ? 25 : 0)) * reach
   const breadth = (bind.breadth + (fem ? 14 : 0)) * build / (fem ? 0.86 : 1)
@@ -81,7 +89,7 @@ function rigFor(actor, d) {
     }),
     cloak: part(body, 950, torso, undefined, (x, y) => [train, T.MathUtils.smoothstep(1380 - y, 0, 280)]),
     h: part(head, 0, [headSize * headWidth, headSize, headSize], [0, (bind.eye - bind.head) * headSize, 0],
-      locks.weight),
+      faceWeights),
     limbs: limbs.map(({ s, arm, elbow, hand, held, thigh, shin, foot }) => {
       const handScale = (d.handSize || 1) * Math.sqrt(bulk)
       const palm = part(hand, 0, [handScale, handScale, handScale], [0, fem ? 36 : 0, 0])
@@ -106,7 +114,7 @@ function rigFor(actor, d) {
       }
     }),
   }
-  return { bind, bones, parts, finish, rig: { actor, locks, body, hip, head, limbs, train, skirt, attachments } }
+  return { bind, bones, parts, finish, rig: { actor, locks, jaw, body, hip, head, limbs, train, skirt, attachments } }
 }
 
 function attach(actor, bones, g, paint, tint, face) {
@@ -227,7 +235,7 @@ export function castModel(design) {
     d.detail?.(parts, d)
   }
   const geometry = finish()
-  const face = d.creature || d.helmet ? null : expression(d.id)
+  const face = d.creature || d.helmet ? null : expression(d.id, rig.jaw, d.face)
   const resources = attach(actor, bones, geometry, face ? portrait(d) : null, d.battle && d.surge, face)
   const size = d.cm / 172
   actor.scale.setScalar(size)

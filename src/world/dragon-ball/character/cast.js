@@ -236,12 +236,12 @@ export const cast = [
   {
     ...fighter, id: 'son-goku', surge: 0xffd53d, name: 'Son Goku', role: 'Martial artist · Mount Paozu', cm: 175,
     jaw: 1.067, chin: 1.03, headSize: 1.048, nose: 0.72,
-    face: { iris: black, matte: true, width: 29, height: 20, size: 6.2, pupil: 0.83, tilt: 0.1,
+    face: { shout: 27, iris: black, matte: true, width: 29, height: 20, size: 6.2, pupil: 0.83, tilt: 0.1,
       browY: 24, brow: 6.7, smile: 10, mouth: 33, teeth: 13 }, paint: lines,
   },
   {
     id: 'vegeta', surge: 0xffd53d, name: 'Vegeta', role: 'Prince of the Saiyans', cm: 164, skin: 0xecac7a, hair: black,
-    bald: true, chin: 1.061, jaw: 1.06, headWidth: 0.986, headSize: 1.061, face: { ...sharp, smile: 4 },
+    bald: true, chin: 1.061, jaw: 1.06, headWidth: 0.986, headSize: 1.061, face: { smirk: 3.2, shout: 19, ...sharp, smile: 4 },
     build: 1.144, depth: 1.104, bulk: 1.263, leg: 1.093, stance: 1.115, top: 0x194496, shoe: cream,
     shoes: { toe: 0xe9bb53 }, bootY: 346, sole: 0xaa8c50, glove: cream, spread: 0.114, armOut: 0.144,
     curlHand: 0.941, paint: lines, detail: armor,
@@ -249,7 +249,7 @@ export const cast = [
   {
     ...fighter, id: 'gohan', surge: 0xffd53d, name: 'Gohan', role: 'Scholar · Earth', cm: 176, skin: 0xf4b687,
     top: 0xf4b687, pants: purple, sash: 0x933645, shoe: woven, bootY: 237, sole: 0x513524,
-    face: { ...sharp, smile: 1, browY: 13, height: 16, tilt: 0.056 }, jaw: 1.018, chin: 1.072,
+    face: { shout: 21, ...sharp, smile: 1, browY: 13, height: 16, tilt: 0.056 }, jaw: 1.018, chin: 1.072,
     glasses: true, headSize: 1.018, build: 1.089, bulk: 1.212, armOut: 0.11, paint: lines,
   },
   {
@@ -264,7 +264,7 @@ export const cast = [
     id: 'future-trunks', surge: 0xffd53d, name: 'Future Trunks', role: 'Time traveler · West City', cm: 170,
     equip: { ...bladeGrip, tip: [0, 1.26, 0] },
     hair: 0xb6a3c2, skin: 0xefb88e, length: 53, fringe: 'parted', part: -3,
-    face: { ...sharp, iris: 0x2778aa, size: 6, width: 25.4, height: 14, brows: 0x433346 },
+    face: { shout: 20, ...sharp, iris: 0x2778aa, size: 6, width: 25.4, height: 14, brows: 0x433346 },
     top: black, sleeves: 0x554374, pants: 0x26212a, sole: 0x5c3822, shoe: 0xb17532, bootY: 216,
     shoes: { cuff: 0xcd9347, toe: 0xdfa955 }, build: 1.028, bulk: 1.122, baggy: 0.924, drape: 0.64,
     spread: 0.088, jaw: 1.021, curlHand: 0.65, paint: lines, detail: swordsman,
@@ -284,7 +284,7 @@ export const cast = [
   {
     id: 'bulma', name: 'Bulma', role: 'Engineer · Capsule Corporation', cm: 165, body: 'f',
     hair: 0x5d92cd, skin: 0xffd1ab, length: 64, fringe: 'none', volume: 1.042,
-    face: { iris: 0x2572b2, width: 27.3, height: 17.7, size: 15.6, tilt: 0.143, browY: 26,
+    face: { smirk: -1.8, lipTint: 0.18, iris: 0x2572b2, width: 27.3, height: 17.7, size: 15.6, tilt: 0.143, browY: 26,
       brow: 3.3, lashes: true, smile: 6, mouth: 18 },
     headSize: 1.08, nose: 0.73, jaw: 0.954, chin: 0.952, top: 0xeac332, sole: ink,
     shoe: 0xe78235, shoes: { laces: 0x5a3127, toe: 0x38303b }, baggy: 0.61, armOut: 0.041, detail: engineer,
@@ -292,7 +292,7 @@ export const cast = [
   {
     id: 'frieza', name: 'Frieza', role: 'Emperor · Final form', cm: 158, bald: true, skin: 0xdce1ea, hair: purpleSkin,
     headWidth: 1.02, headSize: 1.092, chin: 0.921, nose: 0.45, jaw: 0.888, depth: 0.921,
-    face: { ...sharp, iris: 0xc91730, pupil: 0.16, size: 5.1, brow: 0, tilt: 0.24, smile: 7, mouth: 27, mouthY: 67 },
+    face: { smirk: -2.7, ...sharp, iris: 0xc91730, pupil: 0.16, size: 5.1, brow: 0, tilt: 0.24, smile: 7, mouth: 27, mouthY: 67 },
     paint({ line, shape }, layer) {
       if (layer !== 'over') return
       line('M-71 -16 L-63 9 L-38 19 M71 -16 L63 9 L38 19', '#504467', 3.2)

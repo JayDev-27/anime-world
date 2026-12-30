@@ -267,7 +267,7 @@ export const cast = [
   {
     id: 'ken-kaneki', name: 'Ken Kaneki', role: 'One-eyed ghoul · 20th Ward', cm: 169,
     bangs: cuts.white, hair: 0xebeaf2, skin: 0xf7d3bf, length: 113, part: -22, sweep: 0.54, volume: 1.03, spikes: 0, bangY: 3,
-    face: { iris: 0x615e67, right: 0xed0a30, rightSclera: '#281326', size: 10.8, width: 25,
+    face: { shout: 16, iris: 0x615e67, right: 0xed0a30, rightSclera: '#281326', size: 10.8, width: 25,
       height: 12, pupil: 0.47, brow: 2.6, brows: 0x473740, tired: true, smile: -2, mouth: 18 },
     paintEye({ s, oval, x, y, line }) {
       if (s !== 1) return
@@ -310,7 +310,7 @@ export const cast = [
     id: 'shuu-tsukiyama', name: 'Shuu Tsukiyama', role: 'Gourmet · 20th Ward', cm: 180,
     hair: 0x4b447c, skin: 0xfbd4b9, part: -44, fringe: 'parted', length: 68, sweep: 0.79,
     jaw: 0.968, chin: 1.12, headWidth: 0.942, build: 0.955, leg: 0.959, armOut: 0.112,
-    face: { iris: 0xbd2033, width: 25.5, height: 7.1, size: 8.4, tilt: 0.08, brow: 3.2, smile: 6, mouth: 27 },
+    face: { smirk: 3.2, iris: 0xbd2033, width: 25.5, height: 7.1, size: 8.4, tilt: 0.08, brow: 3.2, smile: 6, mouth: 27 },
     top: 0xad2337, pants: navy, shoe: 0x542034, sole: 0x281827, detail: gourmet,
   },
   {
@@ -342,7 +342,7 @@ export const cast = [
   {
     id: 'rize-kamishiro', name: 'Rize Kamishiro', role: 'Binge Eater · 20th Ward', cm: 164, body: 'f',
     bangs: cuts.rize, hair: 0x672851, tips: 0x873a67, length: 518, wave: 0.52, part: -29, sweep: 0.714,
-    face: { iris: 0x86405f, height: 9.5, width: 24, size: 10, tilt: 0.122, brow: 3, lashes: true, smile: 6, mouth: 26 },
+    face: { smirk: 2.1, lipTint: 0.21, iris: 0x86405f, height: 9.5, width: 24, size: 10, tilt: 0.122, brow: 3, lashes: true, smile: 6, mouth: 26 },
     jaw: 0.931, chin: 1.061, leg: 0.902, skin: 0xffd2ba, pants: 0xe1d4ad, top: 0x433977, sleeve: 'rolled',
     shoe: 0xb93355, sole: navy, armOut: 0.037, detail: librarian,
   },

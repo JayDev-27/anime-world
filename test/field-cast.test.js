@@ -80,6 +80,10 @@ for (const gallery of galleries) {
             actor.position.y += pose.lift
             actor.updateMatrixWorld(true)
             fx.draw(dt, camera, body)
+            if (model.rig.jaw && i === 3 && (!model.selective || attack.awaken)) {
+              assert.ok(model.rig.jaw.rotation.x > 0.045, attack.id + ' jaw opens at release')
+              assert.equal(model.expression.speech.x, 1, attack.id + ' lip aperture')
+            }
             charged ||= model.surge?.value > 0.5
             if (attack.bow && run.bowTop && i === 3) {
               const strand = run.bowTop.clone().sub(run.bowBottom)
@@ -173,6 +177,10 @@ for (const gallery of galleries) {
           assert.equal(actor.getObjectByName('Ink').morphTargetInfluences[layer], 0)
         }
         if (model.expression) assert.equal(model.expression.offset.x, 0, attack.id + ' clear face focus')
+        if (model.rig.jaw) {
+          assert.equal(model.rig.jaw.rotation.x, 0, attack.id + ' interrupted jaw')
+          assert.equal(model.expression.speech.x, 1, attack.id + ' rest mouth')
+        }
         assert.equal(fx.hiding, false)
         assert.equal(model.surge?.value ?? 0, 0, 'Surge reset ' + attack.id)
         assert.equal(root.children.length, 0)
@@ -317,5 +325,51 @@ test('pressure points double through six sets, and shadow follows the sampled hi
   for (const prop of [pulses, path]) {
     prop.geometry.dispose()
     prop.material.dispose()
+  }
+})
+
+test('a new party leader releases the previous jaw and returns the chin to rest', async () => {
+  const scene = new Scene()
+  const scope = new globalThis.AbortController()
+  const fx = untilAborted(scope.signal, () => stage(scene, false))
+  const actors = []
+  try {
+    for (const id of ['edward-elric', 'winry-rockbell']) {
+      await prepareFighter(id)
+      const model = fighterModel(id)
+      actors.push(model)
+      scene.add(model.actor)
+      model.actor.updateMatrixWorld(true)
+    }
+    const [edward, winry] = actors
+    const camera = new PerspectiveCamera()
+    const wear = (model) => ({ root: model.actor, rig: bones(model.rig) })
+    const skin = edward.actor.getObjectByName('Costume')
+    const { uv, position, skinIndex, skinWeight } = skin.geometry.attributes
+    const jaw = skin.skeleton.bones.indexOf(edward.rig.jaw)
+    let chin = -1
+    for (let i = 0; i < position.count; i++) {
+      if (skinIndex.getY(i) !== jaw || skinWeight.getY(i) === 0) continue
+      assert.ok(uv.getX(i) > 0, 'Only the painted face can move with the jaw')
+      if (chin === -1 || position.getY(i) < position.getY(chin)) chin = i
+    }
+    assert.ok(chin >= 0)
+    const at = () => {
+      edward.actor.updateMatrixWorld(true)
+      return skin.getVertexPosition(chin, new Vector3())
+    }
+    const before = at()
+    const move = castKits[edward.id][1]
+    fx.play(move, { from: new Vector3(), to: new Vector3(0, 0, 6), yaw: 0, floor: () => 0 })
+    fx.draw(move.wind, camera, wear(edward))
+    assert.ok(at().y < before.y - 0.003)
+    fx.draw(0.001, camera, wear(winry))
+    assert.equal(winry.expression.offset.x, 0)
+    assert.equal(edward.expression.offset.x, 0)
+    assert.equal(edward.rig.jaw.rotation.x, 0)
+    assert.ok(at().distanceTo(before) < 1e-6)
+  } finally {
+    scope.abort()
+    for (const model of actors) model.dispose()
   }
 })

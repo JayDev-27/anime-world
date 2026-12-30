@@ -307,7 +307,7 @@ const yoruichi = {
   ]),
   cm: 156, body: 'f', hair: 0x30253e, skin: 0xa45937, fringe: 'parted', part: 1, length: 64,
   sideStart: 1.63, headWidth: 0.976, chin: 1.026, build: 0.882, bulk: 0.94, stance: 1.074,
-  face: { iris: 0xdba23a, size: 9.3, width: 27, tilt: 0.215, lashes: true, height: 9.6,
+  face: { smirk: 2.8, lipTint: 0.16, iris: 0xdba23a, size: 9.3, width: 27, tilt: 0.215, lashes: true, height: 9.6,
     browY: 20, brow: 3.7, smile: 5, mouth: 22, pupil: 0.4 },
   top: 0xde711c, sleeve: 'none', pants: black, shoe: black, bootY: 259,
   wrap: true, detail: flash, form: 'White mantle',
@@ -334,7 +334,7 @@ export const cast = [
     },
     cm: 181, skin: 0xf3b68d, hair: 0xef8a2a, spikes: 33, length: 47, volume: 1.009, sweep: 0.47, bangY: 8,
     headWidth: 0.96, chin: 1.057, build: 1.065, bulk: 1.05,
-    face: { iris: 0x7c482d, height: 9.7, size: 8.6, width: 23, tilt: 0.215,
+    face: { shout: 23, iris: 0x7c482d, height: 9.7, size: 8.6, width: 23, tilt: 0.215,
       brow: 4.4, browY: 17, brows: 0x773f17, fierce: 0.125, mouth: 22, smile: -2 }, detail: substitute,
   },
   {
@@ -354,7 +354,7 @@ export const cast = [
     ...uniform, id: 'renji-abarai', equip: grips.renji, name: 'Renji Abarai', role: 'Lieutenant · Sixth Division', cm: 188,
     skin: 0xe1a074, hair: crimson, fringe: 'none', hairline: 82, length: 78, chin: 1.12, jaw: 1.093,
     build: 1.134, bulk: 1.156, armOut: 0.176, open: true, cuffs: 0x28212a,
-    face: { iris: 0x773c2a, height: 8.8, width: 24.4, size: 7.2, tilt: 0.2, brow: 5.4, browY: 17,
+    face: { shout: 21, iris: 0x773c2a, height: 8.8, width: 24.4, size: 7.2, tilt: 0.2, brow: 5.4, browY: 17,
       brows: 0x291b1d, fierce: 0.147, smile: 2, mouth: 26, angular: true },
     paint({ shape, dark }, layer) {
       if (layer !== 'under') return
@@ -431,7 +431,7 @@ export const cast = [
     skin: 0xe5ad8d, hair: 0x1d1c2a, hairline: 83, fringe: 'none', length: 293, hairBack: 251, spikes: 71,
     sideStart: 1.66, curl: 82, volume: 1.09, headSize: 0.987, chin: 1.183, jaw: 1.23, nose: 1.45,
     build: 1.29, bulk: 1.36, depth: 1.22, leg: 1.129, armOut: 0.18, stance: 1.135,
-    face: { iris: 0x625137, height: 7.8, size: 6, width: 24, brow: 3, browY: 16, tilt: 0.25,
+    face: { smirk: 4.2, iris: 0x625137, height: 7.8, size: 6, width: 24, brow: 3, browY: 16, tilt: 0.25,
       fierce: 0.16, teeth: 9, smile: 10, mouth: 35, angular: true, tired: true },
     paint({ line }, layer) {
       if (layer === 'over') line('M44 -89 L47 -36 L41 -14 M43 9 L42 27 L54 56 L52 101 M10 -44 L7 -34 L11 -22 M12 31 L16 55', '#955943', 2.6)
@@ -442,7 +442,7 @@ export const cast = [
     ...uniform, id: 'shunsui-kyoraku', equip: grips[1], name: 'Shunsui Kyoraku', role: 'Head Captain · First Division', cm: 192,
     skin: 0xd8a180, hair: 0x312227, hairline: 78, length: 123, fringe: 'none', wave: 0.88, volume: 1.059,
     chin: 1.15, jaw: 1.149, nose: 1.334, build: 1.19, depth: 1.18, bulk: 1.12, armOut: 0.16,
-    face: { iris: 0x645349, height: 8.6, size: 7.4, width: 26, brow: 4.7, browY: 19, tilt: 0.06,
+    face: { smirk: -2.45, iris: 0x645349, height: 8.6, size: 7.4, width: 26, brow: 4.7, browY: 19, tilt: 0.06,
       stubble: true, tired: true, smile: 5, mouth: 29 }, coatSleeve: white, leg: 1.074,
     boot: 0xd8a180, shoe: 0xd8a180, division: 1, open: true, sash: teal, longSash: true, detail: captain,
   },

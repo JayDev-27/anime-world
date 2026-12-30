@@ -23,7 +23,7 @@ export const shikamaru = {
   headWidth: 0.948, chin: 1.092, jaw: 0.996, nose: 1.174, top: 0x272632, sleeve: 'short',
   pants: 0x353543, leggings: wrap, noShoes: true, bootY: 0, tucked: 380, stance: 1.068,
   build: 0.976, armOut: 0.089, headSize: 1.016, portraitDistance: 2.04,
-  face: { width: 25, height: 6.8, size: 6.5, iris: soot, tilt: 0.226, pupil: 0.86,
+  face: { smirk: -1.7, width: 25, height: 6.8, size: 6.5, iris: soot, tilt: 0.226, pupil: 0.86,
     brow: 3.38, browY: 17, fierce: 0.143, smile: -1.34, mouth: 20, arch: -0.21, lid: 2 },
   paint({ line }, layer) {
     if (layer === 'over') line('M-36 19 L-31 22 M29 19 L37 17 M-14 -15 L-11 -10 M7 -13 L9 -11', '#a97460', 1.2)
@@ -155,7 +155,7 @@ const green = {
   id: 'rock-lee', name: 'Rock Lee', role: 'Team Guy · Taijutsu', cm: 172, skin: 0xffc19b,
   hair: 0x111119, bald: true,
   headWidth: 1.057, chin: 1.012, jaw: 0.998, nose: 0.923, top: weed, pants: weed, bootY: 0,
-  noShoes: true, tucked: 502, stance: 1.03, face: { iris: ink, width: 23, height: 21, size: 10.9,
+  noShoes: true, tucked: 502, stance: 1.03, face: { shout: 22, iris: ink, width: 23, height: 21, size: 10.9,
     roundness: 1, pupil: 0.959, brows: 0x111118, brow: 0, tilt: 0.049, mouth: 22, smile: 2.4 },
   equip: { active: { selective: true, skin: 0xed8372, face: { matte: true, pupil: 0 },
     paintEye({ oval }) { oval(0, 0, 45, 39, '#fffef8') } } },

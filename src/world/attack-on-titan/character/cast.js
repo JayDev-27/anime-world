@@ -158,7 +158,7 @@ export const cast = [
   {
     ...kit, id: 'eren-yeager', name: 'Eren Yeager', role: '104th Cadet Corps · Shiganshina', cm: 170,
     hair: 0x382821, skin: 0xeabb92, fringe: 'parted', length: 103, hairline: 66, part: 24, sweep: -0.43,
-    face: { iris: 0x407b72, size: 11, width: 25, height: 12, brow: 5.6,
+    face: { shout: 25, iris: 0x407b72, size: 11, width: 25, height: 12, brow: 5.6,
       tilt: 0.183, fierce: 0.1, mouth: 22, smile: -3, browY: 19 },
     build: 0.982, top: 0xa69e79, jaw: 0.948, form: 'Cadet', detail: cadet,
     alternate: { id: 'eren-coat', form: 'Long coat', cm: 183, skin: 0xe9ba98, hair: 0x2f2421, jaw: 1.045,
@@ -187,7 +187,7 @@ export const cast = [
   {
     ...kit, id: 'levi-ackerman', name: 'Levi Ackerman', role: 'Captain · Special Operations', cm: 160,
     hair: 0x1b1821, skin: 0xe7c0a0, fringe: 'parted', length: 42, part: -11, volume: 1.016,
-    face: { iris: 0x666778, width: 24.6, height: 6.5, size: 7.4, tilt: 0.147, browY: 15, brow: 3.4,
+    face: { smirk: 1.5, iris: 0x666778, width: 24.6, height: 6.5, size: 7.4, tilt: 0.147, browY: 15, brow: 3.4,
       fierce: 0.06, tired: true, mouth: 19, smile: -3 },
     chin: 1.083, jaw: 0.964, headWidth: 0.948, bangY: 4, top: 0xa9aba5, build: 1.017, mantle: true,
     curlHand: 0.966, detail: captain, pose: drawn,
@@ -195,14 +195,14 @@ export const cast = [
   {
     ...kit, id: 'erwin-smith', name: 'Erwin Smith', role: 'Commander · Survey Corps', cm: 188,
     bald: true, skin: 0xe6b088, hair: 0xcba25c, top: linen, headWidth: 1.01, jaw: 1.163, chin: 1.133, nose: 1.28,
-    face: { iris: 0x517f9b, size: 8, width: 22.6, height: 7.5, brow: 8.9, browY: 18, tilt: 0.086,
+    face: { shout: 23, iris: 0x517f9b, size: 8, width: 22.6, height: 7.5, brow: 8.9, browY: 18, tilt: 0.086,
       fierce: 0.069, brows: 0x593d26, mouthY: 75, mouth: 27, smile: -1 },
     build: 1.101, bulk: 1.134, stance: 1.08, mantle: true, training: true, detail: commander,
   },
   {
     ...kit, id: 'hange-zoe', name: 'Hange Zoe', role: 'Section commander · Survey Corps', cm: 170,
     body: 'f', hair: 0x4a2824, skin: 0xedbf96, part: -23, sweep: 0.6, chin: 1.054, length: 112,
-    face: { iris: 0x76422a, width: 24, height: 10, size: 9, tilt: 0.195, brow: 3.5, mouth: 26, smile: 7, teeth: 6 },
+    face: { smirk: -2.2, iris: 0x76422a, width: 24, height: 10, size: 9, tilt: 0.195, brow: 3.5, mouth: 26, smile: 7, teeth: 6 },
     top: 0xd3bf9f, training: true, build: 0.93, detail: researcher,
   },
   {
@@ -214,7 +214,7 @@ export const cast = [
   {
     ...kit, id: 'reiner-braun', name: 'Reiner Braun', role: 'Warrior · 104th Cadet Corps', cm: 185,
     skin: 0xd9a47e, hair: 0xd2b27d, bald: true, headWidth: 1.1, jaw: 1.212, chin: 1.125, nose: 1.28,
-    face: { iris: 0x937446, width: 22, height: 7.6, size: 7, tilt: 0.069, browY: 17,
+    face: { shout: 20, iris: 0x937446, width: 22, height: 7.6, size: 7, tilt: 0.069, browY: 17,
       brow: 6.5, brows: 0x724730, mouth: 27, smile: -3, mouthY: 73 },
     top: 0x594236, build: 1.18, bulk: 1.222, leg: 1.123, stance: 1.116, detail: recruit,
   },

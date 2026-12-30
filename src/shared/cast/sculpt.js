@@ -43,7 +43,7 @@ export function sculpt(bones, emissive) {
       if (radiance) radiance.push(typeof shade === 'number' ? emissive[shade] || 0 : 0)
       uv.push(u, v)
       ink.push(edge)
-      const other = skin?.(x, y, z, strandT)
+      const other = skin?.(x, y, z, strandT, u)
       if (other?.length === 8) {
         for (let i = 0; i < 8; i += 2) {
           joints.push(bones.indexOf(other[i]))

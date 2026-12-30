@@ -59,7 +59,7 @@ const fifth = {
   top: linen, sleeves: jade, pants: ink, skin: 0xffccaa, hair: 0xeec571, length: 167, hairline: 73,
   fringe: 'none', sideStart: 1.18, headSize: 1.034, chin: 1.044, nose: 1.052, jaw: 0.966,
   build: 0.956, leg: 1.011, stance: 1.04, armOut: 0.201, drape: 0.933, noShoes: true, bootY: 0,
-  leggings: 0xffccaa, face: { iris: 0x9e5727, width: 26.8, height: 11.5, size: 10.9, tilt: 0.152,
+  leggings: 0xffccaa, face: { shout: 20, lipTint: 0.16, iris: 0x9e5727, width: 26.8, height: 11.5, size: 10.9, tilt: 0.152,
     lash: 3.8, lashes: true, brow: 2.84, browY: 23, fierce: 0.11, brows: 0x896236,
     mouth: 23.5, smile: 2.4 },
   paint({ shape, line }, layer) {

@@ -304,7 +304,7 @@ export const cast = [
       back: [[164, -108, 13], [105, -167, 21], [56, -171, -8], [-23, -162], [-78, -134]], lean: -0.15, width: 18, bend: 0.17,
     },
     bangs: cuts.storm, hair: 0xb63723, spikes: 39, volume: 1.034, length: 81, part: -18, sweep: 0.3, bangY: -8,
-    face: { iris: 0x9c4f33, width: 24, height: 12, size: 8.5, browY: 20, fierce: 0.06, mouth: 19, smile: 3 },
+    face: { shout: 19, iris: 0x9c4f33, width: 24, height: 12, size: 8.5, browY: 20, fierce: 0.06, mouth: 19, smile: 3 },
     top: 0x292935, sleeves: 0xb23a27, sleeve: 'rolled', pants: shade, baggy: 0.7, tucked: 397, drape: 0.56,
     shoe: 0x402b2a, shoes: { laces: 0x967153 }, bootY: 408, glove: ink, armOut: 0.08, spread: 0.07,
     detail: vanguard, equip: { grip: [1.04, 2.53], pose: carry(-1, 0.64), curlHand: [0.97, 0.17] },
@@ -312,7 +312,7 @@ export const cast = [
   {
     id: 'himmel', name: 'Himmel', cm: 172, role: 'Swordsman · Hero party', skin: 0xffd8b5,
     bangs: cuts.blue, hair: 0xa6c6e8, volume: 1.026, length: 85, bangY: -6, jaw: 0.937, build: 0.95,
-    face: { iris: 0x4075a3, width: 24, height: 11, size: 9.2, tilt: 0.09, smile: 5, mouth: 20, brow: 3 },
+    face: { smirk: 1.7, iris: 0x4075a3, width: 24, height: 11, size: 9.2, tilt: 0.09, smile: 5, mouth: 20, brow: 3 },
     paint({ oval }, layer) { if (layer === 'over') oval(61, 19, 1.56, 1.56, '#432f31') },
     top: blue, pants: 0xded9ce, glove: linen, shoe: 0x292a37, bootY: 343, armOut: 0.119, detail: hero,
     equip: { grip: [1.28, 2.54], pose: carry(-1, 0.88), curlHand: [0.97, 0.17] },
@@ -344,7 +344,7 @@ export const cast = [
   {
     id: 'flamme', name: 'Flamme', cm: 171, role: 'Mage · Frieren’s mentor', body: 'f',
     bangs: cuts.copper, hair: 0xd07036, length: 127, fringe: 'parted', part: 44, curl: 13, chin: 1.025, headWidth: 0.967,
-    face: { iris: 0x79442f, tilt: 0.14, width: 23, height: 8.9, size: 8.7, lashes: true, smile: 6 },
+    face: { smirk: 2.1, lipTint: 0.12, iris: 0x79442f, tilt: 0.14, width: 23, height: 8.9, size: 8.7, lashes: true, smile: 6 },
     top: linen, sleeve: 'none', pants: 0xffd0ab, shoe: 0xffd0ab, sole: 0x523928,
     detail: mentor,
   },

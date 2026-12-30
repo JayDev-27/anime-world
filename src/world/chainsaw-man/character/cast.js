@@ -187,7 +187,7 @@ export const cast = [
       [89, -43, -1, 14],
     ]),
     hair: 0xbf493f, skin: 0xffd7c3, length: 73, fringe: 'straight', part: -17, sideStart: 1.345, bangY: -6,
-    face: { iris: 0xf1b23a, width: 25.5, height: 11, size: 11.9, tilt: 0.073, lash: 3.7, lashes: true,
+    face: { smirk: 1.2, lipTint: 0.18, iris: 0xf1b23a, width: 25.5, height: 11, size: 11.9, tilt: 0.073, lash: 3.7, lashes: true,
       matte: true, pupil: 0.18, pupilInk: '#672715', brows: 0x92322b, brow: 2.4, smile: 4, mouth: 22 },
     paintEye({ oval, x, y }) {
       oval(x, y, 7.8, 9.3, null, '#9b2a18', 1.35)
@@ -257,13 +257,13 @@ export const cast = [
     ]),
     body: 'f', hair: 0x17282c, skin: 0xf6c9ac, part: 44, sweep: -0.71, wave: 0.33, length: 139,
     headWidth: 0.974, chin: 1.046, jaw: 0.973, build: 0.921,
-    face: { iris: 0x547871, width: 25.3, height: 9.35, size: 10.1, tilt: 0.081, brow: 2.9,
+    face: { smirk: -2.2, lipTint: 0.16, iris: 0x547871, width: 25.3, height: 9.35, size: 10.1, tilt: 0.081, brow: 2.9,
       heavy: true, lashes: true, blush: 0.14, smile: 4, mouth: 25 }, detail: partner,
   },
   {
     ...office, id: 'kishibe', name: 'Kishibe', role: 'Captain · Special Division 4', cm: 194,
     bald: true, hair: 0xc89361, skin: 0xe7b990, sleeves: tar, chin: 1.122, nose: 1.16, jaw: 1.121,
-    face: { iris: 0x59392e, width: 24.3, height: 7, size: 6.3, tilt: 0.02, browY: 18, brow: 3.9,
+    face: { smirk: 2.5, iris: 0x59392e, width: 24.3, height: 7, size: 6.3, tilt: 0.02, browY: 18, brow: 3.9,
       brows: 0x57342a, mouth: 25, mouthY: 72, smile: -2, tired: true, stubble: true },
     paint({ line }, layer) {
       if (layer !== 'over') return

@@ -250,7 +250,7 @@ export const cast = [
     id: 'edward-elric', name: 'Edward Elric', role: 'State Alchemist · Fullmetal', cm: 153,
     bangs: hair.ed, hair: 0xf1c458, skin: 0xffd1a3, fringe: 'parted', part: -6, length: 85, headSize: 1.08,
     jaw: 0.944, chin: 0.944, build: 0.956, nose: 0.82, volume: 1.042,
-    face: { iris: 0xc38818, size: 10, width: 23.9, height: 11, tilt: 0.255, browY: 19, brow: 4.4,
+    face: { shout: 19, iris: 0xc38818, size: 10, width: 23.9, height: 11, tilt: 0.255, browY: 19, brow: 4.4,
       brows: 0x754626, fierce: 0.16, smile: -2, mouth: 19 },
     top: carbon, sleeves: vermilion, forearm: vermilion, rightGlove: steel, leftGlove: pearl, pants: carbon,
     shoe: 0x2a2020, bootY: 277, sole: 0x6e3426, armOut: 0.055, bend: 0.12, curlHand: [0.53, 0.2], detail: alchemist,
@@ -263,14 +263,14 @@ export const cast = [
   {
     id: 'winry-rockbell', name: 'Winry Rockbell', role: 'Automail mechanic · Resembool', cm: 163, body: 'f',
     bangs: hair.winry, equip: bladeGrip, hair: 0xf2c66b, skin: 0xffd7b6, part: -42, sweep: 0.64, length: 82, chin: 0.95, jaw: 0.942, headSize: 1.046,
-    face: { iris: 0x357aaa, height: 14.7, width: 24, size: 14, lashes: true, blush: 0.16, smile: 6, mouth: 21 },
+    face: { smirk: -1.8, iris: 0x357aaa, height: 14.7, width: 24, size: 14, lashes: true, blush: 0.16, smile: 6, mouth: 21 },
     top: pearl, pants: 0x292536, sleeves: 0x742f40, shoe: ivory, sole: 0x49372e, bootY: 428, tucked: 442,
     armOut: 0.13, curlHand: [0.88, 0.1], pose: carry(-1, -0.2), detail: mechanic,
   },
   {
     ...officer, id: 'roy-mustang', name: 'Roy Mustang', role: 'Colonel · Flame Alchemist', cm: 173,
     bangs: hair.roy, hair: 0x171620, skin: 0xf2c5a3, length: 108, part: 28, sweep: -0.57, chin: 1.057, jaw: 1.035,
-    face: { iris: 0x393643, height: 8.4, width: 23, size: 8, brow: 5, tilt: 0.165, fierce: 0.14, smile: 3 },
+    face: { smirk: 2.1, iris: 0x393643, height: 8.4, width: 23, size: 8, brow: 5, tilt: 0.165, fierce: 0.14, smile: 3 },
     glove: pearl, build: 1.065, armOut: 0.052,
   },
   {

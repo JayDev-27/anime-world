@@ -11,7 +11,7 @@ const listeners = new Set()
 const sculpted = new Set(everyone.filter((one) => one.realm).map((one) => one.id))
 const lookOf = (id) => {
   if (isTraveler(id)) return JSON.stringify(readLook(id))
-  return sculpted.has(id) ? 'cast:2' : 'company:2'
+  return sculpted.has(id) ? 'cast:3' : 'company:2'
 }
 
 function load(id) {

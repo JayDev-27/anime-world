@@ -251,7 +251,7 @@ const zoro = {
   skin: 0xe1a47f, hair: 0x83c27d, crop: shortCut, hairline: 75,
   volume: 0.965, jaw: 1.121, chin: 1.099, nose: 1.238, build: 1.188, bulk: 1.164, armOut: 0.18,
   stance: 1.122, spread: 0.076, depth: 1.117, curlHand: 0.572,
-  face: { iris: 0x42464a, width: 22.9, height: 7, size: 5.9, brow: 4.9, brows: 0x292622, tilt: 0.173,
+  face: { smirk: -2.4, iris: 0x42464a, width: 22.9, height: 7, size: 5.9, brow: 4.9, brows: 0x292622, tilt: 0.173,
     angular: true, browY: 16, fierce: 0.094, smile: -1.8, mouth: 26 },
   paint({ shape, line, dark, skin }, layer) {
     if (layer !== 'over') return
@@ -272,7 +272,7 @@ const nami = {
   ]),
   hair: 0xe87926, skin: 0xffcdac, fringe: 'parted', part: 29, length: 491, curl: 39, wave: 0.771, sweep: -0.42,
   sideStart: 1.131, jaw: 0.941, headSize: 1.016, armOut: 0.097,
-  face: { iris: 0x81512b, width: 28, size: 14, height: 15.3, tilt: 0.161, brow: 2.9, browY: 23,
+  face: { smirk: -2.6, iris: 0x81512b, width: 28, size: 14, height: 15.3, tilt: 0.161, brow: 2.9, browY: 23,
     lashes: true, smile: 6, mouth: 24, brows: 0x793b26 }, top: white, pants: 0x284579, shoe: 0x6e402e,
   equip: { grip: [0.425, 2.38], tip: [0, 0.872, 0] },
   bootY: 354, pose: carry(-1, 0.025), curlHand: [0.904, 0.287], form: 'Clima-Tact', detail: navigator,
@@ -287,7 +287,7 @@ const sanji = {
   ]),
   hair: blonde, skin: 0xf5bd91, part: 48, sweep: -0.66, fringe: 'parted', length: 114, sideStart: 1.23,
   chin: 1.128, jaw: 1.048, headWidth: 0.915, nose: 1.274, build: 0.939, leg: 0.849, stance: 1.061,
-  face: { iris: 0x364158, width: 24, size: 6.4, height: 8.2, tilt: 0.157, brow: 0,
+  face: { smirk: 3.1, iris: 0x364158, width: 24, size: 6.4, height: 8.2, tilt: 0.157, brow: 0,
     browY: 19, stubble: true, smile: 4.1, mouth: 24 },
   paint({ line, dark }, layer) {
     if (layer !== 'over') return
@@ -306,7 +306,7 @@ const robin = {
   ]),
   body: 'f', skin: 0xf8c9b0, hair: 0x191a33, length: 253, sideStart: 1.18, part: 3, fringe: 'straight',
   bangY: 11, headWidth: 0.952, chin: 1.072, jaw: 0.956, nose: 1.209, armOut: 0.131, headSize: 0.992,
-  face: { iris: 0x3e789d, width: 26.4, height: 11.2, size: 11.2, lashes: true, browY: 20, brow: 2.9,
+  face: { smirk: 2, lipTint: 0.16, iris: 0x3e789d, width: 26.4, height: 11.2, size: 11.2, lashes: true, browY: 20, brow: 2.9,
     tilt: 0.107, mouth: 22.8, smile: 4.7 }, top: 0xdae0f3, skirtColor: navy,
   pants: 0x20213c, sleeves: 0x7965a2, shoe: 0x20182b, bootY: 456, sleeve: 'short', form: 'Purple collar', detail: history,
 }

@@ -54,3 +54,9 @@ Use the existing centre between the eyes as the origin in mm. Draw the outside l
 ### Profile check
 
 The uniform radial spike generator has been retired. There are 25 distinct sets of authored contours across 23 heroes and alternate cuts for Jinwoo and Gojo. The other looks retain those heroes' respective silhouettes. Compare the early and revised turntables in `references/cut-1-1` through `references/cut-6-1`. In the first pass Kenpachi's new nape crossed his haori on a turn. Tapering the bottom row toward the back of the neck brought occluded samples back to zero. Check the undercuts, side parts, scarf edges, ribbons, headbands, horns and the scroll independently of the fringe. At close range the model is still stylized and hair remains a set of tapered, textured sections. The fallback WebGL2 sweep saved a face, side, rear portrait and moving rear view for each of the 122 designs in `references/cuts-gl-122`. Focused tests passed on pose and shape, followed by the contour check in `test/cast-hair.test.js`.
+
+### Face and speech check
+
+The angle of the eyelids, leading and trailing corners of the mouth, iris and pupil, nose plane and cheek shading vary by portrait. On 21 of the supplied designs a second control tracks the chin through preparation, release and recovery. An interrupted attack relinquishes its expression before a new party member takes over. The old projectile keeps its original trajectory. These changes apply to cast members only. No audio-to-lip synchronization is implied.
+
+Chrome WebGPU contact sheets in `references/ink-voice` cover a neutral view and four beats of each call. WebGL2 action shots are in `references/voice-gl-hit`. The face, pose and interruption tests include switching while the jaw is open. The Storm Blast check exposed an empty charge interval, tracked separately below.

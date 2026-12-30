@@ -125,7 +125,7 @@ export const jiraiya = {
   top: hemp, pants: hemp, leggings: 0xe3a581, baggy: 0.72, sleeve: 'rolled', noShoes: true,
   bootY: 0, tucked: 422, armOut: 0.185, stance: 1.204, build: 1.162, bulk: 1.149, fit: 1.111,
   headSize: 1.075, headWidth: 1.09, nose: 1.28, jaw: 1.161, chin: 1.105, spread: 0.088,
-  face: { iris: 0x382826, size: 7.4, height: 8.6, width: 24.6, pupil: 0.73,
+  face: { smirk: -2.2, iris: 0x382826, size: 7.4, height: 8.6, width: 24.6, pupil: 0.73,
     brows: 0x8b7972, brow: 5.6, fierce: 0.101, lash: 3.3, tilt: 0.139, browY: 19, mouth: 32, smile: 6.5 },
   paint({ shape, ctx, line, oval }, layer) {
     if (layer !== 'over') return

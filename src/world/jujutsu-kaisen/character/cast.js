@@ -231,7 +231,7 @@ const gojo = {
   bangs: brush({ height: 58, peak: 5, tilt: 21, rise: 111, back: 95, rough: 1.77 }),
   skin: 0xffd4b2, fringe: 'none', spikes: 68, sweep: 0.38, length: 76, top: 0x221c32, pants: 0x221c32,
   shoe: black, volume: 1.08, headWidth: 0.947, jaw: 0.94, chin: 1.048, build: 1.011, leg: 0.946,
-  face: { iris: 0x36b4ee, size: 9.6, height: 10.2, width: 25, tilt: 0.18, brow: 3.3,
+  face: { smirk: 3.9, iris: 0x36b4ee, size: 9.6, height: 10.2, width: 25, tilt: 0.18, brow: 3.3,
     brows: 0x988690, smile: 6, mouth: 26, lashes: true }, cover: true, outerCollar: true, detail: limitless, form: 'Blindfold',
 }
 const toge = {
@@ -267,7 +267,7 @@ export const cast = [
       back: [[174, -81, 27], [133, -139, 8], [93, -174, -12], [53, -165, 9], [15, -134]], width: 17, lean: 0.091, scatter: 0.83,
     },
     hair: rose, skin: 0xf3b78f, undercut: 0x714038, length: 0, sideStart: 1.56, fringe: 'none', hairline: 66, spikes: 36, volume: 1,
-    face: { iris: 0x864e2a, width: 24, size: 8, height: 11, tilt: 0.176, browY: 19,
+    face: { shout: 21, iris: 0x864e2a, width: 24, size: 8, height: 11, tilt: 0.176, browY: 19,
       brow: 4.8, smile: 3, mouth: 24, brows: 0x422729 },
     paint({ line, dark }, layer) {
       if (layer === 'over') line('M-67 16 L-49 23 L-35 22 M67 16 L49 23 L35 22', dark, 2.1)
@@ -307,7 +307,7 @@ export const cast = [
     ]),
     cm: 160, body: 'f', hair: sienna, length: 147, skin: 0xffd5b9, part: 39, sweep: -0.827,
     chin: 0.995, jaw: 0.935, sideStart: 1.03, headSize: 1.049,
-    face: { iris: 0x8f5637, width: 26, height: 11.5, size: 11.3, tilt: 0.212, brow: 3, lashes: true,
+    face: { shout: 14, lipTint: 0.11, iris: 0x8f5637, width: 26, height: 11.5, size: 11.3, tilt: 0.212, brow: 3, lashes: true,
       browY: 19, smile: 4, mouth: 22 }, top: 0xb5c3db, sleeves: blue, pants: jet, shoe: suede, shoes: { laces: 0x312421 },
     equip: { ...bladeGrip, tip: [0, 0.209, 0.106] },
     armOut: 0.072, curlHand: [0.892, 0.364], pose: carry(-1, 0.32), detail: hammer,
@@ -338,7 +338,7 @@ export const cast = [
     },
     skin: 0xeab08b, undercut: 0x673536, length: 0, sideStart: 1.74, spikes: 43, hairline: 78, fringe: 'none', sweep: -0.24,
     nose: 1.166, chin: 1.058, jaw: 1.054, build: 1.132, bulk: 1.128, stance: 1.086, spread: 0.086,
-    face: { iris: 0xc1252c, width: 24.3, height: 7.3, size: 6.8, tilt: 0.243, brow: 5,
+    face: { smirk: -4.1, iris: 0xc1252c, width: 24.3, height: 7.3, size: 6.8, tilt: 0.243, brow: 5,
       brows: 0x341d22, fierce: 0.09, smile: 9, teeth: 6, mouth: 32 }, top: ivory, pants: navy, shoe: 0x513331,
     armOut: 0.218, curlHand: 0.46, paint: tattoos, detail: shrine,
   },
