@@ -1,7 +1,7 @@
 import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { ink, steel, collar, belt } from '../../../shared/cast/tailor.js'
 import { drape, robe } from '../../../shared/cast/layers.js'
-import { plate, sandals, meshSleeve } from './field-gear.js'
+import { sealHands, plate, sandals, meshSleeve } from './field-gear.js'
 
 const white = 0xf2f0df, hemp = 0x8b8a63, umber = 0x48322e, wine = 0x9b3027, lining = 0x651f25
 const weave = 0x66605e
@@ -35,7 +35,7 @@ function mane(p) {
       const deep = [86, 199, 313, 335][k]
       const direction = [-159, -119, -27, 111][k]
       const color = tone(white, 0.91 + 0.12 * Math.sin(j * 1.41 + k))
-      p.lock(color, [[x * 89, y + 76, z * 48 - deep + 63, 55, 46],
+      p.tress(color, [[x * 89, y + 76, z * 48 - deep + 63, 55, 46],
         [x * 144, y - 51, z * 94 - deep, 54, 44],
         [x * 158, y - 134, z * 91 - deep + direction * 0.4, 42, 29],
         [x * (205 - k * 17), y - 278 - 63 * Math.sin(j * 3.99),
@@ -45,7 +45,12 @@ function mane(p) {
 }
 function sage({ t, h, skirt, limbs, extensions: [tail] }, d) {
   scroll(t)
+  const start = tail.start()
   mane(tail)
+  if (d.battle) tail.fold(start, (x, y, z) => {
+    const v = Math.min(1, Math.max(0, (-y - 20) / 433))
+    return [x * (1 + 2.6 * v), y - 224 * v, z * (1 + v * 1.22)]
+  }, 'needles')
   h.loft(wine, [[21, 121, 128], [76, 119, 127], [93, 109, 113]], 29)
   plate(h, 60, 131, 1.12, 'oil')
   for (const s of sides) {
@@ -53,7 +58,11 @@ function sage({ t, h, skirt, limbs, extensions: [tail] }, d) {
       [s * 93, 108, 151]], undefined, 12)
     for (let j = 0; j < 5; j++) {
       const x = 76 + j * 13, z = 113 - j * 15
-      h.lock(tone(white, 0.87 + j * 0.031), [[s * (x - 27), 136 - j * 11, z * 0.56, 21, 21],
+      h.tress(tone(white, 0.94 + j * 0.035), [
+        [s * (x - 18), 111, z * 0.56, 11, 15], [s * x, 45, z + 15, 12, 11],
+        [s * (x + 11), -34, z + 29, 11, 8], [s * (x + 13), -108 + j * 9, z + 33, 7, 8],
+        [s * (x + j * 13 - 22), -231 + j * 33, z + 52]], [1, 0, -s * 0.75])
+      h.tress(tone(white, 0.87 + j * 0.031), [[s * (x - 27), 136 - j * 11, z * 0.56, 21, 21],
         [s * x, 66, z, 21, 24], [s * (x + 3), -52, z + 11, 25, 18],
         [s * (x + 13), -144 + j * 13, z + 16, 16, 11],
         [s * (x + j * 9), -259 + j * 36, z + 33]])
@@ -109,6 +118,20 @@ export const jiraiya = {
       ctx.restore()
     }
     oval(-39, 12, 3.3, 3.3, 0x462221)
+  },
+  equip: {
+    ...sealHands,
+    active: {
+      selective: true, face: { iris: 0xd89a42, size: 10, matte: true, pupil: 0, smile: -3 },
+      paintEye({ oval, x, y }) { oval(x, y, 6, 2, '#231514') },
+      paint(tools, layer) {
+        if (layer === 'under') {
+          for (const s of sides) tools.oval(s * 44, -1, 35, 19, wine, null, 0, -0.16 * s)
+          tools.line('M-51 5 Q0 -11 51 5', wine, 5.7)
+        }
+        jiraiya.paint(tools, layer)
+      },
+    },
   },
   anchors: [[0, 1488, -78]], portraitDistance: 1.985, detail: sage,
   pose({ attachments: [mane] }, { stride, phase, breath }) {

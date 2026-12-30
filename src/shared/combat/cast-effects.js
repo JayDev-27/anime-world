@@ -14,10 +14,11 @@ import { effects as jjk } from '../../world/jujutsu-kaisen/character/effects.js'
 import { effects as bleach } from '../../world/bleach/character/effects.js'
 import { effects as clover } from '../../world/black-clover/character/effects.js'
 import { effects as water } from '../../world/one-piece/character/effects.js'
+import { effects as leaf } from '../../world/naruto/character/effects.js'
 
 // Realm namespacing lets two casts use the same move name without stealing
 // one another's choreography. Shared effects still read the individual attack.
-const libraries = { academy, frieren, tempest, alchemy, ghoul, titan, dragon, chainsaw, solo, jjk, bleach, clover, water }
+const libraries = { academy, frieren, tempest, alchemy, ghoul, titan, dragon, chainsaw, solo, jjk, bleach, clover, water, leaf }
 export const castEffects = Object.fromEntries(techniques.map(({ id, hero, effect }) => {
   const library = libraries[castRealm.get(hero)]
   return [id, library[effect] ?? common[effect]]

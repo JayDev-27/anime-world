@@ -8,7 +8,7 @@ const fire = 0x8c2b31, dark = 0x251d24
 
 // Gourd axis points up in attachment space. The waist, cork and seal
 // bands use the same surface function so the marks stay flush on a turn.
-function gourd(p) {
+function gourd(p, battle) {
   const radii = [[-493, 73], [-469, 134], [-417, 191], [-360, 227], [-280, 254],
     [-219, 253], [-153, 232], [-92, 192], [-28, 112], [4, 88], [54, 103],
     [104, 168], [168, 198], [219, 206], [286, 197], [361, 168], [412, 126],
@@ -21,7 +21,10 @@ function gourd(p) {
     return [Math.sin(a) * w, y, Math.cos(a) * w]
   }
   p.loft(0xb69864, [[446, 66], [451, 76], [482, 77], [490, 68], [493, 46]], 28)
+  p.loft(0x533925, [[491, 43], [494, 44]], 24)
+  const plug = p.start()
   p.loft(bark, [[486, 43], [513, 51], [518, 43]], 19)
+  if (battle) p.fold(plug, (x, y, z) => [x * 0.86, y - 58, z * 0.86])
   for (let i = -2; i <= 2; i++) {
     const r = 110 + 7 * i * i
     p.loft(tone(ink, 0.8 + 0.092 * (i + 2)), [[-2 + i * 17, r], [18 + i * 17, r + 2]], 34)
@@ -49,7 +52,7 @@ function gourd(p) {
 }
 
 function envoy({ h, t, skirt, limbs, extensions }, d) {
-  gourd(extensions[0])
+  gourd(extensions[0], d.battle)
   const leather = d.early ? bark : stone
   bandolier(t, leather, 1, { width: 52, metal: null, extra: 27 })
   t.tube(leather, [[122, 1431, 32, 52, 8], [122, 1437, 0, 52, 9], [122, 1431, -32, 52, 8]], 1, 9)
@@ -96,9 +99,15 @@ function envoy({ h, t, skirt, limbs, extensions }, d) {
   // The fringe parts above the left eyebrow, leaving room for the mark.
   for (let i = -4; i <= 3; i++) {
     const x = i * 19, z = 116 - x * x * 0.0061
-    h.lock(tone(fire, 0.88 + 0.21 * Math.sin(i * 2.2)), [[x * 0.59 + 24, 131, z * 0.48, 27, 18],
+    const y = 34 + x * 0.29 + Math.sin(i * 1.82) * 8
+    const tip = x - 13 + 7 * Math.sin(i * 2.1)
+    h.tress(tone(fire, 0.94 + 0.29 * Math.cos(i * 3.24)), [
+      [x * 0.51 + 14, 123, z * 0.52, 13, 14], [x + 8, 96, z + 3, 11, 12],
+      [x + 1, 65 + x * 0.29, z + 10, 8, 9], [tip + 7, y, z + 6, 4, 3],
+      [tip, y - 8, z - 2]], [1, 0, -0.008 * x])
+    h.tress(tone(fire, 0.88 + 0.21 * Math.sin(i * 2.2)), [[x * 0.59 + 24, 131, z * 0.48, 27, 18],
       [x + 13, 91, z - 3, 24, 19], [x, 57 + x * 0.31, z, 13, 10],
-      [x - 24, 34 + x * 0.32 + Math.sin(i * 2.78) * 14, z - 2]])
+      [tip - 9, 36 + x * 0.26 + Math.sin(i * 2.78) * 14, z - 3]])
   }
 }
 const kazekage = {
@@ -130,6 +139,11 @@ const kazekage = {
   },
   pose({ attachments: [vessel] }, { stride, phase }) {
     vessel.rotation.z = -0.794 + 0.031 * stride * Math.sin(phase * Math.PI * 2)
+  },
+  equip: {
+    sign: {
+      fist(i, open, grip, s) { return [s * grip[3 * i] / 10, grip[3 * i + 1] / 10, grip[3 * i + 2] / 10] },
+    },
   },
   form: 'Kazekage', detail: envoy,
 }

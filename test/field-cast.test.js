@@ -11,6 +11,7 @@ import { activeAlly, party, setParty, setAlly, unlocked } from '../src/shared/al
 import { untilAborted } from '../src/shared/realm-life.js'
 import { mount, mounted } from '../src/shared/cast/anchors.js'
 import { fighterFraming } from '../src/shared/combat/framing.js'
+import { expression } from '../src/shared/cast/portrait.js'
 import { makeProp } from '../src/shared/combat/props.js'
 
 test('free-roam appearances never create a story bond or enlarge a party', () => {
@@ -34,7 +35,6 @@ test('a stale model release cannot detach the next fighter from a moving rig', (
 })
 
 for (const gallery of galleries) {
-  if (!fighters.some((f) => f.realm === gallery.id)) continue
   test(gallery.id + ' plays every combo beat and power, including effects and interruption', async () => {
     const actors = fighters.filter((f) => f.realm === gallery.id)
     const { cast } = await gallery.load()
@@ -87,6 +87,21 @@ for (const gallery of galleries) {
               assert.ok(Math.hypot(strand.x, strand.z) < 0.0001, attack.id + ' bow upright')
               assert.ok(run.release.distanceTo(run.off) < 0.0001, attack.id + ' bow release')
             }
+            if (i === 3 && run.mouth) {
+              assert.ok(run.release.distanceTo(run.mouth) < 0.001, attack.id + ' lip placement')
+              assert.ok(run.release.y < run.eye.y - 0.029, attack.id + ' mouth below the eyes')
+            }
+            if (i === 3 && run.gourd) {
+              assert.ok(run.release.distanceTo(run.gourd) < 0.001, attack.id + ' release')
+              const origin = model.rig.attachments[0].worldToLocal(run.gourd.clone())
+              assert.ok(origin.distanceTo(new Vector3(0, 0.494, 0)) < 0.001, 'Sand must leave the spout')
+            }
+            if (i === 3 && ['tigerSeal', 'oilSeal', 'bristle'].includes(attack.motion)) {
+              const [r, l] = model.rig.limbs.map(({ s, hand }) =>
+                hand.localToWorld(new Vector3(-s * 0.042, -0.142, 0.002)))
+              const distance = r.distanceTo(l)
+              assert.ok(distance > 0.002 && distance < 0.025, attack.id + ' hand seal gap ' + distance)
+            }
             if (i === 3 && run.leftProng) {
               const width = run.leftProng.distanceTo(run.rightProng)
               assert.ok(Math.abs(width - 0.246 * model.size) < 0.0001, attack.id + ' sling width')
@@ -126,9 +141,14 @@ for (const gallery of galleries) {
         }
         fx.play(attack, aim)
         fx.draw(attack.wind * 0.65, camera, body)
+        if (model.expression) {
+          const active = !model.selective || !!attack.awaken
+          assert.equal(model.expression.offset.x, Number(active), attack.id + ' face focus')
+          if (active) assert.equal(model.expression.offset.y, 0, 'Eyes stay open during a gesture')
+        }
         const costume = actor.getObjectByName('Costume')
         const layers = costume.geometry.userData.layers
-        const layer = layers?.fold
+        const layer = layers?.fold ?? layers?.[attack.gesture]
         if (attack.reveal) {
           assert.ok(model.uncover, attack.id)
           const amount = costume.morphTargetInfluences[layer]
@@ -152,6 +172,7 @@ for (const gallery of galleries) {
           assert.equal(costume.morphTargetInfluences[layer], 0, 'Clothing reset ' + attack.id)
           assert.equal(actor.getObjectByName('Ink').morphTargetInfluences[layer], 0)
         }
+        if (model.expression) assert.equal(model.expression.offset.x, 0, attack.id + ' clear face focus')
         assert.equal(fx.hiding, false)
         assert.equal(model.surge?.value ?? 0, 0, 'Surge reset ' + attack.id)
         assert.equal(root.children.length, 0)
@@ -255,5 +276,46 @@ test('the growth form keeps both front hooves on the impact plane at different a
     mesh.skeleton.dispose()
     mesh.geometry.dispose()
     mesh.material.dispose()
+  }
+})
+
+test('blink poses are staggered, deterministic and interrupted by a technique', () => {
+  const times = (id) => {
+    const face = expression(id)
+    const stamps = []
+    for (let i = 0; i <= 1200; i++) {
+      face.update(i / 60)
+      if (face.offset.y === 2) stamps.push(i)
+    }
+    assert.ok(stamps.length > 8 && stamps.length < 51)
+    face.focus(true)
+    face.update(24)
+    assert.deepEqual(face.offset.toArray(), [1, 0])
+    face.focus(false)
+    assert.deepEqual(face.offset.toArray(), [0, 0])
+    return stamps
+  }
+  assert.deepEqual(times('gaara'), times('gaara'))
+  assert.notDeepEqual(times('neji-hyuga'), times('hinata-hyuga'))
+})
+
+test('pressure points double through six sets, and shadow follows the sampled hillside', () => {
+  const pulses = makeProp('palm-grid')
+  const data = pulses.geometry.attributes.contact
+  assert.equal(pulses.geometry.instanceCount, 64)
+  const counts = [0, 0, 0, 0, 0, 0]
+  for (let i = 0; i < data.count; i++) counts[Math.floor(data.getW(i) * 6 + 0.0001)]++
+  assert.deepEqual(counts, [2, 2, 4, 8, 16, 32])
+  const path = makeProp('shadow-tape')
+  const hill = (d) => 0.12 * d + Math.sin(0.5 * d)
+  path.fit({ from: new Vector3(5, 7, 9), span: 17, at: (d) => ({ y: hill(d) + 7 }) })
+  path.pose(1, 1)
+  const pos = path.geometry.attributes.position
+  for (let i = 1; i < pos.count; i += 3)
+    assert.ok(Math.abs(pos.getY(i) - hill(pos.getZ(i)) - 0.042) < 0.001)
+  assert.equal(path.geometry.drawRange.count, path.geometry.index.count)
+  for (const prop of [pulses, path]) {
+    prop.geometry.dispose()
+    prop.material.dispose()
   }
 })

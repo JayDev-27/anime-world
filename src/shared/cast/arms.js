@@ -4,13 +4,13 @@ import { gem } from './accessories.js'
 
 // Carry long equipment beside the hip when standing. On the run, turn the
 // shaft to clear the shoulder and keep the tip forward of the hands.
-export function carry(side = -1, angle = 0.1) {
+export function carry(side = -1, angle = 0.1, curlWrist = true) {
   return ({ limbs }, { stride, breath, air }) => {
     const limb = limbs.find((l) => l.s === side)
     limb.arm.rotation.set(0.083 + 0.19 * stride, 0, side * (0.23 + 0.09 * stride))
     limb.elbow.rotation.set(-0.44 - 0.54 * stride - 0.23 * air, 0, 0)
     limb.held.rotation.set(0.4 + angle + 0.94 * stride + 0.012 * breath, 0, -side * 0.25)
-    limb.hand.rotation.x = 0.11 + 0.27 * stride
+    limb.hand.rotation.x = curlWrist ? 0.11 + 0.27 * stride : 0
   }
 }
 

@@ -128,3 +128,25 @@ export function vest({ t, skirt }, c = sage, pockets = true) {
   }
   t.tube(0x9b392e, spiral, 7.6, 7)
 }
+
+// The two central phalange chains follow the relaxed Morphora template.
+// Keep the knuckles of the ring and little fingers closed on both hands.
+function tiger(i, open, grip, s) {
+  const extend = i >= 232 && i < 380
+  const bend = extend ? 0.018 : 0.96
+  const v = (j) => (open[3 * i + j] * (1 - bend) + grip[3 * i + j] * bend) * 0.1
+  const angle = -s * 1.09 * Math.min(1, Math.max(0, (6 - v(1)) / 53))
+  const x = s * v(0), z = v(2)
+  const t = extend ? Math.min(1, Math.max(0, (-v(1) - 89) / 49)) : 0
+  return [x * Math.cos(angle) + z * Math.sin(angle) - 8 * s * t, v(1),
+    z * Math.cos(angle) - x * Math.sin(angle) + t * 7]
+}
+export const sealHands = { sign: { tiger }, leftSign: { tiger } }
+
+// Put away a held knife during a two-handed seal, inside the fist. The
+// same morph controls both passes and returns to its exact walking grip.
+export function pocket(p, build) {
+  const first = p.start()
+  build(p)
+  p.fold(first, (x, y, z) => [0.07 * x, 0.052 * y, 0.08 * z])
+}

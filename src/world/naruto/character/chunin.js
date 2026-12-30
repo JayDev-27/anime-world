@@ -2,7 +2,7 @@ import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { steel, pearl, ink, collar, belt } from '../../../shared/cast/tailor.js'
 import { binding } from '../../../shared/cast/layers.js'
 import { carry } from '../../../shared/cast/arms.js'
-import { navy, vest, meshSleeve, sandals, thighKit, wrap, plate } from './field-gear.js'
+import { sealHands, pocket, navy, vest, meshSleeve, sandals, thighKit, wrap, plate } from './field-gear.js'
 
 const weed = 0x245141, brick = 0xae5027, soot = 0x211d28
 function knife(p) {
@@ -29,24 +29,38 @@ export const shikamaru = {
     if (layer === 'over') line('M-36 19 L-31 22 M29 19 L37 17 M-14 -15 L-11 -10 M7 -13 L9 -11', '#a97460', 1.2)
   },
   pose: carry(-1, 0.12), curlHand: [0.94, 0.33],
+  equip: { ...sealHands, pose: carry(-1, 0.12, false), grip: [1.07, 2.61], tip: [0.021, -0.228, 0] },
   detail(parts, d) {
     const { h, limbs } = parts
     for (let i = -8; i <= 8; i++) {
       const a = i * 0.169, x = Math.sin(a), z = Math.cos(a)
-      h.lock(soot, [[x * 58, 131, z * 75, 16, 9], [x * 99, 99 - x * x * 44, z * 97, 15, 13],
+      h.tress(soot, [[x * 58, 131, z * 75, 16, 9], [x * 99, 99 - x * x * 44, z * 97, 15, 13],
         [x * 104, 62 - x * x * 58 + 6 * Math.sin(i * 1.61), z * 102, 2, 3]])
+    }
+    for (let i = -13; i <= 13; i++) {
+      const a = i * 0.21, x = Math.sin(a), z = Math.cos(a)
+      const shade = tone(soot, 0.77 + Math.sin(i * 2) * 0.19)
+      h.tress(shade, [
+        [x * 21, 163, z * 24 - 82, 6, 8], [x * 67, 142, z * 65 - 38, 12, 9],
+        [x * 94, 93, z * 103 - 5, 9, 12], [x * 106, 87 - x * x * 58, z * 107, 3, 4],
+        [x * 107, 74 - x * x * 79, z * 105]], [z, 0, -x])
     }
     h.ball(soot, [0, 130, -71], [62, 54, 67])
     h.loop(0x9f917a, [0, 157, -91], 47, 47, 9, 'xz')
     for (let i = 0; i < 15; i++) {
       const a = i * tau / 15, x = Math.sin(a), z = Math.cos(a)
-      h.lock(tone(soot, 0.86 + 0.14 * Math.cos(i)), [[x * 23, 160, z * 21 - 95, 21, 20],
+      h.tress(tone(soot, 0.98 + 0.42 * Math.sin(i)), [
+        [x * 31, 160, z * 34 - 91, 12, 9], [x * 69, 194, z * 86 - 114, 15, 11],
+        [x * 91, 217, z * 97 - 122, 10, 8], [x * 124 - 19, 257 + 24 * Math.sin(i), z * 124 - 122]],
+      [z, 0, -x], 7)
+      h.tress(tone(soot, 0.86 + 0.14 * Math.cos(i)), [[x * 23, 160, z * 21 - 95, 21, 20],
         [x * 59, 194, z * 57 - 120, 32, 36], [x * 79, 224, z * 69 - 132, 20, 22],
         [x * 145, 263 + Math.sin(i * 3.6) * 37, z * 96 - 157]])
     }
-    h.lock(soot, [[0, 171, -95, 46, 53], [0, 230, -129, 64, 61], [35, 313, -197]])
+    h.tress(soot, [[0, 171, -95, 46, 53], [0, 230, -129, 64, 61], [35, 313, -197]])
     vest(parts, 0x667c68)
-    knife(limbs[0].held)
+    if (d.battle) pocket(limbs[0].held, knife)
+    else knife(limbs[0].held)
     for (const { s, arm, fore, shin, thigh, ...leg } of limbs) {
       if (s === -1) thighKit(thigh)
       else {
@@ -74,7 +88,7 @@ function bowl(h, c) {
     const a = i * tau / n, z = Math.cos(a), x = Math.sin(a)
     const bang = Math.max(0, Math.min(1, (z - 0.528) * 9))
     const edge = -91 + 23 * x * x
-    const y = edge + (170 - edge) * t + bang * (1 - t) ** 3 * 117
+    const y = edge + (170 - edge) * t + bang * (1 - t) ** 3 * 132
     const rx = r + (1 - t) ** 4 * bang * 22 + 8.6 * x * x * (1 - t) ** 2
     const rz = rx + 10 - (1 - t) * Math.max(z, 0) * 4
     return [rx * x, y + Math.sin(27 * a) * 4.9 * (1 - t) ** 4, rz * z - 9]
@@ -85,10 +99,23 @@ function bowl(h, c) {
   }
   h.link(first, n, rows.length, false)
   h.ball(c, [0, 168, -9], [12, 2.4, 13])
+  // Narrow flutes round the ear and break the straight hem. Start under
+  // the cap, emerge just outside and end in pairs of short pointed locks.
+  for (let i = 0; i < n; i += 2) {
+    const u = i * tau / n, s = Math.sin(u), v = Math.cos(u)
+    const path = [8, 7, 6, 5, 4, 3, 2, 1, 0].map((j) => {
+      const [x, y, z] = point(i, j)
+      const offset = j === 0 ? 6 : j > 3 ? -3.5 : -0.5
+      return [x + offset * s, y, z + offset * v, j > 6 ? 7 : 11, j > 4 ? 4.1 : 6]
+    })
+    const [x, y, z] = path.at(-1)
+    path.push([x + 3 * v, y - 4 - 6 * Math.abs(Math.sin(i * 2.87)), z - 3 * s])
+    h.tress(tone(c, 0.94 + Math.sin(i) * 0.19), path, [v, 0, -s], 7)
+  }
   for (let i = -20; i < 20; i++) {
     if ((i + 20) % 6 === 2) continue
     const start = h.start()
-    for (const f of [0.16 + Math.cos(i * 3.06) * 0.052, 0.99 - Math.cos(i * 1.15) * 0.083])
+    for (const f of [0.22 + Math.cos(i * 3.06) * 0.159, 0.78 - Math.cos(i * 1.15) * 0.116])
       for (const k of [i, i + 1]) {
         const a = point(k, 4), b = point(k, 6), u = k * tau / n
         // Project along the normal to the strip between the adjacent courses.
@@ -97,7 +124,7 @@ function bowl(h, c) {
         const t = f < 0.5 ? 2 * f : f * 2 - 1
         const at = (j) => p[j] + (q[j] - p[j]) * t
         h.vertex(at(0) + Math.sin(u) * 2.3, at(1) + 0.8, at(2) + Math.cos(u) * 2.3,
-          i % 3 ? 0xe3e9e6 : 0xf9fbf1, 0.09)
+          i % 3 ? 0xc2cde4 : 0xe8e7e1, 0.09)
       }
     h.link(start, 2, 2, false, false)
   }
@@ -130,14 +157,26 @@ const green = {
   headWidth: 1.057, chin: 1.012, jaw: 0.998, nose: 0.923, top: weed, pants: weed, bootY: 0,
   noShoes: true, tucked: 502, stance: 1.03, face: { iris: ink, width: 23, height: 21, size: 10.9,
     roundness: 1, pupil: 0.959, brows: 0x111118, brow: 0, tilt: 0.049, mouth: 22, smile: 2.4 },
-  paint({ oval, ctx, shape, line }, layer) {
+  equip: { active: { selective: true, skin: 0xed8372, face: { matte: true, pupil: 0 },
+    paintEye({ oval }) { oval(0, 0, 45, 39, '#fffef8') } } },
+  paint({ oval, ctx, shape, line, blink, skin }, layer) {
     if (layer !== 'over') return
     for (const s of sides) {
       ctx.save()
       ctx.scale(s, 1)
-      oval(42, -0.5, 20, 20.6, '#fffff8', '#13111b', 2.35)
-      oval(41, -1, 10.6, 11.2, '#121416')
-      oval(37, -6, 2.6, 2.3, '#f9ffff')
+      if (blink < 1) {
+        const eye = shape(blink
+          ? 'M22 1 Q42 3 62 1 C61 26 23 26 22 1Z'
+          : 'M22 -0.5 a20 20.6 0 1 0 40 0 a20 20.6 0 1 0 -40 0Z',
+        '#fffff8', '#13111b', 2.35)
+        if (skin !== 0xed8372) {
+          ctx.save()
+          ctx.clip(eye)
+          oval(41, -1, 10.6, 11.2, '#121416')
+          oval(37, -6, 2.6, 2.3, '#f9ffff')
+          ctx.restore()
+        }
+      }
       shape('M9 -19 L63 -44 74 -29 17 -3 Z', '#13111b')
       line('M48 19 l3 5 M55 16 l4 4 M60 11 l5 4', ink, 1.7)
       ctx.restore()

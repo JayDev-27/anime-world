@@ -39,6 +39,11 @@ const reverse = (p) => ({
 })
 const kick = (height, side, lift = 0, spin = 0) =>
   body(-0.55, back, ready, -0.19, [height, side, 0.13], guard, lift, spin)
+// Solved against each build's actual index fingertip. The Sannin has
+// considerably broader shoulders than the younger Uchiha.
+const joined = (hand, tilt, stance = step) => body(0, hand, hand, tilt, stance, stance)
+const seal = [0.38, -0.348, -0.377, 2.161]
+const readySeal = body(0, [0.36, 0.51, 0.1, 1.04], [0.36, 0.51, 0.1, 1.04], 0.17)
 const shapes = {
   jab: [coil, punch],
   hook: [reverse(coil), body(-0.8, ready, [1.37, 0.22, 0.82, 1.19], 0.29, step, brace)],
@@ -132,6 +137,28 @@ const shapes = {
   surgePalm: [body(-0.82, ready, [1.3, 0.28, 0, 0.08], 0.16, bend, guard),
     body(0.43, [1.36, -0.14, 0.15, 0.19], [1.24, -0.09, 0, 0.41], 0.32, step, bend),
     body(-0.28, [0.54, 1.08, 0.72, 1.64], [0.86, 1.08, -0.71, 1.22], -0.16, bend, guard)],
+  tigerSeal: [hands, joined([0.525, -0.393, -0.446, 2.262], -0.11), joined(seal, 0.13)],
+  oilSeal: [hands, joined([0.663, -0.63, -0.521, 2.217], -0.11),
+    joined([0.58, -0.55, -0.45, 2.21], 0.13, guard)],
+  lionCombo: [spring, kick(0.88, 0.16, 0.09, 1), reverse(kick(2.05, 0.34, 1.01))],
+  chidoriDash: [body(-0.71, [0.36, 0.56, 0.15, 0.21], [0.49, -0.6, 0, 1.11], 0.62, bend, bend),
+    body(0.59, point, back, 0.39, brace, step),
+    body(-0.53, [-0.58, 0.73, -0.25, 0.16], [0.57, 0.21, 0, 1.13], 0.63, bend, guard)],
+  silkWard: [hands, body(0.62, open, high, 0.11, guard, step, 0.08, 1),
+    body(-0.7, high, open, -0.19, step, guard, 0.18)],
+  lionPalms: [body(-0.33, ready, ready, 0.19, step, guard),
+    body(0.05, [1.44, 0.08, 0, 0.11], [1.44, 0.08, 0, 0.11], 0.24, brace, step),
+    body(-0.64, [0.02, 0.67, -0.33, 1.32], [1.39, -0.15, 0.1, 0.41], 0.34, step, guard)],
+  wallPalm: [body(-0.43, low, point, 0.07, bend, guard), thrust, spread],
+  fallingHeel: [spring, kick(0.43, 0.21), kick(2.63, 0.33, 0.36)],
+  summonSeal: [hands, body(0.41, [0.27, 0.14, -0.12, 0.13], back, 0.99, bend, bend), highGuard],
+  shadowSeal: [readySeal, joined([0.536, -0.4, -0.37, 2.178], 0.22)],
+  encase: [body(-0.48, open, ready, 0.07, step, guard), body(0.43, [1.17, 0.07, -0.11, 0.24], low)],
+  sandCrush: [body(-0.19, point, ready, 0.12), body(0.51, [0.66, 0.35, -0.86, 1.13], low, 0.29),
+    body(0.06, [2.38, 0.73, -0.29, 0.14], open, -0.21, guard, step)],
+  spiralThrust: [body(-0.65, [0.21, 0.55, 0, 1.19], ready, 0.18, step, guard), punch, draw],
+  bristle: [spread, joined([0.671, -0.583, -0.431, 2.125], 0.34, bend)],
+  risingHeel: [coil, kick(2.39, 0.19, 0.42), body(-0.43, low, back, 0.4, bend, guard)],
   beam: [gather, thrust],
   grapple: [body(-0.27, point, ready, 0.43, bend, step),
     body(0.75, [1.34, -0.36, 0.93, 0.23], back, 0.32, brace, step, 0.25), airborne],
@@ -185,7 +212,32 @@ function pose(p, mirror, spin = p.spin) {
 }
 
 function motion(attack, style) {
-  if (attack.roll) {
+  if (style === 'sixtyFour') {
+    // Two, four, eight, sixteen, thirty-two and sixty-four. Lead each
+    // set with a different palm. The point field takes over at high speed.
+    const frames = [[0, pose(spread, false)], [attack.wind * 0.12, pose(draw, false)]]
+    for (let i = 0; i < 12; i++) {
+      const reach = [1.32 + Math.sin(i * 1.83) * 0.27, -0.11, -0.09, 0.16]
+      const palm = pose(body(0.34, reach, ready, 0.17, guard, step), i % 2 === 1)
+      frames.push([attack.wind * (0.2 + i * 0.067), palm])
+    }
+    frames.push([attack.wind, pose(thrust, false)], [attack.wind + 0.1, pose(thrust, false)],
+      [attack.wind + 0.38, pose(hands, false)])
+    return frames
+  }
+  if (style === 'hiddenLotus') {
+    const t = attack.wind
+    return [
+      [0, pose(spring, false)], [0.22 * t, pose(body(0, back, back, -0.2, step, step), false)],
+      [0.41 * t, pose(kick(2.01, 0.13, 0.41), false)],
+      [0.55 * t, pose(body(0.31, point, ready, 0.18, step, bend, 0.88), true)],
+      [0.7 * t, pose(kick(1.51, 0.59, 1.4, 0.61), false)],
+      [0.83 * t, pose(body(-0.47, high, ready, 0.28, bend, step, 1.23, 1), false)],
+      [t, pose({ ...dive, spin: 1 }, false)],
+      [t + 0.39, pose({ ...hands, spin: 1 }, false)],
+    ]
+  }
+  if (attack.roll || style === 'primaryLotus') {
     const tuck = [1.91, 0.31, 2.16], paws = [1.22, 0.17, 0.11, 1.72]
     const folded = pose(body(0, paws, paws, 0.43, tuck, tuck, 1.06), false)
     delete folded.hips
@@ -201,15 +253,15 @@ function motion(attack, style) {
   const { wind, fly, hand, slot } = attack
   const mirror = hand === 'off' && !attack.bow
   const rise = mid && contact.spin === 0 && style !== 'pull'
-  const guard = pose(start, mirror)
+  const initial = pose(start, mirror)
   const impact = pose(contact, mirror)
-  const frames = [[0, guard], [wind * (mid ? 0.23 : 0.45), guard]]
+  const frames = [[0, initial], [wind * (mid ? 0.23 : 0.45), initial]]
   if (mid) frames.push([wind * 0.65, pose(mid, mirror, contact.spin * 0.56)])
   frames.push([wind, impact])
   if (fly) frames.push([wind + fly * 0.78, style === 'pull' ? pose(draw, mirror) : impact])
   const end = wind + fly + (slot ? 0.39 : 0.26)
   frames.push([end - 0.15, { ...impact, lift: 0, chest: [rise ? 0.22 : 0, impact.chest[1] * 0.34, 0],
-    r: step, l: guard.l, R: style === 'pull' ? ready : low, L: ready }])
+    r: step, l: initial.l, R: style === 'pull' ? ready : low, L: ready }])
   frames.push([end, pose(body(0, low, low, 0, step, step), mirror, contact.spin)])
   return frames
 }

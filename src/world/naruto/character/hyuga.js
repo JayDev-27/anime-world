@@ -38,6 +38,28 @@ function veins({ ctx, line }, layer) {
   }
 }
 
+const byakugan = {
+  paintEye: paleEye, paint: undefined,
+  active: { paint: veins, paintEye: activeEye },
+}
+
+// A blunt cut. Each blade ends in a short, nearly horizontal edge. Wisps
+// project below a few seams, leaving the pale eyes completely uncovered.
+function fringe(h, d, top) {
+  for (let i = -6; i <= 6; i++) {
+    const x = i * 12, s = Math.sign(i)
+    const y = 25 - 0.0012 * x * x + 2 * Math.sin(i * 3.52)
+    const z = 116 - x * x * 0.0049
+    const axis = [1, 0, -x * 0.011]
+    h.tress(tone(d.hair, 0.93 + Math.sin(i * 2.1) * 0.12), [
+      [x * 0.4, top - 8, 32, 15, 16], [x * 0.8, 116, z * 0.75, 16, 20],
+      [x - 3, 76, z, 11, 15], [x - 1, y + 9, z + 2, 10, 9],
+      [x, y, z + 4, 7, 1]], axis, 10)
+    if (i % 2) h.tress(d.hair, [[x, 92, z + 2, 4, 5], [x + s * 3, 45, z + 11, 6, 5],
+      [x + s * 5, y + 5, z + 9, 3, 3], [x + s * 7, y - 8, z + 8]], axis, 7)
+  }
+}
+
 function jacket({ h, t, limbs, skirt }, d) {
   const early = d.early, lining = early ? 0xf7f2e2 : 0xf5e3f1
   const rib = early ? 0xbca68d : 0x795a8d
@@ -76,7 +98,7 @@ function jacket({ h, t, limbs, skirt }, d) {
     shin.loft(d.pants, [[276, 68, 83, 3 * s, -13], [291, 74, 90, 3 * s, -13],
       [365, 75, 93, 4 * s, -15], [455, 72, 86], [531, 66, 77, 0, 2]], 20, { folds: 6, seam: 0.029 })
     sandals({ ...leg, s }, d.skin)
-    h.lock(d.hair, [[s * 64, 83, 64, 16, 18], [s * 91, 36, 66, 19, 14],
+    h.tress(d.hair, [[s * 64, 83, 64, 16, 18], [s * 91, 36, 66, 19, 14],
       [s * 88, -41, 63, 14, 12], [s * (early ? 76 : 80), early ? -105 : -155, 78]])
   }
 }
@@ -89,7 +111,7 @@ const scout = {
     blush: 0.3, mouth: 17, smile: 3.6 }, paintEye: activeEye, paint: veins,
   top: lily, pants: base, leggings: 0xffd9c0, noShoes: true, bootY: 0, drape: 0.853,
   baggy: 0.21, armOut: 0.167, build: 0.85, stance: 1.06, bend: 0.05, curlHand: 0.11,
-  form: 'Byakugan', detail: jacket,
+  form: 'Byakugan', detail: jacket, bangs: fringe, equip: byakugan,
 }
 export const hinata = { ...scout, alternate: {
   ...scout, id: 'hinata-fleece', early: true, cm: 147.3, form: 'Fleece jacket', paint: undefined,
@@ -99,8 +121,27 @@ export const hinata = { ...scout, alternate: {
 
 function prodigy({ t, h, skirt, limbs }, d) {
   headband(h, ink)
+  for (const s of sides) {
+    for (let j = 0; j < 3; j++) {
+      const x = 72 + j * 11
+      const y = (d.early ? -272 : -193) + j * 34
+      h.tress(tone(d.hair, 0.81 + j * 0.16), [
+        [s * (x - 23), 122, 35, 17, 13], [s * x, 83, 97 - j * 22, 13, 10],
+        [s * (x + 9), 36, 104 - j * 19, 9, 7], [s * (x + 17), -38, 89 - j * 12, 8, 7],
+        [s * (x + 9), y + 58, 99 - j * 12, 6, 6], [s * (x + 1), y, 111 - j * 11]],
+      [1, 0, -s * 0.71])
+    }
+  }
+  for (const s of sides) for (let i = 0; i < 4; i++) {
+    const x = s * (99 + 3 * i)
+    h.tress(tone(d.hair, 0.85 + i * 0.1), [
+      [x * 0.42, 127, -4, 18, 15], [x, 69, 51 - i * 18, 16, 13],
+      [x, -25, 47 - i * 23, 17, 11], [x * 0.92, -117, 34 - i * 31, 16, 8],
+      [x * 0.65, -205, -111 - i * 12, 12, 8], [x * 0.3, -258, -172]],
+    [s * 0.34, 0, -1])
+  }
   ponytail(h, d.hair, [0, -262, -184], 319, 59, 0, null, 0xa8a4a7)
-  for (const s of sides) h.lock(d.hair, [[s * 74, 107, 34, 21, 16],
+  for (const s of sides) h.tress(d.hair, [[s * 74, 107, 34, 21, 16],
     [s * 91, 57, 57, 19, 15], [s * 103, -68, 71, 15, 13], [s * 92, d.early ? -311 : -217, 104]])
   if (d.early) {
     collar(t, sand, 58, 0x97816e, 98, 92)
@@ -136,7 +177,7 @@ const clan = {
   jaw: 0.985, chin: 1.034, face: { ...hyugaEyes, width: 26.7, height: 10.8, size: 12.1, tilt: 0.162,
     brow: 3.6, fierce: 0.085, browY: 21, mouth: 20, smile: -1.1 }, paintEye: activeEye, paint: veins,
   top: pearl, pants: pearl, leggings: 0xf7cfb9, sleeve: 'rolled', bootY: 0, noShoes: true, baggy: 0.4,
-  armOut: 0.144, spread: 0.075, stance: 1.132, curlHand: 0.04, form: 'White robes', detail: prodigy,
+  armOut: 0.144, spread: 0.075, stance: 1.132, curlHand: 0.04, form: 'White robes', detail: prodigy, equip: byakugan,
 }
 export const neji = { ...clan, alternate: {
   ...clan, id: 'neji-exam', form: 'Chunin exams', early: true, cm: 159.2, headSize: 1.08,

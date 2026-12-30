@@ -10,9 +10,17 @@ function coat({ t, h, skirt, limbs }, d) {
   const green = !d.released
   for (const s of sides) {
     ponytail(h, d.hair, [s * 84, -101, -117], 468, 41, s * 24, 0xe0ae61, sash)
-    h.lock(d.hair, [[s * 5, 132, 52, 22, 21], [s * 57, 91, 95, 29, 21],
+    h.tress(d.hair, [[s * 5, 132, 52, 22, 21], [s * 57, 91, 95, 29, 21],
       [s * 88, 15, 78, 23, 13], [s * 102, -101, 88, 18, 11], [s * 76, -191, 129]])
-    h.lock(0xffdd8d, [[s * 42, 118, 91, 0.7, 2], [s * 64, 82, 109, 6, 2],
+    for (let i = 0; i < 3; i++) {
+      const x = s * (52 + 14 * i)
+      h.tress([0xfbd989, 0xe9ba62, 0xe4af53][i], [
+        [s * (2 + i * 5), 139, 27, 9, 15], [x * 0.58, 124, 84, 13, 11],
+        [x, 86, 109 - i * 12, 12, 10], [x + s * 25, 30, 99 - i * 16, 8, 9],
+        [x + s * 39, -72, 97 - i * 18, 8, 5], [x + s * 33, -122 + 6 * i, 104 - i * 16, 5, 4],
+        [x + s * (16 - 5 * i), -179 + i * 27, 128 - i * 16]], [1, 0, -s * 0.6])
+    }
+    h.tress(0xffdd8d, [[s * 42, 118, 91, 0.7, 2], [s * 64, 82, 109, 6, 2],
       [s * 79, 34, 105, 4, 2], [s * 87, -3, 95]])
     t.tube(0x41363b, [[s * 62, 1450, 37], [s * 54, 1387, 90], [0, 1281, 143]], 3.6)
   }
@@ -60,19 +68,22 @@ const fifth = {
     line('M-13 73 Q0 78 13 73', '#bc6857', 2.34)
   },
   form: 'Hokage coat', detail: coat,
+  equip: { curlHand: 0.92, active: { paint: releasedSeal, selective: true } },
 }
 export const tsunade = { ...fifth, alternate: {
   ...fifth, id: 'tsunade-seal', form: 'Strength of a Hundred', released: true, sleeve: 'none',
   drape: 0, armOut: 0.067, curlHand: 0.94,
-  paint({ shape, line, ctx }, layer) {
-    if (layer !== 'under') return
-    shape('M0 -65 L11 -49 0 -32 -11 -49 Z', ink)
-    for (const s of sides) {
-      ctx.save()
-      ctx.scale(s, 1)
-      shape('M0 -48 L29 -70 39 -74 30 -54 34 -39 24 -31 15 -15 17 -33Z', ink)
-      line('M29 -40 L63 -32 78 -4 72 22 76 38 56 56 50 79', ink, 4)
-      ctx.restore()
-    }
-  },
+  paint: releasedSeal,
 } }
+
+function releasedSeal({ shape, line, ctx }, layer) {
+  if (layer !== 'under') return
+  shape('M0 -65 L11 -49 0 -32 -11 -49 Z', ink)
+  for (const s of sides) {
+    ctx.save()
+    ctx.scale(s, 1)
+    shape('M0 -48 L29 -70 39 -74 30 -54 34 -39 24 -31 15 -15 17 -33Z', ink)
+    line('M29 -40 L63 -32 78 -4 72 22 76 38 56 56 50 79', ink, 4)
+    ctx.restore()
+  }
+}

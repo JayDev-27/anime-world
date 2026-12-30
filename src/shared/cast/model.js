@@ -5,7 +5,7 @@ import * as N from 'three/tsl'
 import { clips, strideDriver } from '../../world/naruto/character/stride.js'
 import templates from './morphora.json' with { type: 'json' }
 import { sculpt, sides } from './sculpt.js'
-import { portrait, headShape } from './portrait.js'
+import { expression, faceColor, portrait, headShape } from './portrait.js'
 import { hair } from './hair.js'
 import { mount } from './anchors.js'
 import { tailor } from './tailor.js'
@@ -89,7 +89,7 @@ function rigFor(actor, d) {
       const fold = Array.isArray(curl) ? curl[s > 0 ? 1 : 0] : curl
       if (!d.noHands) {
         const glove = (s === -1 ? d.rightGlove : d.leftGlove) || d.glove || d.skin
-        palm.hand(bind.hand, glove, s, fold, s < 0 && d.sign)
+        palm.hand(bind.hand, glove, s, fold, s < 0 ? d.sign : d.leftSign)
         // Close the gap left by the wrist ring when a glove curls into a fist.
         if (fold > 0.62) palm.ball(glove,
           [-s * 14, fem ? -91 : -51, 2], [33, 42, 44], null, 14)
@@ -109,11 +109,12 @@ function rigFor(actor, d) {
   return { bind, bones, parts, finish, rig: { actor, body, hip, head, limbs, train, skirt, attachments } }
 }
 
-function attach(actor, bones, g, paint, tint) {
+function attach(actor, bones, g, paint, tint, face) {
   const skeleton = new T.Skeleton(bones)
   const surge = tint ? N.uniform(0) : null
   const moisture = { value: new T.Vector3() }
   const material = new T.MeshLambertNodeMaterial({ vertexColors: true, map: paint })
+  if (paint) material.colorNode = faceColor(paint, face)
   const wet = N.reference('value', 'vec3', moisture)
   material.outputNode = N.Fn(() => {
     const base = N.diffuseColor.rgb
@@ -226,7 +227,8 @@ export function castModel(design) {
     d.detail?.(parts, d)
   }
   const geometry = finish()
-  const resources = attach(actor, bones, geometry, d.creature || d.helmet ? null : portrait(d), d.battle && d.surge)
+  const face = d.creature || d.helmet ? null : expression(d.id)
+  const resources = attach(actor, bones, geometry, face ? portrait(d) : null, d.battle && d.surge, face)
   const size = d.cm / 172
   actor.scale.setScalar(size)
   const eye = (d.eye ?? (1720 - (1720 - bind.eye) * (d.headSize || 1))) * 0.001 * size
@@ -241,6 +243,7 @@ export function castModel(design) {
   const animate = move || strideDriver({
     ...rig, pump: true, legLength: (bind.hip - bind.ankle) / 1000, hipHeight: bind.hip / 1000,
     update(state) {
+      face?.update(state.time)
       rig.hip.position.y -= 0.103 - bind.ankle / 1000
       for (const side of rig.limbs) {
         side.foot.rotation.y = side.s * 0.13 * (1 - state.stride)
@@ -258,7 +261,8 @@ export function castModel(design) {
   animate(0, 0, false)
   const model = {
     id: d.id, name: d.name, cm: d.cm, size, eye, eyeOffset, bounds, actor, rig, clips, portraitDistance, focusZ,
-    summons: d.summons, uncover: resources.uncover,
+    summons: d.summons, uncover: resources.uncover, expression: d.battle ? face : null,
+    selective: d.active?.selective,
     tipsOfArms: d.tipsOfArms, grip: d.grip, dualGrip: d.dualGrip, tip: d.tip, otherTip: d.otherTip, bowGrip: d.bowGrip, creature: !!d.creature, contact: resources.contact,
     animate, distance: resources.distance, surge: resources.surge, crank: resources.crank, damp: [resources.moisture], dispose: resources.dispose,
     triangles: geometry.index.count / 3,

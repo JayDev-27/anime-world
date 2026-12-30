@@ -2,7 +2,7 @@ import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { ink, pearl, steel, collar, pouch } from '../../../shared/cast/tailor.js'
 import { binding, scarf } from '../../../shared/cast/layers.js'
 import { blade, carry } from '../../../shared/cast/arms.js'
-import { navy, headband, kunai, thighKit, sandals, wrap } from './field-gear.js'
+import { sealHands, pocket, navy, headband, kunai, thighKit, sandals, wrap } from './field-gear.js'
 
 const indigo = 0x1d3764, ivory = 0xd3cec7, olive = 0x464233, tan = 0xc7b998
 const dark = 0x1d1d2b
@@ -10,20 +10,34 @@ const dark = 0x1d1d2b
 function shirt({ t, h, limbs, skirt }, d) {
   headband(h)
   for (const s of sides) {
-    h.lock(d.hair, [[s * 22, 133, 42, 26, 23], [s * 56, 89, 88, 24, 17],
-      [s * 50, 43, 105, 11, 12], [s * 40, 8, 115]])
-    h.lock(d.hair, [[s * 73, 109, 48, 22, 24], [s * 87, 33, 74, 22, 17],
+    // Two narrow points hang over the plate, on either side of the stamp.
+    // Keep their tips in front even where the metal curves into the temple.
+    for (let j = 0; j < 3; j++) {
+      const x = 36 + j * 13
+      h.tress(tone(d.hair, 0.89 + j * 0.14), [
+        [s * (9 + j * 7), 138, 37, 19, 18], [s * (x + 6), 118, 93, 15, 14],
+        [s * (x + 6), 89, 125, 13, 10], [s * x, 55, 131, 8, 6],
+        [s * (x + j - 5), [15, 33, 9][j] + s * 4, 127 + j]],
+      [1, 0, -s * 0.19])
+    }
+    h.tress(0x252a42, [[s * 77, 101, 71, 16, 13], [s * 83, 51, 105, 14, 10],
+      [s * 90, -16, 84, 9, 7], [s * 84, -87, 85, 6, 4], [s * 68, -123, 90]])
+    h.tress(d.hair, [[s * 73, 109, 48, 22, 24], [s * 87, 33, 74, 22, 17],
       [s * 96, -54, 68, 17, 11], [s * 79, -111, 69]])
     for (let j = 0; j < 7; j++) {
       const a = j / 6
-      h.lock(tone(d.hair, 0.85 + 0.28 * a), [
+      h.tress(tone(d.hair, 0.79 + 0.046 * j), [
+        [s * 63, 97 - j * 18, -22, 22, 23], [s * 86, 106 - j * 19, -69, 22, 17],
+        [s * (117 - j), 133 - j * 25, -108 + 12 * Math.sin(j * 3), 10, 11],
+        [s * (126 - j), 153 - j * 27, -137 + 21 * Math.sin(j * 3)]], [0, 1, 0])
+      h.tress(tone(d.hair, 0.85 + 0.28 * a), [
         [s * 38, 124 - j * 24, -35, 36, 38], [s * 56, 125 - j * 24, -99, 36, 33],
         [s * (47 + j * 6) + 27, 163 - j * 30, -185 + 27 * Math.sin(j * 7)]])
     }
   }
   for (let j = 0; j < 6; j++) {
     const x = (j - 2.5) * 23
-    h.lock(d.hair, [[x, 85, 21, 27, 31], [x + 14, 132, 6, 28, 33],
+    h.tress(d.hair, [[x, 85, 21, 27, 31], [x + 14, 132, 6, 28, 33],
       [x + 76, 214 - 13 * Math.abs(j - 2), -54 - 6 * j]])
   }
   t.loft(indigo, [[1353, 105, 101], [1407, 116, 119], [1429, 136, 134],
@@ -36,7 +50,8 @@ function shirt({ t, h, limbs, skirt }, d) {
   for (const { s, shin, thigh, fore, ...leg } of limbs) {
     if (s === -1) {
       thighKit(thigh, navy, 1.212)
-      kunai(leg.held)
+      if (d.battle) pocket(leg.held, kunai)
+      else kunai(leg.held)
     }
     thigh.loft(ivory, [[478, 85, 99], [561, 87, 99], [733, 91, 114], [795, 96, 121], [863, 94, 119]], 18)
     shin.loft(ivory, [[417, 78, 91], [512, 81, 89]], 19)
@@ -80,9 +95,9 @@ function traveling({ t, h, limbs, skirt }, d) {
       [y + 12, r + 5, r + 11, 0, -5], [y + 25, r, r + 5, 0, -7]], 30)
   }
   for (const s of sides)
-    h.lock(d.hair, [[s * 77, 67, 45, 14, 19], [s * 94, 12, 58, 16, 11],
+    h.tress(d.hair, [[s * 77, 67, 45, 14, 19], [s * 94, 12, 58, 16, 11],
       [s * 85, -42, 60, 14, 10], [s * 109, -97, 84]])
-  h.lock(d.hair, [[33, 46, 86, 16, 11], [29, 27, 113, 17, 9],
+  h.tress(d.hair, [[33, 46, 86, 16, 11], [29, 27, 113, 17, 9],
     [31, -13, 105, 11, 7], [49, -65, 94]])
   blade(limbs[0].held, { guard: 22, edge: steel, inlay: pearl, trim: dark, grip: ink,
     dir: 1, width: 19, swept: 7, length: 779, at: 117 })
@@ -102,6 +117,26 @@ const visitor = {
   face: { iris: ink, width: 25, size: 10.1, tilt: 0.137, height: 9.9, fierce: 0.076, brow: 3.6,
     browY: 20, mouth: 18, smile: -1.39, pupil: 0.78 }, form: 'Team 7', detail: shirt,
   curlHand: [0.91, 0.33], pose: carry(-1, 0.41),
+  equip: {
+    ...sealHands, pose: carry(-1, 0.41, false),
+    grip: [1.18, 2.51], tip: [0, -0.258, 0],
+    active: {
+      face: { iris: 0xe51f25, pupil: 0.28, size: 11.6, roundness: 1 },
+      paintEye({ ctx, oval, shape, x, y, s, dark }) {
+        oval(x, y, 7.5, 7.5, null, '#762129', 0.77)
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(s, 1)
+        // Two tomoe at the time of the exams.
+        for (let j = 0; j < 2; j++) {
+          ctx.rotate(Math.PI * (j ? 1 : 0.72))
+          oval(7.5, 0, 1.91, 1.91, dark)
+          shape('M8.9 -1.3 Q11 2.9 5.3 4.1 Q8.4 3 6.4 0Z', dark)
+        }
+        ctx.restore()
+      },
+    },
+  },
 }
 export const sasuke = { ...visitor, alternate: {
   ...visitor, id: 'sasuke-traveler', cm: 182, form: 'Traveling mantle', role: 'Wandering swordsman',

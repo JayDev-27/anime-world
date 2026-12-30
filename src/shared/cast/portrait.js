@@ -1,8 +1,10 @@
 import * as T from 'three/webgpu'
+import * as N from 'three/tsl'
 import { mix, sides, tau, tone } from './sculpt.js'
 
-// A UV island the size of the head in mm. Draw on a continuous surface past
-// both temples. The white outside the island is shared by the costume.
+// Surface coordinates stay in millimeters on the head. Preserve the original
+// 1024 / 384 pixels per mm. A 1248 × 832 atlas costs 1% less than 1024².
+// The top two panels contain faces. The bottom two contain only the eyes.
 const paper = 384
 const dark = '#221d2a'
 const css = (c) => typeof c === 'string' ? c : '#' + (c.isColor ? c : new T.Color(c)).getHexString()
@@ -10,12 +12,78 @@ const css = (c) => typeof c === 'string' ? c : '#' + (c.isColor ? c : new T.Colo
 export function portrait(design) {
   if (typeof document === 'undefined') return null
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 1024
+  canvas.width = 1248
+  canvas.height = 832
   const ctx = canvas.getContext('2d')
-  ctx.fillStyle = 'white'
+  ctx.fillStyle = css(design.skin)
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.scale(canvas.width / paper, canvas.width / paper)
-  ctx.translate(paper / 2, paper / 2)
+  ctx.scale(1024 / paper, 1024 / paper)
+  function panel(column, blink, look) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(column * 234, blink ? 234 : 0, 234, blink ? 78 : 234)
+    ctx.clip()
+    ctx.translate(column * 234 + 117, blink ? 273 : 103)
+    paint(ctx, look, blink)
+    ctx.restore()
+  }
+  panel(0, 0, design)
+  panel(0, 0.52, design)
+  panel(1, 1, design)
+  if (design.battle) {
+    const { face = {}, active } = design
+    panel(1, 0, { ...design, ...active, face: {
+      ...face,
+      fierce: (face.fierce || 0) + 0.14,
+      browY: (face.browY ?? 24) - 2.2,
+      smile: face.teeth ? face.smile : Math.min(-0.8, face.smile ?? 0),
+      ...active?.face,
+    } })
+  }
+  const texture = new T.CanvasTexture(canvas)
+  texture.colorSpace = T.SRGBColorSpace
+  texture.anisotropy = 4
+  return texture
+}
+
+// Use derivatives of the continuous surface. A change of panel at the
+// eyelid edge must never make the sampler choose the coarsest mip level.
+// Hair and clothing use their own vertex colors, including at a distance.
+export function faceColor(atlas, state) {
+  const pose = N.reference('offset', 'vec2', state)
+  return N.Fn(() => {
+    const face = N.uv().sub(0.5).mul(paper)
+    const eyes = N.oneMinus(N.step(31, N.abs(face.y))).mul(pose.y)
+    const local = N.clamp(face, N.vec2(-113, -114), N.vec2(113, 94))
+    const tile = N.vec2(N.mix(pose.x, pose.y.sub(1), N.min(eyes, 1)).mul(234).add(117),
+      N.float(209).sub(N.min(eyes, 1).mul(170)))
+    const scale = N.vec2(1 / 468, 1 / 312)
+    const uv = local.add(tile).mul(scale)
+    const color = N.texture(atlas, uv).grad(N.dFdx(local).mul(scale), N.dFdy(local).mul(scale))
+    return N.mix(N.vec3(1), color.rgb, N.step(0.01, N.uv().x))
+  })()
+}
+
+// Stagger blinks even when all the guests on a street mounted together.
+// Focus lasts only through the active gesture and wins over a blink.
+export function expression(id) {
+  let hash = 17
+  for (const ch of id) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0
+  const gap = 2.6 + (hash % 251) / 100
+  let next = 1.2 + (hash % 318) / 100
+  const offset = new T.Vector2()
+  return {
+    offset,
+    focus(on) { offset.set(on ? 1 : 0, 0) },
+    update(time) {
+      if (time - next >= 0.175) next += gap + 0.6 * Math.sin(next * 2.38)
+      const t = time - next
+      offset.y = offset.x || t < 0 || t >= 0.175 ? 0 : t < 0.039 || t > 0.109 ? 1 : 2
+    },
+  }
+}
+
+function paint(ctx, design, blink) {
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   function shape(path, c, stroke, weight = 1) {
@@ -65,7 +133,7 @@ export function portrait(design) {
     oval(0, 0, 1, 1, g)
     ctx.restore()
   }
-  const tools = { ctx, shape, line, oval, glow, dark, lip, shadow, hollow, skin }
+  const tools = { ctx, shape, line, oval, glow, dark, lip, shadow, hollow, skin, blink }
   for (const s of sides) {
     glow(71 * s, 28, 37, 25, blushTint, 0.22 + 0.64 * blush)
     if (blush > 0.48) for (let i = 0; i < 5; i++) {
@@ -81,7 +149,10 @@ export function portrait(design) {
     ctx.rotate(-tilt)
     const w = width, h = height
     const corner = h * (0.35 + arch)
-    const top = face.angular ? 'M' + -w + ' ' + corner + ' L' + w + ' ' + -h * 0.95 :
+    const crease = 'M' + -w + ' ' + corner + ' Q0 ' + (h * 0.96) + ' ' + w + ' ' + (h * 0.24)
+    const top = blink === 1 ? crease : blink ?
+      'M' + -w + ' ' + corner + ' Q0 ' + (-h * 0.36) + ' ' + w + ' ' + (h * 0.025) :
+      face.angular ? 'M' + -w + ' ' + corner + ' L' + w + ' ' + -h * 0.95 :
       'M' + -w + ' ' + corner + ' C' + -w * 0.65 + ' ' + -1.5*h +
       ' ' + 0.53*w + ' ' + -1.47*h + ' ' + w + ' ' + -0.32*h
     const bottom = face.angular ? ' L' + w * 0.84 + ' ' + h * 0.59 + ' L' + -w * 0.71 + ' ' + h * 0.87 + 'Z' :
@@ -94,40 +165,45 @@ export function portrait(design) {
     ctx.translate(0, lid - 5)
     line(top, heavy ? dark : hollow, heavy ? 7 : 1.25)
     ctx.restore()
-    const sclera = shape(top + bottom + 'Z', (s === 1 ? face.rightSclera : null) || face.sclera || '#fffaf6')
-    ctx.save()
-    ctx.clip(sclera)
-    const x = -w * 0.13, y = -(face.lookUp || 0)
-    const tint = s === 1 ? right : iris
-    const color = ctx.createLinearGradient(x, y - size, x, y + size)
-    color.addColorStop(0, css(tone(tint, 0.18)))
-    color.addColorStop(0.46, css(tone(tint, 0.74)))
-    color.addColorStop(0.86, css(mix(tint, 0xfff6b6, 0.26)))
-    color.addColorStop(1, css(tint))
-    const rx = size * (face.roundness || 0.87)
-    oval(x, y, rx, size, color, dark, 1.8)
-    if (size > 8) for (let i = -3; i <= 3; i++) {
-      const a = i * 0.32, dx = Math.sin(a) * rx, dy = Math.cos(a) * size
-      const hi = mix(tint, 0xffffed, 0.45)
-      line('M' + (x + dx * 0.6) + ' ' + (y + dy * 0.6) + ' l' + dx * 0.19 + ' ' + dy * 0.19, hi, 0.7)
+    if (blink < 1) {
+      const sclera = shape(top + bottom + 'Z', (s === 1 ? face.rightSclera : null) || face.sclera || '#fffaf6')
+      ctx.save()
+      ctx.clip(sclera)
+      const x = -w * 0.13, y = -(face.lookUp || 0)
+      const tint = s === 1 ? right : iris
+      const color = ctx.createLinearGradient(x, y - size, x, y + size)
+      color.addColorStop(0, css(tone(tint, 0.18)))
+      color.addColorStop(0.46, css(tone(tint, 0.74)))
+      color.addColorStop(0.86, css(mix(tint, 0xfff6b6, 0.26)))
+      color.addColorStop(1, css(tint))
+      const rx = size * (face.roundness || 0.87)
+      oval(x, y, rx, size, color, dark, 1.8)
+      if (size > 8) for (let i = -3; i <= 3; i++) {
+        const a = i * 0.32, dx = Math.sin(a) * rx, dy = Math.cos(a) * size
+        const hi = mix(tint, 0xffffed, 0.45)
+        line('M' + (x + dx * 0.6) + ' ' + (y + dy * 0.6) + ' l' + dx * 0.19 + ' ' + dy * 0.19, hi, 0.7)
+      }
+      if (pupil) oval(x, y - size * 0.025, rx * pupil, size * pupil * 1.1, face.pupilInk || '#151323')
+      ctx.save()
+      ctx.translate(0, h * 0.23)
+      line(top, 'rgba(56,33,61,0.21)', h * 0.44)
+      ctx.restore()
+      if (!face.matte) {
+        oval(x - s * rx * 0.4, y - size * 0.43, size * 0.22, size * 0.225, '#ffffff')
+        oval(x + s * rx * 0.55, y + size * 0.49, size * 0.108, size * 0.104, '#fffcf3')
+      }
+      design.paintEye?.({ ...tools, s, x, y, rx, size })
+      ctx.restore()
+      if (face.angular) shape(top + bottom, null, dark, 1.44)
+      else line('M' + w + ' ' + -0.32*h + bottom, dark, 1.32)
     }
-    if (pupil) oval(x, y - size * 0.025, rx * pupil, size * pupil * 1.1, face.pupilInk || '#151323')
-    ctx.save()
-    ctx.translate(0, h * 0.23)
-    line(top, 'rgba(56,33,61,0.21)', h * 0.44)
-    ctx.restore()
-    if (!face.matte) {
-      oval(x - s * rx * 0.4, y - size * 0.43, size * 0.22, size * 0.225, '#ffffff')
-      oval(x + s * rx * 0.55, y + size * 0.49, size * 0.108, size * 0.104, '#fffcf3')
-    }
-    design.paintEye?.({ ...tools, s, x, y, rx, size })
-    ctx.restore()
     line(top, dark, lash)
-    if (face.angular) shape(top + bottom, null, dark, 1.44)
-    else line('M' + w + ' ' + -0.32*h + bottom, dark, 1.32)
     if (lashes) {
+      ctx.save()
+      ctx.translate(0, h * blink)
       shape('M' + (w - 9) + ' ' + -0.81*h + ' l15 -1 -4 6 5 -2 -9 8Z', dark)
       line('M' + (w - 5) + ' ' + -0.66*h + ' l5 -6', dark, 1.5)
+      ctx.restore()
     }
     ctx.translate(0, -browY)
     ctx.rotate(-fierce)
@@ -160,10 +236,6 @@ export function portrait(design) {
   }
   ctx.restore()
   design.paint?.(tools, 'over')
-  const texture = new T.CanvasTexture(canvas)
-  texture.colorSpace = T.SRGBColorSpace
-  texture.anisotropy = 4
-  return texture
 }
 
 export function headShape(p, d) {

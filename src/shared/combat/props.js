@@ -9,6 +9,7 @@ import { gear as jjkGear } from '../../world/jujutsu-kaisen/character/gear.js'
 import { gear as bleachGear } from '../../world/bleach/character/gear.js'
 import { gear as cloverGear } from '../../world/black-clover/character/gear.js'
 import { gear as waterGear } from '../../world/one-piece/character/gear.js'
+import { gear as leafGear } from '../../world/naruto/character/gear.js'
 import { fighters } from '../cast/techniques.js'
 import { femaleTitan } from '../../world/attack-on-titan/character/annie.js'
 import { guardian } from '../../world/naruto/character/aura.js'
@@ -213,6 +214,7 @@ const builders = {
   ...bleachGear.items,
   ...cloverGear.items,
   ...waterGear.items,
+  ...leafGear.items,
   kunai,
   shuriken,
   katana: blade(0.86, 0.036, 0.24, 0xd8dbe6),
@@ -253,6 +255,7 @@ export const carried = {
   ...bleachGear.bags,
   ...cloverGear.bags,
   ...waterGear.bags,
+  ...leafGear.bags,
   male: ['katana-male', 'katana-male', 'golem'],
   female: ['katana-female', 'katana-female'],
   naruto: ['windmill', 'toad'],
