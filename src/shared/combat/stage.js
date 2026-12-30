@@ -49,6 +49,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     body,
     rollingGrip = null,
     surge = null,
+    uncover = null,
     beast = null,
     hiding = 0,
     warming = [],
@@ -297,11 +298,18 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     }
     let active
     if (rollingGrip && (rollingGrip !== model || !runs.size)) resetGrip()
-    if (model?.grip || model?.rig?.action || model?.surge || model?.crank)
+    if (model?.grip || model?.rig?.action || model?.surge || model?.crank || model?.uncover)
       for (const run of runs) if (!run.loose) active = run
     if (model?.crank && active?.attack.rev) {
       const pedal = 1 - MathUtils.smoothstep(active.age, active.hit, active.hit + 0.45)
       model.crank(dt * active.attack.rev * pedal)
+    }
+    if (uncover && (uncover !== model?.uncover || !active?.attack.reveal)) resetCover()
+    if (model?.uncover && active?.attack.reveal) {
+      uncover = model.uncover
+      const t = active.age + dt
+      uncover(MathUtils.smoothstep(t, 0, Math.min(0.38, active.wind * 0.76)) *
+        (1 - MathUtils.smoothstep(t, active.hit + 0.08, active.hit + 0.49)), active.attack.gesture)
     }
     if (surge && (surge !== model?.surge || !active?.attack.surge)) resetSurge()
     if (model?.surge && active?.attack.surge) {
@@ -376,11 +384,16 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
       if (s < 0 || rollingGrip.dualGrip) held.rotation.set(rollingGrip.grip[0], 0, -s * 0.25)
     rollingGrip = null
   }
+  function resetCover() {
+    uncover?.(0)
+    uncover = null
+  }
   function resetSurge() {
     if (surge) surge.value = 0
     surge = null
   }
   function clear() {
+    resetCover()
     resetSurge()
     resetGrip()
     beast?.rig.action(null)

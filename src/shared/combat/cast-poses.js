@@ -87,6 +87,14 @@ const shapes = {
     body(-0.63, open, [0.18, 1.12, 0, 1.21], -0.19, [1.17, 0.23, 2.1], brace, 0.69)],
   chargeShield: [body(-0.19, back, [0.21, 0.13, 0, 1.89], 0.34, bend, brace),
     body(-0.77, back, [0.93, 0.21, 0.7, 1.48], 0.47, step, guard)],
+  crossedSign: [hands, body(0, [1.12, -0.082, -0.132, 2.02], low, 0.01, guard, guard),
+    body(0.13, [0.82, -0.31, -0.18, 2.06], [0.39, 0.28, 0.4, 1.22], 0.06, step, guard)],
+  handSign: [hands, body(-0.12, [1.02, -0.49, 0.53, 2.14], low, 0.01, guard, guard),
+    body(0, [0.66, -0.18, 1.02, 1.66], [0.66, -0.18, 1.02, 1.66], 0.11, step, step)],
+  fingerShot: [body(-0.53, [0.71, 0.12, 0.53, 2.06], low), body(0.34, point, low, -0.05)],
+  recital: [body(-0.21, [0.39, -0.19, 0.11, 2.37], low, 0.27, step, step),
+    body(0.02, [0.51, 0.58, 0.14, 1.19], back, 0.04, guard, brace)],
+  stagger: [coil, punch, body(-0.83, [0.67, 0.54, 0.41, 1.44], point, 0.26, bend, step)],
   beam: [gather, thrust],
   grapple: [body(-0.27, point, ready, 0.43, bend, step),
     body(0.75, [1.34, -0.36, 0.93, 0.23], back, 0.32, brace, step, 0.25), airborne],
@@ -140,6 +148,18 @@ function pose(p, mirror, spin = p.spin) {
 }
 
 function motion(attack, style) {
+  if (attack.roll) {
+    const tuck = [1.91, 0.31, 2.16], paws = [1.22, 0.17, 0.11, 1.72]
+    const folded = pose(body(0, paws, paws, 0.43, tuck, tuck, 1.06), false)
+    delete folded.hips
+    const land = pose(body(0.23, point, ready, 0.32, brace, bend), false)
+    // One continuous rotation track avoids easing to a halt upside down.
+    return [[0, pose(spring, false)], [attack.wind * 0.13, pose(spring, false)],
+      [attack.wind * 0.38, folded],
+      [attack.wind * 0.71, folded],
+      [attack.wind, { ...land, hips: [Math.PI * 2, 0, 0] }],
+      [attack.wind + 0.33, { ...pose(body(0, low, low, 0, step, step), false), hips: [Math.PI * 2, 0, 0] }]]
+  }
   const [start, contact, mid] = shapes[style]
   const { wind, fly, hand, slot } = attack
   const mirror = hand === 'off'

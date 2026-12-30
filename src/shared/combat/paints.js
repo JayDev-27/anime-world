@@ -132,6 +132,34 @@ function plasma() {
   m.opacityNode = own('alpha').mul(smoothstep(0.03, 0.17, facing()))
   return m
 }
+// View the inside of the sphere. The far hemisphere eclipses distant scenery
+// while the depth buffer keeps the caster, nearby people and props in front.
+function expanse() {
+  const m = lit(false)
+  m.side = T.BackSide
+  const p = positionGeometry.normalize()
+  const k = own('k')
+  const d = p.xy.length()
+  const azimuth = atan(p.y, p.x)
+  const bend = cos(azimuth.mul(3).add(k.mul(4))).mul(0.047)
+  const lane = d.add(bend).add(p.y.mul(0.13))
+  const light = abs(lane.sub(0.41)).mul(10).oneMinus().max(0)
+  const cloud = mx_noise_float(p.mul(3.1).add(vec3(k, 0, k.mul(-2))))
+  const ring = abs(sin(lane.mul(29).sub(cloud.mul(4)).sub(k.mul(9))))
+  const lobe = pow(ring, 9).mul(0.35).add(0.17).mul(smoothstep(0.26, 0.46, d))
+  const dust = sin(azimuth.mul(124).add(cloud.mul(8))).mul(0.33).add(0.65)
+  const gas = light.mul(light).add(lobe.mul(dust).mul(cloud.mul(0.63).add(0.5)))
+  const sky = uv().mul(150).add(vec3(k.mul(2), 0, 0).xy)
+  const key = floor(sky)
+  const seed = hash(key.x.add(key.y.mul(193)))
+  const star = smoothstep(0.87, 1, seed).mul(inv(smoothstep(0, 0.21, fract(sky).sub(0.5).length())))
+  const event = smoothstep(0.28, 0.335, lane)
+  const glow = ownColor('tone').mul(gas.mul(2.21)).add(star.mul(1.93))
+  m.colorNode = ownColor('edge').add(glow.mul(event).mul(gain))
+  m.opacityNode = own('alpha')
+  return m
+}
+
 function orb() {
   const m = lit()
   const k = own('k')
@@ -807,6 +835,7 @@ const recipes = {
   glow: [card, glow],
   orb: [() => new T.SphereGeometry(1, 40, 26), orb],
   eclipse: ['orb', eclipse],
+  expanse: ['orb', expanse],
   plasma: ['orb', plasma],
   ring: [flat, ring],
   slash: [() => arc(3.9), slash],

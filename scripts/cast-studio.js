@@ -53,11 +53,13 @@ async function run(slot, view, step, capture) {
   const { actor, cm } = model
   const key = { charge: s.wind * 0.8, release: s.wind + (s.hit - s.wind) * 0.37,
     action: attack.fly ? s.wind + (s.hit - s.wind) * 0.83 : s.hit + 0.017, hit: s.hit + 0.14 }
-  const time = key[capture]
+  const time = key[capture] ?? Number(capture) * s.wind
+  if (!Number.isFinite(time)) throw new Error('Unknown studio beat ' + capture)
   const h = Math.max(cm * 0.01, 0.61)
-  const close = view === 'front' || view === 'hands'
+  const detail = view === 'detail' || view === 'profile'
+  const close = view === 'front' || view === 'hands' || detail
   const focus = close || view === 'back' ? 0 : attack.fly ? 0.62 : 0.46
-  const bearing = { front: -0.35, side: -1.34, back: 3.02, hands: -1.04 }[view]
+  const bearing = { front: -0.35, side: -1.34, back: 3.02, hands: -1.04, detail: -0.14, profile: -1.21 }[view]
   const look = new T.Vector3()
   let visible = 0
   for (let i = 0; i <= 10; i++) {
@@ -73,8 +75,13 @@ async function run(slot, view, step, capture) {
     const shift = attack.form && capture !== 'charge'
     const whole = attack.form === 'colossal' ? 10 : 7
     const overhead = attack.overhead && capture === 'charge' && !close
-    const zoom = overhead ? 6.79 : shift ? whole * (close ? 0.97 : 1.39) : close ? h * 1.25 : view === 'back' ? h * 1.87 : Math.max(h * 1.65, span * 0.76 + (attack.fly ? s.radius * 0.61 : 0), s.radius * 1.27)
+    const zoom = detail ? 0.32 * h : overhead ? 6.79 : shift ? whole * (close ? 0.97 : 1.39) : close ? h * 1.25 : view === 'back' ? h * 1.87 : Math.max(h * 1.65, span * 0.76 + (attack.fly ? s.radius * 0.61 : 0), s.radius * 1.27)
     look.set(0, h * (close ? 0.61 : 0.65), stride + span * focus)
+    if (detail) {
+      model.rig.head.getWorldPosition(look)
+      look.y += 0.01 * h
+      look.x -= 0.043 * h
+    }
     if (overhead) look.set(0, 2.94, 0.41)
     if (shift) look.set(0, whole * (close ? 0.68 : 0.48), span * 0.61)
     camera.position.set(Math.sin(bearing) * zoom * 1.61, (view === 'back' ? 0.39 : 0.28) * zoom,

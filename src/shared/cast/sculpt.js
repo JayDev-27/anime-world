@@ -22,7 +22,7 @@ const spin = new T.Quaternion()
 export function sculpt(bones, emissive) {
   const radiance = emissive && []
   let hair = false
-  const loops = []
+  const loops = [], fittings = new Map()
   const position = [], color = [], uv = [], ink = [], joints = [], weights = [], index = []
   // Only immutable primitives are cached, and only during one build.
   const primitives = new Map()
@@ -180,12 +180,14 @@ export function sculpt(bones, emissive) {
       tube(c, path, radius, corners, { axis: plane === 'xy' ? [0, 0, 1] :
         plane === 'yz' ? [1, 0, 0] : [0, 1, 0], cap: false })
     }
-    function hand(hand, c, s, curl) {
+    function hand(hand, c, s, curl, sign) {
       const first = start()
       const { open, grip, indices } = hand
       const value = (i) => (open[i] + (grip[i] - open[i]) * curl) / 10
       for (let i = 0; i < open.length; i += 3)
         vertex(s * value(i), value(i + 1), value(i + 2), c, 0.47)
+      if (sign) for (const [key, gesture] of Object.entries(sign))
+        fold(first, (x, y, z, i) => gesture(i, open, grip, s), key)
       for (let i = 0; i < indices.length; i += 3)
         index.push(first + indices[i], first + indices[i + (s === 1 ? 1 : 2)], first + indices[i + (s === 1 ? 2 : 1)])
     }
@@ -202,7 +204,20 @@ export function sculpt(bones, emissive) {
       }
       loops.push({ first, stride, count })
     }
-    return { vertex, link, start, cycle, ball, box, loft, tube, lock, tress, undercoat, loop, hand }
+    // A cloth or armor panel changes shape in bind space before the
+    // moving bone is applied, so its raised edge still follows the head.
+    function fold(first, shape, key = 'fold') {
+      if (!fittings.has(key)) fittings.set(key, [])
+      const list = fittings.get(key)
+      const base = [origin.x + ox, origin.y + oy - at * sy, origin.z + oz]
+      const scale = [sx, sy, sz]
+      for (let i = first; i < start(); i++) {
+        const local = base.map((u, j) => (position[i * 3 + j] * 1000 - u) / scale[j])
+        const xyz = shape(...local, i - first).map((u, j) => (base[j] + u * scale[j]) / 1000)
+        list.push([i, ...xyz])
+      }
+    }
+    return { vertex, link, start, cycle, fold, ball, box, loft, tube, lock, tress, undercoat, loop, hand }
   }
   function finish() {
     const g = new T.BufferGeometry()
@@ -217,6 +232,7 @@ export function sculpt(bones, emissive) {
     g.setIndex(index)
     g.computeVertexNormals()
     if (loops.length) {
+      g.userData.crank = true
       for (const name of ['position', 'normal']) {
         const base = g.getAttribute(name)
         const target = base.clone()
@@ -227,6 +243,32 @@ export function sculpt(bones, emissive) {
         }
         g.morphAttributes[name] = [target]
       }
+    }
+    // Each pose has a matching normal target so the outline and the lit
+    // knuckles follow the moving fingers. Folds and signs can play together.
+    if (fittings.size) {
+      const base = g.getAttribute('position'), normal = g.getAttribute('normal')
+      const poses = g.morphAttributes.position ??= []
+      const directions = g.morphAttributes.normal ??= []
+      g.userData.layers = {}
+      for (const [key, points] of fittings) {
+        g.userData.layers[key] = poses.length
+        const target = base.clone()
+        for (const [i, x, y, z] of points) target.setXYZ(i, x, y, z)
+        g.setAttribute('position', target)
+        g.deleteAttribute('normal')
+        g.computeVertexNormals()
+        poses.push(target)
+        directions.push(g.getAttribute('normal'))
+      }
+      g.setAttribute('position', base)
+      g.setAttribute('normal', normal)
+      for (const [name, targets] of Object.entries(g.morphAttributes)) {
+        const src = g.getAttribute(name).array
+        for (const { array } of targets)
+          for (let i = 0; i < array.length; i++) array[i] -= src[i]
+      }
+      g.morphTargetsRelative = true
     }
     g.computeBoundingBox()
     g.computeBoundingSphere()

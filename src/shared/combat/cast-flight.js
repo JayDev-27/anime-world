@@ -57,3 +57,38 @@ export function saucer(s, tone, { side = 0, hand = effectHand(s), height = 1.03,
     f.edge.set(tone)
   })
 }
+
+// A drawn edge with a leading point and a retracting tail. Source and
+// destination are offsets (right, up, forward) in the attack's local frame.
+export function trace(s, start, end, { tone = s.color, edge = '#fff8ea',
+  width = 0.031, from = s.wind, until = s.hit + 0.38, at = 'to', speed = 0.3,
+  sway = 0, alpha = 1, roll = 0 } = {}) {
+  const p = placement(new Vector3(), s, s[at], ...start)
+  const q = placement(new Vector3(), s, s[at], ...end)
+  s.put('tether', from, until, (u, _, m, f) => {
+    const front = smooth(u, 0, speed)
+    const rear = smooth(u, Math.max(0.5, 1 - speed), 1)
+    const wide = width * fade(u, 0.09, 0.66)
+    span(m, f, a.lerpVectors(p, q, rear), b.lerpVectors(p, q, front), wide)
+    Object.assign(f, { k: u, seed: roll, core: 1, sway, spin: 7, alpha: alpha * fade(u, 0.09, 0.72) })
+    f.tone.set(tone)
+    f.edge.set(edge)
+  })
+}
+
+export function charge(s, { tone = s.color, edge = '#fff6f6', kind = 'plasma',
+  hand = effectHand(s), from = 0, until = s.hit + 0.2, side = 0, high = 1.2,
+  size = 0.49, lift = 0, growth = 1.31, spin = 13, alpha = 0.97 } = {}) {
+  s.put(kind, from, until, (u, age, m, f) => {
+    const t = clamp((age - s.wind) / Math.max(0.04, s.hit - s.wind))
+    const release = (s.attack.hand || 'hand') === hand ? s.release ?? s[hand] : s[hand]
+    a.lerpVectors(release, up(s.to, high), t)
+    placement(m.position, s, a, side * (1 - t), Math.sin(pi * t) * lift, 0)
+    const build = smooth(age, from, Math.max(s.wind - 0.04, from + 0.07))
+    m.scale.setScalar(Math.max(0.001, size * build * (1 + t * (growth - 1)) * (1 - smooth(age, s.hit, until))))
+    m.rotation.set(t * 2.47, s.yaw - u * 1.67, 2 * u)
+    Object.assign(f, { k: u, spin, seed: s.seed, alpha: alpha * fade(u, 0.12, 0.93) })
+    f.tone.set(tone)
+    f.edge.set(edge)
+  })
+}

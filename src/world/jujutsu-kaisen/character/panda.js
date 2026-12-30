@@ -9,7 +9,14 @@ function plush({ t, h, limbs, pelvis }) {
   h.ball(cream, [0, 11, -9], [119, 121, 108], null, 32)
   h.ball(cream, [0, -44, 61], [91, 69, 73], null, 26)
   t.ball(0xd6d3c8, [0, 1328, 47], [129, 69, 123], null, 24)
+  // Short groups of guard hairs break the smooth cheek and ear rims.
   for (const s of sides) {
+    for (let j = 0; j < 11; j++) {
+      const a = j * 0.17 - 1
+      const x = 109 * Math.cos(a), y = 11 + 109 * Math.sin(a)
+      h.tress(tone(cream, 0.89 + Math.sin(j * 2.3) * 0.09),
+        [[s * x, y + 12, 0, 11], [s * (x + 5), y + 6, 17, 8, 6], [s * (x + 16), y - 11, 23]])
+    }
     h.ball(fur, [s * 91, 91, -24], [39, 42, 34], [0, 0, -s * 0.29], 20)
     h.ball(nose, [s * 94, 92, 3], [24, 26, 9], [0, 0, -s * 0.29], 18)
     h.ball(fur, [s * 50, 4, 87], [29, 41, 22], [-0.1, s * 0.39, s * 0.56], 20)

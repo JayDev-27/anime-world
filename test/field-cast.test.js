@@ -98,6 +98,21 @@ for (const gallery of galleries) {
         }
         fx.play(attack, aim)
         fx.draw(attack.wind * 0.65, camera, body)
+        const costume = actor.getObjectByName('Costume')
+        const layers = costume.geometry.userData.layers
+        const layer = layers?.fold
+        if (attack.reveal) {
+          assert.ok(model.uncover, attack.id)
+          const amount = costume.morphTargetInfluences[layer]
+          assert.ok(amount > 0.5 && amount <= 1, attack.id + ' uncover')
+          assert.equal(actor.getObjectByName('Ink').morphTargetInfluences[layer], amount)
+          if (attack.gesture) assert.ok(attack.gesture in layers)
+          for (const [key, index] of Object.entries(layers)) {
+            const expected = key === 'fold' || key === attack.gesture ? amount : 0
+            assert.equal(costume.morphTargetInfluences[index], expected)
+            assert.equal(actor.getObjectByName('Ink').morphTargetInfluences[index], expected)
+          }
+        }
         if (attack.rev) {
           const blade = actor.getObjectByName('Costume').morphTargetInfluences[0]
           const edge = actor.getObjectByName('Ink').morphTargetInfluences[0]
@@ -105,6 +120,10 @@ for (const gallery of galleries) {
           assert.equal(edge, blade, attack.id + ' ink and saw phase')
         }
         fx.clear()
+        for (const layer of Object.values(layers || {})) {
+          assert.equal(costume.morphTargetInfluences[layer], 0, 'Clothing reset ' + attack.id)
+          assert.equal(actor.getObjectByName('Ink').morphTargetInfluences[layer], 0)
+        }
         assert.equal(fx.hiding, false)
         assert.equal(model.surge?.value ?? 0, 0, 'Surge reset ' + attack.id)
         assert.equal(root.children.length, 0)

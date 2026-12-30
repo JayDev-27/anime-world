@@ -20,7 +20,7 @@ export function prepareFighter(id) {
 // The viewer retains the original and the alternate. On the field, wear
 // combat gear with the blade, gauntlet or bow already in the hand.
 const armed = new Set([
-  'denji', 'roronoa-zoro', 'uryu-ishida', 'yasutora-sado', 'toge-inumaki',
+  'denji', 'roronoa-zoro', 'uryu-ishida', 'yasutora-sado',
   'choi-jong-in', 'asta',
 ])
 export function fighterModel(id) {

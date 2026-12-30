@@ -89,7 +89,7 @@ function rigFor(actor, d) {
       const fold = Array.isArray(curl) ? curl[s > 0 ? 1 : 0] : curl
       if (!d.noHands) {
         const glove = (s === -1 ? d.rightGlove : d.leftGlove) || d.glove || d.skin
-        palm.hand(bind.hand, glove, s, fold)
+        palm.hand(bind.hand, glove, s, fold, s < 0 && d.sign)
         // Close the gap left by the wrist ring when a glove curls into a fist.
         if (fold > 0.62) palm.ball(glove,
           [-s * 14, fem ? -91 : -51, 2], [33, 42, 44], null, 14)
@@ -180,11 +180,18 @@ function attach(actor, bones, g, paint, tint) {
     g.dispose()
   }
   // One pitch on both passes keeps every moving edge in its ink outline.
-  const crank = g.morphAttributes.position ? (turns) => {
+  const layers = g.userData.layers && Object.entries(g.userData.layers)
+  const uncover = !layers ? null : (amount, gesture) => {
+    for (const [key, layer] of layers) {
+      const weight = key === 'fold' || key === gesture ? amount : 0
+      costume.morphTargetInfluences[layer] = lines.morphTargetInfluences[layer] = weight
+    }
+  }
+  const crank = g.userData.crank ? (turns) => {
     const t = (costume.morphTargetInfluences[0] + turns) % 1
     costume.morphTargetInfluences[0] = lines.morphTargetInfluences[0] = t
   } : null
-  return { dispose, moisture, distance, contact, surge, crank }
+  return { dispose, moisture, distance, contact, surge, crank, uncover }
 }
 
 function moveHem({ limbs, skirt }, bind) {
@@ -251,7 +258,7 @@ export function castModel(design) {
   animate(0, 0, false)
   const model = {
     id: d.id, name: d.name, cm: d.cm, size, eye, eyeOffset, bounds, actor, rig, clips, portraitDistance, focusZ,
-    summons: d.summons,
+    summons: d.summons, uncover: resources.uncover,
     tipsOfArms: d.tipsOfArms, grip: d.grip, dualGrip: d.dualGrip, tip: d.tip, creature: !!d.creature, contact: resources.contact,
     animate, distance: resources.distance, surge: resources.surge, crank: resources.crank, damp: [resources.moisture], dispose: resources.dispose,
     triangles: geometry.index.count / 3,
