@@ -81,7 +81,12 @@ export const effects = {
     whirlwind(s, amber, 1.13, 7)
     boom(s, s.to, s.radius, { dirt: 0.39, dome: 0.12 })
   },
-  impulse(s) { spray(s, { width: 0.046 }); pressure(s, '#fff6db', 1.21, 3); shock(s, red, 1.79, 1.11) },
+  impulse(s) {
+    aura(s, 'hand', 0.069, red)
+    spray(s, { width: 0.046 })
+    pressure(s, '#fff6db', 1.21, 3)
+    shock(s, red, 1.79, 1.11)
+  },
   command(s) { ringEye(s, 'eye', 0, 0, 0.43); ringEye(s, 'to', s.wind * 0.63, 1.19, 1.37) },
   reins(s) {
     ringEye(s, 'to', 0.21, 1.28, 1.41)

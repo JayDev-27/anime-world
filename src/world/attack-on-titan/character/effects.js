@@ -40,6 +40,7 @@ function gear(s, size = 1) {
 function hook(s) { gear(s); dash(s, s.color, 1.17, 3) }
 function salvo(s) {
   const n = s.attack.count || 1
+  if (n > 2) vent(s, 'feet', 0.09, s.wind, 0.51, steam, 0.76, 0.33)
   for (let j = 0; j < n; j++) {
     const offset = (j - (n - 1) / 2) * (n === 2 ? 0.73 : 1.25)
     const end = s.hit + j * 0.056
@@ -88,11 +89,11 @@ function transform(s) {
 function signal(s) {
   const point = s.to.clone().setY(s.to.y + 2.51)
   s.marker = point
-  s.put('orb', s.wind * 0.83, s.hit + 0.48, (u, age, m, f) => {
+  s.put('orb', s.wind * 0.64, s.hit + 0.48, (u, age, m, f) => {
     const t = smooth(age, s.wind, s.hit)
     m.position.lerpVectors(s.release ?? s.hand, point, t)
     m.position.y += Math.sin(t * pi) * 1.58
-    m.scale.setScalar(0.14)
+    m.scale.setScalar(0.042 + 0.098 * smooth(age, s.wind, s.wind + 0.1))
     Object.assign(f, { k: u, seed: 3, alpha: fade(u) })
     f.tone.set(s.color)
   })
@@ -108,7 +109,12 @@ export const effects = {
     ridge(s, { width: 0.86, height: 2.63, count: 10, radial: !s.attack.fly })
     sparks(s, s.color, 'shards')
   },
-  roar(s) { pressure(s, s.color, 1.4, 6); vent(s, 'to', s.wind, s.end, 1.66) },
+  roar(s) {
+    vent(s, 'eye', s.wind * 0.13, s.wind + 0.1, 0.28, steam, -0.09, 0.48)
+    s.releaseSocket = 'eye'
+    pressure(s, s.color, 1.4, 6)
+    vent(s, 'to', s.wind, s.end, 1.66)
+  },
   scarf(s) { gear(s); trail(s, s.color); strike(s, { reach: 1.49 }) },
   rush(s) { gear(s); whirlwind(s, s.color, 1.28, 7); if (s.attack.mend) mend(s) },
   rescue(s) { gear(s); mend(s) },

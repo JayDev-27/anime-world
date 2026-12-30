@@ -91,6 +91,7 @@ export const effects = {
     ignition(s, 0, 0, size)
   },
   curtain(s) {
+    aura(s, 'hand', 0.135, '#ffdb74')
     for (let i = -2; i <= 2; i++) ignition(s, 0.83 * i, 0.06 * Math.abs(i), 1.14)
   },
   crossfire(s) {

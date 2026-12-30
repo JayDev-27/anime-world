@@ -18,7 +18,10 @@ export const effects = {
     aperture(s, s.attack.size ? 1.17 : 0.84)
     rail(s, s.color, '#fafbff', s.attack.size || 0.16)
   },
-  needles(s) { spray(s, { count: 1 + s.step, spread: 0.18, width: 0.045 }) },
+  needles(s) {
+    aura(s, 'tip', 0.109, s.color)
+    spray(s, { count: 1 + s.step, spread: 0.18, width: 0.045 })
+  },
   barrage(s) {
     aperture(s, 0.69)
     aura(s, 'tip', 0.23, s.color)

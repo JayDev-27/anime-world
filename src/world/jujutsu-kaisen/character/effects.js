@@ -10,6 +10,7 @@ import { grasp } from '../../../shared/combat/hand.js'
 const red = '#ff3b50', blue = '#3875fc', white = '#fff8ee', ink = '#100c20'
 const water = '#69cfff'
 const pair = [-1, 1]
+const edgeA = new Vector3(), edgeB = new Vector3()
 
 function night(s, edge = '#050417') {
   s.put('expanse', s.wind * 0.63, s.end, (u, _, m, f) => {
@@ -230,7 +231,19 @@ export const effects = {
       size: 0.16, high: 1.67, end: s.end - 0.3 })
     seal(s, s.color, 'to', s.radius, s.wind, s.end, 13)
   },
-  dismantle(s) { crescent(s, white, 0.67); crescent(s, red, -0.93, 1.09, 0.08) },
+  dismantle(s) {
+    s.put('tether', 0.07, s.wind, (u, _, m, f) => {
+      const w = 0.3 * fade(u, 0.55, 0.76)
+      placement(edgeA, s, s.hand, -w, -w * 0.79, 0.14)
+      placement(edgeB, s, s.hand, w, w * 0.79, 0.14)
+      span(m, f, edgeA, edgeB, 0.012)
+      Object.assign(f, { k: u, alpha: fade(u), sway: 0, rise: 0, core: 1 })
+      f.tone.set(red)
+      f.edge.set(white)
+    })
+    crescent(s, white, 0.67)
+    crescent(s, red, -0.93, 1.09, 0.08)
+  },
   cleaveMark(s) { trail(s, red); lattice(s, 1, 1.44, 1.23, s.wind * 0.53); sparks(s, red) },
   furnace(s) {
     flame(s, { at: 'hand', from: 0, until: s.wind, radius: 0.71 })

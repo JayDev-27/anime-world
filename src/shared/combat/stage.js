@@ -372,7 +372,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
         }
         s.palms.lerpVectors(s.hand, s.off, 0.5)
       }
-      if (!s.release && s.age >= s.wind) s.release = s[s.attack.hand || 'hand'].clone()
+      if (!s.release && s.age >= s.wind) s.release = s[s.releaseSocket || s.attack.hand || 'hand'].clone()
       for (const p of s.pieces) {
         const on = s.age >= p.t0 && s.age < p.t1
         if (!on) {

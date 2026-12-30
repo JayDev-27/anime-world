@@ -80,7 +80,11 @@ export const effects = {
     flame(s, { at: 'hand', from: 0, until: s.hit + 0.26, radius: 0.49 })
   },
   smoulder(s) { veil(s, '#842438'); flame(s, { dark: true, radius: 1.35 }) },
-  blackArc(s) { crescent(s, s.color, 0.31, 1.32); flame(s, { dark: true, radius: 1.91 }) },
+  blackArc(s) {
+    flame(s, { at: 'tip', dark: true, radius: 0.37, from: 0.05, until: s.wind + 0.04 })
+    crescent(s, s.color, 0.31, 1.32)
+    flame(s, { dark: true, radius: 1.91 })
+  },
   firewall(s) {
     for (let i = -2; i <= 2; i++) {
       const angle = i * 0.56

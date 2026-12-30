@@ -131,7 +131,22 @@ export const common = {
     sparks(s, s.color)
   },
   storm(s) { gather(s, { size: 0.41 }); lightning(s, s.color, s.attack.count ?? 5) },
-  shock(s) { pressure(s, s.color, s.attack.high, s.attack.count); sparks(s, s.color) },
+  shock(s) {
+    // Compress two sleeves of wind round the moving fist before releasing
+    // the broad expanding fronts. Leave the target clear until impact.
+    for (const side of [-1, 1]) {
+      s.put('ring', s.wind * (side < 0 ? 0.04 : 0.28), s.wind + 0.026, (u, _, m, f) => {
+        placement(m.position, s, s.release ?? s.hand, 0, 0, (1 - u) * side * 0.32)
+        m.rotation.set(pi / 2 + (1 - u) * side * 0.61, s.yaw, side * u * pi, 'YXZ')
+        m.scale.setScalar(0.13 + 0.59 * (1 - u) ** 2)
+        Object.assign(f, { k: u, alpha: 0.78 * fade(u, 0.23, 0.8) })
+        f.tone.set(side < 0 ? light : s.color)
+      })
+    }
+    gather(s, { size: 0.27 })
+    pressure(s, s.color, s.attack.high, s.attack.count)
+    sparks(s, s.color)
+  },
   snare(s) { bind(s, { count: s.attack.count || 5, width: s.attack.size ?? 0.062, wave: 0.62 }) },
   bind(s) { bind(s, { count: s.attack.count ?? 2, width: s.attack.size, flat: 0.91, wave: 0.21 }) },
   scatter(s) { fall(s, { rock: s.attack.rock, count: s.attack.count, from: s.attack.lift, size: s.attack.size }) },
@@ -189,6 +204,17 @@ export function auraBurst(s, tone = s.color, edge = light) {
 
 export function marksman(s) {
   const { count = 1, size = 0.021, spread = 0.14 } = s.attack
+  // A glint catches the sight on the two long braces. Muzzle light and
+  // tracers still start only on firing.
+  if (s.wind > 0.5) {
+    s.put('glow', s.wind * 0.29, s.wind * 0.74, (u, _, m, f) => {
+      m.position.copy(s.tip)
+      s.face(m)
+      m.scale.setScalar(0.118)
+      f.alpha = 0.63 * fade(u, 0.47, 0.56)
+      f.tone.set(light)
+    })
+  }
   spray(s, { count, width: size, spread })
   for (let i = 0; i < count; i++) {
     const t = s.wind + i * 0.023

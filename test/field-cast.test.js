@@ -65,6 +65,12 @@ for (const gallery of galleries) {
         for (const [step, key] of clips.entries()) {
           const run = fx.play(attack, { ...aim, step })
           assert.ok(run.pieces.length, attack.id)
+          if (['shock', 'blackArc', 'curtain', 'roar', 'impulse', 'dismantle', 'needles',
+            'drops', 'bolt', 'blossoms', 'seconds', 'cinders'].includes(attack.effect))
+            assert.ok(run.pieces.some(p => p.t0 < run.wind * 0.72), attack.id + ' visible preparation')
+          if (attack.effect === 'sidearm')
+            assert.ok(run.pieces.filter(p => p.id === 'tether').every(p => p.t0 >= run.wind),
+              attack.id + ' does not fire while aiming')
           assert.ok(lengthOf(key) >= run.hit)
           let charged = false
           let shown = false
@@ -80,6 +86,8 @@ for (const gallery of galleries) {
             actor.position.y += pose.lift
             actor.updateMatrixWorld(true)
             fx.draw(dt, camera, body)
+            if (i === 3 && run.releaseSocket)
+              assert.ok(run.release.distanceTo(run[run.releaseSocket]) < 0.0001, attack.id + ' release socket')
             if (model.rig.jaw && i === 3 && (!model.selective || attack.awaken)) {
               assert.ok(model.rig.jaw.rotation.x > 0.045, attack.id + ' jaw opens at release')
               assert.equal(model.expression.speech.x, 1, attack.id + ' lip aperture')

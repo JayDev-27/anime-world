@@ -138,6 +138,7 @@ export const effects = {
     strike(s)
   },
   knives(s) {
+    s.hold('scorpion-knife', 0, s.wind)
     for (let i = -2; i <= 2; i++) throwTool(s, 'scorpion-knife', { turns: 2, side: i * 0.42, offset: i * 0.63 })
     sparks(s, s.color)
   },

@@ -112,6 +112,10 @@ export function beam(s, { tone = s.color, edge = '#ffffff', width = 0.2, nerves 
 export function volley(s, { tone = s.color, count = 1, size = 0.32, rise = 0, spread = 0,
   piece = 'orb', hand = effectHand(s), high = 0.94 } = {}) {
   if (s.attack.slot) gather(s, { tone, size: size * 0.8, hand })
+  else if (piece === 'orb') {
+    s.releaseSocket = hand
+    aura(s, hand, Math.min(size * 0.8, 0.19), tone)
+  }
   for (let i = 0; i < count; i++) {
     const side = i - (count - 1) * 0.5
     const start = s.wind + Math.min(0.16, Math.abs(side) * 0.035)

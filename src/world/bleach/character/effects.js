@@ -134,6 +134,13 @@ export const effects = {
   baboonFang(s) { serpent(s, true) },
   kingBite(s) { serpent(s, true, true); dash(s, crimson, 1.24, 4); shock(s, s.color, s.radius, 0.44) },
   blossoms(s) {
+    for (const side of sides) s.put('glow', 0, s.wind, (u, _, m, f) => {
+      placement(m.position, s, s.eye, side * 0.117, 0.012, -0.048)
+      s.face(m)
+      m.scale.setScalar(0.17)
+      f.tone.set(s.color)
+      f.alpha = 0.77 * fade(u)
+    })
     converge(s, { origin: 'eye', count: s.step + 1, kind: 'plasma', radius: 0.47, size: 0.13, lift: 0.39 })
     petals(s, s.to, 1.23, s.hit, { tone: s.color, edge: white })
   },
