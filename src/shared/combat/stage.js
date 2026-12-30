@@ -333,6 +333,7 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
         const settle = MathUtils.smoothstep(elapsed - active.hit, 0.042, 0.29)
         model.gripWeight = ease * (1 - settle)
         if (model.gripWeight) {
+          if (model.bowGrip) model.gripYaw = active.yaw
           rollGrip(model)
           rollingGrip = model
         } else resetGrip()
@@ -381,7 +382,8 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
     if (!rollingGrip) return
     rollingGrip.gripWeight = 0
     for (const { s, held } of rollingGrip.rig.limbs)
-      if (s < 0 || rollingGrip.dualGrip) held.rotation.set(rollingGrip.grip[0], 0, -s * 0.25)
+      if (rollingGrip.bowGrip ? s > 0 : s < 0 || rollingGrip.dualGrip)
+        held.rotation.set(rollingGrip.grip[0], 0, -s * 0.25)
     rollingGrip = null
   }
   function resetCover() {

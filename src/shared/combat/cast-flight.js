@@ -63,9 +63,11 @@ export function saucer(s, tone, { side = 0, hand = effectHand(s), height = 1.03,
 export function trace(s, start, end, { tone = s.color, edge = '#fff8ea',
   width = 0.031, from = s.wind, until = s.hit + 0.38, at = 'to', speed = 0.3,
   sway = 0, alpha = 1, roll = 0 } = {}) {
-  const p = placement(new Vector3(), s, s[at], ...start)
-  const q = placement(new Vector3(), s, s[at], ...end)
+  const p = new Vector3(), q = new Vector3()
   s.put('tether', from, until, (u, _, m, f) => {
+    // Melee advances can stop early at a wall. Follow the actual contact.
+    placement(p, s, s[at], ...start)
+    placement(q, s, s[at], ...end)
     const front = smooth(u, 0, speed)
     const rear = smooth(u, Math.max(0.5, 1 - speed), 1)
     const wide = width * fade(u, 0.09, 0.66)
@@ -88,6 +90,23 @@ export function charge(s, { tone = s.color, edge = '#fff6f6', kind = 'plasma',
     m.scale.setScalar(Math.max(0.001, size * build * (1 + t * (growth - 1)) * (1 - smooth(age, s.hit, until))))
     m.rotation.set(t * 2.47, s.yaw - u * 1.67, 2 * u)
     Object.assign(f, { k: u, spin, seed: s.seed, alpha: alpha * fade(u, 0.12, 0.93) })
+    f.tone.set(tone)
+    f.edge.set(edge)
+  })
+}
+
+// A moving ribbon of small physical pieces. Confine the alpha envelope to
+// each stream so the camera can fly through it without a full-screen flash.
+export function stream(s, { tone = s.color, edge = '#fff3f9', origin = effectHand(s),
+  from = s.wind * 0.42, until = s.hit + 0.51, size = 0.17, high = 0.93, rise = 0.73,
+  sway = 0.67, spread = 0.96, spin = 11, roll = 0 } = {}) {
+  s.put('streamers', from, until, (u, age, m, f) => {
+    const start = s.release ?? s[origin]
+    const t = smooth(age, from, s.hit)
+    span(m, f, a.lerpVectors(start, up(s.to, high), smooth(age, s.hit, until)),
+      b.lerpVectors(start, up(s.to, high), t), 1)
+    m.rotateZ(roll)
+    Object.assign(f, { k: u, alpha: fade(u, 0.16, 0.72), spin, size, rise: rise * t, sway: sway * t, spread })
     f.tone.set(tone)
     f.edge.set(edge)
   })

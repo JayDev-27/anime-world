@@ -36,17 +36,21 @@ export function mend(s, tone = s.color, edge = light) {
 export function crescent(s, tone = s.color, tilt = 0.79, size = 1, delay = 0) {
   const start = Math.max(0, s.wind - 0.083 + delay)
   const end = s.hit + 0.26 + delay
-  for (let layer = 0; layer < 2; layer++) {
-    s.put('slash', start + layer * 0.031, end, (u, age, m, f) => {
-      const t = clamp((age - s.wind - delay) / Math.max(0.08, s.hit - s.wind))
-      const r = size * (1.31 + t * 1.22 - layer * 0.15)
-      placement(m.position, s, s.from, 0, 0.92 + 0.24 * t, t * (s.span - r * 0.72))
-      m.rotation.set(0, s.yaw, tilt, 'YXZ')
-      m.scale.setScalar(r)
-      Object.assign(f, { k: 0.38 + u * 0.55, alpha: fade(u, 0.18, 0.67) * (1 - layer * 0.38) })
-      f.tone.set(layer ? light : tone)
-    })
-  }
+  s.put('waveBlade', start, end, (u, age, m, f) => {
+    const t = clamp((age - s.wind - delay) / Math.max(0.08, s.hit - s.wind))
+    const r = size * (1.17 + t * 1.19)
+    const angle = tilt + (0.46 - t) * 0.17
+    const offset = 0.39 * r
+    // Pitch the plane toward the trailing camera. Keep the front of the
+    // curved blade at the target's chest even on stairs or steep slopes.
+    a.lerpVectors(s.from, s.to, t)
+    placement(m.position, s, a, offset * Math.sin(angle), 1.13 - offset * Math.cos(angle), 0.76 * (1 - t) - 0.74 * r)
+    m.rotation.set(-0.64, s.yaw, angle, 'YZX')
+    m.scale.setScalar(r)
+    Object.assign(f, { k: u, seed: s.seed, alpha: 0.97 * fade(u, 0.11, 0.74) })
+    f.tone.set(s.attack.dark ? '#180f24' : tone)
+    f.edge.set(s.attack.dark ? tone : light)
+  })
   sparks(s, tone, 'burst', s.radius * 0.88, 0.71, 0.52, s.hit + delay)
 }
 export function lightning(s, tone = s.color, count = 3, height = 11, width = 0.093) {

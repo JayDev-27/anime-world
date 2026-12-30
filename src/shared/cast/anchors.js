@@ -1,3 +1,6 @@
+import { Quaternion, Vector3 } from 'three'
+const steady = new Quaternion(), vertical = new Vector3(0, 1, 0)
+
 // A realm solves its usual skeleton, but the visible actor may be a fitted
 // guest. Always start a strike on that actor's real hand, paw or eye.
 const fitted = new WeakMap()
@@ -15,6 +18,16 @@ export function rollGrip(model, weight = model?.gripWeight) {
   if (!model?.grip || !weight) return
   const [rest, forward] = model.grip
   for (const { s, held } of model.rig.limbs) {
+    if (model.bowGrip) {
+      if (s < 0) continue
+      // Keep the bow vertical as the forearm rolls across the chest.
+      steady.setFromAxisAngle(vertical, model.gripYaw ?? 0)
+      held.parent.getWorldQuaternion(held.quaternion).invert().multiply(steady)
+      steady.copy(held.quaternion)
+      held.rotation.set(rest, 0, -0.25)
+      held.quaternion.slerp(steady, weight)
+      continue
+    }
     if (s > 0 && !model.dualGrip) continue
     held.rotation.set(rest + (forward - rest) * weight, 0, -s * (0.25 - 0.16 * weight))
   }
@@ -30,9 +43,13 @@ export function locate(root, shot) {
     side.foot.getWorldPosition(side.s < 0 ? shot.heel : shot.toe)
     if (side.s < 0 && side.held && model.tip)
       side.held.localToWorld(shot.tip.fromArray(model.tip))
+    if (side.s > 0 && model.bowGrip && shot.bowTop) {
+      side.held.localToWorld(shot.bowTop.set(0, 0.542, -0.139))
+      side.held.localToWorld(shot.bowBottom.set(0, -0.542, -0.139))
+    }
     if (side.s > 0 && model.dualGrip && shot.otherTip) {
       const [x, y, z] = model.tip
-      side.held.localToWorld(shot.otherTip.set(-x, y, -z))
+      side.held.localToWorld(model.otherTip ? shot.otherTip.fromArray(model.otherTip) : shot.otherTip.set(-x, y, -z))
     }
   }
   rig.head.localToWorld(shot.eye.copy(model.eyeOffset))

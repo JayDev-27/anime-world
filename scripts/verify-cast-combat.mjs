@@ -82,7 +82,15 @@ async function cast(id) {
       await page.waitForTimeout(lead)
       await shot(attack.id + '-overhead')
     }
-    await page.waitForTimeout(Math.round((attack.wind + attack.fly * 0.79) * 1000) - lead)
+    // On a heavy map a second of wall time can represent less than a second
+    // of gameplay. Follow the real cooldown clock for the release capture.
+    const flight = attack.wind + attack.fly * 0.69
+    if (n) await page.waitForFunction(({ key, progress }) => {
+      const el = document.querySelector('[data-attack="' + key + '"]')
+      const ready = Number(el?.style.getPropertyValue('--ready'))
+      return ready >= progress && ready < 1
+    }, { key: attack.id, progress: Math.max(0.01, (flight - 0.056) / attack.cool) })
+    else await page.waitForTimeout(Math.round(flight * 1000) - lead)
     await shot(attack.id)
     if (room) await page.waitForFunction(() => !window.roamStats().casting)
     await page.waitForTimeout(810)

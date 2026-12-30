@@ -30,6 +30,13 @@ const motions = {
   fingerShot: technique(0.51, 0.26, 24, 3.62, 'snap', 'boom'),
   recital: technique(0.44, 0.28, 18, 3.93, 'chime', 'pressure'),
   stagger: technique(0.48, 0, 6, 2.94, 'punch', 'zap', 3.28, 1.26),
+  arrows: technique(0.23, 0.19, 23, 1.56, 'wire', 'zap'),
+  longbow: technique(0.58, 0.26, 34, 3.74, 'gather', 'zap'),
+  archRain: technique(0.72, 0.67, 27, 5.31, 'wire', 'thunder'),
+  moonCut: technique(0.64, 0.51, 24, 4.61, 'gather', 'slash'),
+  iceCrown: technique(0.92, 0.68, 23, 6.51, 'gather', 'crystal'),
+  cleaverDrop: technique(0.93, 0, 8.2, 6.07, 'ringsteel', 'thunder', 4.81, 1.54),
+  veil: technique(0.82, 0.43, 17, 6.45, 'cloth', 'pressure'),
   beam: technique(0.77, 0.34, 26, 4.2, 'gather', 'boom'),
   grapple: technique(0.61, 0, 10, 2.98, 'wire', 'slash', 7.14, 1.52),
   corkscrew: technique(0.94, 0, 11, 4.15, 'wire', 'ringsteel', 7.61, 1.64),
@@ -83,6 +90,7 @@ const motions = {
 // Click advances through these beats on successive presses. The last step
 // uses a slightly wider accent in both the action and its effect.
 export const chains = {
+  arrows: ['arrowFast', 'arrowWide', 'longbow'],
   fists: ['jab', 'hook', 'uppercut'],
   palms: ['palm', 'backhand', 'push'],
   kicks: ['lowKick', 'roundhouse', 'highKick'],

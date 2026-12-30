@@ -1,3 +1,5 @@
+import { captainBlade, cleaver, grips, hiddenBlade, segmented, snowfall } from './zanpakuto.js'
+import { fringe } from '../../../shared/cast/fringe.js'
 import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { pearl, steel, gold, belt, collar } from '../../../shared/cast/tailor.js'
 import { cape, scarf, bandolier, robe } from '../../../shared/cast/layers.js'
@@ -15,6 +17,7 @@ function substitute(parts, d) {
   reaper(parts, d)
   const { t } = parts
   bandolier(t, 0x842a33, -1, { metal: null, width: 14, extra: 21 })
+  if (d.battle) return cleaver(parts.limbs[0].held)
   // The wide bundled blade runs behind the right shoulder. Its ribbon
   // doubles back along the hilt where the wrapping ends.
   const mark = (u, r, depth, extra = 0) => [-0.342 * u + extra, 1110 + u * 0.94, -215, r, depth]
@@ -36,10 +39,11 @@ function substitute(parts, d) {
 function lieutenant({ h, limbs, t }, d) {
   const renji = d.id === 'renji-abarai'
   const c = renji ? 0x903526 : 0x514740
-  sword(t, { c, lean: 0.56, x: 202, z: 127, y: 1017, grip: renji ? 0xc6b478 : 0x853e23,
+  if (d.battle) (renji ? segmented : snowfall)(limbs[0].held)
+  sword(t, { c, empty: d.battle, lean: 0.56, x: 202, z: 127, y: 1017, grip: renji ? 0xc6b478 : 0x853e23,
     metal: renji ? 0xd2bd8d : 0xd1ae57, guard: 104 })
   if (!renji) {
-    h.lock(d.hair, [[-37, 118, 66, 24, 13], [-21, 76, 114, 14, 10], [-13, 21, 118, 5, 5],
+    h.tress(d.hair, [[-37, 118, 66, 24, 13], [-21, 76, 114, 14, 10], [-13, 21, 118, 5, 5],
       [2, -37, 110]])
     const p = limbs[1].arm
     p.loft(0x473432, [[1100, 99, 127, 0, -22], [1202, 97, 125, 0, -22]], 20)
@@ -51,19 +55,24 @@ function lieutenant({ h, limbs, t }, d) {
   h.loft(0x171420, [[23, 111, 124], [35, 116, 126], [79, 116, 127], [91, 109, 124]], 32,
     { folds: 6, seam: 0.025 })
   h.ball(black, [0, 145, -97], [48, 57, 41])
-  for (let i = 0; i < 16; i++) {
-    const a = tau * i / 16, s = Math.sin(a), r = Math.cos(a)
-    h.lock(tone(d.hair, 0.84 + r * 0.24), [[0, 149, -101, 21, 21], [61 * s, 168 + 64 * r, -167, 28, 25],
-      [136 * s, 130 + 161 * r, -192 - 38 * Math.cos(i * 4)]])
+  for (let i = 0; i < 22; i++) {
+    const a = tau * i / 22, s = Math.sin(a), r = Math.cos(a)
+    const reach = 1 + 0.21 * Math.sin(i * 2.77)
+    const c = tone(d.hair, 0.87 + r * 0.16 + 0.087 * Math.cos(i * 5))
+    const p = [159 * s * reach, 147 + 157 * r * reach, -249 - 61 * Math.cos(i * 4)]
+    h.tress(c, [[0, 149, -101, 21, 21], [49 * s, 163 + 54 * r, -155, 32, 29],
+      [98 * s, 183 + 106 * r, -182, 22, 17], p])
+    h.tress(tone(c, 1.18), [[33 * s, 154 + 36 * r, -114, 12, 8], [79 * s, 161 + 81 * r, -148, 13, 9],
+      [p[0] * 0.96 + r * 17, p[1] + s * 14, p[2] + 44]])
   }
   for (const s of sides) {
-    h.lock(d.hair, [[s * 94, 64, 21, 16, 14], [s * 106, -62, 24, 14, 11], [s * 139, -181, 64]])
+    h.tress(d.hair, [[s * 94, 64, 21, 16, 14], [s * 106, -62, 24, 14, 11], [s * 139, -181, 64]])
     t.tube(black, [[s * 7, 1350, 122], [s * 27, 1372, 113], [s * 32, 1397, 98], [s * 57, 1423, 69]], 6)
     t.tube(black, [[s * 29, 1411, 89], [s * 18, 1436, 72], [s * 21, 1456, 60]], 6)
   }
 }
 
-function spiritBow(p) {
+function spiritBow(p, drawn) {
   for (const s of sides) {
     const arc = [[0, 0, 0, 18], [0, s * 152, 27, 28], [0, s * 284, 4, 17],
       [0, s * 435, -99, 18], [0, s * 547, -139, 4]]
@@ -71,13 +80,13 @@ function spiritBow(p) {
     p.tube(0x4abbde, [[0, s * 92, -13, 6], [0, s * 127, -108, 14],
       [0, s * 306, -17, 5]], 1, 8)
   }
-  p.tube(0xc6ffff, [[0, -542, -139], [0, 542, -139]], 2, 5)
+  if (!drawn) p.tube(0xc6ffff, [[0, -542, -139], [0, 542, -139]], 2, 5)
 }
 
 function quincy({ h, t, skirt, limbs }, d) {
   collar(t, whiteCoat, 51, 0xb4b6bd)
   spectacles(h, 0x5d606c, { width: 32, height: 17, square: 0.55, radius: 1.8 })
-  h.lock(d.hair, [[44, 99, 68, 26, 14], [-25, 65, 107, 24, 11], [-77, 5, 78, 21, 9],
+  h.tress(d.hair, [[44, 99, 68, 26, 14], [-25, 65, 107, 24, 11], [-77, 5, 78, 21, 9],
     [-118, -101, 51]])
   robe(skirt, whiteCoat, { hem: 584, radius: 209, wave: 2, fold: 6, stripe: 0xd0d7de, band: 7 })
   belt(t, 0xdfd8ca, 0xb79b60, 1030, 49, 167, 123)
@@ -88,7 +97,7 @@ function quincy({ h, t, skirt, limbs }, d) {
   }
   t.box(0xac9756, [0, 1426, 89], [6, 39, 5])
   t.box(0xac9756, [0, 1426, 89], [32, 6, 5])
-  if (d.bow) spiritBow(limbs[1].held)
+  if (d.bow) spiritBow(limbs[1].held, d.battle)
 }
 
 function healer({ h, t, skirt, limbs }) {
@@ -140,12 +149,18 @@ function protector({ t, limbs }, d) {
 function shop(parts, d) {
   const { t, h, skirt, limbs } = parts
   hat(h)
+  for (const s of sides) for (let i = 0; i < 6; i++) {
+    const x = 55 + 8 * i
+    h.tress(tone(d.hair, 0.8 + 0.21 * Math.sin(3.9 * i)),
+      [[s * x, 58, 73 - 15 * i, 20, 16], [s * (x + 12), -26, 69 - 16 * i, 16, 13],
+        [s * (x + 29), -78, 71 - 18 * i, 11, 8], [s * (x + 47), -47 - 11 * i, 94 - 17 * i]])
+  }
   shopCoat(parts)
   crossover(t, evergreen, 0x2a4739)
   belt(t, 0x354835, null, 1063, 84, 168, 125)
   robe(skirt, evergreen, { hem: 821, radius: 204, gap: 0.017, opening: 0.113 })
   for (const { s, shin, thigh, fore, foot } of limbs) {
-    h.lock(d.hair, [[s * 78, 16, 57, 16, 17], [s * 105, -64, 45, 25, 13], [s * 164, -48, 12]])
+    h.tress(d.hair, [[s * 78, 16, 57, 16, 17], [s * 105, -64, 45, 25, 13], [s * 164, -48, 12]])
     thigh.loft(evergreen, [[471, 84, 101], [749, 102, 116], [926, 102, 119]], 19)
     shin.loft(evergreen, [[258, 77, 95], [316, 86, 94], [481, 87, 106], [531, 79, 98]], 21)
     fore.loft(charcoal, [[841, 79, 102, 0, -31], [1042, 76, 97, 0, -17], [1108, 61, 79]], 20)
@@ -153,6 +168,7 @@ function shop(parts, d) {
     sandals(foot, 0xbba477, 0x452922)
     for (const z of [83, -24]) foot.box(0x9b754e, [0, 9, z], [112, 15, 31], 4)
   }
+  if (d.battle) return hiddenBlade(limbs[0].held)
   const cane = limbs[0].held
   cane.loft(0x4d302e, [[-723, 13], [-687, 13], [21, 17]], 12)
   cane.loft(gold, [[-743, 12], [-719, 14]], 12)
@@ -164,9 +180,9 @@ function flash({ h, t, cloak, skirt, limbs }, d) {
   for (let i = 0; i < 3; i++)
     h.loop(i === 1 ? 0x823439 : pearl, [0, 117 + i * 10, -113], 61, 60, 8, 'xy')
   for (const { s, fore } of limbs) {
-    h.lock(d.hair, [[s * 45, 123, 72, 24, 13], [s * 91, 52, 73, 31, 13],
+    h.tress(d.hair, [[s * 45, 123, 72, 24, 13], [s * 91, 52, 73, 31, 13],
       [s * 118, 16, 55, 29, 15], [s * 169, 29, 23]])
-    h.lock(d.hair, [[s * 78, 58, 76, 19, 14], [s * 87, -35, 66, 12, 11], [s * 109, -142, 74]])
+    h.tress(d.hair, [[s * 78, 58, 76, 19, 14], [s * 87, -35, 66, 12, 11], [s * 109, -142, 74]])
     fore.loft(black, [[778, 41, 49], [841, 43, 52], [991, 57, 67], [1038, 55, 66]], 18)
     t.ball(steel, [s * 44, 1438, 62], [8, 13, 9])
   }
@@ -186,12 +202,13 @@ function captain(parts, d) {
   const { t, h, limbs } = parts
   reaper(parts, d)
   haori(parts, d)
+  if (d.battle) captainBlade(limbs, d.division)
   switch (d.division) {
     case 6:
-      sword(t, { x: 169, y: 1041, z: 153, h: 604, lean: 0.29, grip: 0x8b9da7, guard: 121 })
+      sword(t, { empty: d.battle, x: 169, y: 1041, z: 153, h: 604, lean: 0.29, grip: 0x8b9da7, guard: 121 })
       collar(t, white, 69, 0xe0c47f, 111, 91)
       for (const s of sides) {
-        h.lock(d.hair, [[s * 74, 91, 45, 27, 24], [s * 86, -43, 62, 16, 15],
+        h.tress(d.hair, [[s * 74, 91, 45, 27, 24], [s * 86, -43, 62, 16, 15],
           [s * 111, -142, 85, 18, 14], [s * 145, -201, 96]])
         t.ball(gold, [s * 77, 1441, 73], [10, 12, 8])
         t.tube(white, [[s * 87, 1432, 65, 53, 31], [s * 108, 1321, 114, 42, 21],
@@ -199,15 +216,21 @@ function captain(parts, d) {
       }
       break
     case 10:
-      sword(t, { x: 182, y: 1384, z: -221, lean: 0.09, gripLength: 183, grip: 0x344b4b, c: 0x2c524e,
+      sword(t, { empty: d.battle, x: 182, y: 1384, z: -221, lean: 0.09, gripLength: 183, grip: 0x344b4b, c: 0x2c524e,
         metal: 0xb8aa71, h: 1013, guard: 135 })
       bandolier(t, 0x57492f, 1, { width: 17, extra: 36, metal: 0xbb9c58 })
       scarf(t, 0x56867c, { size: 1.09, n: 3, y: 1386 })
-      h.lock(d.hair, [[-64, 118, 86, 29, 16], [-27, 74, 118, 27, 14],
+      h.tress(d.hair, [[-64, 118, 86, 29, 16], [-27, 74, 118, 27, 14],
         [12, 39, 108, 13, 9], [24, -15, 109]])
       break
     case 11:
       patch(h)
+      for (const s of sides) for (let i = 0; i < 7; i++) {
+        const z = 33 - i * 19
+        h.tress(tone(d.hair, 0.71 + 0.24 * Math.cos(i * 3)),
+          [[s * 77, 74, z, 29, 16], [s * 106, 31, z - 50, 28, 18],
+            [s * 123, -78, z - 119, 17, 12], [s * (113 + i * 9), -139 - 15 * i, z - 149]])
+      }
       for (let j = 0; j < 3; j++)
         h.tube(steel, [[-88, 26 + 10 * j, 58], [-107, 39 + 12 * j, 27], [-107, 54 + 15 * j, -13]], 4)
       blade(limbs[0].held, { edge: 0x748494, inlay: white, grip: 0xc4b08d,
@@ -216,11 +239,16 @@ function captain(parts, d) {
     case 1:
       patch(h)
       hat(h, true)
+      for (const s of sides) for (let j = 0; j < 3; j++) {
+        h.tress(tone(d.hair, 0.77 + 0.11 * j),
+          [[s * 66, 56, 63 - 22 * j, 21, 14], [s * 97, -12, 49 - 18 * j, 23, 15],
+            [s * 82, -41, 58 - 12 * j, 14, 9], [s * (91 + 7 * j), -85 - j * 17, 44 - j * 16]])
+      }
       flowerCoat(parts)
       for (const s of sides) {
-        sword(t, { x: 169 + s * 24, y: 994 + s * 45, z: 176, h: 582 + 55 * s,
+        sword(t, { empty: d.battle, x: 169 + s * 24, y: 994 + s * 45, z: 176, h: 582 + 55 * s,
           c: 0x352329, grip: 0x612337, guard: 101, lean: 0.42 - s * 0.08 })
-        h.lock(d.hair, [[s * 84, 93, 47, 14, 12], [s * 71, 31, 92, 11, 8],
+        h.tress(d.hair, [[s * 84, 93, 47, 14, 12], [s * 71, 31, 92, 11, 8],
           [s * 86, -20, 71, 9, 9], [s * 71, -59, 87, 8, 7], [s * 88, -99, 43]])
       }
       ponytail(h, d.hair, [0, -31, -108], 233, 48, 81)
@@ -231,6 +259,11 @@ function captain(parts, d) {
 
 const uryu = {
   id: 'uryu-ishida', name: 'Uryu Ishida', role: 'Quincy · Karakura Town', cm: 177,
+  bangs: fringe(34, [
+    [-107, -71, 24, 14], [-87, -38, 41, 17], [-67, 4, 56, 24], [-35, 20, 44, 21],
+    [-15, 36, 38, 21], [8, 47, 22, 17], [61, 25, -21, 19], [79, 9, -27, 21],
+    [89, -42, -16, 15],
+  ]),
   hair: 0x202b42, skin: 0xfad2b6, part: 39, fringe: 'parted', length: 103, sweep: -0.56, sideStart: 1.16,
   chin: 1.076, headWidth: 0.919, build: 0.952, leg: 0.926, face: { iris: 0x394766, width: 23, size: 8.4,
     tilt: 0.163, height: 8, brows: dusk, browY: 17, smile: -1 }, top: whiteCoat, shoe: whiteCoat,
@@ -238,7 +271,13 @@ const uryu = {
 }
 const chad = {
   id: 'yasutora-sado', name: 'Yasutora Sado (Chad)', role: 'Fullbringer · Karakura Town', cm: 197,
-  hair: 0x32242a, skin: 0xb87651, length: 151, wave: 0.86, spikes: 29, volume: 1.13,
+  bangs: fringe(8, [
+    [-117, -83, 22, 19], [-97, -17, 25, 24], [-79, 2, 11, 12], [-75, -55, 1, 17],
+    [-58, -17, 18, 19], [-43, 8, -7, 16], [-28, -24, 13, 25], [-13, -5, 11, 18],
+    [6, -42, 5, 22], [23, -17, 0, 18], [38, 6, 13, 15], [49, -14, -17, 19],
+    [66, -25, -13, 21], [82, -1, -17, 19], [104, -73, -13, 17],
+  ]),
+  hair: 0x32242a, skin: 0xb87651, length: 151, wave: 0.86, spikes: 50, volume: 1.134, shards: true,
   bangY: -32, fringe: 'layered', part: 7, sweep: -0.21, jaw: 1.176, chin: 1.11, nose: 1.38,
   headSize: 0.971, build: 1.242, bulk: 1.261, depth: 1.22, stance: 1.16, spread: 0.094, armOut: 0.109,
   face: { iris: 0x422822, width: 23, height: 8, size: 8.6, brow: 6, mouth: 30, smile: -1, stubble: true },
@@ -246,6 +285,11 @@ const chad = {
 }
 const yoruichi = {
   id: 'yoruichi-shihoin', name: 'Yoruichi Shihoin', role: 'Flash Goddess · Former Second Division',
+  bangs: fringe(1, [
+    [-95, -66, 19, 16], [-85, -18, 31, 21], [-72, 18, 36, 21], [-56, 28, 43, 20],
+    [-35, 37, 33, 14], [36, 39, -27, 15], [66, 24, -38, 22], [89, 5, -37, 23],
+    [93, -63, -16, 14],
+  ]),
   cm: 156, body: 'f', hair: 0x30253e, skin: 0xa45937, fringe: 'parted', part: 1, length: 64,
   sideStart: 1.63, headWidth: 0.976, chin: 1.026, build: 0.882, bulk: 0.94, stance: 1.074,
   face: { iris: 0xdba23a, size: 9.3, width: 27, tilt: 0.215, lashes: true, height: 9.6,
@@ -256,14 +300,25 @@ const yoruichi = {
 
 export const cast = [
   {
-    ...uniform, id: 'ichigo-kurosaki', name: 'Ichigo Kurosaki', role: 'Substitute Soul Reaper · Karakura Town',
-    cm: 181, skin: 0xf3b68d, hair: 0xef8a2a, spikes: 42, length: 49, volume: 1.009, bangY: 8,
+    ...uniform, id: 'ichigo-kurosaki', equip: grips.ichigo, name: 'Ichigo Kurosaki', role: 'Substitute Soul Reaper · Karakura Town',
+    bangs: fringe(7, [
+      [-104, -21, 19, 13], [-88, 9, 24, 17], [-72, -2, 28, 15], [-52, 24, 19, 14],
+      [-35, 18, 5, 12], [-24, 1, 23, 16], [-3, 21, 9, 15], [16, 5, -14, 12],
+      [31, 20, -1, 11], [53, 11, -13, 16], [72, 6, -13, 12], [86, 24, -14, 13],
+      [98, -23, -9, 15],
+    ]),
+    cm: 181, skin: 0xf3b68d, hair: 0xef8a2a, spikes: 33, length: 47, volume: 1.009, sweep: 0.47, shards: true, bangY: 8,
     headWidth: 0.96, chin: 1.057, build: 1.065, bulk: 1.05,
     face: { iris: 0x7c482d, height: 9.7, size: 8.6, width: 23, tilt: 0.215,
       brow: 4.4, browY: 17, brows: 0x773f17, fierce: 0.125, mouth: 22, smile: -2 }, detail: substitute,
   },
   {
-    ...uniform, id: 'rukia-kuchiki', name: 'Rukia Kuchiki', role: 'Lieutenant · Thirteenth Division', cm: 144,
+    ...uniform, id: 'rukia-kuchiki', equip: grips.rukia, name: 'Rukia Kuchiki', role: 'Lieutenant · Thirteenth Division', cm: 144,
+    bangs: fringe(-33, [
+      [-101, -86, 14, 19], [-81, -6, 12, 21], [-69, 17, 11, 17], [-54, 28, 8, 14],
+      [-39, 57, 12, 13], [-6, 13, -17, 10], [23, 44, -34, 21], [46, 33, -39, 22],
+      [65, 23, -43, 19], [88, -17, -42, 18], [93, -69, -22, 13],
+    ]),
     body: 'f', skin: 0xffd9c5, hair: 0x1a1d2d, fringe: 'parted', part: -33, length: 122,
     sideStart: 1.116, curl: 9, sweep: 0.45, headSize: 1.102, jaw: 0.911,
     face: { iris: 0x4e4775, height: 13, width: 26, tilt: 0.163, size: 12.9, lashes: true,
@@ -271,7 +326,7 @@ export const cast = [
     detail(p, d) { reaper(p, d); lieutenant(p, d) },
   },
   {
-    ...uniform, id: 'renji-abarai', name: 'Renji Abarai', role: 'Lieutenant · Sixth Division', cm: 188,
+    ...uniform, id: 'renji-abarai', equip: grips.renji, name: 'Renji Abarai', role: 'Lieutenant · Sixth Division', cm: 188,
     skin: 0xe1a074, hair: crimson, fringe: 'none', hairline: 82, length: 78, chin: 1.12, jaw: 1.093,
     build: 1.134, bulk: 1.156, armOut: 0.176, open: true, cuffs: 0x28212a,
     face: { iris: 0x773c2a, height: 8.8, width: 24.4, size: 7.2, tilt: 0.2, brow: 5.4, browY: 17,
@@ -282,10 +337,15 @@ export const cast = [
     },
     detail(p, d) { reaper(p, d); lieutenant(p, d) },
   },
-  { ...uryu, alternate: { ...uryu, id: 'uryu-bow', form: 'Spirit bow', bow: true,
+  { ...uryu, alternate: { ...uryu, id: 'uryu-bow', form: 'Spirit bow', bow: true, equip: { bowGrip: true, grip: [0.47, 0] },
     emissive: { [ice]: 1.21 }, pose: carry(1, 0.07), curlHand: [0.26, 0.897] } },
   {
     id: 'orihime-inoue', name: 'Orihime Inoue', role: 'Shun Shun Rikka · Karakura Town', cm: 157,
+    bangs: fringe(-24, [
+      [-98, -49, 16, 16], [-90, -11, 34, 21], [-78, 11, 31, 18], [-59, 19, 29, 14],
+      [-48, 28, 23, 14], [-31, 39, 12, 12], [20, 38, -39, 23], [45, 33, -44, 22],
+      [67, 24, -29, 20], [86, -19, -28, 17], [94, -58, -10, 16],
+    ]),
     body: 'f', skin: 0xffd1b2, hair: copper, length: 677, sweep: 0.5, fringe: 'parted', part: -28,
     sideStart: 1.24, volume: 1.106, wave: 0.46, curl: 32, headSize: 1.04, jaw: 0.935,
     face: { iris: 0x796960, height: 13.4, size: 13, width: 26, lashes: true,
@@ -294,7 +354,7 @@ export const cast = [
   },
   { ...chad, alternate: { ...chad, id: 'chad-guard', form: 'Right arm', guard: true, armOut: 0.21 } },
   {
-    id: 'kisuke-urahara', name: 'Kisuke Urahara', role: 'Shopkeeper · Karakura Town', cm: 183, skin: 0xf5c399,
+    id: 'kisuke-urahara', equip: grips.kisuke, name: 'Kisuke Urahara', role: 'Shopkeeper · Karakura Town', cm: 183, skin: 0xf5c399,
     hair: 0xd4c197, length: 114, wave: 0.75, curl: 61, fringe: 'none', hairline: 17, part: 20,
     chin: 1.121, jaw: 1.034, nose: 1.28, build: 1.026, stance: 1.069, spread: 0.074,
     face: { iris: 0x514b43, height: 7.9, width: 25, size: 7.5, brows: 0x594d3c, stubble: true, browY: 19,
@@ -304,22 +364,27 @@ export const cast = [
   },
   { ...yoruichi, alternate: { ...yoruichi, id: 'yoruichi-flash', form: 'Shunpo', wrap: false, top: black } },
   {
-    ...uniform, id: 'byakuya-kuchiki', name: 'Byakuya Kuchiki', role: 'Captain · Sixth Division', cm: 180,
+    ...uniform, id: 'byakuya-kuchiki', equip: grips[6], name: 'Byakuya Kuchiki', role: 'Captain · Sixth Division', cm: 180,
+    bangs: fringe(-17, [
+      [-103, -108, 18, 17], [-80, 7, 25, 16], [-60, 22, 21, 24], [-34, 43, 9, 19],
+      [-13, 39, -8, 12], [13, 6, -31, 12], [31, 26, -40, 18], [61, 28, -35, 22],
+      [87, 1, -38, 20], [92, -72, -19, 17],
+    ]),
     skin: 0xffdcc7, hair: dusk, length: 253, sideStart: 1.26, sweep: 0.51, fringe: 'parted', part: -26,
     headWidth: 0.898, chin: 1.082, nose: 1.111, build: 0.981,
     face: { iris: 0x4b5267, width: 23.7, height: 8.6, size: 7.8, browY: 20, smile: -2.5, mouth: 21 },
     division: 6, lining: 0x526f7e, cuffs: white, detail: captain,
   },
   {
-    ...uniform, id: 'toshiro-hitsugaya', name: 'Toshiro Hitsugaya', role: 'Captain · Tenth Division', cm: 133,
-    skin: 0xedbb9a, hair: 0xe3eef1, fringe: 'none', sideStart: 1.45, length: 61, spikes: 68, sweep: 0.58,
+    ...uniform, id: 'toshiro-hitsugaya', equip: grips[10], name: 'Toshiro Hitsugaya', role: 'Captain · Tenth Division', cm: 133,
+    skin: 0xedbb9a, hair: 0xe3eef1, fringe: 'none', sideStart: 1.45, length: 61, spikes: 54, sweep: 0.77, shards: true,
     headSize: 1.135, headWidth: 0.969, jaw: 0.948, chin: 0.953, build: 0.956, bulk: 0.918,
     face: { iris: 0x358782, height: 10.2, width: 23.4, size: 9.3, browY: 19, brows: 0x777d86,
       fierce: 0.112, brow: 4.1, tilt: 0.184, mouth: 19, smile: -1 }, division: 10, detail: captain,
   },
   {
-    ...uniform, id: 'kenpachi-zaraki', name: 'Kenpachi Zaraki', role: 'Captain · Eleventh Division', cm: 202,
-    skin: 0xe5ad8d, hair: 0x1d1c2a, hairline: 83, fringe: 'none', length: 269, spikes: 79,
+    ...uniform, id: 'kenpachi-zaraki', equip: grips[11], name: 'Kenpachi Zaraki', role: 'Captain · Eleventh Division', cm: 202,
+    skin: 0xe5ad8d, hair: 0x1d1c2a, hairline: 83, fringe: 'none', length: 293, spikes: 71, shards: true,
     sideStart: 1.66, curl: 82, volume: 1.09, headSize: 0.987, chin: 1.183, jaw: 1.23, nose: 1.45,
     build: 1.29, bulk: 1.36, depth: 1.22, leg: 1.129, armOut: 0.18, stance: 1.135,
     face: { iris: 0x625137, height: 7.8, size: 6, width: 24, brow: 3, browY: 16, tilt: 0.25,
@@ -330,7 +395,7 @@ export const cast = [
     division: 11, open: true, ragged: true, pose: carry(-1, 0.62), curlHand: [0.92, 0.63], detail: captain,
   },
   {
-    ...uniform, id: 'shunsui-kyoraku', name: 'Shunsui Kyoraku', role: 'Head Captain · First Division', cm: 192,
+    ...uniform, id: 'shunsui-kyoraku', equip: grips[1], name: 'Shunsui Kyoraku', role: 'Head Captain · First Division', cm: 192,
     skin: 0xd8a180, hair: 0x312227, hairline: 78, length: 123, fringe: 'none', wave: 0.88, volume: 1.059,
     chin: 1.15, jaw: 1.149, nose: 1.334, build: 1.19, depth: 1.18, bulk: 1.12, armOut: 0.16,
     face: { iris: 0x645349, height: 8.6, size: 7.4, width: 26, brow: 4.7, browY: 19, tilt: 0.06,

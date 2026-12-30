@@ -16,6 +16,8 @@ const bend = [0.93, 0.29, 1.51]
 const body = (turn, R, L, tilt = 0.07, r = brace, l = step, lift = 0, spin = 0) =>
   ({ chest: [tilt, turn, -0.095 * turn], R, L, r, l, lift, spin })
 
+const nock = body(-0.49, [0.83, 0.12, -1.03, 1.12], [1.2, 0.48, 0.09, 0.32], 0.07)
+const fireArrow = body(-0.87, [0.64, 1.19, -1.23, 1.71], [1.55, 0.98, 0.15, 0.11], -0.01, guard, step)
 const coil = body(-0.72, [0.1, 0.47, -0.2, 1.92], ready, 0.2, step, guard)
 const punch = body(0.59, point, [0.1, 0.52, 0.2, 1.71], 0.24)
 const highGuard = body(-0.52, [2.74, 0.34, -0.52, 1.1], ready, -0.18, step, brace)
@@ -95,6 +97,17 @@ const shapes = {
   recital: [body(-0.21, [0.39, -0.19, 0.11, 2.37], low, 0.27, step, step),
     body(0.02, [0.51, 0.58, 0.14, 1.19], back, 0.04, guard, brace)],
   stagger: [coil, punch, body(-0.83, [0.67, 0.54, 0.41, 1.44], point, 0.26, bend, step)],
+  longbow: [nock, fireArrow],
+  archRain: [nock, body(-0.83, [0.76, 0.99, -1.27, 1.98], [2.21, 1.03, 0, 0.08], -0.23, brace, guard)],
+  arrowFast: [nock, body(-0.72, [0.64, 1.16, -1.29, 1.71], [1.44, 0.82, 0.28, 0.17], 0.04)],
+  arrowWide: [draw, body(-0.83, [0.7, 1.1, -1.22, 1.81], [1.55, 0.82, 0.1, 0.19], 0.1)],
+  moonCut: [body(-1.01, [1.07, 1.04, -1.46, 1.29], ready, 0.09, brace, bend),
+    body(0.7, [1.28, -0.35, -0.16, 0.31], back, 0.31, bend, step), over],
+  iceCrown: [body(0.33, point, high, -0.11), body(-0.44, high, open, -0.15, guard, guard), hands],
+  cleaverDrop: [spring, body(0.12, [0.94, -0.17, 0.07, 0.15], ready, 0.51, bend, brace),
+    body(-0.62, high, [2.71, -0.42, 0.17, 0.71], -0.19, step, step, 1.21)],
+  veil: [body(0, open, open, -0.09), body(0.39, back, back, 0.13, guard, guard),
+    body(0, [1.26, -0.47, -0.19, 0.39], [1.26, -0.47, -0.19, 0.39], 0.07)],
   beam: [gather, thrust],
   grapple: [body(-0.27, point, ready, 0.43, bend, step),
     body(0.75, [1.34, -0.36, 0.93, 0.23], back, 0.32, brace, step, 0.25), airborne],
@@ -162,7 +175,7 @@ function motion(attack, style) {
   }
   const [start, contact, mid] = shapes[style]
   const { wind, fly, hand, slot } = attack
-  const mirror = hand === 'off'
+  const mirror = hand === 'off' && !attack.bow
   const rise = mid && contact.spin === 0 && style !== 'pull'
   const guard = pose(start, mirror)
   const impact = pose(contact, mirror)

@@ -230,6 +230,23 @@ function slash() {
   m.opacityNode = edge.mul(streaks).mul(tail).mul(ends).mul(own('alpha')).mul(gain).min(1)
   return m
 }
+// A travelling cut keeps its whole edge. Unlike a short melee trail it
+// must retain a clear silhouette over the sky until the impact frame.
+function waveBlade() {
+  const m = lit(false)
+  const p = uv().clamp(0, 1)
+  const t = own('k')
+  const streak = mx_noise_float(vec3(p.x.mul(5), p.y.mul(12).sub(t.mul(6)), own('seed')))
+  const line = smoothstep(0.78, 0.92, p.y)
+  const edge = smoothstep(0.94, 0.99, p.y)
+  const trail = smoothstep(0.07, 0.64, p.y.add(streak.mul(0.37)))
+  const core = mix(ownColor('tone').mul(0.33), ownColor('tone'), p.y.add(streak.mul(0.23)).clamp(0, 1))
+  const lip = mix(ownColor('edge').mul(gain.add(0.71)), ownColor('tone'), edge)
+  m.colorNode = mix(core, lip, line)
+  const ends = smoothstep(0, 0.1, p.x).mul(inv(smoothstep(0.9, 1, p.x)))
+  m.opacityNode = trail.mul(ends).mul(own('alpha')).mul(p.y.mul(0.6).add(0.4))
+  return m
+}
 // Jagged lightning. `fan` 0 runs along +z, 1 bursts out in every direction.
 function bolt() {
   const m = lit()
@@ -466,6 +483,31 @@ function chips() {
   m.opacityNode = own('alpha')
   return m
 }
+// Swarms must flow as a ribbon even when the origin moves. One seeded
+// geometry carries hundreds of separately tumbling slivers in local +Z.
+function streamers() {
+  const m = lit(false)
+  const seed = attribute('seed', 'vec3')
+  const t = own('k')
+  const u = fract(seed.x.add(t.mul(1.51)))
+  const phase = seed.z.mul(6.2832).add(t.mul(own('spin'))).add(u.mul(5))
+  const arc = sin(u.mul(Math.PI)).max(0)
+  const radius = seed.y.mul(0.57).add(0.16).mul(own('spread')).mul(arc.add(0.17))
+  const x = cos(phase).mul(radius).add(sin(u.mul(6.2832)).mul(own('sway')))
+  const y = sin(phase).mul(radius).add(arc.mul(own('rise')))
+  const z = u.mul(own('len'))
+  const turn = seed.x.mul(5.8).add(seed.z.mul(7.4)).add(t.mul(29))
+  const p = positionGeometry
+  const axis = normalize(vec3(seed.x, 0.28, seed.z.sub(0.8)))
+  const chip = p.mul(cos(turn)).add(cross(axis, p).mul(sin(turn)))
+    .add(axis.mul(axis.dot(p)).mul(inv(cos(turn))))
+  m.positionNode = vec3(x, y, z).add(chip.mul(own('size')).mul(seed.y.mul(0.72).add(0.63)))
+  const sparkle = pow(sin(turn).mul(0.5).add(0.5), 17).mul(gain)
+  m.colorNode = mix(ownColor('tone'), ownColor('edge'), seed.z).mul(sparkle.add(0.83))
+  m.opacityNode = own('alpha').mul(smoothstep(0, 0.27, arc))
+  return m
+}
+
 function crystal() {
   const m = new T.MeshLambertNodeMaterial({ transparent: true, flatShading: true })
   const grow = own('k')
@@ -839,6 +881,7 @@ const recipes = {
   plasma: ['orb', plasma],
   ring: [flat, ring],
   slash: [() => arc(3.9), slash],
+  waveBlade: [() => arc(2.67, 0.38), waveBlade],
   bolt: [() => seeded(strand(), 7), bolt],
   arcs: [() => seeded(strand(), 22), 'bolt'],
   burst: [() => seeded(card(), 60), burst],
@@ -851,6 +894,7 @@ const recipes = {
   storm: ['water', () => serpent(true)],
   crows: [() => seeded(bird(4), 34), flock],
   petals: [() => seeded(petal(), 90), chips],
+  streamers: [() => seeded(petal(), 261), streamers],
   rubble: [() => seeded(new T.IcosahedronGeometry(0.5, 0), 40), 'petals'],
   shards: [() => seeded(new T.OctahedronGeometry(0.5).scale(0.4, 1.3, 0.4), 40), 'petals'],
   crystal: [spike, crystal],

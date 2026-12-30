@@ -79,6 +79,17 @@ for (const gallery of galleries) {
             actor.updateMatrixWorld(true)
             fx.draw(dt, camera, body)
             charged ||= model.surge?.value > 0.5
+            if (attack.bow && run.bowTop && i === 3) {
+              const strand = run.bowTop.clone().sub(run.bowBottom)
+              assert.ok(Math.abs(strand.y - 1.084 * model.size) < 0.0001, attack.id + ' bow height')
+              assert.ok(Math.hypot(strand.x, strand.z) < 0.0001, attack.id + ' bow upright')
+              assert.ok(run.release.distanceTo(run.off) < 0.0001, attack.id + ' bow release')
+            }
+            if (model.otherTip && i === 3) {
+              const long = run.hand.distanceTo(run.tip)
+              const short = run.off.distanceTo(run.otherTip)
+              assert.ok(short > 0 && short < long, attack.id + ' distinct blade lengths')
+            }
             for (const node of root.children) {
               shown ||= node.visible
               node.updateMatrix()
