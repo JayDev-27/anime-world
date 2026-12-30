@@ -2,7 +2,7 @@ import { environmentClock } from '../../render/lighting-cycle.js'
 import { flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
 import { detailSurface, localLighting } from '../../render/detail.js'
 import * as T from 'three/webgpu'
-import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
+import { aimBoom, flightOrbit, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
 import { device } from '../../render/device.ts'
 import { timeline } from '../../render/timeline.ts'
@@ -287,7 +287,7 @@ export async function explore() {
     if (!e.repeat) {
       if (e.code === 'KeyM') return menu(true)
       if (e.code === 'Space') {
-        if (flightTap.press(performance.now())) toggleFlight = true
+        if (flightTap.press(e.timeStamp)) toggleFlight = true
         else tap = true
       }
     }
@@ -341,7 +341,6 @@ export async function explore() {
     t += dt
     clock.value = t
     if (document.querySelector('dialog[open]')) keys.clear()
-    if (!firstPerson() && tilt < -0.34) tilt = min(-0.34, tilt + dt * 4)
     const lightPhase=daylight.step(dt)
     dark=lightPhase.night>.55
     lightLabel()
@@ -500,6 +499,7 @@ export async function explore() {
       }
       return false
     }
+    const orbit = flightOrbit(arm, flying, dt, firstPaint || cut)
     const minTilt = firstPerson() ? -1.1 : flying ? -0.62 : -0.34
     if (tilt < minTilt) tilt = min(minTilt, tilt + dt * 4)
     boom = glideBoom(arm, x, z, sx, cz, boom, lensRadius(camera), obstacle, dt, firstPaint || cut)
@@ -516,7 +516,7 @@ export async function explore() {
       target.x -= sx * (aim - boom)
       target.z -= cz * (aim - boom)
     }
-    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline), z + cz * boom)
+    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline, orbit), z + cz * boom)
     camera.lookAt(target)
     strikes.lens(camera, obstacle)
     sight.apply(

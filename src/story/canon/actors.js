@@ -12,7 +12,7 @@ const stock = { 'resident-sumi': { id: 'resident-sumi', name: 'Caravan driver', 
 const base = (id, slot) => id === 'mc' ? wayfarer(slot) :
   Object.hasOwn(designs, id) ? chapterModel(id) : original(stock[id])
 
-export function company(scene, slot) {
+export function company(scene, slot, custom) {
   const group = new T.Group()
   group.name = 'Campaign cast'
   scene.add(group)
@@ -36,7 +36,7 @@ export function company(scene, slot) {
     }
     for (const id of keep) {
       if (!pool.has(id)) {
-        const m = base(id, slot)
+        const m = custom?.(id) ?? base(id, slot)
         m.actor.name = 'Story · ' + id
         m.actor.visible = false
         m.actor.traverse(node => { node.castShadow = false })

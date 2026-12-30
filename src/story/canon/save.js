@@ -19,8 +19,9 @@ function decode(value) {
     if (!raw || raw.version !== versions || !checkpoint(raw.id) ||
         !Number.isSafeInteger(raw.revision) || raw.revision < 1 || !Array.isArray(raw.tasks)) return
     const allowed = Object.keys(sideTasks).filter(stage => reached(raw, stage)).flatMap(stage => sideTasks[stage])
-    const tasks = allowed.filter(t => raw.tasks.includes(t))
-    for (const stage of ['factions', 'insulation']) {
+    // Retain the order the player discovered clues in across a reload.
+    const tasks = [...new Set(raw.tasks.filter(t => allowed.includes(t)))]
+    for (const stage of Object.keys(sideTasks)) {
       if (raw.id !== stage && reached(raw, stage) && !objectiveReady({ id: stage, tasks })) return
     }
     return { version: versions, id: raw.id, revision: raw.revision, tasks }
@@ -82,7 +83,7 @@ export function continuation(slot, first, storage = browser) {
     if (!step) return false
     data.id = step.id
     save()
-    // Crossing unloads the Sand map. Keep the exit usable on a full disk.
+    // Crossing unloads the current map. Keep the exit usable on a full disk.
     if (!saved && step.region !== checkpoint(id).region) {
       data.id = id
       return false

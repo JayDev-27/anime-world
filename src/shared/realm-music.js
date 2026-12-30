@@ -26,7 +26,7 @@ const fade = 0.85
 
 export function createScore(context, output, request = fetch) {
   let current, pending
-  function retire() {
+  function retire(immediate = false) {
     if (!current) return
     const { node, level } = current
     current = undefined
@@ -35,8 +35,10 @@ export function createScore(context, output, request = fetch) {
     const volume = gain.value
     gain.cancelScheduledValues(now)
     gain.setValueAtTime(volume, now)
-    gain.linearRampToValueAtTime(0, now + fade)
-    node.stop(now + fade)
+    const end = immediate ? now : now + fade
+    if (immediate) gain.setValueAtTime(0, now)
+    else gain.linearRampToValueAtTime(0, end)
+    node.stop(end)
   }
 
   async function play(id) {
@@ -78,5 +80,12 @@ export function createScore(context, output, request = fetch) {
       if (pending?.abort === abort) pending = undefined
     }
   }
-  return { play }
+  // A muted crossing must discard the old destination, including a
+  // decoder that has already received all bytes. No new request until unmute.
+  function clear() {
+    pending?.abort.abort()
+    pending = undefined
+    retire(true)
+  }
+  return { play, clear }
 }

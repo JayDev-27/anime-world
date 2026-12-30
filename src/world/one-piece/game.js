@@ -4,7 +4,7 @@ import { labels } from './maps/enies/tides.js'
 import { climbRoute } from './maps/enies/roofs.js'
 import { walker, trimBoom } from './maps/enies/levels.js'
 import { environmentClock } from '../../render/lighting-cycle.js'
-import { flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
+import { FLIGHT_TAP_MS, flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
 import { stageParty } from '../../entry/party.js'
 import { lightLevels } from '../../render/daylight.ts'
 import { impact, reactions } from '../../render/reactions.ts'
@@ -717,10 +717,12 @@ export async function sail() {
     refresh()
   }
   const flightTap = flightGesture()
+  let pendingDive
 
   const reset = () => {
     pressed.clear()
     flightTap.reset()
+    pendingDive = null
   }
   const chat = conversation(root, reset, () => !travel.hidden)
   function chartPosition() {
@@ -795,7 +797,7 @@ export async function sail() {
   )
   listenRealm('blur', reset)
   const jumpButton = find('#sea-jump')
-  function leap() {
+  function leap(event) {
     if (swim?.cellar || (stop && !flying && !boat && !swim && feetAt(p.x, p.z) < 2.45)) return
     if (ladder) return
     if (encounter) return
@@ -809,8 +811,9 @@ export async function sail() {
       !boat &&
       !chat.active &&
       !threshold.busy &&
-      flightTap.press(performance.now())
+      flightTap.press(event?.timeStamp ?? performance.now())
     ) {
+      pendingDive = null
       flying = !flying
       if (flying) {
         flyY = swim ? floatAt(p.x, p.z) - 1.13 : feetAt(p.x, p.z) + jump
@@ -855,7 +858,9 @@ export async function sail() {
       (u || v
         ? leapEntry(p, u * a - v * b, -u * b - v * a)
         : leapEntry(p, Math.sin(body.yaw), Math.cos(body.yaw)))
-    if (target && enterWater(target, true)) return
+    // A dive immediately moves p to the destination and changes pitch. Start
+    // the jump now, but let a second tap launch from the actual quay instead.
+    if (target) pendingDive = { target, x: p.x, z: p.z, until: performance.now() + FLIGHT_TAP_MS }
     vy = 6.8
   }
   jumpButton.onclick = leap
@@ -875,7 +880,7 @@ export async function sail() {
     if (e.code === 'KeyF' && !e.repeat) board()
     if (e.code === 'Space' && menu.hidden) {
       e.preventDefault()
-      if (!e.repeat) leap()
+      if (!e.repeat) leap(e)
     }
     pressed.add(e.code)
   })
@@ -966,6 +971,12 @@ export async function sail() {
     scene.fog.color.lerpColors(morning, midnight, night)
     hemi.intensity = T.MathUtils.lerp(sea.fill, harborNight.fill, night)
     sun.intensity = T.MathUtils.lerp(harborNight.key, sea.key, day)
+    if (pendingDive && performance.now() > pendingDive.until) {
+      const { target, x, z } = pendingDive
+      pendingDive = null
+      if (!flying && jump && entry() && Math.hypot(p.x - x, p.z - z) < 2.6)
+        enterWater(target, true)
+    }
     p.yaw += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.65
     pitch = T.MathUtils.clamp(pitch + (key('ArrowUp') - key('ArrowDown')) * dt * 1.35, -1.45, 1.35)
     if (encounter) {

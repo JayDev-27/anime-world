@@ -364,7 +364,7 @@ export async function explore() {
       if (e.code === 'KeyB') return mount()
       if (e.code === 'KeyF' && !receive.hidden) return receive.click()
       if (e.code === 'Space') {
-        if (flightTap.press(performance.now())) mount()
+        if (flightTap.press(e.timeStamp)) mount()
         else tap = true
       }
     }
@@ -598,7 +598,7 @@ export async function explore() {
       target.x -= sx * (aim - boom)
       target.z -= cz * (aim - boom)
     }
-    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline), z + cz * boom)
+    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline, soar), z + cz * boom)
     if (speaking) {
       const k = smooth(speaking, 0, 1)
       const bearing = atan2(x - focus.x, z - focus.z)

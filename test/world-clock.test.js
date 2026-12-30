@@ -119,3 +119,24 @@ test('native clocks track a seek and never jump back on the next step', () => {
     assert.equal(clock.minute, target + 1)
   }
 })
+
+test('cinematic cuts start at the scripted hour and leave the player’s clock preference intact', () => {
+  const settings = { timeOfDay:'cycle' }
+  const clock = worldTime(settings,11)
+  clock.set('night',true,true)
+  assert.equal(clock.step(0).name,'night')
+  clock.set('morning',true,true)
+  assert.equal(clock.step(0).name,'morning')
+  assert.equal(clock.minute,405)
+  assert.equal(settings.timeOfDay,'cycle')
+  clock.release()
+  assert.equal(clock.local,false)
+  assert.equal(clock.step(15).hour,7.25)
+  settings.timeOfDay='sunset'
+  assert.equal(clock.step(2).name,'sunset')
+  clock.set('day',true,true)
+  assert.equal(clock.step(0).name,'day')
+  clock.release()
+  assert.equal(clock.step(0).name,'day')
+  assert.equal(clock.step(2).name,'sunset')
+})

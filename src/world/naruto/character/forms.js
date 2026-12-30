@@ -1,5 +1,5 @@
 import { contactShade } from '../../../render/contact.ts'
-import { aimBoom, glideBoom, lensRadius, settleBoom } from '../../../render/boom.ts'
+import { aimBoom, flightOrbit, glideBoom, lensRadius, settleBoom } from '../../../render/boom.ts'
 import { fighters } from '../../../shared/cast/techniques.js'
 import { fighterModel } from '../../../shared/cast/playable.js'
 import { listenRealm, onRealmExit } from '../../../shared/realm-life.js'
@@ -367,7 +367,7 @@ export function forms(onActivate) {
       return
     if (e.code === 'KeyC' && !inFlight) modal.showModal()
     if (e.code === 'KeyB') inspect(false)
-    if (e.code === 'KeyN' && active?.forms) inspect(true)
+    if (e.code === 'KeyN') inspect(true)
     if (e.code === 'KeyG') invoke()
     if (e.code === 'KeyY') changeMode()
     if (e.code === 'Digit0') pick(-1)
@@ -468,6 +468,12 @@ export function forms(onActivate) {
         : giant
           ? 4.76
           : 4.2
+    // A change of pitch in open air moves the lens around the traveler.
+    // Keep the orbit during a long free fall, then ease back to foot framing.
+    const soar = state.flying || (state.motion.air && state.motion.height > 1.5 && arm.orbit > 0)
+    const orbit = flightOrbit(arm, !front && !close && soar, dt, reset)
+    const angle = clamp(Math.atan2(eye + 0.78 - 1.32, reach) - eyePitch, -0.94, 1.12)
+    const radius = reach * (1 + orbit * (Math.cos(angle) - 1))
     const sx = Math.sin(yaw),
       sz = Math.cos(yaw)
     const obstacle = (x, z) => {
@@ -491,7 +497,7 @@ export function forms(onActivate) {
           pos.z,
           sx,
           sz,
-          reach,
+          radius,
           lensRadius(camera),
           obstacle,
           dt,
@@ -512,7 +518,7 @@ export function forms(onActivate) {
     camera.position.y += (state.motion.water?.depth ?? 0) * 0.46
     camera.position.y +=
       (front ? -0.15 : Math.min(0.78, distance * 0.22)) -
-      (state.flying ? 0 : state.motion.height * 0.27)
+      Math.min(0.32, (state.flying ? 0 : state.motion.height * 0.27))
     const framing = state.roof && !state.guided ? roofFraming(distance) : null
     if (framing) camera.position.y += framing.lift
     // Aim with a floored arm: a wall behind the traveler pulls the lens in,
@@ -532,8 +538,18 @@ export function forms(onActivate) {
       -1.28,
       0.98,
     )
+    let pitch = computed
+    if (orbit > 0) {
+      const pivot = actor.position.y + 1.32
+      const height = Math.max(
+        pivot + distance * Math.tan(angle),
+        groundLevel(camera.position.x, camera.position.z) + 0.42,
+      )
+      camera.position.y += (height - camera.position.y) * orbit
+      pitch += (Math.atan2(pivot - height, aim) - pitch) * orbit
+    }
     const near = front ? 1 : clamp((distance - 0.65) / 1.6, 0, 1)
-    camera.rotation.x = eyePitch + (computed - eyePitch) * (near * near * (3 - 2 * near))
+    camera.rotation.x = eyePitch + (pitch - eyePitch) * (near * near * (3 - 2 * near))
     follow.combat?.lens(camera, state.guided || front || close ? null : obstacle)
     return camera
   }

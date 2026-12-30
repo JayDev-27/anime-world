@@ -8,13 +8,12 @@ import './chapter.css'
 function write(el, value) {
   if (el.textContent !== value) el.textContent = value
 }
-const suit = ['II','III']
 const names = { deva: 'Deva', asura: 'Asura', animal: 'Animal', human: 'Human', preta: 'Preta', naraka: 'Naraka' }
 const roman = ['I', 'II', 'III', 'IV']
 const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5l7 7-7 7" /></svg>'
 const gem = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l12 14-12 14L4 16zM16 9l6 7-6 7-6-7z"/><path d="M1 16h9m12 0h9"/></svg>'
 const key = code => isTouch() ? '' : '<kbd>' + code + '</kbd>'
-export function overlay(slot, book, actions) {
+export function overlay(slot, book, actions, script = { lines, caption }) {
   const el = document.createElement('section')
   el.id = 'canon'
   el.setAttribute('aria-label', 'Canon Breaker')
@@ -81,7 +80,7 @@ export function overlay(slot, book, actions) {
   }
   function screen(next) {
     const { chapter, title } = book.beat
-    const label = 'Chapter ' + suit[chapter - 2] + '   /   ' + books[chapter - 2]
+    const label = 'Chapter ' + roman[chapter - 1] + '   /   ' + books[chapter - 2]
     el.hidden = false
     write(badge.querySelector('small'), label)
     write(badge.querySelector('b'), title)
@@ -108,10 +107,10 @@ export function overlay(slot, book, actions) {
   }
   function line(id, index) {
     screen('scene')
-    const { name, words } = caption(id, index, slot)
+    const { name, words } = script.caption(id, index, slot)
     write(q('.cb-sub strong'), name)
     write(q('.cb-sub p'), words)
-    write(q('.cb-sub i'), (index + 1) + ' / ' + lines[id].length)
+    write(q('.cb-sub i'), (index + 1) + ' / ' + script.lines[id].length)
     if (id + index !== lastLine) {
       lastLine = id + index
       const row = document.createElement('li')
@@ -131,15 +130,15 @@ export function overlay(slot, book, actions) {
     const completed = tasks.includes(p.id)
     const group = sideTasks[id]
     const progress = group ? '   ·   ' + group.filter(t => tasks.includes(t)).length + '/' + group.length : ''
-    const summary = id === 'collapse' ? 'Rescue  ·  ' + Math.ceil(left) + ' s' :
+    const summary = p.summary ?? (id === 'collapse' ? 'Rescue  ·  ' + Math.ceil(left) + ' s' :
       wind ? p.id === 'wind' ? 'Main story' : 'Optional' + progress :
-      id === 'end' || id === 'border' ? 'Chapter complete' : book.beat.title + progress
+      id === 'end' || id === 'border' ? 'Chapter complete' : book.beat.title + progress)
     write(count, summary)
     write(goal, p.title)
     write(detail, completed ? p.area + '  ·  Complete' : p.area)
     direction.style.rotate = angle.toFixed(3) + 'rad'
     write(distance, Math.round(meters) + ' m')
-    jump.hidden = meters <= 3.1 || id === 'collapse'
+    jump.hidden = !!p.walk || meters <= 3.1 || id === 'collapse'
     q('.cb-row div').hidden = list.length < 2
     useful(near ? (['gaara','temari','kankuro','chiyo','ebizo','baki'].includes(near.id) ? 'Talk to ' : '') + near.title : '')
   }
@@ -148,14 +147,16 @@ export function overlay(slot, book, actions) {
   const health = q('.cb-life span'), details = q('.cb-adversary output')
   function battle(state, phases) {
     screen('fight')
-    const stateOf = state.rule === 'paths' ? state.remaining + ' / 6 left' :
+    const scale = state.targets.some(t => t.height > 4) ? 'giant' : 'normal'
+    if (fight.dataset.scale !== scale) fight.dataset.scale = scale
+    const stateOf = state.heading ?? (state.rule === 'paths' ? state.remaining + ' / 6 left' :
       state.survival ? Math.ceil(state.strength - state.progress) + ' s' :
-      phases > 1 ? 'Phase ' + roman[state.phase] + ' / ' + roman[phases - 1] : 'Encounter'
+      phases > 1 ? 'Phase ' + roman[state.phase] + ' / ' + roman[phases - 1] : 'Encounter')
     write(phase, stateOf)
     write(enemy, state.name)
     write(health, traveler + '   ' + state.hp + ' / 100')
     const healthLeft = state.targets.reduce((h, t) => h + t.hp, 0)
-    const total = state.strength * state.targets.length
+    const total = state.targets.reduce((h, t) => h + (t.max ?? state.strength), 0)
     meter(foe, state.survival ? state.progress / state.strength * 100 : 100 * healthLeft / total)
     meter(hp, state.hp)
     const warn = state.warnings.find(w => !w.canceled)
@@ -165,8 +166,9 @@ export function overlay(slot, book, actions) {
     const info = state.ready ? '' : state.message || (timed ? state.support + '  ·  ' + state.open.toFixed(1) + ' s' : actor + move)
     write(rule, state.away ? 'Return to the battle to resume.' : state.goal)
     write(details, info)
-    fight.dataset.open = timed || state.ready || state.mark > 0 ? 'yes' : 'no'
-    useful(state.ready ? 'Dimensional Recall' : state.away ? 'Return to battle' : '')
+    const open = timed || state.ready || state.mark > 0 ? 'yes' : 'no'
+    if (fight.dataset.open !== open) fight.dataset.open = open
+    useful(state.away ? 'Return to battle' : state.action ?? (state.ready ? 'Dimensional Recall' : ''))
   }
   function show(kicker, title, words, label = 'Continue') {
     screen('result')
@@ -182,6 +184,7 @@ export function overlay(slot, book, actions) {
   }
   return {
     line, field, battle, show, screen, dispose,
+    prelude(on) { q('.cb-sub').hidden = on },
     hide() { el.hidden = true },
     get auto() { return auto.ariaPressed === 'true' },
     get mode() { return mode },

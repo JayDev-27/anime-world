@@ -1,5 +1,5 @@
 import { activatesControl, listenRealm } from '../../../shared/realm-life.js'
-import { flightGesture, flightVelocity } from '../../../shared/flight-gesture.js'
+import { FLIGHT_TAP_MS, flightGesture, flightVelocity } from '../../../shared/flight-gesture.js'
 import { preferences } from '../../../entry/settings.js'
 import { captureMouse } from '../../../entry/cursor.js'
 import { dress, moreMenu, plain, sprinting, stick, touchControls } from '../../../entry/touch.js'
@@ -70,14 +70,24 @@ export function controls(
   let cut = 0
   const flightTap = flightGesture()
   let flying = false,
-    flyVy = 0
-  function hop() {
-    if (guidedWalk || soaring || threshold.busy || map.modal.open || get('wardrobe').open) return
-    if (flightTap.press(performance.now()) && !interior) {
+    flyVy = 0,
+    overlookJump = 0,
+    waterCrossing = null
+  function hop(event) {
+    if (guidedWalk || (soaring && soaring !== waterCrossing) || threshold.busy || map.modal.open || get('wardrobe').open) return
+    const now = event?.timeStamp ?? performance.now()
+    if (flightTap.press(now) && !interior) {
+      overlookJump = 0
+      if (waterCrossing) soaring = waterCrossing = null
+      if (auto) walk(false)
+      if (elevated) {
+        // Keep the high viewpoint's position and heading. Only fixed interior
+        // close-ups need to return to a playable street before taking off.
+        if (views[index].fixed) show(2)
+        else { elevated = false; cut++ }
+      }
       flying = !flying
       if (flying) {
-        if (auto) walk(false)
-        if (elevated) show(2)
         rooftop = null
         motor.reset()
         flyVy = 12
@@ -96,9 +106,13 @@ export function controls(
       }
       return
     }
-    if (update.combat?.held || flying) return
+    if (update.combat?.held || flying || soaring) return
     if (auto) walk(false)
-    if (elevated) show(2)
+    if (elevated) {
+      // Avoid flashing a street frame while resolving the second press.
+      overlookJump = now + FLIGHT_TAP_MS
+      return
+    }
     if (!interior && !rooftop && !motion.air && !soaring && throughWater()) return
     motor.jump(!!interior)
   }
@@ -135,7 +149,7 @@ export function controls(
     }
     motor.reset()
     let elapsed = 0
-    soaring = (dt) => {
+    soaring = waterCrossing = (dt) => {
       const step = path.at((elapsed += dt))
       const ground = groundLevel(step.x, step.z)
       const feet = step.plunge === undefined ? Math.max(step.y, ground) : step.y
@@ -145,7 +159,7 @@ export function controls(
       motion.facing = step.yaw
       if (!step.done) return
       motor.reset()
-      soaring = null
+      soaring = waterCrossing = null
     }
     return true
   }
@@ -193,7 +207,9 @@ export function controls(
     guidedWalk = null
     cut++
     motor.reset()
-    soaring = null
+    soaring = waterCrossing = null
+    overlookJump = 0
+    flightTap.reset()
     rooftop = null
     flying = false
     flyVy = 0
@@ -364,7 +380,7 @@ export function controls(
     keys.add(e.code)
     if (e.code === 'Space') e.preventDefault()
     if (e.repeat) return
-    if (e.code === 'Space') hop()
+    if (e.code === 'Space') hop(e)
     if (e.code === 'KeyU') leap()
     if (e.code === 'KeyO') leap(true)
     if (e.code === 'KeyF' && !soaring) interact()
@@ -378,6 +394,7 @@ export function controls(
   listenRealm('blur', () => {
     keys.clear()
     drag = null
+    overlookJump = 0
     flightTap.reset()
   })
   canvas.addEventListener('pointerdown', (e) => {
@@ -472,6 +489,10 @@ export function controls(
     if (map.modal.open || get('wardrobe').open) {
       keys.clear()
       return state()
+    }
+    if (overlookJump && performance.now() > overlookJump) {
+      show(2)
+      motor.jump(false)
     }
     const pos = camera.position
     let [forward, right] = heading()

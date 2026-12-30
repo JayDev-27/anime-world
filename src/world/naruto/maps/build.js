@@ -52,6 +52,7 @@ export function workshop(scene, shared, sight) {
     runner: 24,
     grass: 18,
     bloom: 18,
+    floret: 18,
     flowers: 18,
     tuft: 18,
     oldTrunk: 34,
@@ -216,6 +217,7 @@ export function workshop(scene, shared, sight) {
         shape !== 'fern' &&
         shape !== 'flowers' &&
         shape !== 'bloom' &&
+        shape !== 'floret' &&
         shape !== 'tuft'
       // Fixed instances live in world coordinates. Their parent still
       // propagates transforms when an interior or sector moves.
@@ -261,7 +263,7 @@ export function workshop(scene, shared, sight) {
         obj.visible = d < 34 * f
       } else if (shape === 'tuft') {
         obj.visible = d < 45 * v
-      } else if (shape === 'runner' || shape === 'fern' || shape === 'grass' || shape === 'bloom') {
+      } else if (shape === 'runner' || shape === 'fern' || shape === 'grass' || shape === 'floret' || shape === 'bloom') {
         obj.visible = d < (shape === 'grass' ? 47 : 62) * v
       } else if (shape === 'bush') {
         obj.visible = d < 103 * v

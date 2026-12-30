@@ -3,26 +3,8 @@ import { radius } from './exam-ground.js'
 import { random } from './route.js'
 import { gardenLots } from './city.js'
 import { crown } from '../../../shared/crown.js'
-import { indexCrown } from './crown-index.js'
+import { greenCrown, floret } from './greenery.js'
 export { crown }
-// Colour the exposed leaf tips on the shared geometry once. Preserve the
-// paired normals, blade mask and closed inner silhouette at every distance.
-function foliage(...args) {
-  const g = indexCrown(crown(...args))
-  const { position, blade, color } = g.attributes
-  for (let i = 0; i < position.count; i++) {
-    if (blade.getZ(i) === 0) continue
-    const exposure = Math.min(1, Math.max(0, position.getY(i) * 0.79 + 0.1))
-    const tip = blade.getZ(i) > 0 ? blade.getY(i) : 0
-    color.setXYZ(
-      i,
-      color.getX(i) * (0.79 + 0.43 * exposure + 0.19 * tip),
-      color.getY(i) * (0.94 + 0.21 * exposure + 0.08 * tip),
-      color.getZ(i) * (1.26 - 0.31 * exposure),
-    )
-  }
-  return g
-}
 
 export function grove(b) {
   const { shapes } = b
@@ -30,19 +12,17 @@ export function grove(b) {
   // its random numbers for them, so every other tree stays where it was.
   const cherries = []
   const idle = () => {}
-  const rng = random(624)
+  // State of the original placement stream after prototype construction.
+  // Changing a leaf count must not move a tree or the neighboring village.
+  const rng = random(538212824)
   const pick = (xs) => xs[Math.floor(rng() * xs.length)]
-  // Extra leaves and twigs draw from their own streams, so tree placement
-  // that follows on the main stream stays where it was.
-  shapes.far = foliage(rng, 21, 22)
-  shapes.near = foliage(rng, 34, 58, true, { rng: random(626), extra: 12, twigs: true })
-  shapes.bush = foliage(rng, 14, 40, true, { rng: random(627), extra: 14 })
-  const detail = random(179)
-  shapes.twig = foliage(detail, 9, 14)
-  shapes.middle = foliage(detail, 30, 40)
-  shapes.sparse = foliage(detail, 12, 10)
-  shapes.canopy = shapes.far
-  shapes.lookout = foliage(detail, 24, 72, true, { rng: random(628), extra: 12, twigs: true })
+  shapes.near = shapes.lookout = greenCrown(0)
+  shapes.middle = greenCrown(1)
+  shapes.far = shapes.canopy = greenCrown(2)
+  shapes.sparse = greenCrown(3)
+  shapes.bush = greenCrown(0, true)
+  shapes.twig = greenCrown(1, true)
+  shapes.floret = floret()
   const branchRng = random(625)
   const green = [0x98b842, 0x789732, 0x51843a, 0x416e36, 0x5b903c, 0x91a834, 0x3d7336]
   function tree(x, z, h, near = false, y = 0, flowering = false) {
@@ -57,8 +37,28 @@ export function grove(b) {
     const fork = [x + dx * 0.34, y + h * habit.base, z + dz * 0.34]
     const top = [x + dx, y + h * habit.tip, z + dz]
     const wood = pick([0x544236, 0x624434, 0x554136])
-    beam(wood, [x, y - 0.08, z], fork, h * (0.048 + 0.019 * rng()), 'trunk')
-    beam(wood, fork, top, h * 0.037, 'trunk')
+    const girth = h * (0.048 + 0.019 * rng())
+    const foot = [x, y - 0.08, z]
+    // Layer the branch collars along a crooked leader instead of radiating
+    // every bough from a single knot. Keep the original top and footprint.
+    const joint = (p, q, t) => p.map((value, i) => value + (q[i] - value) * t)
+    const spread = Math.sin(2.59*x + .61*z)
+    const knee = joint(foot, fork, .54)
+    knee[0] -= girth * .27 * spread
+    knee[2] += girth * .16
+    const crotch = joint(fork, top, .43)
+    crotch[0] += girth * .57 * spread
+    crotch[2] -= girth * .38
+    const limb = (p, q, w) => beam(wood, joint(p,q,-.035), joint(p,q,1.041), w, 'trunk')
+    if (near) {
+      limb(foot,knee,girth*1.12)
+      limb(knee,fork,girth*.964)
+      limb(fork,crotch,girth*.76)
+      limb(crotch,top,girth*.46)
+    } else {
+      beam(wood,foot,fork,girth,'trunk')
+      beam(wood,fork,top,h*.037,'trunk')
+    }
     if (near) {
       // Battered root flares and the first secondary forks. A separate
       // random stream keeps every distant silhouette in its original cell.
@@ -104,10 +104,26 @@ export function grove(b) {
       const height = size * habit.lift * (0.86 + rng() * 0.3)
       const tint = habit.leaves[Math.floor(rng() * habit.leaves.length)]
       if (k) {
-        const start = conifer ? [fork[0], Y - h * 0.085, fork[2]] : fork
-        const elbow = [start[0] * 0.39 + X * 0.61, Y - h * 0.096, start[2] * 0.39 + Z * 0.61]
-        beam(wood, start, elbow, h * 0.025, 'trunk')
-        beam(wood, elbow, [X, Y + 0.1, Z], h * 0.015, 'trunk')
+        const end = [X, Y + .09, Z]
+        const start = near ? joint(fork,crotch,.88*(1-t)) :
+          conifer ? joint(fork,top,Math.max(.05,(Y-h*.085-fork[1])/(top[1]-fork[1]))) : fork
+        const elbow = joint(start,end,.65)
+        if (near) {
+          const bend = Math.sin(a*1.91) * r * .19
+          elbow[0] += Math.cos(a+1.36)*bend
+          elbow[1] -= h*(.031+.023*Math.cos(a))
+          elbow[2] += Math.sin(a+1.36)*bend
+          const knuckle = joint(start,elbow,.46)
+          knuckle[0] -= .62*bend
+          knuckle[1] += Math.min(.36,h*.042)
+          knuckle[2] += .48*bend
+          limb(start,knuckle,girth*.52)
+          limb(knuckle,elbow,girth*.38)
+          limb(elbow,end,girth*.21)
+        } else {
+          beam(wood,start,elbow,h*.025,'trunk')
+          beam(wood,elbow,end,h*.015,'trunk')
+        }
         if (near)
           for (const dir of [-1, 1]) {
             const angle = a + dir * 0.85
@@ -116,7 +132,11 @@ export function grove(b) {
               Y + height * (branchRng() - 0.24) * 0.52,
               Z + size * 0.65 * Math.sin(angle),
             ]
-            beam(wood, elbow, tip, h * 0.009, 'trunk')
+            const jointTip = joint(elbow,tip,.6)
+            jointTip[1] -= height*.09
+            jointTip[0] += .1*size*Math.cos(angle+.6)
+            limb(elbow,jointTip,h*.012)
+            limb(jointTip,tip,h*.007)
             part('bush', 'leaf', tint, ...tip, size * 0.51, height * 0.57, size * 0.48, angle)
           }
       }

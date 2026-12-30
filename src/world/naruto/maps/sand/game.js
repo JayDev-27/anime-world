@@ -742,7 +742,7 @@ export async function start() {
       )
     }
     if (e.code === 'Space' && !world.room(x, y, z)) {
-      if ((!chapter || chapter.traveling) && flightTap.press(performance.now()) && !drone && !journey && !interior && !terrace && !sparring && !intro) {
+      if ((!chapter || chapter.traveling) && flightTap.press(e.timeStamp) && !drone && !journey && !interior && !terrace && !sparring && !intro) {
         flying = !flying
         v = flying ? 12 : 0
       } else if (!flying && y === sample(x, z, y)) v = 10

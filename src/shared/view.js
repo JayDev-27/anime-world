@@ -75,6 +75,8 @@ export function eyeView({ ride, blocked = () => false } = {}) {
         const e = k * k * (3 - 2 * k)
         camera.position.lerp(eye, e)
         const { rotation } = camera
+        // lookAt may have supplied XYZ angles with a half-turn of roll behind us.
+        if (rotation.order !== 'YXZ') rotation.reorder('YXZ')
         const turn = Math.atan2(Math.sin(yaw - rotation.y), Math.cos(yaw - rotation.y))
         rotation.set(
           MathUtils.lerp(rotation.x, pitch, e),

@@ -188,7 +188,9 @@ try {
   await p.waitForSelector('#canon .cb-cut')
   assert.match(p.url(), /realm=sand/)
   await capture('chapter-two')
-  await p.click('#companion-toggle')
+  // The cinematic hides toolbar buttons, but the traveler's menu key
+  // remains available to pause dialogue and return to the Leaf.
+  await press('Backquote')
   await p.click('#companion [data-action="journal"]')
   await p.click('#companion [data-action="leaf"]')
   await p.waitForSelector('#book-toggle')

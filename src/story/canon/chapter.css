@@ -1,11 +1,11 @@
 /* Scene framing shares the exploration HUD's warm gold and book face. */
 body[data-chapter] :is(.sand-status, #valley header, #valley footer, #explorer .rail),
-body:is([data-chapter="loading"],[data-chapter="scene"],[data-chapter="result"]) :is(
+body:is([data-chapter="loading"],[data-chapter="traverse"],[data-chapter="scene"],[data-chapter="result"]) :is(
   .skills.kit,#explorer,#valley,.sand-tools,.sand-hint,#cursor-tip,.only-touch,.thumb-prompts,.touch-pad
 ),
 body[data-chapter="fight"] :is(#compass, #valley #ask, .sand-hint, .thumb-prompts),
 body[data-chapter="field"] :is(#valley #ask, .sand-hint):has(~ #canon .cb-use:not([hidden])),
-body[data-chapter="scene"] :is(#companion-toggle,#preferences-toggle) {
+body:is([data-chapter="scene"], [data-chapter="traverse"]) :is(#companion-toggle,#preferences-toggle) {
   display: none !important;
 }
 #canon {
@@ -240,3 +240,33 @@ body[data-chapter="scene"] :is(#companion-toggle,#preferences-toggle) {
   #canon .cb-use { bottom: 18vh }
 }
 @media (prefers-reduced-motion: reduce) { #canon .cb-veil { animation: none } }
+
+/* The gate defenders tower above the camera. Keep the skyline and the
+   exposed napes visible while a cable is in flight. */
+body[data-chapter="fight"]:has(#canon [data-scale="giant"]) #explorer .map {
+  display: none;
+}
+#canon .cb-fight[data-scale="giant"] .cb-adversary {
+  left: max(2vw, env(safe-area-inset-left));
+  top: max(2.4vh, env(safe-area-inset-top));
+  width: clamp(203px, 25vw, 400px);
+  transform: none;
+  text-align: left;
+  padding: 10px 14px;
+  border-inline-start: 2px solid var(--cb-gold);
+  background: linear-gradient(105deg, #121324e8, #101323cf 64%, #13162573);
+  border-radius: 2px 12px 12px 2px;
+}
+#canon [data-scale="giant"] .cb-adversary p { margin: 5px 0 }
+#canon [data-scale="giant"] .cb-adversary strong { font-size: clamp(15px, 1.32vw, 23px); line-height: 1.23 }
+#canon [data-scale="giant"] .cb-adversary output:not(:empty) { padding: 4px 7px }
+@media (max-height: 510px) and (orientation: landscape) {
+  #canon .cb-fight[data-scale="giant"] .cb-adversary { width: min(32vw, 252px); padding: 5px 8px }
+  #canon [data-scale="giant"] .cb-adversary small { font-size: 9px; letter-spacing: .08em }
+  #canon [data-scale="giant"] .cb-adversary strong { font-size: 14px; margin-bottom: 3px }
+  #canon [data-scale="giant"] .cb-adversary p { margin-block: 3px; line-height: 1.3 }
+}
+@media (orientation: portrait) {
+  #canon .cb-fight[data-scale="giant"] .cb-adversary { width: min(56vw, 310px); padding: 6px 9px }
+  #canon [data-scale="giant"] .cb-adversary small { font-size: 9px; letter-spacing: .04em }
+}

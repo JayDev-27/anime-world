@@ -128,14 +128,14 @@ export function realmGate(scene, { id, x, y, z, yaw = 0 }) {
       const back = id === 'castle' && dest === 'swordsmith' ? 'castlegate' : undefined
       if (current === controller) depart(dest, back)
     },
-    update(player, dt, enabled = true) {
+    update(player, dt, enabled = true, visible = true) {
       time += Math.min(0.1, dt)
       const dx = player.x - x,
         dz = player.z - z
       const range = dx * dx + dz * dz
-      art.root.visible = range < 135 ** 2
+      art.root.visible = visible && range < 135 ** 2
       if (art.root.visible) art.tick(time, range, reduced.matches || steadyPassage())
-      const usable = enabled && range < 6.6 ** 2 && Math.abs(player.y - y) < 3.4 && !leaving
+      const usable = enabled && visible && range < 6.6 ** 2 && Math.abs(player.y - y) < 3.4 && !leaving
       if (!usable || document.querySelector('dialog[open]')) {
         if (current === controller) {
           if (!leaving) cancelWarmup()

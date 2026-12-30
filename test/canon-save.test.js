@@ -4,6 +4,7 @@ import { URLSearchParams } from 'node:url'
 import { journal } from '../src/story/quest.js'
 import { route, reached, sideTasks, returned, canRecall, affinity } from '../src/story/canon/route.js'
 import { loadChapter, continuation, resumeRoute, current, keyFor, heldRings } from '../src/story/canon/save.js'
+import { paradisLines } from '../src/world/attack-on-titan/maps/canon/script.js'
 import { sandLines } from '../src/story/canon/sand-lines.js'
 import { rainLines } from '../src/story/canon/rain-lines.js'
 
@@ -27,7 +28,7 @@ function history(slot = 'male', clue = 'memorial') {
 
 test('Every named checkpoint is unique and every scene has scripted lines', () => {
   assert.equal(new Set(route.map(r => r.id)).size, route.length)
-  const lines = { ...sandLines, ...rainLines }
+  const lines = { ...sandLines, ...rainLines, ...paradisLines }
   assert.deepEqual(Object.keys(lines), route.filter(r => r.mode === 'scene').map(r => r.id))
   for (const panel of Object.values(lines)) {
     assert.ok(panel.length)
@@ -35,7 +36,7 @@ test('Every named checkpoint is unique and every scene has scripted lines', () =
   }
 })
 
-test('Both histories reach Rain with one interrupted ring trail and no duplicate returns', () => {
+test('Both histories reach Rain and Paradis with one interrupted ring trail and no duplicate returns', () => {
   for (const [slot, clue] of [['male', 'memorial'], ['female', 'river']]) {
     const { storage, first } = history(slot, clue)
     const record = storage.getItem('aw:arrival:' + slot)
@@ -45,11 +46,16 @@ test('Both histories reach Rain with one interrupted ring trail and no duplicate
       assert.equal(url.get('traveler'), slot)
       assert.equal(url.get('backend'), 'webgl2')
       assert.equal(url.get('foo'), null)
-      assert.equal(url.has('journey'), step.region === 'rain')
+      assert.equal(url.has('journey'), step.region !== 'sand')
+      if (step.region === 'titan') {
+        assert.equal(url.get('journey'), 'outer')
+        assert.equal(url.get('realm'), 'attack-on-titan')
+        assert.equal(url.get('stop'), 'paradis')
+      }
       const { book } = loadChapter(step.region, url, storage)
       assert.equal(book.beat.id, step.id)
       assert.ok(book.saved)
-      if (step.id === 'factions' || step.id === 'insulation') assert.equal(book.next(step.id), false)
+      if (['factions','insulation','evacuate','camp','inspect'].includes(step.id)) assert.equal(book.next(step.id), false)
       if (step.id === 'insulation') assert.equal(book.mark('north'), false)
       for (const task of sideTasks[step.id] ?? []) {
         assert.ok(book.mark(task))
@@ -62,10 +68,11 @@ test('Both histories reach Rain with one interrupted ring trail and no duplicate
         assert.equal(canRecall(book.data, id, 1), false)
         assert.equal(canRecall(book.data, id, 0), step.id === match)
       }
-      if (step.id === 'end') {
+      if (step.id === 'end' || step.id === 'vigil') {
         assert.deepEqual(returned(book.data), ['crocodile', 'mahito', 'enel'])
         assert.ok(Object.values(affinity(book.data)).every(v => v === 3))
-      } else assert.ok(book.next(step.id))
+      }
+      if (step.id !== 'vigil') assert.ok(book.next(step.id))
       assert.equal(book.next(step.id), false)
       assert.equal(storage.getItem('aw:arrival:' + slot), record)
     }
@@ -127,4 +134,42 @@ test('Wind exploration is optional and an interrupted crossing can be retried', 
   storage.fail = undefined
   assert.equal(book.next('border'), true)
   assert.equal(current('male', first.data, storage).id, 'rain')
+})
+
+test('A completed v1 Rain save crosses once, even after a full disk and a stale tab', () => {
+  const { first, storage } = history('female')
+  const key = keyFor('female')
+  const tasks = [...sideTasks.factions].reverse().concat(sideTasks.insulation)
+  const old = { version:1, id:'end', revision:91, tasks }
+  storage.setItem(key, JSON.stringify(old))
+  const open = () => continuation('female', first.data, storage)
+  const book = open(), other = open()
+  const query = new URLSearchParams('traveler=female&canon=1')
+  assert.equal(loadChapter('titan',query,storage), undefined)
+  storage.fail = key
+  assert.equal(book.next('end'),false)
+  assert.deepEqual(open().data, old)
+  storage.fail = undefined
+  assert.ok(book.next('end'))
+  assert.equal(other.next('end'),false)
+  assert.equal(other.stale,true)
+  assert.equal(loadChapter('rain',query,storage), undefined)
+  assert.deepEqual(loadChapter('titan',query,storage).book.data,{...old,id:'arrival',revision:92})
+  assert.deepEqual(JSON.parse(storage.getItem(key+':previous')),old)
+  assert.equal(current('male',first.data,storage),undefined)
+  const url = new URLSearchParams(resumeRoute('female',query,storage))
+  assert.equal(url.get('realm'),'attack-on-titan')
+  assert.equal(url.get('stop'),'paradis')
+  assert.ok(book.next('arrival'))
+  assert.ok(book.next('signal'))
+  assert.equal(book.next('evacuate'),false)
+  assert.ok(book.mark('beams'))
+  assert.equal(book.mark('beams'),false)
+  assert.equal(book.next('evacuate'),false)
+  assert.ok(book.mark('cart'))
+  assert.ok(book.next('evacuate'))
+  assert.deepEqual(open().data.tasks,[...tasks,'beams','cart'])
+  storage.setItem(key,JSON.stringify({...book.data,id:'vigil'}))
+  // A corrupted checkpoint cannot silently skip the camp or investigation.
+  assert.equal(open().data.id,'evacuate')
 })

@@ -11,7 +11,7 @@ import { realms, realmFromQuery } from '../shared/realm-path.js'
 import { currentWorldTime, menuKey, openWorldClock } from './world-clock.ts'
 import { chapters, chapter, skills, ringIds, errands } from '../story/quest.js'
 import { readCampaign, readChapter, chapterSaved, playingChapter } from '../story/record.ts'
-import { books, checkpoint, reached, returned, affinity } from '../story/canon/route.js'
+import { books, checkpoint, conclusions, reached, returned, affinity } from '../story/canon/route.js'
 import { opens, heldRings, resumeRoute } from '../story/canon/save.js'
 import './companion.css'
 
@@ -105,7 +105,7 @@ function details(action: string) {
         title('Story journal') +
         (opens(data)
           ? `<h3>Canon Breaker</h3><ol>${books.map((name, i) => {
-              const done = reached(progress, i ? 'end' : 'border')
+              const done = reached(progress, conclusions[i])
               return item(name, done ? 'Complete' : next?.chapter === 2 + i ? next.title : i ? 'Locked' : 'Available', done)
             }).join('')}</ol>` +
             (!playingChapter()

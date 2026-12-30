@@ -519,35 +519,39 @@ export function districts(b, kit, tree) {
     const x = -5.16,
       z = -3.5 + i * 0.62
     box(wood, x, 0.37, z, 0.67, 0.69, 0.58, 'wood')
-    part('bush', 'leaf', 0x768530, x, 0.73, z, 0.423, 0.61, 0.44)
+    box(0x513929, x, 0.715, z, 0.602, 0.052, 0.55, 'earth')
+    part('bush', 'leaf', 0x768530, x, 0.714, z, 0.381, 0.514, 0.39, i*2.39996)
     for (let j = 0; j < 8; j++)
       part(
-        'ball',
-        'plain',
-        b.pick([0xfaacc9, 0xfc4e43, cream]),
-        x + rng() * 0.37,
-        1 + rng() * 0.47,
-        z + rng() * 0.41,
-        0.143,
-        0.13,
-        0.14,
+        'floret',
+        'leaf',
+        b.pick([0xfaacc9, 0xff8276, cream]),
+        x + (rng() - .5) * 0.48,
+        .722,
+        z + (rng() - .5) * 0.5,
+        0.096,
+        .49 + rng() * .32,
+        0.093,
+        j * 2.4 + i,
       )
   }
   for (let i = 0; i < 13; i++) {
     const x = -61 - i * 0.67
     box(wood, x, 0.29, 38, 0.69, 0.63, 0.7, 'wood')
-    part('bush', 'leaf', 0x517639, x, 0.72, 38, 0.53, 0.63, 0.44)
+    box(0x46321d, x, 0.607, 38, 0.63, 0.044, 0.64, 'earth')
+    part('bush', 'leaf', 0x638443, x, 0.605, 38, 0.48, 0.535, 0.42, i * 2.4)
     for (let j = 0; j < 11; j++)
       part(
-        'ball',
-        'plain',
+        'floret',
+        'leaf',
         b.pick([0xffc7d2, 0xff8e76, 0xecbe72, cream]),
-        x + rng() * 0.55 - 0.29,
-        0.93 + rng() * 0.44,
-        37.82 + rng() * 0.58,
-        0.146,
-        0.15,
-        0.176,
+        x + rng() * 0.55 - 0.275,
+        0.612,
+        37.73 + rng() * 0.54,
+        0.094,
+        .47 + rng() * .33,
+        0.089,
+        j * 2.4 + i,
       )
   }
   for (const lane of lanes) {

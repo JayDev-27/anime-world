@@ -2,7 +2,7 @@ import { environmentClock } from '../../render/lighting-cycle.js'
 import { flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
 import { stageParty } from '../../entry/party.js'
 import { screeObstacle } from './maps/scree.js'
-import { aimBoom, glideBoom, lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
+import { aimBoom, flightOrbit, glideBoom, lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
 import { combat } from '../../shared/combat/controller.js'
 import { bystanders } from '../../shared/combat/bystanders.js'
@@ -361,7 +361,7 @@ export async function explore() {
       if (e.repeat) return
       e.preventDefault()
       spaceHeld = true
-      if (flightTap.press(performance.now())) toggleFlight = true
+      if (flightTap.press(e.timeStamp)) toggleFlight = true
     }
     if (panel.hidden) keys.add(e.code)
   })
@@ -649,6 +649,7 @@ export async function explore() {
     target.set(x, y + 1.32 + 0.43 * swim, z)
     let boom = distance * Math.cos(tilt)
     let incline = Math.tan(tilt)
+    const orbit = flightOrbit(arm, flying, dt, firstPaint || cut)
     const minTilt = firstPerson() ? -1.1 : flying ? -0.62 : -0.12
     if (tilt < minTilt) tilt = Math.min(minTilt, tilt + dt * 4)
     const obstacle = (u, v) => {
@@ -709,7 +710,7 @@ export async function explore() {
     }
     camera.position.set(
       x + sx * boom,
-      target.y + shoulderLift(room ? boom : aim, incline),
+      target.y + shoulderLift(room ? boom : aim, incline, orbit),
       z + cz * boom,
     )
     if (room) {

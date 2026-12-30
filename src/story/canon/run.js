@@ -93,7 +93,7 @@ export async function runChapter({ book, slot }, host) {
         'Meet Kakashi', () => field())
     } else if (data.id === 'end') {
       show('Chapter III complete', 'The Fallen Gods',
-        'Jiraiya and Nagato survived. The Akatsuki have fractured.\nEnel has returned home. Obito escaped with the ring.\n\nAmegakure is open to explore.',
+        'Jiraiya and Nagato survived. The Akatsuki have fractured.\nEnel has returned home. Obito escaped with the ring.\n\nAmegakure is open to explore. Meet Kakashi at Tower Shelter to cross into Chapter IV.',
         'Explore the Hidden Rain', () => field())
     } else if (data.id === 'wind') {
       show('The Desert Intruder', 'Sunagakure is open',
@@ -149,14 +149,13 @@ export async function runChapter({ book, slot }, host) {
   function advance() {
     if (closed || busy) return
     const id = data.id
-    if (id === 'end') return
     if (!book.next(id)) {
       if (book.stale) return show('Save conflict', 'Another tab is further ahead',
         'Reload the latest complete checkpoint to continue.', 'Reload', () => location.reload())
       return show('Checkpoint not saved', 'Leave the chapter open',
         'Free some storage on this device, then retry the crossing.', 'Save and retry', advance)
     }
-    if (id === 'border') {
+    if (id === 'border' || id === 'end') {
       busy = true
       setMode('loading')
       location.assign(routeURL(data, slot, new URLSearchParams(location.search)))
@@ -184,8 +183,7 @@ export async function runChapter({ book, slot }, host) {
   function interact() {
     if (!near) return false
     const p = near
-    if (p.id === 'end') location.assign('?resume=' + slot)
-    else if (p.id === 'collapse' || p.id === data.id) advance()
+    if (p.id === 'collapse' || p.id === data.id) advance()
     else if (p.id === 'watch' && !data.tasks.includes('watch')) hunt()
     else complete(p)
     return true

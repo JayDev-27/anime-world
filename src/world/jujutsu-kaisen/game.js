@@ -42,7 +42,7 @@ import { interior } from './maps/interior.js'
 import { residents } from './character/residents.js'
 import { clamp } from '../../shared/terrain-math.js'
 import * as T from 'three/webgpu'
-import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
+import { aimBoom, flightOrbit, followHeight, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
 import { device } from '../../render/device.ts'
 import { timeline } from '../../render/timeline.ts'
@@ -588,7 +588,7 @@ export async function explore() {
         return menu(true)
       }
       if (e.code === 'Space') {
-        if (flightTap.press(performance.now())) toggleFlight = true
+        if (flightTap.press(e.timeStamp)) toggleFlight = true
         else tap = true
       }
       if (e.code === 'KeyF') interact()
@@ -625,8 +625,7 @@ export async function explore() {
 
   let t = 0,
     firstPaint = true,
-    lastBoom,
-    camY
+    lastBoom
   const target = new T.Vector3(),
     arm = {}
   function frame(_now, dt) {
@@ -760,8 +759,8 @@ export async function explore() {
     const closeup = crossing && !crossing.arrived && !firstPerson() ? crossing.motion.align : 0
     const reach = T.MathUtils.lerp(distance, 2.42, closeup)
     const aimY = y + 1.32 + 0.42 * body.swim
-    camY = firstPaint || cut || camY === undefined ? aimY : damp(camY, aimY, 14, dt)
-    target.set(x, camY, z)
+    const orbit = flightOrbit(arm, flying, dt, firstPaint || cut)
+    target.set(x, followHeight(arm, aimY, flying || lift > 0, dt, firstPaint || cut), z)
     let boom = reach * cos(tilt),
       incline = Math.tan(tilt)
     const obstacle = (u, v) => {
@@ -780,7 +779,7 @@ export async function explore() {
       target.x -= sx * (aim - boom)
       target.z -= cz * (aim - boom)
     }
-    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline), z + cz * boom)
+    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline, orbit), z + cz * boom)
     const eye = camera.position
     if (nav.inside) {
       const car = nav.below && eye.z < decks[4].z - 19
@@ -816,7 +815,8 @@ export async function explore() {
     }
     // Once the boom skims the pavement the lens can still pitch up.
     // Pitch follows the requested angle without driving the camera underground.
-    if (tilt < -0.24 && !firstPerson()) target.y += aim * (Math.tan(-tilt) - Math.tan(0.24))
+    if (tilt < -0.24 && !firstPerson())
+      target.y += (1 - orbit) * Math.min(aim * 0.18, aim * (Math.tan(-tilt) - Math.tan(0.24)))
     camera.lookAt(target)
     strikes.lens(camera, closeup ? null : obstacle)
     sight.apply(

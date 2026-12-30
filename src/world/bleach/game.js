@@ -4,7 +4,7 @@ import { landingSurfaces } from './maps/surfaces.js'
 import { fly, jumpGesture, takeOff, traverse } from './maps/flight.js'
 import { behindCityWall, behindHill, visibleBeyondWall } from './maps/visibility.js'
 import * as T from 'three/webgpu'
-import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
+import { aimBoom, flightOrbit, followHeight, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
 import { device } from '../../render/device.ts'
 import { timeline } from '../../render/timeline.ts'
@@ -314,7 +314,7 @@ export async function explore() {
         return menu(true)
       }
       if (e.code === 'Space') {
-        if (jump.press(performance.now())) toggle = true
+        if (jump.press(e.timeStamp)) toggle = true
         else tap = true
       }
     }
@@ -347,8 +347,7 @@ export async function explore() {
 
   let t = 0,
     firstPaint = true,
-    lastBoom,
-    camY
+    lastBoom
   const target = new T.Vector3(),
     arm = {}
   function frame(_now, dt) {
@@ -446,9 +445,9 @@ export async function explore() {
     body.reset = false
 
     // Camera: a boom that glides smoothly along walls and never vibrates across doorways/floors.
-    const reach = distance * (flight ? 1.35 : 1)
-    camY = firstPaint || cut || camY === undefined ? y + 1.32 : damp(camY, y + 1.32, 14, dt)
-    target.set(x, camY, z)
+    const orbit = flightOrbit(arm, flight, dt, firstPaint || cut)
+    const reach = distance * (1 + 0.35 * orbit)
+    target.set(x, followHeight(arm, y + 1.32, flight || lift > 0, dt, firstPaint || cut), z)
     let boom = reach * cos(tilt),
       incline = Math.tan(tilt)
     const obstacle = (u, v) => {
@@ -467,7 +466,7 @@ export async function explore() {
       target.x -= sx * (aim - boom)
       target.z -= cz * (aim - boom)
     }
-    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline), z + cz * boom)
+    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline, orbit), z + cz * boom)
     camera.lookAt(target)
     strikes.lens(camera, obstacle)
     sight.apply(

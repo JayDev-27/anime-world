@@ -1,6 +1,7 @@
-// Stable checkpoints shared by the title, journal, both maps and combat.
+// Stable checkpoints shared by the title, journal, the maps and combat.
 // Presentation, dialogue and geometry stay in the lazy chapter modules.
-export const books = ['The Fall of the Sand', 'The Fallen Gods']
+export const books = ['The Fall of the Sand', 'The Fallen Gods', 'The False Faces of Humanity']
+export const conclusions = ['border', 'end', 'vigil']
 const sand = [
   ['storm', 'scene', 'Two sandstorms'],
   ['intruder', 'fight', 'The Desert Intruder'],
@@ -57,8 +58,30 @@ const rain = [
   ['aftermath', 'scene', 'Another way'],
   ['end', 'field', 'Explore the Hidden Rain'],
 ]
-export const route = [...sand, ...rain].map(([id, mode, title], index) =>
-  ({ id, mode, title, region: index < sand.length ? 'sand' : 'rain', chapter: index < sand.length ? 2 : 3, index }))
+const titan = [
+  ['arrival', 'scene', 'An Unknown World'],
+  ['signal', 'scene', 'The First Line of Defence'],
+  ['evacuate', 'field', 'Free the trapped villagers'],
+  ['defence', 'fight', 'The First Line of Defence'],
+  ['regroup', 'scene', 'A Different Rumbling'],
+  ['briefing', 'scene', 'Understanding the Situation'],
+  ['camp', 'field', 'Stop the Rumbling'],
+  ['stranger', 'scene', 'A Familiar Stranger'],
+  ['sage', 'scene', 'The Sage'],
+  ['visitor', 'scene', 'The Visitor'],
+  ['invitation', 'scene', 'The Commander’s Invitation'],
+  ['escort', 'field', 'Join the Scouts on the northern trail'],
+  ['outsiders', 'scene', 'Creatures That Don’t Belong'],
+  ['trail', 'fight', 'The dangerous trail'],
+  ['witness', 'scene', 'Trouble at the treeline'],
+  ['bells', 'scene', 'The Siege of the Wall'],
+  ['siege', 'fight', 'The Siege of the Wall'],
+  ['inspect', 'field', 'Investigate the Female Titan'],
+  ['vigil', 'field', 'Keep watch at Wall Rose'],
+]
+export const route = [sand, rain, titan].flatMap((beats, book) =>
+  beats.map(([id, mode, title]) => ({ id, mode, title, region: ['sand', 'rain', 'titan'][book], chapter: book + 2 })),
+).map((beat, index) => ({ ...beat, index }))
 const byId = new Map(route.map(r => [r.id, r]))
 export const checkpoint = id => byId.get(id)
 export const reached = (state, id) => (checkpoint(state?.id)?.index ?? -1) >= (checkpoint(id)?.index ?? Infinity)
@@ -75,6 +98,9 @@ export const sideTasks = {
   wind: ['gaara', 'temari', 'kankuro', 'chiyo', 'ebizo', 'baki', 'caravan', 'salvage', 'watch', 'ruins'],
   factions: ['ledger', 'memo', 'petal'],
   insulation: ['boots', 'north', 'south'],
+  evacuate: ['cart', 'beams'],
+  camp: ['supplies', 'shepherd', 'patrol', 'cable', 'armin', 'mikasa'],
+  inspect: ['footprint', 'testimony'],
 }
 
 export function affinity(state) {
@@ -86,12 +112,17 @@ export function affinity(state) {
 }
 export function objectiveReady(state) {
   if (state.id === 'wind') return true
+  if (state.id === 'camp') return ['supplies', 'shepherd', 'patrol'].every(t => state.tasks.includes(t))
   return (sideTasks[state.id] ?? []).every(t => state.tasks.includes(t))
 }
 
 export function routeURL(state, slot, from) {
-  const query = new URLSearchParams(checkpoint(state?.id)?.region === 'rain'
-    ? 'play=1&journey=outer&stop=packet' : 'realm=sand')
+  const region = checkpoint(state?.id)?.region ?? 'sand'
+  const query = new URLSearchParams({
+    sand: 'realm=sand',
+    rain: 'play=1&journey=outer&stop=packet',
+    titan: 'realm=attack-on-titan&journey=outer&stop=paradis',
+  }[region])
   query.set('traveler', slot === 'female' ? 'female' : 'male')
   query.set('canon', '1')
   for (const key of ['backend', 'measure', 'tone', 'stats'])

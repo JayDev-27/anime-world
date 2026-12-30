@@ -32,6 +32,7 @@ function adjust(node: GainNode, amount: number) {
 }
 
 export function playRealmMusic(id: string) {
+  if (!music && id !== destination) bus?.score.clear()
   destination = id
   if (music && bus) void bus.score.play(id)
 }

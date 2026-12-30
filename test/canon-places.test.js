@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { blocking, lines, roles, speaking } from '../src/story/canon/blocking.js'
 import { goals, points, position, resolveGoal, sets, stageOf, stepBack } from '../src/story/canon/places.js'
+import { crew, sites, speaker, goals as scoutGoals } from '../src/world/attack-on-titan/maps/canon/sites.js'
+import { paradisLines } from '../src/world/attack-on-titan/maps/canon/script.js'
+import { world as island } from '../src/world/attack-on-titan/maps/journeys.js'
 import { route, sideTasks } from '../src/story/canon/route.js'
 import { designs } from '../src/world/naruto/character/canon/cast.js'
 import { plan } from '../src/world/naruto/maps/sand/streetDetail/plan.js'
@@ -15,6 +18,20 @@ test('every story line and every encounter has an actor, a stage and a route', (
   const used = new Set()
   for (const beat of route) {
     const { id, mode } = beat
+    if (beat.region === 'titan') {
+      assert.ok(sites[id], id)
+      const members = crew[id]
+      assert.equal(new Set(members).size, members.length)
+      assert.ok(members.length)
+      if (mode === 'scene') {
+        assert.ok(paradisLines[id].length > 0)
+        for (const [who, what] of paradisLines[id]) {
+          assert.ok(what.length && members.includes(speaker(who)), id + ' – ' + who)
+        }
+      }
+      if (mode === 'field') assert.ok(scoutGoals({ id, tasks: [] }, island.floor).length, id)
+      continue
+    }
     assert.ok(sets[stageOf[id]], id)
     const actors = roles({ id, tasks: [] })
     for (const name of actors) {

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { encounter, encounterActors, fights, inZone, six } from '../src/story/canon/encounters.js'
+import { encounters, enemies } from '../src/world/attack-on-titan/maps/canon/combat.js'
 import { route } from '../src/story/canon/route.js'
 import { kits } from '../src/shared/combat/kits.js'
 
@@ -14,7 +15,15 @@ const fresh = (id, log) => encounter(data(id), center, (event, payload) => {
 })
 
 test('every combat checkpoint resolves all phase actors and has a defensive rule', () => {
-  assert.deepEqual(route.filter(r => r.mode === 'fight').map(r => r.id), Object.keys(fights))
+  assert.deepEqual(route.filter(r => r.mode === 'fight').map(r => r.id),
+    [...Object.keys(fights), ...Object.keys(encounters).filter(k => k !== 'patrol')])
+  for (const waves of Object.values(encounters)) {
+    assert.ok(waves.length)
+    for (const id of waves.flat()) {
+      const foe = enemies[id]
+      assert.ok(foe.attack && foe.hp > 0 && foe.height && foe.damage && foe.radius)
+    }
+  }
   for (const [id, spec] of Object.entries(fights)) {
     const models = encounterActors(id)
     for (const [name, enemies, hp, rule, attack, hint] of spec.phases) {

@@ -14,7 +14,7 @@ import '../shared/roam.css'
 import { playRealmMusic } from '../shared/sound.ts'
 import { clamp } from '../shared/terrain-math.js'
 import * as T from 'three/webgpu'
-import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../render/boom.ts'
+import { aimBoom, flightOrbit, followHeight, glideBoom, lensRadius, settleBoom, shoulderLift } from '../render/boom.ts'
 import { impact, reactions } from '../render/reactions.ts'
 import { device } from '../render/device.ts'
 import { timeline } from '../render/timeline.ts'
@@ -42,7 +42,6 @@ import { eyeView, firstPerson } from '../shared/view.js'
 import { company } from './demon-slayer/character/swordsman.js'
 import { fixedVisibility } from './roam-batches.js'
 import { ink } from './demon-slayer/maps/ink.js'
-import { damp } from './black-clover/character/ease.js'
 import { beam, beamTint, release as releaseNodes } from './black-clover/maps/surface-nodes.js'
 import './demon-slayer/valley.css'
 
@@ -131,8 +130,9 @@ function residents(scene, world, folk) {
 }
 export async function roam(world, entry = {}) {
   const query = new URLSearchParams(location.search)
-  const page = world.id === 'leaf' && query.get('journey') === 'outer' && query.get('canon') === '1'
-    ? (await import('../story/canon/enter.js')).openChapter('rain', query) : null
+  const chapterRegion = world.id === 'leaf' ? 'rain' : world.id === 'titan' ? 'titan' : null
+  const page = chapterRegion && query.get('journey') === 'outer' && query.get('canon') === '1'
+    ? (await import('../story/canon/enter.js')).openChapter(chapterRegion, query) : null
   let chapter
   const { stops, half } = world
   const portal = { id: world.id, y: world.floor(world.portal.x, world.portal.z), ...world.portal }
@@ -239,7 +239,14 @@ export async function roam(world, entry = {}) {
     panel = get('#ridge-atlas'),
     notice = get('#notice')
 
-  const motion = roamMotion(world)
+  // Keep quest-only structures out of the region registry. The camera and
+  // movement share this surface, including open tent fronts and sloped covers.
+  const terrain = page && chapterRegion === 'titan' ? {
+    ...world,
+    obstacle: (x, z, pad, y) => max(world.obstacle(x, z, pad, y), chapter?.support(x, z, y, pad) ?? -Infinity),
+    ceiling: (x, z, y) => min(world.ceiling?.(x, z, y) ?? Infinity, chapter?.cover(x, z, y) ?? Infinity),
+  } : world
+  const motion = roamMotion(terrain)
   const { body } = motion
   const keys = new Set(),
     ask = get('#ask')
@@ -280,7 +287,7 @@ export async function roam(world, entry = {}) {
   }
   function interact() {
     const link = interactTarget()
-    if (ride || chapter?.locked || chapter?.battle) return
+    if (ride || chapter && !chapter.traveling) return
     if(duel?.start(body)){
       clearInput()
       strikes.stop()
@@ -434,7 +441,7 @@ export async function roam(world, entry = {}) {
         return menu(true)
       }
       if (e.code === 'Space') {
-        const now = performance.now()
+        const now = e.timeStamp
         toggle = world.fly && (!chapter || chapter.traveling) && now - lastTap <= 320
         tap = !toggle
         lastTap = toggle ? -Infinity : now
@@ -475,8 +482,7 @@ export async function roam(world, entry = {}) {
 
   let t = 0,
     firstPaint = true,
-    lastBoom,
-    camY
+    lastBoom
   const target = new T.Vector3(),
     arm = {}
   let musicId
@@ -537,20 +543,20 @@ export async function roam(world, entry = {}) {
     body.reset = false
     const reach = distance
     const aimY = y + 1.32 + 0.42 * body.swim
-    camY = firstPaint || cut || camY === undefined ? aimY : damp(camY, aimY, 14, dt)
-    target.set(x, camY, z)
+    const orbit = flightOrbit(arm, body.flying, dt, firstPaint || cut)
+    target.set(x, followHeight(arm, aimY, !!body.air, dt, firstPaint || cut), z)
     let boom = reach * cos(tilt),
       incline = Math.tan(tilt)
 
     const obstacle = (u, v) =>
       max(motion.top(u, v, y, 0.1), motion.floor(u, v, y)) > y + 0.75 ||
-      (world.ceiling?.(u, v, y) ?? Infinity) < y + 1.58
+      (terrain.ceiling?.(u, v, y) ?? Infinity) < y + 1.58
     boom = glideBoom(arm, x, z, sx, cz, boom, lensRadius(camera), obstacle, dt, firstPaint || cut)
     // A deck can cross the camera arm without covering either endpoint.
-    let cover = world.ceiling?.(x, z, y) ?? Infinity
+    let cover = terrain.ceiling?.(x, z, y) ?? Infinity
     for (let s = 0.32; s <= boom + 0.1; s += 0.2) {
       const d = min(boom, s)
-      if (world.ceiling) cover = min(cover, world.ceiling(x + sx * d, z + cz * d, y))
+      if (terrain.ceiling) cover = min(cover, terrain.ceiling(x + sx * d, z + cz * d, y))
       incline = max(incline, (motion.floor(x + sx * d, z + cz * d, y) + 0.45 - target.y) / d)
       boom = min(boom, max(1.65, reach / hypot(1, incline)))
     }
@@ -560,14 +566,15 @@ export async function roam(world, entry = {}) {
       target.x -= sx * (aim - boom)
       target.z -= cz * (aim - boom)
     }
-    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline), z + cz * boom)
+    camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline, orbit), z + cz * boom)
 
     const eye = camera.position
     eye.y = max(eye.y, motion.sea(eye.x, eye.z) + 0.36)
-    if (world.ceiling) eye.y = min(eye.y, min(cover, world.ceiling(eye.x, eye.z, y)) - 0.25)
+    if (terrain.ceiling) eye.y = min(eye.y, min(cover, terrain.ceiling(eye.x, eye.z, y)) - 0.25)
     // Once the boom skims the pavement the lens can still pitch up.
     // Pitch follows the requested angle without driving the camera underground.
-    if (tilt < -0.24 && !firstPerson()) target.y += aim * (Math.tan(-tilt) - Math.tan(0.24))
+    if (tilt < -0.24 && !firstPerson())
+      target.y += (1 - orbit) * Math.min(aim * 0.18, aim * (Math.tan(-tilt) - Math.tan(0.24)))
     camera.lookAt(target)
     strikes.lens(camera, obstacle)
     sight.apply(
@@ -612,11 +619,12 @@ export async function roam(world, entry = {}) {
     }
     beam.value.copy(sunDir)
     cull(camera)
-    gate.update(body, dt, panel.hidden && !body.air && (!chapter || chapter.traveling))
+    gate.update(body, dt, panel.hidden && !body.air && (!chapter || chapter.traveling),
+      !chapter || chapterRegion !== 'titan' || chapter.traveling)
     near = talk(t, dt, body)
     const link = interactTarget()
     const challenge=duel?.prompt(body)
-    const action = locked || chapter?.nearby || chapter?.battle || ride || duel?.active() ? '' : plain(challenge?'F · '+challenge:link ? 'F · ' + link.label : near ? 'F · Talk to ' + near.name : '')
+    const action = locked || chapter?.nearby || chapter && !chapter.traveling || ride || duel?.active() ? '' : plain(challenge?'F · '+challenge:link ? 'F · ' + link.label : near ? 'F · Talk to ' + near.name : '')
     ask.hidden = !action
     if (ask.textContent !== action) ask.textContent = action
     const name = max(Math.abs(x), Math.abs(z)) > half
@@ -635,7 +643,7 @@ export async function roam(world, entry = {}) {
     particles.step(dt, { x, y: wet ? sea + 0.04 : y, z }, wet ? 'water' : 'stone', !!body.air, {
       paddle: body.swim > 0.55 ? t * 0.68 : undefined,
       beat: body.stride / PI - 0.5,
-      indoors: !!world.ceiling && Number.isFinite(world.ceiling(x, z, y)),
+      indoors: !!terrain.ceiling && Number.isFinite(terrain.ceiling(x, z, y)),
     })
     frames.screen.submit(
       scene,
@@ -659,13 +667,15 @@ export async function roam(world, entry = {}) {
     () => !!document.querySelector('dialog[open]') || !panel.hidden,
   )
   if (page) {
-    const { runChapter } = await import('../story/canon/run.js')
+    const { runChapter } = chapterRegion === 'titan'
+      ? await import('./attack-on-titan/maps/canon/campaign.js')
+      : await import('../story/canon/run.js')
     chapter = await runChapter(page, {
-      scene, camera, floor: motion.floor,
+      scene, camera, floor: motion.floor, clock: daylight.clock,
       obstructed: (x, z, y) => !motion.canEnter(x, z, y),
       read: () => ({ x: body.x, y: body.y, z: body.z, yaw, air: body.air > 0, flying: body.flying, busy: motion.busy }),
       stop() { clearInput(); strikes.stop() },
-      place(p) { place(p.x, p.z, p.yaw, 0.17, p.y) },
+      place(p) { place(p.x, p.z, p.yaw, p.pitch ?? 0.17, p.y) },
     })
   }
   const clearStage = await stageParty(scene)

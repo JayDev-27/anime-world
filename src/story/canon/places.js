@@ -85,7 +85,7 @@ export const points = {
   south: mark('Ground the south seal', 'Storm Relay', 278, 95, Math.PI,
     'The south line is live. The seals can now trap a charge between the two conductors.', null, deck),
   relay: mark('Face Enel', 'Storm Relay', 278, 83.1, 0, '', 'enel', deck),
-  end: mark('Return to the Hidden Leaf', 'Tower Shelter', 257.1, 67, Math.PI / 2, '', 'kakashi', deck),
+  end: mark('Cross the rift to Paradis', 'Tower Shelter', 257.1, 67, Math.PI / 2, '', 'kakashi', deck),
 }
 
 export function goals(data) {

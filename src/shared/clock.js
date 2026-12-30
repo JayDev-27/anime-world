@@ -72,13 +72,16 @@ export function worldTime(settings, initial = 11, query = '', syncLocal) {
     skip = { start: now, end, time: 0, duration: instant ? 0 : Math.min(2.8, 0.85 + minutes / 880) }
     return true
   }
-  function set(next, local = false) {
+  function set(next, local = false, instant = false) {
     if (next !== 'cycle' && !known(next)) return
     skip = undefined
     mode = next
     override = local
+    // A cut to a different time starts with the right sky on its first
+    // visible frame. Player-initiated changes retain the eased transition.
+    if (instant && known(next)) now = hours[next]
     from = now
-    elapsed = 0
+    elapsed = instant ? duration : 0
   }
   function step(dt, localHour) {
     if (settings.timeOfDay !== previous) {
@@ -109,6 +112,7 @@ export function worldTime(settings, initial = 11, query = '', syncLocal) {
   return {
     step,
     set,
+    release() { set(known(settings.timeOfDay) ? settings.timeOfDay : 'cycle') },
     wait,
     get mode() {
       return mode

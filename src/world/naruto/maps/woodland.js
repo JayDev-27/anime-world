@@ -336,7 +336,7 @@ function understory(b) {
       }
       if (isPath(X, Z)) continue
       b.part('rock', 'rock', 0x586336, X, grade(X, Z) + 0.07, Z, r * 0.88, r * 0.57, r * 1.28, t)
-      b.part('bush', 'leaf', 0x779347, X, grade(X, Z) + 0.31, Z, 0.68, 0.72, 0.7, t)
+      b.part('bush', 'leaf', 0x779347, X, grade(X, Z) - 0.013, Z, 0.68, 0.72, 0.7, t)
     }
   }
   // Low, forked roots emerge from the buttresses, away from the clear trail.
