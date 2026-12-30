@@ -194,7 +194,7 @@ export const cast = [
       [-28, 6, 22, 17], [-9, 13, 19, 14], [20, 13, 16, 17], [51, 17, 14, 14],
       [64, 31, 9, 17], [82, 0, 10, 19], [94, -34, 8, 14],
     ]),
-    hair: salmon, tips: 0xdb734b, skin: 0xffcfb4, length: 721, wave: 0.432, part: 28, sweep: -0.48,
+    hair: salmon, tips: 0xdb734b, skin: 0xffcfb4, length: 721, hairBack: 197, wave: 0.432, part: 28, sweep: -0.48,
     face: { iris: 0xf3ca4b, width: 25.7, height: 12.8, size: 11.7, tilt: 0.236,
       lashes: true, matte: true, pupil: 0, smile: 10, teeth: 13, mouth: 33, brow: 3, fierce: 0.05 },
     paintEye({ line }) { line('M-3 -12 L-3 12 M-13 0 L8 0', '#c03520', 3.2) },

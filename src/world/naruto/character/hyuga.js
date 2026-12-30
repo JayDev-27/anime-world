@@ -106,7 +106,7 @@ function jacket({ h, t, limbs, skirt }, d) {
 const scout = {
   id: 'hinata-hyuga', name: 'Hinata Hyuga', role: 'Team 8 · Gentle Fist', cm: 160, body: 'f',
   skin: 0xffd9c0, hair: 0x272744, streak: 0x7171a2, fringe: 'straight', bangY: 10,
-  length: 571, sideStart: 1.16, curl: 24, headSize: 1.093, jaw: 0.96, chin: 0.983,
+  length: 571, hairBack: 188, sideStart: 1.16, curl: 24, headSize: 1.093, jaw: 0.96, chin: 0.983,
   face: { ...hyugaEyes, width: 26, height: 14, tilt: 0.01, brow: 2.48, browY: 25, lashes: true,
     blush: 0.3, mouth: 17, smile: 3.6 }, paintEye: activeEye, paint: veins,
   top: lily, pants: base, leggings: 0xffd9c0, noShoes: true, bootY: 0, drape: 0.853,
@@ -137,10 +137,10 @@ function prodigy({ t, h, skirt, limbs }, d) {
     h.tress(tone(d.hair, 0.85 + i * 0.1), [
       [x * 0.42, 127, -4, 18, 15], [x, 69, 51 - i * 18, 16, 13],
       [x, -25, 47 - i * 23, 17, 11], [x * 0.92, -117, 34 - i * 31, 16, 8],
-      [x * 0.65, -205, -111 - i * 12, 12, 8], [x * 0.3, -258, -172]],
+      [x * 0.65, -205, -137 - i * 12, 12, 8], [x * 0.3, -258, -183]],
     [s * 0.34, 0, -1])
   }
-  ponytail(h, d.hair, [0, -262, -184], 319, 59, 0, null, 0xa8a4a7)
+  ponytail(h, d.hair, [0, -262, -196], 319, 59, 0, null, 0xa8a4a7)
   for (const s of sides) h.tress(d.hair, [[s * 74, 107, 34, 21, 16],
     [s * 91, 57, 57, 19, 15], [s * 103, -68, 71, 15, 13], [s * 92, d.early ? -311 : -217, 104]])
   if (d.early) {
@@ -173,7 +173,7 @@ function prodigy({ t, h, skirt, limbs }, d) {
 }
 const clan = {
   id: 'neji-hyuga', name: 'Neji Hyuga', role: 'Team Guy · Hyuga clan', cm: 172.1, hair: 0x2e2326,
-  skin: 0xf7cfb9, fringe: 'none', hairline: 49, length: 369, sideStart: 1.86, curl: -43, headWidth: 0.95,
+  skin: 0xf7cfb9, fringe: 'none', hairline: 49, length: 369, hairBack: 153, sideStart: 1.86, curl: -43, headWidth: 0.95,
   jaw: 0.985, chin: 1.034, face: { ...hyugaEyes, width: 26.7, height: 10.8, size: 12.1, tilt: 0.162,
     brow: 3.6, fierce: 0.085, browY: 21, mouth: 20, smile: -1.1 }, paintEye: activeEye, paint: veins,
   top: pearl, pants: pearl, leggings: 0xf7cfb9, sleeve: 'rolled', bootY: 0, noShoes: true, baggy: 0.4,

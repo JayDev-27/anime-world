@@ -32,7 +32,7 @@ export function sculpt(bones, emissive) {
     const [sx, sy, sz] = scales
     const [ox, oy, oz] = offset
     const start = () => position.length / 3
-    function vertex(x, y, z, shade, edge = 1, u = 0, v = 0) {
+    function vertex(x, y, z, shade, edge = 1, u = 0, v = 0, strandT) {
       const c = linear(shade)
       position.push(
         (origin.x + x * sx + ox) / 1000,
@@ -43,7 +43,7 @@ export function sculpt(bones, emissive) {
       if (radiance) radiance.push(typeof shade === 'number' ? emissive[shade] || 0 : 0)
       uv.push(u, v)
       ink.push(edge)
-      const other = skin?.(x, y, z)
+      const other = skin?.(x, y, z, strandT)
       if (other?.length === 8) {
         for (let i = 0; i < 8; i += 2) {
           joints.push(bones.indexOf(other[i]))
@@ -69,21 +69,21 @@ export function sculpt(bones, emissive) {
           index.push(first, first + k + 1, first + k, end, end + k, end + k + 1)
       }
     }
-    function solid(geom, c, [x, y, z], [rx, ry, rz], rot, edge) {
+    function solid(geom, c, [x, y, z], [rx, ry, rz], rot, edge, strandT) {
       const p = geom.attributes.position
       const first = start()
       if (rot) spin.setFromEuler(new T.Euler(...rot))
       for (let i = 0; i < p.count; i++) {
         tmp.set(rx * p.getX(i), ry * p.getY(i), rz * p.getZ(i))
         if (rot) tmp.applyQuaternion(spin)
-        vertex(x + tmp.x, y + tmp.y, z + tmp.z, c, edge)
+        vertex(x + tmp.x, y + tmp.y, z + tmp.z, c, edge, 0, 0, strandT)
       }
       if (geom.index) for (const i of geom.index.array) index.push(first + i)
       else for (let i = 0; i < p.count; i++) index.push(first + i)
     }
-    function ball(c, center, radii, rot, n = 12, edge = 0.8) {
+    function ball(c, center, radii, rot, n = 12, edge = 0.8, strandT) {
       if (!primitives.has(n)) primitives.set(n, new T.SphereGeometry(1, n, Math.ceil(n / 2)))
-      solid(primitives.get(n), c, center, radii, rot, edge)
+      solid(primitives.get(n), c, center, radii, rot, edge, strandT)
     }
     function box(c, center, size, bevel = 0, rot, edge = 1) {
       const key = bevel ? size.join() + ':' + bevel : 'box'
@@ -109,7 +109,7 @@ export function sculpt(bones, emissive) {
     }
     // Parallel transport keeps the broad side of a ribbon continuous
     // through near-vertical paths and curved locks of hair.
-    function tube(c, path, radius = 2, n = 8, { edge = 0.65, axis, lock = false, cap = true, square = 1, fibers } = {}) {
+    function tube(c, path, radius = 2, n = 8, { edge = 0.65, axis, lock = false, cap = true, square = 1, fibers, hairline = false } = {}) {
       const points = path.map(([x, y, z]) => new V(x, y, z))
       const looped = !cap && points.length > 3 && points[0].distanceToSquared(points.at(-1)) < 1e-5
       const first = start()
@@ -140,8 +140,9 @@ export function sculpt(bones, emissive) {
             const side = sin(a)
             const tint = light * (0.93 + 0.13 * sin(5 * a + fibers) + 0.08 * t) * (1 - 0.24 * side ** 6)
             vertex(tmp.x, tmp.y, tmp.z, tone(shade, tint), edge,
-              -1.5 - 0.49 * side, 0.9 * t + 0.05 + 0.049 * sin(fibers))
-          } else vertex(tmp.x, tmp.y, tmp.z, lock ? tone(shade, light) : shade, edge)
+              -1.5 - 0.49 * side, 0.9 * t + 0.05 + 0.049 * sin(fibers), t)
+          } else vertex(tmp.x, tmp.y, tmp.z, lock ? tone(shade, light) : shade, edge, 0, 0,
+            hairline ? i / (points.length - 1) : undefined)
         }
       }
       link(first, n, path.length, cap)

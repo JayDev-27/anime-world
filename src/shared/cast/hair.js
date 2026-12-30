@@ -1,7 +1,16 @@
+import { MathUtils } from 'three/webgpu'
 import { mix, sides, tau, tone } from './sculpt.js'
 import { crown, curls, splitLock } from './locks.js'
 
 const { sin, cos, max, abs } = Math
+// The back of a high collar or folded hood should support the hair, including
+// side locks. Begin the sweep at the nape and keep the root at the skull.
+function drape(y, clearance, start) {
+  // Low ties need to stay attached even when a long tail has to lift
+  // clear of a sash at the waist. High ties arc back before the collar.
+  const bend = Math.min(1, (start - y) / max(206, start + 224))
+  return clearance * bend * (2 - bend) * (1 + max(0, -y - 245) * 0.0007)
+}
 const radial = (a, r, h, width, depth, c) =>
   [sin(a) * r, h, cos(a) * r - 11, width, depth, c]
 
@@ -82,6 +91,15 @@ export function hair(p, d) {
           14 - segment * f, j === divisions ? 0.6 : 22, j === divisions ? 0.6 : 14,
           tips ? mix(c, tips, Math.pow(f, 3)) : c)
         step[2] -= Math.max(0, segment * f - 128) * (0.4 - 0.19 * flank)
+        if (d.hairBack) {
+          // Spread the side panels onto the shoulder line. A uniform offset
+          // would lift the centre away from the back and leave the sides
+          // buried. Keep part of the curl and the staggered ends.
+          const fold = 8 * sin(2.43 * i) + 13 * wave * sin(i + 1.25 * j)
+          const profile = d.hairBack + fold - 24 * cos(a) + 0.14 * max(0, -step[1] - 221)
+          const sweep = MathUtils.smoothstep(-step[1], -15, 222 + 15 * cos(a))
+          step[2] -= sweep * max(0, profile + step[2]) * 0.95
+        }
         pts.push(step)
       }
       const axis = [cos(a), 0, -sin(a)]
@@ -123,7 +141,7 @@ export function hair(p, d) {
           return [x + s * v, y + 1.6, z + r * 0.96 + 0.63 - t * v * 0.61,
             0.15 + 0.69 * k, 0.31 + 0.34 * k]
         })
-        p.tube(tone(c, 0.47), line, 0.5, 5, { axis, edge: 0.11 })
+        p.tube(tone(c, 0.47), line, 0.5, 5, { axis, edge: 0.11, hairline: true })
       }
       if (d.streak && i % 2) {
         p.tress(mix(c, d.streak, 0.35), [
@@ -136,21 +154,26 @@ export function hair(p, d) {
   }
 }
 
-export function ponytail(p, c, start, length, radius, flare = 0, tip, ribbon = 0x392934) {
+export function ponytail(p, c, start, length, radius, flare = 0, tip, ribbon = 0x392934, clearance = 0) {
   const [x, y, z] = start
-  p.ball(ribbon, start, [radius * 0.9, radius * 0.85, radius * 0.86])
+  p.ball(ribbon, start, [radius * 0.9, radius * 0.85, radius * 0.86], null, 12, 0.8, 0)
   for (let i = 0; i < 9; i++) {
     const a = i * tau / 9
     const shade = tone(c, 0.78 + 0.31 * cos(2.72 * i))
     const pts = []
-    for (let j = 0; j <= 7; j++) {
-      const t = j / 7
-      const r = radius * (0.35 + 0.47 * sin(t * 3.4))
-      const w = (j === 7 ? 0.012 : 0.35 + 0.27 * sin(t * 3.4)) * radius
-      pts.push([x + sin(a) * r + flare * t, y - length * t * (0.93 + 0.07 * cos(i * 1.69)),
-        z + cos(a) * r - 76 * sin(t * 2.74) - t * 46, w, w,
+    const offset = cos(i * 2.17 + x * 0.013)
+    for (let j = 0; j <= 8; j++) {
+      const t = j / 8, open = MathUtils.smoothstep(t, 0.61, 1)
+      const r = radius * (0.33 + 0.48 * sin(t * 3.3) + open * (0.21 + 0.16 * offset))
+      const w = (j === 8 ? 0.012 : 0.34 + 0.27 * sin(t * 3.4) - 0.21 * open) * radius
+      const at = y - length * t * (0.905 + 0.095 * cos(i * 1.69))
+      const arc = a + 0.24 * sin(4.4 * t + i) + open * 0.35 * offset
+      pts.push([x + sin(arc) * r + flare * t + 0.26 * open * radius * offset, at,
+        z + cos(arc) * r - 76 * sin(t * 2.74) - t * 46 - drape(at, clearance, y), w, w * 0.86,
         tip ? mix(shade, tip, t ** 3) : shade])
     }
-    p.tress(shade, pts)
+    const axis = [cos(a), 0, -sin(a)]
+    p.tress(shade, pts, axis)
+    if (i % 3 === 1) splitLock(p, shade, pts, axis, i + x, 0.59)
   }
 }

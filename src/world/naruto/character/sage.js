@@ -21,25 +21,31 @@ function scroll(t) {
       [s * 106, 1256, -81]], 14)
   }
 }
+// Fan the inner locks over the horizontal scroll. Only their
+// underside bends around the roll, keeping the outer silhouette.
+function bend(height, depth) {
+  const f = Math.min(1, Math.max(0, (-height - 84) / 252))
+  return Math.min(depth, -116 - 189 * f * f * (3 - 2 * f))
+}
 function mane(p) {
   // Layered wedges fall forward from an arc behind the neck. The back
   // has its own pivot and trails the body over the top of the scroll.
   p.tube(white, [[0, 41, -7, 66, 57], [0, -56, -82, 118, 81], [0, -228, -186, 167, 111],
-    [0, -423, -309, 179, 98], [0, -613, -311, 142, 78], [0, -806, -256, 32, 25]], 1, 26,
+    [0, -423, -371, 179, 84], [0, -613, -331, 142, 78], [0, -806, -256, 32, 25]], 1, 26,
   { axis: [1, 0, 0] })
   for (let k = 0; k < 4; k++) {
     const n = 14 + 2 * k
     for (let j = 0; j < n; j++) {
       const a = tau * j / n + 0.29 * k, x = Math.sin(a), z = Math.cos(a)
       const y = -54 - 144 * k
-      const deep = [86, 199, 313, 335][k]
-      const direction = [-159, -119, -27, 111][k]
+      const deep = [86, 222, 377, 382][k]
+      const direction = [-159, -154, 2, 139][k]
       const color = tone(white, 0.91 + 0.12 * Math.sin(j * 1.41 + k))
-      p.tress(color, [[x * 89, y + 76, z * 48 - deep + 63, 55, 46],
-        [x * 144, y - 51, z * 94 - deep, 54, 44],
-        [x * 158, y - 134, z * 91 - deep + direction * 0.4, 42, 29],
-        [x * (205 - k * 17), y - 278 - 63 * Math.sin(j * 3.99),
-          z * 103 - deep + direction]], [z, 0, -x], 7)
+      const tip = y - 278 - 63 * Math.sin(j * 3.99)
+      p.tress(color, [[x * 89, y + 76, bend(y + 76, z * 48 - deep + 63), 55, 46],
+        [x * 144, y - 51, bend(y - 51, z * 94 - deep), 54, 44],
+        [x * 158, y - 134, bend(y - 134, z * 91 - deep + direction * 0.4), 42, 29],
+        [x * (205 - k * 17), tip, bend(tip, z * 103 - deep + direction)]], [z, 0, -x], 7)
     }
   }
 }

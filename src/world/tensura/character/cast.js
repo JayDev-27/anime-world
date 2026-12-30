@@ -122,9 +122,9 @@ function marks({ line }, layer) {
 }
 
 function secretary({ h, t, limbs }, d) {
-  ponytail(h, d.hair, [0, 158, -48], 828, 73, 125, 0xbe86d6)
+  ponytail(h, d.hair, [0, 158, -48], 828, 73, 125, 0xbe86d6, undefined, 88)
   h.tress(d.hair, [[-19, 136, -48, 38, 49], [-25, 199, -119, 51, 55],
-    [2, 98, -193, 47, 42], [23, -186, -183, 28, 20], [82, -407, -191]])
+    [2, 98, -193, 47, 42], [23, -186, -214, 28, 20], [82, -407, -197]])
   horn(h, 0x281d37, 0, { x: 0, y: 66, z: 105, size: 1.11, curl: 8 })
   jacket(t, violet, { lapel: 0x342139, open: 0.19, button: gold, hem: 866 })
   collar(t, 0xb7daa5, 44, 0xa8c791)
@@ -170,7 +170,7 @@ function marshal({ t, h, cloak, skirt, limbs }, d) {
 }
 
 function shrine({ h, t, skirt, limbs }, d) {
-  ponytail(h, d.hair, [0, -171, -145], 561, 99, 64, 0xdf636c, red)
+  ponytail(h, d.hair, [0, -171, -159], 561, 99, 64, 0xdf636c, red, 78)
   for (const s of sides) {
     horn(h, 0xffeee1, s, { x: 35, y: 69, z: 109, size: 0.9 })
     h.tress(d.hair, [[s * 88, 67, 61, 29, 20], [s * 91, -52, 61, 26, 14],
@@ -193,7 +193,7 @@ function wings({ h, t, cloak, skirt, limbs }, d) {
   gem(t, 0x973659, [0, 1004, 126], 31, 0x745287)
   horn(h, 0x2b1b39, 0, { size: 0.92, y: 83, curl: -12 })
   for (const { s, arm, fore, shin } of limbs) {
-    ponytail(h, d.hair, [s * 101, 94, -41], 641, 64, s * 145, 0xfa96ac, 0x30243e)
+    ponytail(h, d.hair, [s * 101, 94, -57], 641, 62, s * 133, 0xfa96ac, 0x30243e, 193)
     t.tube(0x603778, [[s * 152, 1378, 86, 22, 11], [s * 91, 1313, 129, 23, 9],
       [0, 1204, 114, 16, 11]])
     for (let j = 0; j < 3; j++)
@@ -279,7 +279,7 @@ export const cast = [
   },
   {
     id: 'shuna', name: 'Shuna', role: 'Shrine princess · Tempest', cm: 155, body: 'f', bangs: cuts.shuna, hair: 0xf7a2a2,
-    skin: 0xffdcc6, headSize: 1.062, chin: 0.953, nose: 0.61, volume: 1.09, length: 287,
+    skin: 0xffdcc6, headSize: 1.062, chin: 0.953, nose: 0.61, volume: 1.09, length: 287, hairBack: 166,
     face: { iris: 0xb94b63, size: 13, width: 25, height: 14, tilt: 0, lashes: true, blush: 0.23, smile: 5, mouth: 17 },
     top: pearl, pants: pearl, shoe: pearl, armOut: 0.16, detail: shrine,
   },

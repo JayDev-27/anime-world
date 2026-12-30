@@ -92,9 +92,17 @@ function sea(parts, d) {
   belt(t, 0x86523e, brass, 1017, 67, 168, 126)
   gem(t, 0x3b7872, [0, 1020, 142], 19)
   for (const { s, fore, shin, foot } of limbs) {
-    ponytail(h, d.hair, [s * 95, 66, -58], 501, 48, s * 90, 0xa0aec3, violet)
-    for (let i = 0; i < 4; i++)
-      h.ball(violet, [s * (111 + i * 7), 56 + i * 8, -38], [14, 19, 18], [0, 0, -s * 0.4])
+    ponytail(h, d.hair, [s * 95, 66, -58], 501, 48, s * 90, 0xa0aec3, violet, 85)
+    // Petal-shaped gathers and a pair of folded ends at each tie.
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3
+      h.ball(i % 2 ? violet : 0x713d7f, [s * 131, 64 + 19 * Math.sin(a), -45 + 17 * Math.cos(a)],
+        [12, 14, 21], [-a, 0, -s * 0.21])
+    }
+    for (const edge of sides)
+      h.lock(violet, [[s * 122, 61, -44, 9, 9], [s * (132 + 12 * edge), 24, -64 + 13 * edge, 10, 5],
+        [s * (133 + 18 * edge), -13 + 7 * edge, -82 + 19 * edge, 4, 2]])
+    h.ball(0xa269b2, [s * 143, 64, -45], [6, 11, 11])
     fore.loft(c, [[865, 74, 81], [913, 72, 87], [1049, 66, 75]], 21, { folds: 8, seam: 0.063 })
     fore.loft(0x635242, [[786, 49, 57], [865, 63, 68]], 20)
     fore.loop(brass, [0, 792, 0], 49, 56, 6, 'xz')
@@ -242,7 +250,7 @@ function time({ t, h, cloak, skirt, limbs }) {
 }
 
 function night({ h, t, cloak, limbs }, d) {
-  ponytail(h, d.hair, [0, 108, -111], 472, 46, 71, 0x282539)
+  ponytail(h, d.hair, [0, 108, -111], 472, 46, 71, 0x282539, undefined, 69)
   collar(t, dark, 72, 0x55525e, 106, 112)
   cape(cloak, 0x303747, { hem: 186, width: 366, trim: 0x161c26, lining: 0x1e2332, opening: 0.99 })
   for (let j = 0; j < 5; j++) {
@@ -347,7 +355,7 @@ const vanessa = {
     [-17, 39, -13, 16], [14, 44, -29, 18], [61, 28, -42, 23], [87, 7, -45, 17],
     [101, -41, -22, 18],
   ]),
-  hair: 0xda8195, length: 433, sideStart: 1.091, part: -32, sweep: 0.642, fringe: 'parted', wave: 1.34,
+  hair: 0xda8195, length: 433, hairBack: 252, sideStart: 1.091, part: -32, sweep: 0.642, fringe: 'parted', wave: 1.34,
   volume: 1.139, skin: 0xf7caaf, jaw: 0.961, chin: 1.069, nose: 1.089, build: 0.924, armOut: 0.131,
   face: { iris: 0x8e6293, width: 27, size: 10.4, height: 10, tilt: 0.196, lashes: true, lash: 3.3,
     brow: 3.2, smile: 5.8, mouth: 23, brows: 0x754156 }, top: 0x721d39, pants: 0x4e142e, shoe: 0x75203d,
@@ -394,7 +402,7 @@ export const cast = [
       [41, 17, 14, 19], [59, 19, -3, 19], [76, 10, -3, 18], [85, -36, 2, 23],
       [104, -93, -1, 16],
     ]),
-    body: 'f', skin: 0xffd9b9, hair: 0xdb8835, length: 435, part: 9, wave: 1.26, curl: 53, fringe: 'straight',
+    body: 'f', skin: 0xffd9b9, hair: 0xdb8835, length: 435, hairBack: 229, part: 9, wave: 1.26, curl: 53, fringe: 'straight',
     bangY: 13, volume: 1.134, jaw: 0.953, headSize: 1.064, armOut: 0.148,
     face: { iris: 0x84a142, width: 26, height: 13.3, size: 13.4, lashes: true, tilt: 0.07,
       brow: 2.78, brows: 0x945132, blush: 0.34, smile: 4, mouth: 17 },

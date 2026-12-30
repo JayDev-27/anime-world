@@ -17,7 +17,9 @@ function coatTail(skirt, color) {
 }
 
 function alchemist({ t, h, skirt, limbs, pelvis }, d) {
-  braid(h, braidGold, Array.from({ length: 9 }, (_, i) => [0, -28 - i * 49, -132 - i * 8]), 34, 0xa8352a)
+  // Arc out over the hood, then settle toward the hem.
+  const depth = [131, 164, 198, 221, 242, 244, 235, 221, 205]
+  braid(h, braidGold, depth.map((z, i) => [0, -28 - i * 49, -z]), 34, 0xa8352a)
   h.tress(d.hair, [[0, 145, 18, 8, 7], [15, 192, 29, 9, 6], [51, 219, 18, 4, 3], [103, 202, 0]])
   collar(t, carbon, 70, pearl, 86, 77)
   belt(pelvis, 0x574137, steel, 981, 53, 158, 113)
@@ -221,7 +223,7 @@ function scar({ shape, line }, layer) {
 
 function prince({ t, h, skirt, pelvis, limbs }, d) {
   const amber = 0xd99c37
-  ponytail(h, d.hair, [0, -45, -107], 511, 52, 79, 0x252335, ivory)
+  ponytail(h, d.hair, [0, -45, -107], 511, 52, 79, 0x252335, ivory, 36)
   h.tress(d.hair, [[27, 123, 78, 25, 16], [-33, 64, 109, 29, 12],
     [-80, -5, 79, 14, 12], [-104, -93, 69]])
   jacket(t, amber, { lapel: 0xc07f29, open: 1.74, hem: 1078, button: null, trim: gold })

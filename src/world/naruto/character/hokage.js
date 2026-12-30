@@ -9,7 +9,7 @@ const jade = 0x527e66, lining = 0x355746, linen = 0xc6c1b8, sash = 0x343052, ink
 function coat({ t, h, skirt, limbs }, d) {
   const green = !d.released
   for (const s of sides) {
-    ponytail(h, d.hair, [s * 84, -101, -117], 468, 41, s * 24, 0xe0ae61, sash)
+    ponytail(h, d.hair, [s * 84, -101, -117], 468, 41, s * 24, 0xe0ae61, sash, 43)
     h.tress(d.hair, [[s * 5, 132, 52, 22, 21], [s * 57, 91, 95, 29, 21],
       [s * 88, 15, 78, 23, 13], [s * 102, -101, 88, 18, 11], [s * 76, -191, 129]])
     for (let i = 0; i < 3; i++) {

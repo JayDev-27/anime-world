@@ -22,7 +22,7 @@ function elf({ h, t, skirt, cloak, limbs }, d) {
   clasp(t, flax, 1325, 3, 71, 47)
   for (const { s, fore, shin, arm, held: hand } of limbs) {
     earring(h, s, berry, { drop: 33, x: 116, y: -25 })
-    ponytail(h, d.hair, [s * 89, 99, -61], 660, 52, s * 27, 0xc5c6da, 0x493c56)
+    ponytail(h, d.hair, [s * 89, 99, -61], 660, 52, s * 27, 0xc5c6da, 0x493c56, 117)
     h.loop(0x5a495d, [s * 100, 82, -88], 32, 36, 6, 'xz')
     h.tress(d.hair, [[s * 52, 120, 55, 35, 22], [s * 85, 45, 57, 22, 14],
       [s * 92, -54, 62, 18, 12], [s * 105, -242, 109, 15, 10],
@@ -286,7 +286,7 @@ export const cast = [
   },
   {
     id: 'fern', name: 'Fern', cm: 162, role: 'First-class mage · Frieren’s party', body: 'f',
-    grip: [0.5, 2.05], tip: [0, 0.887, 0], hair: plum, length: 621, fringe: 'straight', volume: 1.07, bangY: 4, wave: 0.17, skin: 0xffdbc5,
+    grip: [0.5, 2.05], tip: [0, 0.887, 0], hair: plum, length: 621, hairBack: 181, fringe: 'straight', volume: 1.07, bangY: 4, wave: 0.17, skin: 0xffdbc5,
     headSize: 1.035, jaw: 0.99, nose: 0.64,
     face: { iris: 0x744d9c, tilt: -0.078, width: 24, height: 12, size: 12, lashes: true, smile: 0, mouth: 14, brow: 3 },
     top: linen, sleeves: 0x393539, pants: shade, armOut: 0.087, curlHand: [0.89, 0.14],

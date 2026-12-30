@@ -127,7 +127,7 @@ export function braid(h, c, path, radius, tie = ink) {
     }
   }
   const [x, y, z] = path[n - 1]
-  h.ball(tie, [x, y, z], [radius * 0.61, 15, radius * 0.65])
+  h.ball(tie, [x, y, z], [radius * 0.61, 15, radius * 0.65], null, 12, 0.8, 1)
   h.tress(c, [[x, y, z, radius * 0.38, radius * 0.45],
     [x + 9, y - 67, z - 15, radius * 0.65, radius * 0.45], [x + 32, y - 147, z - 21]])
 }

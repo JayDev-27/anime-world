@@ -1,3 +1,4 @@
+import { hairMotion } from './hair-motion.js'
 import { hairLight } from './hair-light.js'
 import * as T from 'three/webgpu'
 import { contactShade } from '../../render/contact.ts'
@@ -36,6 +37,7 @@ function rigFor(actor, d) {
   const hip = joint(actor, 'Hips', 0, bind.hip)
   const body = joint(hip, 'Chest', 0, 0)
   const head = joint(body, 'Head', 0, pivot - bind.hip, 18)
+  const locks = hairMotion(joint, head, body, bind, headSize, d)
   const armSpan = (bind.arm + (fem ? 24 : 0)) * reach
   const foreSpan = (bind.fore + (fem ? 25 : 0)) * reach
   const breadth = (bind.breadth + (fem ? 14 : 0)) * build / (fem ? 0.86 : 1)
@@ -79,9 +81,7 @@ function rigFor(actor, d) {
     }),
     cloak: part(body, 950, torso, undefined, (x, y) => [train, T.MathUtils.smoothstep(1380 - y, 0, 280)]),
     h: part(head, 0, [headSize * headWidth, headSize, headSize], [0, (bind.eye - bind.head) * headSize, 0],
-      // A long braid moves with the neck at its root and settles against
-      // the moving torso lower down. It cannot swing through the hips.
-      (x, y) => !d.rigidHead && y < -126 ? [body, T.MathUtils.smoothstep(-y, 126, 322)] : null),
+      locks.weight),
     limbs: limbs.map(({ s, arm, elbow, hand, held, thigh, shin, foot }) => {
       const handScale = (d.handSize || 1) * Math.sqrt(bulk)
       const palm = part(hand, 0, [handScale, handScale, handScale], [0, fem ? 36 : 0, 0])
@@ -106,7 +106,7 @@ function rigFor(actor, d) {
       }
     }),
   }
-  return { bind, bones, parts, finish, rig: { actor, body, hip, head, limbs, train, skirt, attachments } }
+  return { bind, bones, parts, finish, rig: { actor, locks, body, hip, head, limbs, train, skirt, attachments } }
 }
 
 function attach(actor, bones, g, paint, tint, face) {
@@ -244,6 +244,7 @@ export function castModel(design) {
     ...rig, pump: true, legLength: (bind.hip - bind.ankle) / 1000, hipHeight: bind.hip / 1000,
     update(state) {
       face?.update(state.time)
+      rig.locks?.pose?.(state, actor.rotation.y + (actor.parent?.rotation.y ?? 0))
       rig.hip.position.y -= 0.103 - bind.ankle / 1000
       for (const side of rig.limbs) {
         side.foot.rotation.y = side.s * 0.13 * (1 - state.stride)

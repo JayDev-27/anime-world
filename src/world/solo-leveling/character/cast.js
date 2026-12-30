@@ -260,7 +260,7 @@ export const cast = [
     pants: ivory, sleeves: ivory, shoe: ink, cape: true } },
   {
     id: 'thomas-andre', name: 'Thomas Andre', role: 'National level hunter · Scavenger Guild', cm: 207,
-    skin: 0xd5945d, hair: fawn, length: 691, wave: 1.01, volume: 1.141, spikes: 62, fringe: 'none', hairline: 84,
+    skin: 0xd5945d, hair: fawn, length: 691, hairBack: 212, wave: 1.01, volume: 1.141, spikes: 62, fringe: 'none', hairline: 84,
     face: { iris: 0x5e492a, width: 26, height: 8, size: 7.1, tilt: 0.16, smile: 8, teeth: 11,
       mouth: 39, brow: 7.2, brows: 0x9c6632 },
     build: 1.354, bulk: 1.384, depth: 1.183, leg: 1.151, stance: 1.125, spread: 0.111,

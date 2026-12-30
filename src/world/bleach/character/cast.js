@@ -176,7 +176,7 @@ function shop(parts, d) {
 }
 
 function flash({ h, t, cloak, skirt, limbs }, d) {
-  ponytail(h, d.hair, [0, 129, -117], 704, 58, 148, 0x35243d, 0xcdb884)
+  ponytail(h, d.hair, [0, 129, -117], 704, 58, 148, 0x35243d, 0xcdb884, d.wrap ? 109 : 13)
   for (let i = 0; i < 3; i++)
     h.loop(i === 1 ? 0x823439 : pearl, [0, 117 + i * 10, -113], 61, 60, 8, 'xy')
   for (const { s, fore } of limbs) {
@@ -189,9 +189,13 @@ function flash({ h, t, cloak, skirt, limbs }, d) {
   collar(t, black, 57, null, 71, 67)
   robe(skirt, d.top, { hem: 832, y: 1038, radius: 197, stripe: 0xb94e19, band: 11 })
   if (d.wrap) {
-    cape(cloak, white, { hem: 428, width: 365, wind: 66, opening: 1.46, lining: 0xd1cdc4 })
+    cape(cloak, white, { hem: 428, width: 365, fullness: 1.068, wind: 66, opening: 1.46, lining: 0xd1cdc4 })
     scarf(t, white, { size: 1, n: 3, y: 1398 })
-    limbs[0].arm.loft(white, [[1173, 72, 82], [1245, 98, 106], [1366, 93, 94], [1422, 52, 66]], 22)
+    for (const { arm, s } of limbs) {
+      const length = s < 0 ? 1173 : 1281
+      arm.loft(white, [[length, 91, 99], [length + 16, 97, 104],
+        [1366, 97, 105], [1402, 89, 89], [1435, 46, 47], [1440, 22, 24]], 22)
+    }
     t.tube(white, [[81, 1423, 64, 48, 31], [3, 1352, 131, 86, 43],
       [-123, 1311, 116, 105, 42], [-201, 1243, 53, 93, 59], [-254, 1174, -51, 84, 43]],
     1, 15, { axis: [0, 1, 0] })
@@ -229,7 +233,7 @@ function captain(parts, d) {
         const z = 33 - i * 19
         h.tress(tone(d.hair, 0.71 + 0.24 * Math.cos(i * 3)),
           [[s * 77, 74, z, 29, 16], [s * 106, 31, z - 50, 28, 18],
-            [s * 123, -78, z - 119, 17, 12], [s * (113 + i * 9), -139 - 15 * i, z - 149]])
+            [s * 123, -78, z - 140, 17, 12], [s * (113 + i * 9), -139 - 15 * i, z - 197]])
       }
       for (let j = 0; j < 3; j++)
         h.tube(steel, [[-88, 26 + 10 * j, 58], [-107, 39 + 12 * j, 27], [-107, 54 + 15 * j, -13]], 4)
@@ -251,7 +255,7 @@ function captain(parts, d) {
         h.tress(d.hair, [[s * 84, 93, 47, 14, 12], [s * 71, 31, 92, 11, 8],
           [s * 86, -20, 71, 9, 9], [s * 71, -59, 87, 8, 7], [s * 88, -99, 43]])
       }
-      ponytail(h, d.hair, [0, -31, -108], 233, 48, 81)
+      ponytail(h, d.hair, [0, -31, -108], 257, 48, 81, null, undefined, 143)
       blossom(h, [0, -34, -164], 1.44)
       break
   }
@@ -384,7 +388,7 @@ export const cast = [
   },
   {
     ...uniform, id: 'kenpachi-zaraki', equip: grips[11], name: 'Kenpachi Zaraki', role: 'Captain · Eleventh Division', cm: 202,
-    skin: 0xe5ad8d, hair: 0x1d1c2a, hairline: 83, fringe: 'none', length: 293, spikes: 71, shards: true,
+    skin: 0xe5ad8d, hair: 0x1d1c2a, hairline: 83, fringe: 'none', length: 293, hairBack: 251, spikes: 71, shards: true,
     sideStart: 1.66, curl: 82, volume: 1.09, headSize: 0.987, chin: 1.183, jaw: 1.23, nose: 1.45,
     build: 1.29, bulk: 1.36, depth: 1.22, leg: 1.129, armOut: 0.18, stance: 1.135,
     face: { iris: 0x625137, height: 7.8, size: 6, width: 24, brow: 3, browY: 16, tilt: 0.25,
