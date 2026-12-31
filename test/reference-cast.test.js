@@ -71,7 +71,7 @@ for (const [n, realm] of roster) {
     // The supplied captain GLB and Reze's views inside the Makima/Aki
     // packs have no independent numbered folders in the original archive.
     if (realm === 'water') names.unshift('Monkey D. Luffy')
-    if (realm === 'chainsaw') names.push('Reze')
+    if (realm === 'chainsaw' && !names.includes('Reze')) names.push('Reze')
     // Sand/Rain sources and a second figure within the Rock Lee archive.
     if (realm === 'leaf') names.push('Obito Uchiha', 'Kimimaro', 'Kabuto Yakushi')
     const { cast } = await loadCast(realm)

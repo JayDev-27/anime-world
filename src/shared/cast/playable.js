@@ -24,12 +24,13 @@ const armed = new Set([
   'denji', 'roronoa-zoro', 'uryu-ishida', 'yasutora-sado',
   'choi-jong-in', 'asta', 'yuno-grinberryall', 'noelle-silva', 'luck-voltia',
 ])
-export function fighterModel(id) {
+export function fighterModel(id, alternate) {
   const realm = castRealm.get(id)
   if (!realm) return null
   const library = sources.get(realm)
   if (!library) throw new Error('Prepare ' + id + ' before fitting the fighter')
-  const model = library.create(identity(id), id === 'rimuru-slime' || armed.has(id), true)
+  const useAlt = alternate ?? (id === 'rimuru-slime' || armed.has(id))
+  const model = library.create(identity(id), useAlt, true)
   model.appearance = model.id
   model.id = id
   // The realm already supplies a ground patch that tracks jumps and stairs.

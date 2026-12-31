@@ -77,14 +77,15 @@ function shortCut(h, d) {
 }
 
 function threeSwords({ t, skirt, limbs, h }, d) {
+  const combat = d.battle && d.drawn
   // The sheaths fan out in depth. Both guards and pommels have clear
   // separation in the quarter view and follow the same hip rotation.
   for (let i = 0; i < (d.drawn && !d.battle ? 2 : 3); i++) {
     const c = [0x6f282b, black, 0xddd6c9][i]
     sword(t, { s: -1, c, x: 172 + i * 17, z: 171 - 129 * i, y: 982 + 38 * i, lean: 0.682 + 0.26 * i,
-      h: 841 + 53 * i, metal: brass, grip: c, guard: 74, empty: d.battle })
+      h: 841 + 53 * i, metal: brass, grip: c, guard: 74, empty: combat })
   }
-  if (d.battle) {
+  if (combat) {
     blade(limbs[0].held, { dir: 1, width: 24, swept: 58, length: 885, grip: mulberry, trim: brass })
     blade(limbs[1].held, { dir: 1, width: 25, swept: -62, length: 837, grip: black, trim: brass })
     jawSword(h)

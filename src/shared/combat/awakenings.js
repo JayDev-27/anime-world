@@ -119,6 +119,26 @@ const visitors = [
   },
 ]
 
+// Combat alternate looks wired directly to each character's built-in
+// Morphora-derived alternate model. No extra party slots or timer drain.
+const alternateForms = [
+  { hero: 'reze', id: 'reze-hybrid', name: 'Bomb Hybrid', swapAlt: true, aura: true, color: '#ff685c', edge: '#ffd28c', note: 'Deploy the torpedo-fin bomb helmet, armored gauntlets and fuse apron.' },
+  { hero: 'tsunade', id: 'tsunade-seal', name: 'Strength of a Hundred', swapAlt: true, aura: true, color: '#62ffd4', edge: '#fff2b2', note: 'Release the forehead seal and fighting markings across the face.' },
+  { hero: 'satoru-gojo', id: 'gojo-uncovered', name: 'Six Eyes Uncovered', swapAlt: true, aura: true, color: '#78d8ff', edge: '#e4f7ff', note: 'Lower the blindfold to unveil the Six Eyes.' },
+  { hero: 'toge-inumaki', id: 'toge-speaking', name: 'Cursed Speech', swapAlt: true, aura: true, color: '#b79cff', edge: '#e8d8ff', note: 'Pull down the collar to unleash the snake-eyes seal.' },
+  { hero: 'ken-kaneki', id: 'kaneki-student', name: 'Student Form', swapAlt: true, color: '#e32953', edge: '#ff96a8', note: 'Switch between Rinkaku ghoul and Anteiku student.' },
+  { hero: 'sung-jinwoo', id: 'jinwoo-early', name: 'First Gate', swapAlt: true, color: '#9b78ff', edge: '#d5c6ff', note: 'Switch between Shadow Monarch and early hunter attire.' },
+  { hero: 'yoruichi-shihoin', id: 'yoruichi-flash', name: 'Shunpo', swapAlt: true, aura: true, color: '#d88bff', edge: '#ffe696', note: 'Cast off the white mantle for high-speed combat.' },
+  { hero: 'asta', id: 'asta-robe', name: 'Squad Robe', swapAlt: false, color: '#ff5b42', edge: '#2a2232', note: 'Switch between Demon-Slayer Sword and Black Bulls robe.' },
+  { hero: 'yuno-grinberryall', id: 'yuno-robe', name: 'Golden Dawn', swapAlt: false, color: '#68f0b8', edge: '#fff3a8', note: 'Switch between four-leaf grimoire and Golden Dawn robe.' },
+  { hero: 'noelle-silva', id: 'noelle-robe', name: 'Squad Robe', swapAlt: false, color: '#68c8ff', edge: '#e0f4ff', note: 'Switch between Valkyrie Dress and Black Bulls robe.' },
+  { hero: 'luck-voltia', id: 'luck-robe', name: 'Squad Robe', swapAlt: false, color: '#ffd447', edge: '#7ee6ff', note: 'Switch between Lightning Armor and Black Bulls robe.' },
+  { hero: 'uryu-ishida', id: 'uryu-cloak', name: 'Sternritter', swapAlt: false, color: '#80d4ff', edge: '#ffffff', note: 'Switch between Spirit Bow and Sternritter cloak.' },
+  { hero: 'yasutora-sado', id: 'chad-street', name: 'Karakura', swapAlt: false, color: '#ff8c42', edge: '#ffe2bd', note: 'Switch between armored Right Arm and street look.' },
+  { hero: 'choi-jong-in', id: 'choi-guild', name: 'Guild Mantle', swapAlt: false, color: '#ff6e38', edge: '#ffd280', note: 'Switch between flame mantle and Hunters Guild suit.' },
+  { hero: 'roronoa-zoro', id: 'zoro-coat', name: 'Sheathed Stance', swapAlt: false, color: '#69e891', edge: '#d8ffe5', note: 'Switch between Three Swords drawn and sheathed stance.' },
+]
+
 // Original Leaf techniques stay available in every realm. Their existing
 // shaders and move sets already own their animation and effects.
 const classic = [
@@ -126,7 +146,7 @@ const classic = [
   { hero: 'itachi', id: 'mangekyo', name: 'Mangekyō Sharingan', legacy: 1, color: '#ff6261', note: 'Unleash the crow illusion.' },
   { hero: 'itachi', id: 'crimson-susanoo', name: 'Susanoo', legacy: 2, color: '#ff8b52', giant: true, note: 'A red guardian rises at your back.' },
 ]
-export const awakenings = [...shinobiForms, ...travelers, ...visitors, ...classic].map(f => ({
+export const awakenings = [...shinobiForms, ...travelers, ...visitors, ...classic, ...alternateForms].map(f => ({
   ...f, edge: f.edge || '#ffcfab', seconds: f.seconds ?? 30,
 }))
 const byHero = new Map()
