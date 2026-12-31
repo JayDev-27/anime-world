@@ -142,23 +142,24 @@ export const formFor = (hero, n) => formsFor(hero)[n - 1]
 
 // No saved form or extra slot. Each activation belongs to one living actor.
 // A committed strike finishes before automatic release or a requested change.
-export function awakeningClock() {
+export function awakeningClock({ timed = true } = {}) {
   let owner, form, mode = 0, until = 0, pending
   const set = (index, now) => {
     if (!Number.isInteger(index) || index < 0 || index > formsFor(owner).length) return false
     if (index === mode) return false
     mode = index
     form = formFor(owner, mode)
-    until = form ? now + form.seconds : 0
+    until = form ? (timed ? now + form.seconds : Infinity) : 0
     return true
   }
   return {
     get owner() { return owner },
     get mode() { return mode },
     get active() { return form },
+    get timed() { return timed },
     get list() { return formsFor(owner) },
     get requested() { return pending ?? mode },
-    remaining(now) { return Math.max(0, until - now) },
+    remaining(now) { return !timed || !form ? 0 : Math.max(0, until - now) },
     wear(hero) {
       if (hero === owner) return
       owner = hero
@@ -172,7 +173,7 @@ export function awakeningClock() {
     },
     tick(now, held) {
       if (held) return false
-      const index = pending ?? (mode && until <= now ? 0 : mode)
+      const index = pending ?? (timed && mode && until <= now ? 0 : mode)
       pending = undefined
       return set(index, now)
     },

@@ -49,7 +49,7 @@ export function combat(scene, { open = () => true, floor, aim, land, awakenKey =
     spun = 0,
     hidden = false
   const rested = new Map()
-  const form = awakeningClock()
+  const form = awakeningClock({ timed: false })
   const look = awakeningLook()
   const dial = awakeningControl(form, activate, awakenKey, bar, swapCharacterForm)
   const seconds = () => performance.now() / 1000

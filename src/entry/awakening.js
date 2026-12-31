@@ -113,6 +113,18 @@ export function awakeningControl(clock, request, key, host = document.body, swit
         dock.hidden = !on || !hasDial()
       }
       if (!clock.list.length) return
+      if (!clock.timed) {
+        if (lastProgress !== 100) {
+          lastProgress = 100
+          dock.style.setProperty('--remaining', '100%')
+        }
+        if (timer.textContent) timer.textContent = ''
+        if (clock.active && lastSecond !== -1) {
+          lastSecond = -1
+          info.textContent = 'Active'
+        }
+        return
+      }
       const remaining = clock.remaining(now)
       const spread = clock.active ? Math.round(remaining * 100 / clock.active.seconds) : 100
       if (spread !== lastProgress) {
