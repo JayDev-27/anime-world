@@ -1,6 +1,6 @@
 import { Bone, MathUtils } from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { sculpt, sides, tau, tone } from '../../../shared/cast/sculpt.js'
+import { alignAttributes, sculpt, sides, tau, tone } from '../../../shared/cast/sculpt.js'
 
 const { sin, cos, abs, PI } = Math
 const ink = 0x10101e, silk = 0x202137, ash = 0x777887
@@ -180,6 +180,7 @@ export function finalGetsuga(model) {
 
   const layer = finish()
   const old = retained(costume, rig)
+  alignAttributes(layer, old)
   const geometry = mergeGeometries([layer, old])
   const rest = layer.attributes.position.array
   layer.dispose()

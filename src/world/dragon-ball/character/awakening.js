@@ -1,6 +1,6 @@
 import { Color, MathUtils, Vector3 } from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { sculpt, sides, tau, tone } from '../../../shared/cast/sculpt.js'
+import { alignAttributes, sculpt, sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { portrait } from '../../../shared/cast/portrait.js'
 import { cast } from './cast.js'
 
@@ -84,6 +84,7 @@ function fit(mesh, rig) {
     if (lift > 0) locks.push({ i, width, h, depth, lift })
   }
   const chest = torso(mesh, rig)
+  alignAttributes(base, chest)
   const geometry = mergeGeometries([base, chest])
   base.dispose()
   chest.dispose()

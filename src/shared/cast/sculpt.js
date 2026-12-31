@@ -5,6 +5,20 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // skin. A bone's local axes always follow the character (+Z forward).
 export const sides = [-1, 1]
 export const tau = Math.PI * 2
+// WebGPU or clone paths can leave merged geometries with different typed arrays
+// on matching attributes (e.g. skinIndex Uint16 vs Uint32). Align before merge.
+export function alignAttributes(first, second) {
+  for (const key of Object.keys(first.attributes)) {
+    const a = first.attributes[key]
+    const b = second.attributes[key]
+    if (!a || !b || a.array.constructor === b.array.constructor) continue
+    const Ctor = a.array.BYTES_PER_ELEMENT >= b.array.BYTES_PER_ELEMENT ? a.array.constructor : b.array.constructor
+    if (a.array.constructor !== Ctor)
+      first.setAttribute(key, new T.BufferAttribute(new Ctor(a.array), a.itemSize, a.normalized))
+    if (b.array.constructor !== Ctor)
+      second.setAttribute(key, new T.BufferAttribute(new Ctor(b.array), b.itemSize, b.normalized))
+  }
+}
 const { sin, cos, sign, abs } = Math
 const V = T.Vector3
 const hues = new Map()
