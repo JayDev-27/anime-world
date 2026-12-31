@@ -40,8 +40,10 @@
   text-align: center;
   border-bottom: 2px solid #edb364;
 }
-body:has(.sand-field:not([hidden])) .sand-hint {
-  bottom: calc(var(--edge, 24px) + 98px);
+body:has(#control-guide:not([hidden])) .sand-hint:not(:empty),
+body:has(.sand-field:not([hidden])) .sand-hint:not(:empty) {
+  bottom: calc(var(--edge, 24px) + 116px);
+  padding: 8px 16px;
 }
 .sand-tools {
   position: fixed;
@@ -177,7 +179,7 @@ body:has(.sand-status) #atlas button svg {
 .sand-field strong {
   position: fixed;
   z-index: 14;
-  bottom: calc(var(--edge, 24px) + 46px);
+  bottom: calc(var(--edge, 24px) + 52px);
   left: 50%;
   width: min(30vw, 380px);
   transform: translateX(-50%);
@@ -203,7 +205,7 @@ body:has(.sand-status) #atlas button svg {
 .sand-field small {
   position: fixed;
   z-index: 14;
-  bottom: calc(var(--edge, 24px) + 66px);
+  bottom: calc(var(--edge, 24px) + 74px);
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;

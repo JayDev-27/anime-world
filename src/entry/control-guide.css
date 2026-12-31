@@ -28,8 +28,9 @@ body:has(dialog[open], #launch, #crossing-veil, #siege:not([hidden]),
 body[data-chapter] #control-guide {
   display: none !important;
 }
-body:has(#control-guide:not([hidden])) .sand-hint:not(:empty) {
-  bottom: max(12dvh, 112px);
+body:has(#control-guide:not([hidden])) .sand-hint:not(:empty),
+body:has(.sand-field:not([hidden])) .sand-hint:not(:empty) {
+  bottom: calc(var(--edge, 24px) + 116px);
 }
 body.high-contrast #control-guide { text-shadow: 0 1px 2px black, 0 0 4px black, 0 0 8px black }
 @media (max-width: 1160px) {
