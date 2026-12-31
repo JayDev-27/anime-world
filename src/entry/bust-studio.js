@@ -7,8 +7,6 @@ import { prepareModel } from '../shared/morphora.js'
 import { corps } from '../world/demon-slayer/character/corps-cast.js'
 import { travelerAvatar } from '../shared/traveler.js'
 
-const large = 512,
-  small = 224
 // Heads differ in height, and big hair needs more room above the face.
 const framing = {
   female: [0.075, 0.6],
@@ -25,7 +23,7 @@ const framing = {
 
 // A small photo booth with its own canvas. Side light, a bright rim and a
 // clear background, so the portrait sits straight on the game.
-export async function bustStudio() {
+export async function bustStudio(large = 512, small = 224) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = large
   const renderer = await device(canvas, { alpha: true })
@@ -50,7 +48,7 @@ export async function bustStudio() {
   }
 
   return {
-    async shoot(id) {
+    async shoot(id, yaw = -0.92) {
       if (castRealm.has(id)) {
         await prepareFighter(id)
         const model = fighterModel(id)
@@ -80,7 +78,7 @@ export async function bustStudio() {
       try {
         await avatar.ready
         // Three quarters to the side, looking in toward the game.
-        const pose = { x: 0, y: 0, z: 0, yaw: -0.92, stride: 0, gait: 0, run: 0, air: 0 }
+        const pose = { x: 0, y: 0, z: 0, yaw, stride: 0, gait: 0, run: 0, air: 0 }
         avatar(scene, { ...pose, altitude: 0 }, 0.4)
         avatar.subjects[1].visible = false
         scene.updateMatrixWorld(true)

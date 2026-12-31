@@ -74,7 +74,9 @@
   margin-right: auto;
   letter-spacing: 0.025em;
 }
-#launch #slots .slot svg {
+#launch #slots .slot .profile {
+  background: radial-gradient(circle at 45% 32%, #fffbe6, var(--light) 56%, var(--high));
+  object-fit: cover;
   position: relative;
   height: 100%;
   aspect-ratio: 1;

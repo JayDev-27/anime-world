@@ -3,17 +3,17 @@
   <p><strong>This wasn’t supposed to happen.</strong></p>
   <p>
     <a href="https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml"><img src="https://github.com/JayDev-27/anime-world/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and browser checks"></a>
-    <a href="https://anime-world.brawlverse-rooms.workers.dev/"><img src="https://img.shields.io/badge/Play-Episode_1-d9b573?style=flat" alt="Play Episode 1"></a>
+    <a href="https://uncanon.brawlverse-rooms.workers.dev/"><img src="https://img.shields.io/badge/Play-Episode_1-d9b573?style=flat" alt="Play Episode 1"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/Code-MIT-586780?style=flat" alt="MIT code license"></a>
   </p>
   <p>
-    <a href="https://anime-world.brawlverse-rooms.workers.dev/"><strong>Play in browser</strong></a> ·
-    <a href="https://anime-world.brawlverse-rooms.workers.dev/?play">Free roam</a> ·
+    <a href="https://uncanon.brawlverse-rooms.workers.dev/"><strong>Play in browser</strong></a> ·
+    <a href="https://uncanon.brawlverse-rooms.workers.dev/?play">Free roam</a> ·
     <a href="#maps-and-cast">Maps and cast</a> ·
     <a href="#roadmap">Roadmap</a> ·
     <a href="docs/playing.md">Controls</a>
   </p>
-  <a href="https://anime-world.brawlverse-rooms.workers.dev/"><img src="docs/captures/uncanon/selection.jpg" width="960" alt="The Uncanon title screen at sunset with a katana, the stone arch and Alex above the bay"></a>
+  <a href="https://uncanon.brawlverse-rooms.workers.dev/"><img src="docs/captures/uncanon/selection.jpg" width="960" alt="The Uncanon title screen at sunset with a katana, the stone arch and Alex above the bay"></a>
 </div>
 
 Start **Play Story** to follow the traveler from the Hidden Leaf to Paradis. **Explore Realms** opens [18 starting locations across 15 worlds](docs/captures/uncanon/realms.jpg). Choose **Auto** in Graphics to apply each location’s lighting and effects. [See the phone layout](docs/captures/uncanon/landscape.jpg).
@@ -24,11 +24,11 @@ You wake up in the ruins of the Hidden Leaf Village. You think you know who atta
 
 Choose **Alex** or **Anya** in this single-player Three.js RPG. Rescue Hinata, face the village’s questions and earn the Sage’s **Bookmark** ability. Build trust with allies to borrow their forms and techniques. Tsunade’s investigation leads to the first of ten Dimensional Rings.
 
-[Replay the episode without changing your save](https://anime-world.brawlverse-rooms.workers.dev/?rehearse) · [Read the campaign brief](docs/campaign.md)
+[Replay the episode without changing your save](https://uncanon.brawlverse-rooms.workers.dev/?rehearse) · [Read the campaign brief](docs/campaign.md)
 
 <div align="center">
-  <a href="https://anime-world.brawlverse-rooms.workers.dev/media/arrival.mp4?v=uncanon-1"><img src="assets/arrival.gif" width="512" alt="Uncanon opening excerpt with the traveler, the burning village and the ten rings"></a>
-  <p><a href="https://anime-world.brawlverse-rooms.workers.dev/media/arrival.mp4?v=uncanon-1">Watch the full opening with sound · 50 seconds</a></p>
+  <a href="https://uncanon.brawlverse-rooms.workers.dev/media/arrival.mp4?v=uncanon-1"><img src="assets/arrival.gif" width="512" alt="Uncanon opening excerpt with the traveler, the burning village and the ten rings"></a>
+  <p><a href="https://uncanon.brawlverse-rooms.workers.dev/media/arrival.mp4?v=uncanon-1">Watch the full opening with sound · 50 seconds</a></p>
 </div>
 
 ## Maps and cast
@@ -41,12 +41,12 @@ Follow Market Street to the Hokage Residence, swim across the Naka or head beyon
 
 <table>
   <tr>
-    <td width="50%"><a href="assets/leaf-skyline.webp"><img src="assets/leaf-skyline.webp" width="480" alt="Hokage Rock above the village rooftops"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?view=skyline">Village overlook</a></td>
-    <td width="50%"><a href="assets/leaf-market.webp"><img src="assets/leaf-market.webp" width="480" alt="Lanterns and shopfronts along Market Street"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?view=market">Market Street</a></td>
+    <td width="50%"><a href="assets/leaf-skyline.webp"><img src="assets/leaf-skyline.webp" width="480" alt="Hokage Rock above the village rooftops"></a><br><a href="https://uncanon.brawlverse-rooms.workers.dev/?view=skyline">Village overlook</a></td>
+    <td width="50%"><a href="assets/leaf-market.webp"><img src="assets/leaf-market.webp" width="480" alt="Lanterns and shopfronts along Market Street"></a><br><a href="https://uncanon.brawlverse-rooms.workers.dev/?view=market">Market Street</a></td>
   </tr>
   <tr>
-    <td><a href="assets/leaf-canal.webp"><img src="assets/leaf-canal.webp" width="480" alt="A boat moored beneath the red bridge at Naka wharf"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?view=canal">Naka wharf</a></td>
-    <td><a href="assets/leaf-exam-tower.webp"><img src="assets/leaf-exam-tower.webp" width="480" alt="The red exam tower between the trees of Training Ground 44"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?site=exam-tower">Forest of Death</a></td>
+    <td><a href="assets/leaf-canal.webp"><img src="assets/leaf-canal.webp" width="480" alt="A boat moored beneath the red bridge at Naka wharf"></a><br><a href="https://uncanon.brawlverse-rooms.workers.dev/?view=canal">Naka wharf</a></td>
+    <td><a href="assets/leaf-exam-tower.webp"><img src="assets/leaf-exam-tower.webp" width="480" alt="The red exam tower between the trees of Training Ground 44"></a><br><a href="https://uncanon.brawlverse-rooms.workers.dev/?site=exam-tower">Forest of Death</a></td>
   </tr>
 </table>
 
@@ -62,12 +62,12 @@ Ride a Yagara Bull down the canals and out to sea, swim under the quays, climb t
 
 <table>
   <tr>
-    <td width="50%"><a href="assets/water-seven-canal.webp"><img src="assets/water-seven-canal.webp" width="480" alt="Alex on the canal street below the stepped waterfall of Water Seven"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=water-seven">Water Seven</a></td>
+    <td width="50%"><a href="assets/water-seven-canal.webp"><img src="assets/water-seven-canal.webp" width="480" alt="Alex on the canal street below the stepped waterfall of Water Seven"></a><br><a href="https://uncanon.brawlverse-rooms.workers.dev/?realm=water-seven">Water Seven</a></td>
     <td width="50%"><a href="assets/water-seven-bull.webp"><img src="assets/water-seven-bull.webp" width="480" alt="Riding a Yagara Bull along the Grand Canal toward an arched bridge and the sea"></a><br>Yagara Bull on the Grand Canal</td>
   </tr>
   <tr>
-    <td width="50%"><a href="assets/enies-lobby.webp"><img src="assets/enies-lobby.webp" width="480" alt="The green and white courthouse of Enies Lobby at the end of its avenue"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=water-seven&amp;stop=enies-lobby">Enies Lobby</a></td>
-    <td width="50%"><a href="assets/enies-portal.webp"><img src="assets/enies-portal.webp" width="480" alt="The Enies Lobby sea plaza looking toward the harbour station and distant Water Seven"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=water-seven&amp;gate=enies">Realm portal</a></td>
+    <td width="50%"><a href="assets/enies-lobby.webp"><img src="assets/enies-lobby.webp" width="480" alt="The green and white courthouse of Enies Lobby at the end of its avenue"></a><br><a href="https://uncanon.brawlverse-rooms.workers.dev/?realm=water-seven&amp;stop=enies-lobby">Enies Lobby</a></td>
+    <td width="50%"><a href="assets/enies-portal.webp"><img src="assets/enies-portal.webp" width="480" alt="The Enies Lobby sea plaza looking toward the harbour station and distant Water Seven"></a><br><a href="https://uncanon.brawlverse-rooms.workers.dev/?realm=water-seven&amp;gate=enies">Realm portal</a></td>
   </tr>
 </table>
 
@@ -79,7 +79,7 @@ Walk the lantern street, train at the Hashira estates and climb to the snowy rid
 
 <table>
   <tr>
-    <td width="50%"><a href="assets/swordsmith-village.webp"><img src="assets/swordsmith-village.webp" width="480" alt="Alex on the lantern street through Swordsmith Village"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=demon-slayer">Swordsmith Village</a></td>
+    <td width="50%"><a href="assets/swordsmith-village.webp"><img src="assets/swordsmith-village.webp" width="480" alt="Alex on the lantern street through Swordsmith Village"></a><br><a href="https://uncanon.brawlverse-rooms.workers.dev/?realm=demon-slayer">Swordsmith Village</a></td>
     <td width="50%"><a href="assets/swordsmith-gyomei.webp"><img src="assets/swordsmith-gyomei.webp" width="480" alt="Gyomei on the Characters page with his axe, prayer beads and five attacks"></a><br>Gyomei, the Stone Hashira</td>
   </tr>
 </table>
@@ -107,7 +107,7 @@ Take the road from Hage to the walled capital, or press **B** and fly a broom ov
 
 <table>
   <tr>
-    <td width="50%"><a href="assets/clover-broom.webp"><img src="assets/clover-broom.webp" width="480" alt="Alex on a broom above the road outside Hage with Clover Castle ahead"></a><br><a href="https://anime-world.brawlverse-rooms.workers.dev/?realm=black-clover">Clover Kingdom</a></td>
+    <td width="50%"><a href="assets/clover-broom.webp"><img src="assets/clover-broom.webp" width="480" alt="Alex on a broom above the road outside Hage with Clover Castle ahead"></a><br><a href="https://uncanon.brawlverse-rooms.workers.dev/?realm=black-clover">Clover Kingdom</a></td>
     <td width="50%"><a href="assets/clover-kikka.webp"><img src="assets/clover-kikka.webp" width="480" alt="The timbered houses of Kikka below the walls of the capital"></a><br>Kikka and the capital</td>
   </tr>
 </table>

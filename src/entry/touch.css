@@ -293,7 +293,7 @@ html.touch {
   right: calc(var(--r) + 9px + var(--tool));
 }
 .touch :is(.rail, #rail#rail) {
-  top: calc(var(--t) + var(--tool) + 14px);
+  top: calc(var(--t) + var(--tool) + 24px);
   right: var(--r);
   gap: 8px;
   transform: none;

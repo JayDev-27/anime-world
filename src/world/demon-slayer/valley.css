@@ -503,7 +503,13 @@ body:has(#valley) #preferences-toggle {
 body:has(#ridge-atlas:not([hidden])) #preferences-toggle {
   display: none;
 }
+/* Attack buttons are fixed siblings of #valley, so the whole layer rises
+   while the map is open. */
+#valley:has(#ridge-atlas:not([hidden])) {
+  z-index: 31;
+}
 #valley #ridge-atlas {
+  z-index: 32;
   --gilt: var(--gold-light);
   --jade: #bcf4e4;
   background: #17182bcb;

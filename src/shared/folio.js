@@ -1,9 +1,13 @@
+import { atlasPins, tracePins } from './atlas-pins.js'
+
 // The field atlas that opens on M: a painted sheet, numbered pins and a list
 // of places. A realm brings its own chart. `half` is half the sheet in metres.
 export function folio(
   panel,
   { half, title, number, stops, pins, draw, fallback, size = 840, travel, close },
 ) {
+  // A chart without its own pin layout gets one where no marker hides another.
+  const spaced = pins ?? atlasPins(stops, half)
   const label = (i) => String(i + 1).padStart(2, '0')
   const place = (x, z) => 'left:' + (50 + (50 * x) / half) + '%;top:' + (50 + (50 * z) / half) + '%'
   const nearest = (x, z) =>
@@ -16,7 +20,7 @@ export function folio(
  <button class="resume" aria-label="Return to game">Return &nbsp; ×</button></div>
  <div class="terrain">
  <div class="sheet"><canvas width="${size}" height="${size}" aria-hidden="true"></canvas>
- ${stops.map(([id, name, x, z], i) => `<button class="pin" data-pin="${id}" style="${place(...(pins?.[i] ?? [x, z]))}" title="${name}" aria-label="Select ${name}">${label(i)}</button>`).join('')}
+ ${stops.map(([id, name], i) => `<button class="pin" data-pin="${id}" style="${place(...spaced[i])}" title="${name}" aria-label="Select ${name}">${label(i)}</button>`).join('')}
  <i class="you" aria-label="Your location"></i></div>
  </div>
  <div class="directory"><div class="here"></div>
@@ -51,7 +55,15 @@ export function folio(
   get('.resume').onclick = close
   return (x, z, yaw, previous, levelId) => {
     if (!drawn) {
-      draw(get('canvas'))
+      const canvas = get('canvas')
+      draw(canvas)
+      if (!pins) {
+        const ctx = canvas.getContext('2d')
+        const scale = canvas.width / (2 * half)
+        ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2)
+        tracePins(ctx, stops, spaced, half)
+        ctx.resetTransform()
+      }
       drawn = true
     }
     const [id, name] = (levelId && stops.find(([key]) => key === levelId)) || nearest(x, z)

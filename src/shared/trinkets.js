@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { accessoryFit } from './accessory-fit.js'
 import { scalps } from './hair.js'
 
 // Small worn pieces in head bone space. The look's accessory colour tints the
 // metal or cloth while glass, stitching and petals keep their own shade.
 const pi = Math.PI
-export function trinket(slot, kind, tint) {
+export function trinket(slot, kind, tint, fit = accessoryFit(scalps[slot], kind)) {
   if (kind === 'none') return null
   const s = scalps[slot]
   const main = new T.Color(tint)
@@ -34,7 +35,7 @@ export function trinket(slot, kind, tint) {
       ),
       color,
     )
-  const eye = s.brow - 0.0195,
+  const eye = s.brow - (slot === 'male' ? 0.028 : 0.024),
     face = s.z + s.r[2] + 0.009
   if (kind === 'round' || kind === 'square') {
     for (const k of [-1, 1]) {
@@ -56,7 +57,7 @@ export function trinket(slot, kind, tint) {
       )
       wire(
         [
-          [k * 0.0622, eye + 0.004, face - 0.012],
+          [k * 0.0615, eye, face - 0.014],
           [k * (s.r[0] + 0.009), eye + 0.006, s.z + 0.042],
           [k * (s.r[0] + 0.01), eye + 0.002, s.z + 0.002],
           [k * (s.r[0] + 0.007), eye - 0.014, s.z - 0.012],
@@ -75,30 +76,33 @@ export function trinket(slot, kind, tint) {
   } else if (kind === 'headband') {
     const y = s.brow + 0.031
     const band = new T.CylinderGeometry(1, 1, 0.023, 48, 1, true)
-    band.scale(s.r[0] * 1.3, 1, s.r[2] * 1.24)
+    band.scale(fit.width, 1, fit.depth)
     const rim = band.clone().scale(0.985, 1.12, 0.985)
     add(band, main, 0, y, s.z)
     add(rim, main.clone().multiplyScalar(0.55), 0, y, s.z)
     for (const k of [-1, 1])
       wire(
         [
-          [0, y, s.z - s.r[2] * 1.25],
-          [k * 0.02, y - 0.03, s.z - s.r[2] * 1.4],
-          [k * 0.034, y - 0.085, s.z - s.r[2] * 1.56],
+          [0, y, s.z - fit.depth],
+          [k * 0.02, y - 0.03, s.z - fit.depth - 0.014],
+          [k * 0.034, y - 0.085, s.z - fit.depth - 0.027],
         ],
         0.0055,
       )
-    add(new T.SphereGeometry(0.0095, 12, 8), main, 0, y, s.z - s.r[2] * 1.26)
+    add(new T.SphereGeometry(0.0095, 12, 8), main, 0, y, s.z - fit.depth)
   } else if (kind === 'earrings') {
     for (const k of [-1, 1]) {
       const x = k * (s.r[0] + 0.006),
-        y = eye - 0.034
-      add(new T.SphereGeometry(0.0034, 12, 8), main, x, y, s.z)
-      add(new T.TorusGeometry(0.0085, 0.0013, 8, 24).rotateY(pi / 2), main, x, y - 0.0105, s.z)
-      add(new T.OctahedronGeometry(0.0046).scale(0.7, 1.35, 0.7), '#a8f3ec', x, y - 0.025, s.z)
+        y = eye - 0.027,
+        z = s.z - 0.014
+      wire([[k * 0.072, y, z], [x, y, z]], 0.0014)
+      add(new T.SphereGeometry(0.0034, 12, 8), main, x, y, z)
+      add(new T.TorusGeometry(0.0085, 0.0013, 8, 24).rotateY(pi / 2), main, x, y - 0.0105, z)
+      add(new T.OctahedronGeometry(0.0046).scale(0.7, 1.35, 0.7), '#a8f3ec', x, y - 0.025, z)
     }
   } else if (kind === 'flower') {
-    const at = [0.09, s.brow + 0.034, s.z + 0.05]
+    const at = [fit.temple - 0.012, s.brow + 0.034, s.z + 0.05]
+    wire([[0.055, at[1], at[2]], [fit.temple, at[1], at[2]]], 0.003)
     for (let i = 0; i < 6; i++) {
       const a = (i * pi) / 3
       add(
@@ -126,7 +130,7 @@ export function trinket(slot, kind, tint) {
     const x = 0.0364
     const pad = new T.SphereGeometry(1, 20, 12).scale(0.0286, 0.0252, 0.007)
     pad.rotateY(0.35)
-    add(pad, main, x, eye, face - 0.0035)
+    add(pad, main, x, eye, face + 0.001)
     wire(
       Array.from({ length: 28 }, (_, i) => {
         const a = (i / 28) * 2 * pi
@@ -150,12 +154,12 @@ export function trinket(slot, kind, tint) {
           g,
           inner ? '#f2b8b4' : main,
           k * 0.06,
-          s.y + s.r[1] + 0.052 - inner * 0.005,
+          fit.ears[k < 0 ? 0 : 1] + 0.014 - inner * 0.005,
           s.z + 0.012 + inner * 0.0088,
         )
       }
   } else if (kind === 'halo') {
-    const y = s.y + s.r[1] + 0.078
+    const y = Math.max(0.259, fit.top + 0.037)
     add(new T.TorusGeometry(0.068, 0.0026, 8, 56).rotateX(pi / 2 - 0.14), main, 0, y, s.z)
     for (let i = 0; i < 6; i++) {
       const a = (i * pi) / 3

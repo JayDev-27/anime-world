@@ -8,6 +8,7 @@ import { openCharacters } from './characters.js'
 import { activeAlly, allies } from '../shared/allies.js'
 import { depart, travelerSlot } from '../shared/realm-gate.js'
 import { realms, realmFromQuery } from '../shared/realm-path.js'
+import { destination, destinationName } from './realm-looks.js'
 import { currentWorldTime, menuKey, openWorldClock } from './world-clock.ts'
 import { chapters, chapter, skills, ringIds, errands } from '../story/quest.js'
 import { readCampaign, readChapter, chapterSaved, playingChapter } from '../story/record.ts'
@@ -32,6 +33,13 @@ function currentGate(): Gate {
   return (realmFromQuery(new URLSearchParams(location.search)) ?? 'leaf') as Gate
 }
 
+// Hidden Rain and the outer provinces share a gate with their parent realm.
+function currentPlace(gate: Gate) {
+  const place = destination(new URLSearchParams(location.search))
+  if (new URLSearchParams(location.search).get('realm') === 'rain') return realms.rain[0]
+  return place.outer && place.id === gate ? destinationName(place) : realms[gate][0]
+}
+
 function overview() {
   const slot = slots.find((s) => s.id === travelerSlot()) ?? slots[0]
   const { index, data } = readCampaign(slot.id)
@@ -48,7 +56,7 @@ function overview() {
   const time = currentWorldTime()
   const head = `<div class="companion-card">
     <div class="traveler-portrait">${bust(ally?.id ?? slot.id)}<i>${crest(gate)}</i></div>
-    <div><h2>${ally?.name ?? slot.name}</h2><p>${realms[gate][0]}</p>
+    <div><h2>${ally?.name ?? slot.name}</h2><p>${currentPlace(gate)}</p>
       <div class="meter-heading">Chapter <span>${position} / ${chapterCount}</span></div>
       <meter value="${position}" min="0" max="${chapterCount}" aria-label="Story chapter"></meter>
       <div class="meter-heading">Rings <span>${rings.length} / ${ringIds.length}</span></div>

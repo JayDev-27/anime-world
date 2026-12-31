@@ -82,7 +82,6 @@ export async function start() {
   const particles = reactions(renderer, scene)
   const post = pipeline(renderer)
   const canvas = renderer.domElement
-  document.querySelector('#launch').remove()
   document.querySelector('#hud').hidden = true
   const hud = document.createElement('div')
   hud.className = 'sand-hint'
@@ -522,8 +521,9 @@ export async function start() {
       return
     }
     if (page && (!chapter || document.querySelector('dialog[open]'))) return
-    if (page && ['KeyI', 'KeyJ'].includes(e.code)) return
     if (!drone && !interior && !terrace && !threshold.busy && !work.active && chapter?.key(e)) return
+    // The chapter reads J first for its own Travel. Only then are Sand's defense and expedition muted.
+    if (page && ['KeyI', 'KeyJ'].includes(e.code)) return
     if (!sparring && !e.repeat && e.code === 'KeyM') {
       openMap()
       return
@@ -1174,6 +1174,9 @@ export async function start() {
   }
   const clearStage = await stageParty(scene)
   frames.prime()
+  // Keep the loading screen up until the first frame is on the canvas.
+  await renderer.backend.device?.queue.onSubmittedWorkDone()
   clearStage()
+  document.getElementById('launch').remove()
   frames.start()
 }

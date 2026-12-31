@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   // A static site from dist/. Worker code runs for /media/ only.
-  "name": "anime-world",
+  "name": "uncanon",
   "main": "./worker/media.js",
   "compatibility_date": "2026-12-23",
   "workers_dev": true,

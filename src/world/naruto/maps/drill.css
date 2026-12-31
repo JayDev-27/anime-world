@@ -3,7 +3,7 @@
 #leaf-drill.skills,
 #special-actions.skills {
   position: absolute;
-  bottom: calc(var(--edge, 24px) + 240px);
+  bottom: calc(var(--edge, 24px) + 254px);
   left: var(--edge, 24px);
 }
 #special-actions.skills {

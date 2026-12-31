@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { choices, cleanLook, listOf, original, randomLook, sliders } from '../src/shared/look.js'
-import { cuts, hairstyle } from '../src/shared/hair.js'
+import { trinket } from '../src/shared/trinkets.js'
+import { accessoryFit } from '../src/shared/accessory-fit.js'
+import { cuts, hairstyle, scalps } from '../src/shared/hair.js'
 import { sculpt } from '../src/shared/face.js'
 import { tileFor } from '../src/entry/map-tile.js'
 import { blocksView } from '../src/shared/passers.js'
@@ -87,4 +89,65 @@ test('a passer-by is hidden only between the lens and the traveler', () => {
   assert.ok(blocksView(eye, traveler, 0.3, 4.4))
   assert.ok(!blocksView(eye, traveler, 0, -1.5))
   assert.ok(!blocksView(eye, traveler, 2, 2))
+})
+
+test('traveler accessories meet the crown and center over the eyes', () => {
+  for (const slot of ['male', 'female']) {
+    for (const kind of ['ears', 'round', 'square', 'patch']) {
+      const mesh = trinket(slot, kind, '#ff4422')
+      mesh.geometry.computeBoundingBox()
+      const { min, max } = mesh.geometry.boundingBox
+      if (kind === 'ears') {
+        assert.ok(min.y < 0.2 && max.y > 0.23)
+      } else {
+        const eye = slot === 'male' ? 0.0735 : 0.071
+        // The strap extends above the patch, so measure from the lower pad edge.
+        const center = kind === 'patch' ? min.y + 0.0252 : (max.y + min.y) / 2
+        assert.ok(Math.abs(center - eye) < 0.002)
+      }
+      mesh.geometry.dispose()
+      mesh.material.dispose()
+    }
+  }
+})
+
+test('accessories refit to both travelers without modifying the source hairstyle', () => {
+  for (const slot of ['male', 'female']) {
+    const scalp = scalps[slot]
+    for (const style of cuts) {
+      for (const size of [-1, 0, 1]) {
+        const { geometry } = hairstyle(slot, {
+          ...original, style, hairVolume: size, hairLength: size,
+        })
+        geometry.computeBoundingBox()
+        const before = geometry.attributes.position.array.slice()
+        for (const { value: kind } of listOf('extra')) {
+          const fit = accessoryFit(scalp, kind, geometry)
+          const mesh = trinket(slot, kind, '#d9a441', fit)
+          if (kind === 'none') {
+            assert.equal(mesh, null)
+            continue
+          }
+          mesh.geometry.computeBoundingBox()
+          const { min, max } = mesh.geometry.boundingBox
+          assert.ok([...min, ...max].every(Number.isFinite))
+          if (kind === 'halo') assert.ok(min.y > geometry.boundingBox.max.y)
+          if (kind === 'ears') assert.ok(min.y < Math.min(...fit.ears))
+          if (kind === 'headband') {
+            assert.notEqual(fit.position, geometry.attributes.position)
+            for (let i = 0; i < fit.position.count; i++) {
+              const p = fit.position
+              if (Math.abs(p.getY(i) - scalp.brow - 0.031) > 0.013) continue
+              const r = Math.hypot(p.getX(i) / fit.width, (p.getZ(i) - scalp.z) / fit.depth)
+              assert.ok(r < 0.99 || r > 1.74, slot + ' ' + style)
+            }
+          }
+          mesh.geometry.dispose()
+          mesh.material.dispose()
+        }
+        assert.deepEqual(geometry.attributes.position.array, before)
+        geometry.dispose()
+      }
+    }
+  }
 })

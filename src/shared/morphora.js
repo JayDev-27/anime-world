@@ -4,8 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { drawFace, faceSize, paintedFace, sculpt, sculptKeys } from './face.js'
-import { hairstyle } from './hair.js'
+import { hairstyle, scalps } from './hair.js'
 import { bodySliders, original } from './look.js'
+import { accessoryFit } from './accessory-fit.js'
 import { trinket } from './trinkets.js'
 import { garmentTrim } from './material-nodes.js'
 
@@ -350,7 +351,7 @@ export function bindModel(id, { root, hips, chest, head, limbs }, standingHeight
     else owned.delete(name)
     return resource
   }
-  let applied = { ...original },
+  let applied = { ...original, style: id === 'male' ? null : original.style },
     cut,
     worn,
     canvas
@@ -453,7 +454,8 @@ export function bindModel(id, { root, hips, chest, head, limbs }, standingHeight
           paint(role, i, look[role], second, null, style && style !== 'plain' ? style : null),
         )
     const hair = parts.hair[0]
-    if (changed(look, ['style', 'fringe', 'hair', 'tips', 'hairLength', 'hairVolume'])) {
+    const restyle = changed(look, ['style', 'fringe', 'hair', 'tips', 'hairLength', 'hairVolume'])
+    if (restyle || changed(look, ['extra'])) {
       const authored = look.style === 'original'
       hair.node.visible = authored
       if (authored) {
@@ -464,10 +466,14 @@ export function bindModel(id, { root, hips, chest, head, limbs }, standingHeight
             )
           : null
         paint('hair', 0, look.hair, look.tips, tip)
+      }
+      if (authored && id !== 'male') {
         cut?.removeFromParent()
         own('cut', null)
       } else {
-        const { geometry, shade, tip } = hairstyle(id, look)
+        // Close the gap between Alex's authored fringe roots and forehead.
+        // Keep the underlayer in head space and reuse the cut's dye and lifecycle.
+        const { geometry, shade, tip } = authored ? fringeRoots() : hairstyle(id, look)
         const a = look.hair
           ? new T.Color(look.hair)
           : averageColor(hair.geometry).multiplyScalar(1.15)
@@ -496,11 +502,19 @@ export function bindModel(id, { root, hips, chest, head, limbs }, standingHeight
         cut.layers.mask = hair.node.layers.mask
         hair.node.parent.add(cut)
       }
+      const locks = authored ? hair.node : cut
+      const fit = accessoryFit(scalps[id], look.extra, locks.geometry)
+      const fitted = fit.position ? variant(locks.geometry, { position: fit.position }) : null
+      own('fitted', fitted)
+      if (fitted) locks.geometry = fitted
+      // The fitted positions belong to this mesh. Keep only the anchor data.
+      delete fit.position
+      hair.fit = fit
     }
-    if (changed(look, ['extra', 'extraColor'])) {
+    if (restyle || changed(look, ['extra', 'extraColor'])) {
       worn?.removeFromParent()
       worn?.material.dispose()
-      worn = trinket(id, look.extra, look.extraColor)
+      worn = trinket(id, look.extra, look.extraColor, hair.fit)
       own('trinket', worn?.geometry ?? null)
       if (worn) {
         worn.castShadow = hair.node.castShadow
@@ -532,4 +546,12 @@ export function bindModel(id, { root, hips, chest, head, limbs }, standingHeight
       owned.clear()
     },
   }
+}
+
+function fringeRoots() {
+  const geometry = new T.SphereGeometry(1, 36, 16, 0, Math.PI * 2, 0, 1.31)
+    .scale(0.078, 0.104, 0.099)
+    .translate(0, 0.11, 0.0075)
+  const count = geometry.attributes.position.count
+  return { geometry, shade: new Float32Array(count).fill(0.66), tip: new Float32Array(count) }
 }
