@@ -64,7 +64,7 @@ body:has(#seaway) #companion-toggle {
   }
 }
 #hud nav {
-  padding-right: 111px;
+  padding-right: 108px;
   zoom: 1;
 }
 @media (pointer: coarse), (max-width: 760px) {
