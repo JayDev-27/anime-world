@@ -59,7 +59,14 @@ async function shoot() {
       const [id] = queue
       queue.delete(id)
       const look = lookOf(id)
-      const url = await studio.shoot(id)
+      let url
+      try {
+        url = await studio.shoot(id)
+      } catch (error) {
+        // One missing model must not cancel everyone behind it in the queue.
+        console.warn('Portrait unavailable', id, error)
+        continue
+      }
       const entry = { look, url }
       kept.set(id, entry)
       try {

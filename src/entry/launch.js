@@ -1,3 +1,4 @@
+import './fresh-build.js'
 import './party.css'
 import { provinceLoader, mountExpedition } from './expeditions.js'
 import './skills.css'

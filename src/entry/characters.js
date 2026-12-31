@@ -252,7 +252,7 @@ export function openCharacters(playable = true) {
       })
       .catch((error) => {
         console.warn('Character preview unavailable', error)
-        if (screen === dialog) $('.status').textContent = 'The preview could not start.'
+        if (screen === dialog) $('.status').textContent = 'The preview could not start. Close this screen and open it again.'
       })
   }
   dialog.onclick = async ({ target }) => {
