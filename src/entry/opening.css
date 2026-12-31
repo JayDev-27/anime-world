@@ -64,6 +64,9 @@
 #launch #opening button {
   height: 44px;
   width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid #ffdf9f8a;
   border-radius: 30px;
   background: #09102294;
@@ -144,9 +147,13 @@
   display: none;
 }
 #launch #opening.offer-sound #film-sound {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
   width: auto;
-  padding: 0 15px;
+  padding: 0 16px;
+  white-space: nowrap;
   background: #ffe8b6;
   color: #142132;
   border-color: #fff7dc;
