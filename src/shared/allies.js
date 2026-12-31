@@ -1,3 +1,4 @@
+import { identity, sameHero } from './cast/forms.js'
 import { fighters } from './cast/techniques.js'
 import { chapters, errands, skills } from '../story/quest.js'
 import { inStory, readCampaign } from '../story/record.ts'
@@ -189,7 +190,12 @@ const saved = () =>
   )
 export function cleanParty(value, open, size = partySize) {
   const free = new Set([...travelers.map((t) => t.id), ...open])
-  const list = Array.isArray(value) ? [...new Set(value.map(playableId))].filter((id) => free.has(id)) : []
+  const list = [], seen = new Set()
+  for (const id of Array.isArray(value) ? value.map(playableId) : []) {
+    if (!free.has(id) || seen.has(identity(id))) continue
+    seen.add(identity(id))
+    list.push(id)
+  }
   return (list.length ? list : [...free]).slice(0, size)
 }
 const lists = new Map()
@@ -220,7 +226,7 @@ export function setParty(ids) {
 // Put someone in a slot. A member already in the party trades places.
 export function placed(list, id, slot, size = partySize) {
   const next = [...list]
-  const at = next.indexOf(id)
+  const at = next.findIndex(entry => sameHero(entry, id))
   const to = Math.min(slot, at < 0 ? next.length : next.length - 1, size - 1)
   if (at >= 0) next[at] = next[to]
   next[to] = id

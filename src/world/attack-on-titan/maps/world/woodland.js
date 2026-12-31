@@ -1,3 +1,4 @@
+import { crownSprays, sprayMap, stampCanvas } from './sprays.js'
 import { behindWall } from '../core/occlusion.js'
 import { updatePlants } from './botany.js'
 import { grove } from './groves.js'
@@ -8,56 +9,6 @@ import { time } from '../materials/surfaces.js'
 import { fieldHeight } from './layout.js'
 import { geometry } from '../player/sculpt.js'
 
-// One translucent spray is painted from smaller paired leaves and midribs.
-// Dark undergrowth and warm tip colours also remain legible in the mip chain.
-export function leafSpray(conifer = false) {
-  const c = canvas(512),
-    r = seeded(conifer ? 17 : 77)
-  const stroke = (x, y, u, v, w, col) => {
-    c.strokeStyle = col
-    c.lineWidth = w
-    c.beginPath()
-    c.moveTo(x, y)
-    c.lineTo(u, v)
-    c.stroke()
-  }
-  for (let j = 0; j < (conifer ? 43 : 34); j++) {
-    const angle = j * 2.4,
-      dist = Math.sqrt((j + 1) / (conifer ? 43 : 34)) * r(145, 208)
-    const dx = dist * cos(angle),
-      dy = dist * sin(angle),
-      shade = r(0.75, 1.24)
-    const x = 256 + dx,
-      y = 256 + dy
-    stroke(256, 276, x, y, 2.2, '#53442d')
-    for (let i = 0; i < (conifer ? 42 : 19); i++) {
-      const f = 0.2 + (0.8 * i) / (conifer ? 42 : 19),
-        size = r(11, 23)
-      const a = angle + (i % 2 ? 1 : -1) * r(0.43, 1.37)
-      c.save()
-      c.translate(256 + f * dx, 268 + f * dy)
-      c.rotate(a)
-      const lum = Math.min(255, Math.floor((125 + 80 * f + r(-35, 24) - dy * 0.192) * shade))
-      c.scale(size / 17, ((conifer ? 0.21 : 1) * size) / 17)
-      c.fillStyle = 'rgb(' + lum + ',' + Math.min(255, lum + 7) + ',' + Math.floor(lum * 0.81) + ')'
-      c.beginPath()
-      c.moveTo(0, 0)
-      c.bezierCurveTo(9, -15, 23, -14, 38, -1)
-      c.bezierCurveTo(21, 9, 14, 17, 0, 0)
-      c.fill()
-      c.fillStyle = '#f8ffd32b'
-      c.beginPath()
-      c.moveTo(2, 0)
-      c.quadraticCurveTo(15, -19, 36, -1)
-      c.fill()
-      stroke(0, 0, 33, -1, 1.44, '#ffffff54')
-      for (let k = 0; k < 3; k++) stroke(7 + k * 6, 0, 12 + k * 6, 6, 1, '#4a713330')
-      c.restore()
-    }
-  }
-  return c
-}
-
 function treeModel(type, leaf) {
   const fir = type === 3,
     poplar = type === 1,
@@ -66,10 +17,7 @@ function treeModel(type, leaf) {
     skin = [],
     grain = [],
     trunkIdx = [],
-    p = [],
-    uv = [],
-    tint = [],
-    idx = []
+    crown = crownSprays(fir)
   const stamps = [],
     c = canvas(512)
   const branch = (start, end, bottom, top, steps = 4, n = 6) => {
@@ -122,26 +70,8 @@ function treeModel(type, leaf) {
     }
   }
   function spray(tip, size, a, tilt) {
-    const x = vec(cos(a), 0, -sin(a)),
-      y = vec(sin(a) * sin(tilt), cos(tilt), cos(a) * sin(tilt))
-    const start = p.length / 3
     const brightness = (fir ? 0.76 : 1) * (0.42 + 0.86 * tip.y) * r(0.72, 1.26)
-    for (const [s, t] of [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ]) {
-      const v = tip
-        .clone()
-        .addScaledVector(x, s * size * 0.56)
-        .addScaledVector(y, t * size * (fir ? 0.29 : 0.49))
-      p.push(v.x, v.y, v.z)
-      uv.push(s * 0.5 + 0.5, t * 0.5 + 0.5)
-      const light = brightness * (1 + 0.31 * t)
-      tint.push(light * (0.78 + tip.y * 0.34), light, light * (1.36 - tip.y * 0.48))
-    }
-    idx.push(start, start + 1, start + 2, start, start + 2, start + 3)
+    crown.add(tip, size, a, tilt, brightness)
     stamps.push([tip, size, brightness])
   }
   for (let j = 0; j < 8; j++) {
@@ -198,14 +128,13 @@ function treeModel(type, leaf) {
       r(0, 1.46),
     )
   const bark = geometry(trunk, trunkIdx, skin),
-    leaves = geometry(p, idx, uv)
+    leaves = crown.build()
   bark.setAttribute('color', new T.Float32BufferAttribute(grain, 3))
-  leaves.setAttribute('color', new T.Float32BufferAttribute(tint, 3))
   // Bake a matching projected silhouette for the far LOD, including the
   // actual branch lattice. Several shaded swatches avoid per-frame baking.
   const swatches = Array.from({ length: 7 }, (_, i) => {
     const tint = canvas(256)
-    tint.drawImage(leaf.canvas, 0, 0, 256, 256)
+    tint.drawImage(leaf, 0, 0, 256, 256)
     tint.globalCompositeOperation = 'multiply'
     const v = 0.32 + i * 0.17
     tint.fillStyle =
@@ -218,7 +147,7 @@ function treeModel(type, leaf) {
       ')'
     tint.fillRect(0, 0, 256, 256)
     tint.globalCompositeOperation = 'destination-in'
-    tint.drawImage(leaf.canvas, 0, 0, 256, 256)
+    tint.drawImage(leaf, 0, 0, 256, 256)
     return tint.canvas
   })
   for (const [v, s, b] of stamps.sort((a, b) => a[0].z - b[0].z)) {
@@ -262,7 +191,7 @@ function foliageMaterial(map, far) {
   const mat = new T.MeshStandardNodeMaterial({
     map,
     vertexColors: !far,
-    alphaTest: far ? 0.25 : 0.43,
+    alphaTest: far ? 0.25 : 0.5,
     side: T.DoubleSide,
     roughness: 0.97,
   })
@@ -293,9 +222,11 @@ function foliageMaterial(map, far) {
     .normalize()
   return mat
 }
-export function woodland(w) {
-  const sprays = [leafSpray(), leafSpray(true)],
-    wood = barkMaterial(),
+export function woodland(w, broad) {
+  const needles = sprayMap(1)
+  const clump = stampCanvas(sprayMap(2))
+  const fir = stampCanvas(needles)
+  const wood = barkMaterial(),
     random = seeded(59172)
   const groups = [],
     items = []
@@ -310,10 +241,9 @@ export function woodland(w) {
     return inst
   }
   const trees = Array.from({ length: 4 }, (_, i) => {
-    const leaf = sprays[+(i === 3)]
-    const model = treeModel(i, leaf)
+    const model = treeModel(i, i === 3 ? fir : clump)
     const branches = instances(model.bark, wood, 512)
-    const near = instances(model.leaves, foliageMaterial(texture(leaf), false), 512)
+    const near = instances(model.leaves, foliageMaterial(i === 3 ? needles : broad, false), 512)
     const far = instances(plane, foliageMaterial(model.silhouette, true), w.trees.length)
     return { branches, near, far }
   })

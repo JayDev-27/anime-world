@@ -5,13 +5,38 @@ const stone = 0x969299, brow = 0xb3acac, shadow = 0x464251, plum = 0x682f48
 
 // Segment the face into broad hammered courses. Ring zero is the lower
 // chin. The open cut between it and the nose is a real walkable gallery.
-function visage(k) {
-  const profiles = [
+const profiles = [
     [[17, 3.7, 2.8], [20, 8.8, 6.9], [23.93, 10.2, 8.63]],
     [[29.8, 10.24, 8.66], [32.65, 12.6, 9.16], [38.86, 13.13, 9.93],
       [43.1, 12.6, 10.04], [46.65, 10.8, 9.74], [49.1, 6.8, 7.5], [50.62, 2.4, 4.4]],
   ]
-  const center = 12.37
+const center = 12.37
+
+// Use the same rings as the mesh. Each course narrows separately so that
+// pilots can stand on the chin, pass through the mouth and clear the brow.
+function faceCollision(at) {
+  for (const profile of profiles) {
+    for (let i = 1; i < profile.length; i++) {
+      const [low, w0, d0] = profile[i - 1]
+      const [high, w1, d1] = profile[i]
+      const width = Math.max(w0, w1)
+      const depth = Math.max(d0, d1)
+      for (let j = 0; j < 6; j++) {
+        const span = 2 * width * Math.sqrt(1 - (j / 6) ** 2)
+        at.hit(0, center + depth * (j + .5) / 6, span, depth / 6, high, low).deck = true
+      }
+    }
+  }
+  at.hit(0, 15, 17, 2, 26.96, 20.96)
+  at.hit(0, 22.1, 4.6, 2.2, 35.89, 28.13)
+  for (const d of sides) {
+    at.disk(11.33 * d, 12.68, 2.49, 47.36, 41.76)
+    at.disk(11.33 * d, 12.68, 2.08, 53.76, 47.36)
+    at.hit(5.92 * d, 21.1, 6.64, 2.5, 41.42, 34.78, d * .39)
+  }
+}
+
+function visage(k) {
   for (const profile of profiles) {
     const point = (j, t) => {
       const [y, w, reach] = profile[j]
@@ -192,7 +217,7 @@ export function stronghold(p) {
   crown(roof)
   at.draw(visage)
   at.hit(0, 19.7, 15, 2.34, 29.8, 28.6)
-  at.hit(0, 16.84, 23, 10.8, 50.31, 29.8).deck = true
+  faceCollision(at)
   for (const d of sides) at.hit(10 * d, 17.86, 4.86, 5.09, 26.61, 19.9)
   // The service stairs reach the gallery even without double-tap flight.
   const ankle = p.site(194, 89, street, PI)

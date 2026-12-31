@@ -1,6 +1,7 @@
 import {region} from '../../province.js'
 import {province} from '../../province-plan.js'
 import {people} from '../character/residents.js'
+import {streets,roads} from './roads.js'
 import {campus,housing} from './school.js'
 import {musutafu} from './skyline.js'
 import {track} from './drills.js'
@@ -39,9 +40,9 @@ export const stops=[
  ['collapse','Collapse Zone',233,29,1.41,-.106]
 ]
 const p=province({seed:489,rough:10,fieldColor:0x749955,pads:[[0,0,3,149],[-91,-73,3,57],[18,-169,3,57],[-176,0,3,67],[-176,-176,3,71,0x579655],[256,0,3,126,0x70a34e],[0,240,3,164,0x83a05b]],
- trails:[[-214,128,214,128,13],[-161,-63,134,-63,6],[-176,37,256,37,6],[-176,0,-176,-176],[0,0,0,342,7],[0,240,256,240,5],[256,234,256,0,5]],pools:[[basin.x,basin.z,basin.rx,basin.rz],[0,411,279,49]],climate:(x,z)=>z>110&&z<359&&Math.abs(x)<264?null:z< -116?'pine':'oak',
- excavate:schoolBasin,relief:(x,z,y)=>lerp(y,3,1-smooth(Math.max(Math.abs(x)-257,Math.abs(z-40)-282),0,53))})
-campus(p);housing(p);track(p.site(-176,-176));rescue(p);musutafu(p);facilities(p)
+ trails:streets,tint:()=>0,pools:[[basin.x,basin.z,basin.rx,basin.rz],[0,411,279,49]],climate:(x,z)=>z>110&&z<359&&Math.abs(x)<264?null:z< -116?'pine':'oak',
+ excavate:schoolBasin,relief:(x,z,y)=>lerp(y,3,1-smooth(Math.max(Math.abs(x)-272,Math.abs(z-40)-318),0,53))})
+campus(p);housing(p);track(p.site(-176,-176));rescue(p);musutafu(p);facilities(p);roads(p)
 for(const s of [-1,1]){
  p.meadow(s*17,33,6,56,520,[0xff9dac,0xffd050,0xffebc7],1.44)
  p.meadow(-176+11*s,13,10,22,312,[0xffebe8,0xff8ba0])

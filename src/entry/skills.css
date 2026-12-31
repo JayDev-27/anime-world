@@ -90,16 +90,16 @@
    Under a thumb the attacks surround Jump instead, see touch.css. */
 html:not(.touch) .skills:has(> .skill:not(.small)) {
   display: block;
-  width: 224px;
-  height: 224px;
+  width: 244px;
+  height: 244px;
 }
 html:not(.touch) .skills:has(> .skill:not(.small))::before {
   content: '';
   position: absolute;
-  left: 22px;
-  top: 30px;
-  width: 176px;
-  height: 176px;
+  left: 24px;
+  top: 26px;
+  width: 188px;
+  height: 188px;
   border: 1.5px solid #ffffff2e;
   border-radius: 50%;
 }
@@ -112,38 +112,38 @@ html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill) spa
   display: none;
 }
 html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):first-child {
-  left: 0;
-  top: 132px;
-  width: 92px;
+  left: 2px;
+  top: 136px;
+  width: 90px;
 }
 html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):first-child:not(.small) i {
-  width: 92px;
-  height: 92px;
+  width: 90px;
+  height: 90px;
 }
 html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(2) {
-  left: 81px;
-  top: 1px;
-  width: 58px;
+  left: 90px;
+  top: -2px;
+  width: 56px;
 }
 html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(3) {
-  left: 161px;
-  top: 52px;
-  width: 58px;
+  left: 177px;
+  top: 58px;
+  width: 56px;
 }
 html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(4) {
-  left: 153px;
-  top: 139px;
-  width: 58px;
+  left: 171px;
+  top: 140px;
+  width: 56px;
 }
 html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(5) {
-  left: 96px;
-  top: 168px;
-  width: 58px;
+  left: 100px;
+  top: 185px;
+  width: 56px;
 }
 html:not(.touch) .skills:has(> .skill:not(.small)) :is(.skill, #skill#skill):nth-child(n + 6) {
-  left: 232px;
-  top: 166px;
-  width: 58px;
+  left: 248px;
+  top: 182px;
+  width: 56px;
 }
 :is(.skill, #skill#skill) svg {
   width: 52%;
@@ -292,17 +292,17 @@ body:has(#explorer) :is(#seaway .guides, #valley footer, .sand-hint) {
       padding-box,
     conic-gradient(var(--tone) calc(var(--ready, 1) * 360deg), #ffffff30 0) border-box;
 }
-.skills.kit .skill:last-child {
+.skills.kit .skill:last-of-type {
   margin-left: 8px;
 }
-.skills.kit .skill:last-child i::after {
+.skills.kit .skill:last-of-type i::after {
   content: '';
   position: absolute;
   inset: -8px;
   border: 1.5px solid color-mix(in srgb, var(--tone) 75%, transparent);
   border-radius: 50%;
 }
-.skills.kit .skill:last-child:enabled i {
+.skills.kit .skill:last-of-type:enabled i {
   animation: kit-ready 2.6s ease-in-out infinite;
 }
 .skills.kit .skill {
@@ -335,7 +335,15 @@ body:has(#explorer) :is(#seaway .guides, #valley footer, .sand-hint) {
 }
 @media (prefers-reduced-motion: reduce) {
   .skills.kit .skill,
-  .skills.kit .skill:last-child:enabled i {
+  .skills.kit .skill:last-of-type:enabled i {
     animation: none;
   }
+}
+
+/* A match owns its controls from the initiating event until the return
+   frame. In particular the field kit lives on body, outside the realm HUD. */
+body:has(#siege:not([hidden]), .wind-duel:not([hidden]), #battle:not([hidden]), #bout:not([hidden]))
+  > .skills.kit,
+body:has(#siege:not([hidden]), .wind-duel:not([hidden])) :is(#explorer, #cursor-tip) {
+  display: none !important;
 }

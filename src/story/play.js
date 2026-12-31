@@ -3,7 +3,7 @@ import { isTouch, stick } from '../entry/touch.js'
 import { bust, drawBusts, onBust } from '../entry/busts.js'
 import { glyphs, recover, skill } from '../entry/skills.js'
 import { announceParty, setAlly } from '../shared/allies.js'
-import { gameSound } from '../shared/sound.ts'
+import { foley, gameSound } from '../shared/sound.ts'
 import { activatesControl, onRealmExit, listenRealm } from '../shared/realm-life.js'
 import { encounter, keysFor } from './battle.js'
 import { assignments } from './tasks.js'
@@ -213,7 +213,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
               : 3
       renderer.shadowMap.needsUpdate = true
     }
-    battle = beat.fight ? encounter(beat.fight) : null
+    battle = beat.fight ? encounter(beat.fight, foley) : null
     fight.hidden = !battle
     panel.classList.toggle('fighting', !!battle)
     find('#award').hidden = beat.id !== 'unlocks'
@@ -369,8 +369,8 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
         b.boss ? (battle.weak() ? 'Wrist exposed' : 'Guarded') : b.wave + ' of 2 remaining',
       )
       const chakra = Math.min(1, b.chakra / 25)
-      recover(moves.Click, 1 - b.cooldown / 0.59, '', b.cooldown > 0)
-      recover(moves.KeyQ, chakra, '', chakra < 1 || b.cooldown > 0)
+      recover(moves.Click, 1 - b.cooldown / (b.strike?.duration ?? 0.59), '', b.cooldown > 0.18)
+      recover(moves.KeyQ, chakra, '', chakra < 1 || b.cooldown > 0.18)
       recover(moves.Space, 1 - b.dodge / 0.71)
       const [caps, words] = battle.tip()
       const tip = (isTouch() ? '' : caps) + '|' + words
@@ -404,6 +404,7 @@ export function campaign(slot, { world, camera, follow, visitors, update, lighti
       flashes: preferences.flashes,
       battle,
       camera,
+      reduced,
       z,
       walking,
       line: dialogue[region][beat.line]?.[1],

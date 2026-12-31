@@ -1,3 +1,4 @@
+import { pine } from '../../black-clover/maps/trees.js'
 import { treeHabit } from './species.js'
 import { radius } from './exam-ground.js'
 import { random } from './route.js'
@@ -5,6 +6,12 @@ import { gardenLots } from './city.js'
 import { crown } from '../../../shared/crown.js'
 import { greenCrown, floret } from './greenery.js'
 export { crown }
+
+export function plantPine(b, habit, x, y, z, h) {
+  const height = h / 14
+  const width = height * (habit.name === 'cedar' ? .82 : 1.14)
+  b.part('pine', 'leaf', 0xffffff, x, y, z, width, height, width, habit.angle)
+}
 
 export function grove(b) {
   const { shapes } = b
@@ -16,20 +23,27 @@ export function grove(b) {
   // Changing a leaf count must not move a tree or the neighboring village.
   const rng = random(538212824)
   const pick = (xs) => xs[Math.floor(rng() * xs.length)]
-  shapes.near = shapes.lookout = greenCrown(0)
-  shapes.middle = greenCrown(1)
+  shapes.near = shapes.lookout = greenCrown(0, false, true)
+  shapes.middle = greenCrown(1, false, true)
   shapes.far = shapes.canopy = greenCrown(2)
   shapes.sparse = greenCrown(3)
-  shapes.bush = greenCrown(0, true)
-  shapes.twig = greenCrown(1, true)
+  shapes.bush = greenCrown(0, true, true)
+  shapes.twig = greenCrown(1, true, true)
   shapes.floret = floret()
+  // Jujutsu Kaisen's headland pine, with the close needle fans restored.
+  shapes.pine = pine(13, 0)
+  shapes.pineMid = pine(13, 2)
+  shapes.pineFar = pine(13, 3)
   const branchRng = random(625)
   const green = [0x98b842, 0x789732, 0x51843a, 0x416e36, 0x5b903c, 0x91a834, 0x3d7336]
   function tree(x, z, h, near = false, y = 0, flowering = false) {
     if (z >= 81 && radius(x, z) < 106) return
     const habit = treeHabit(x, z, flowering)
-    const part = flowering ? idle : b.part,
-      beam = flowering ? idle : b.beam
+    const evergreen = habit.name === 'pine' || habit.name === 'cedar'
+    if (evergreen) plantPine(b, habit, x, y, z, h)
+    // Still consume the old branch stream so other gardens do not move.
+    const part = flowering || evergreen ? idle : b.part,
+      beam = flowering || evergreen ? idle : b.beam
     if (flowering) cherries.push({ x, y, z, h: Math.min(12.5, Math.max(8.5, h * 0.72)) })
     const r = h * (0.22 + 0.08 * rng()) * habit.breadth
     const dx = Math.cos(habit.angle) * habit.lean * h,

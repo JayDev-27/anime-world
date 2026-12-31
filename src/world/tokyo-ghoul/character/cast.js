@@ -1,47 +1,15 @@
 import { sides, tone } from '../../../shared/cast/sculpt.js'
 import { collar, belt, ink, pearl, steel, pleats } from '../../../shared/cast/tailor.js'
-import { robe, binding, scarf } from '../../../shared/cast/layers.js'
-import { spectacles, jacket, studs, ascot } from '../../../shared/cast/accessories.js'
+import { binding, scarf } from '../../../shared/cast/layers.js'
+import { jacket, studs, ascot } from '../../../shared/cast/accessories.js'
 import { shirt, suit, caseHandle, zipper, shorts } from '../../../shared/cast/street.js'
+import { kanekiRig, rizeRig, rinkaku, ripple } from './rinkaku.js'
+import { librarian, poise } from './rize.js'
 import * as cuts from './hair.js'
 import { bladeGrip, carry } from '../../../shared/cast/arms.js'
 
 const tar = 0x12101e, red = 0xa11132, wine = 0x63122d, navy = 0x221e39, plum = 0x393159
 const amber = 0xffb225, denim = 0x50698b, pin = 0xee3c41, cool = 0xd8dfe8
-
-// Four separate roots on either side of the spine. Each outer filament
-// follows the surface, including the taper around the return bend.
-const roots = [[-42, 1117, -84], [42, 1117, -84], [-42, 1040, -84], [42, 1040, -84]]
-function rinkaku({ extensions }, c = red) {
-  for (const [i, p] of extensions.entries()) {
-    const s = i % 2 ? 1 : -1
-    const path = i < 2 ?
-      [[0, 0, 0, 46], [s * 268, 58, -267, 78], [s * 516, 317, -329, 74], [s * 580, 591, -243, 58],
-        [s * 504, 820, -102, 38], [s * 378, 895, 103, 2]] :
-      [[0, 0, 0, 54], [s * 186, -141, -322, 81], [s * 464, -316, -382, 63],
-        [s * 665, -321, -244, 47], [s * 718, -209, 11, 24], [s * 676, 28, 148, 1]]
-    p.lock(c, path.map(([x, y, z, r], k) => [x, y, z, r, r * 0.77, tone(c, 0.5 + k * 0.26)]))
-    for (let k = -2; k <= 2; k++) {
-      const shade = k === 0 ? 0xf53940 : k % 2 ? wine : 0x43182b
-      p.lock(shade, path.map(([x, y, z, r], j) => [x + k * r * 0.33, y + r * 0.46 * Math.cos(j),
-        z + r * (0.79 - 0.12 * Math.abs(k)), r * 0.15, r * 0.16]))
-    }
-    for (let j = 1; j <= 3; j++) {
-      const [x, y, z, r] = path[j]
-      p.lock(wine, [[x, y, z, r * 0.71, r * 0.64], [x + s * r * 0.86, y + r * 0.33, z, r * 0.36, r * 0.38],
-        [x + s * r * 1.39, y + r, z]])
-    }
-  }
-}
-function ripple({ attachments }, { time, stride, phase }) {
-  for (const [i, b] of attachments.entries()) {
-    const side = i % 2 ? 1 : -1
-    const wave = 2.05 * time + i * 0.91
-    b.rotation.set(Math.sin(wave) * 0.074 - stride * 0.34,
-      side * (0.085 * Math.cos(wave) + stride * 0.21),
-      side * (0.066 * Math.sin(wave - 1) + 0.068 * stride * Math.sin(6.28 * phase)))
-  }
-}
 
 function student({ t, limbs }) {
   shirt(t)
@@ -54,18 +22,43 @@ function student({ t, limbs }) {
   }
 }
 
+function stalk(rig, state) {
+  ripple(rig, state)
+  const rest = (1 - state.stride) * (1 - state.air) * (1 - state.gesture)
+  rig.body.rotation.x += 0.066 * rest
+  rig.body.rotation.y += 0.14 * rest
+  rig.head.rotation.y -= 0.14 * rest
+  rig.head.rotation.x += 0.055 * rest
+  rig.limbs[0].arm.rotation.x -= 0.19 * rest
+  rig.limbs[0].elbow.rotation.x -= 1.94 * rest
+  rig.limbs[0].arm.rotation.y += 0.16 * rest
+}
+
 function centipede({ t, pelvis, limbs, extensions }) {
-  rinkaku({ extensions })
+  rinkaku(extensions)
   collar(t, tar, 84, 0x676676)
   zipper(t, 0x9998ac, 1011, 1415, 32)
-  belt(pelvis, tar, 0x383842, 968, 52, 162, 112)
+  belt(pelvis, tar, null, 968, 42, 156, 106)
   for (const { s, arm, fore, thigh, shin } of limbs) {
-    arm.loft(cool, [[1307, 71, 77], [1360, 75, 79], [1399, 57, 63], [1422, 11, 14]], 16)
-    t.tube(0xbac4da, [[s * 23, 1303, 115], [s * 109, 1311, 96], [s * 166, 1299, 58]], 5)
-    t.tube(0x626375, [[s * 18, 1288, 116], [s * 98, 1294, 101], [s * 157, 1289, 63]], 4)
-    for (let j = 0; j < 3; j++) t.tube(0x696574, [[s * 146, 1232 - 61 * j, 33],
-      [s * 119, 1190 - 57 * j, 67], [s * 65, 1178 - 59 * j, 93]], 4)
-    fore.loft(0x474551, [[806, 47, 50], [853, 43, 49]], 14)
+    arm.loft(0x7f8194, [[1287, 61, 70], [1328, 73, 82], [1360, 72, 78, -s * 9],
+      [1394, 59, 67, -s * 12, 0, cool], [1420, 13, 17, -s * 21, 0, cool]], 24)
+    t.tube(cool, [[s * 80, 1403, 76, 4, 6], [s * 122, 1414, 37, 22, 19],
+      [s * 147, 1413, -6, 24, 14], [s * 119, 1397, -68, 21, 11],
+      [s * 72, 1373, -96, 4, 3]], 1, 14, { axis: [1, 0, 0] })
+    for (const sign of sides) {
+      t.tube(0x858595, [[s * 5, 1278, sign * 113, 4, 3], [s * 76, 1291, sign * 102, 6, 4],
+        [s * 131, 1282, sign * 75, 4, 3], [s * 170, 1261, sign * 14, 1, 1]])
+      t.tube(0x36354b, [[s * 119, 1001, sign * 58], [s * 122, 1098, sign * 32],
+        [s * 143, 1204, sign * 36], [s * 160, 1268, sign * 40]], 3)
+      for (let j = 0; j < 3; j++) {
+        const y = 1206 - j * 46
+        t.tube(0xa7a6bc, [[s * (139 - 6 * j), y, sign * 42, 1, 1],
+          [s * (115 - 5 * j), y - 19, sign * 58, 7, 4],
+          [s * (101 - 4 * j), y - 22, sign * 68, 6, 4],
+          [s * (75 - 3 * j), y + 5, sign * 85, 1, 1]], 1, 10, { axis: [0, 1, 0] })
+      }
+    }
+    for (const y of [808, 837]) fore.loft(cool, [[y, 39, 45], [y + 14, 40, 46]], 20)
     binding(fore, 0x3b3543, 856, 1021, 41, 4, { taper: 15 })
     shorts(thigh, 0x20202e, { width: 98, hem: 613, puff: 7 })
     shin.loft(0x292833, [[257, 63, 67], [311, 65, 76], [338, 63, 72]], 20)
@@ -247,37 +240,27 @@ function reader({ h, t, limbs, skirt }, d) {
   held.box(0xb38a56, [71, -39, 0], [5, 44, 124], 1)
 }
 
-function librarian({ t, h, pelvis, skirt, limbs }) {
-  spectacles(h, 0x92274b, { width: 40, height: 17, square: 0.66, radius: 2.7, y: -1 })
-  const frock = 0xf1f0f7
-  robe(skirt, frock, { hem: 249, radius: 263, waist: 155, depth: 0.046, fold: 7, lining: 0xc2bfd5 })
-  belt(pelvis, 0x292138, 0xd5aa58, 1001, 58, 158, 111)
-  t.loft(frock, [[1006, 152, 111], [1176, 150, 111], [1284, 188, 129], [1329, 189, 118]], 30)
-  for (const { s, arm, fore } of limbs) {
-    arm.loft(frock, [[1291, 81, 77], [1332, 98, 86], [1394, 89, 88, -s * 18],
-      [1425, 27, 42, -s * 22]], 20, { folds: 8, seam: 0.128 })
-    for (let k = 0; k < 6; k++) t.ball(frock,
-      [s * (28 + 29 * k), 1320 + k * 11, 129 - k * 8], [39, 33, 27], [0, 0.22 * s, 0.46 * s])
-    fore.loft(0x433977, [[940, 59, 63], [1102, 55, 62]], 18)
-    t.tube(0x332035, [[s * 46, 1004, 113], [s * 118, 1073, 91], [s * 144, 1201, 56]], 13)
-  }
-}
-
 export const cast = [
   {
     id: 'ken-kaneki', name: 'Ken Kaneki', role: 'One-eyed ghoul · 20th Ward', cm: 169,
-    bangs: cuts.white, hair: 0xebeaf2, skin: 0xf7d3bf, length: 113, part: -22, sweep: 0.54, volume: 1.03, spikes: 0, bangY: 3,
+    bangs: cuts.white, hair: 0xececf6, tips: 0xb5b5ca, skin: 0xf6d6ca, length: 116, part: 12, volume: 0.975, curl: 9, sideStart: 1.42,
     face: { shout: 16, iris: 0x615e67, right: 0xed0a30, rightSclera: '#281326', size: 10.8, width: 25,
-      height: 12, pupil: 0.47, brow: 2.6, brows: 0x473740, tired: true, smile: -2, mouth: 18 },
+      height: 10.7, tilt: 0.165, fierce: 0.2, lookUp: 1.8, pupil: 0.34, brow: 3.1, browY: 19,
+      brows: 0x473740, tired: true, smile: 2, smirk: 1.6, mouth: 18 },
+    paint({ glow, line }, layer) {
+      if (layer !== 'under') return
+      glow(49, 5, 43, 32, 0x5f1731, 0.43)
+      line('M62 6 L71 12 72 17 80 22 M69 11 L75 10 78 13 M36 9 L33 15 27 16 24 23', '#88253d', 1.15)
+      line('M72 16 L69 22 73 28 M32 15 L33 19 30 21 M71 1 L75 -6 80 -7', '#b34153', 0.72)
+    },
     paintEye({ s, oval, x, y, line }) {
       if (s !== 1) return
       oval(x, y, 7, 8, null, 0xfd2336, 1.4)
       line('M8 -2 L14 0 L18 -4 L26 -3 M7 5 L16 7 L18 4 L23 6', '#b51931', 0.86)
     },
-    build: 0.942, bulk: 0.95, headWidth: 0.963, jaw: 0.931, top: tar, pants: tar,
-    shoe: 0x24212b, bootY: 291, armOut: 0.125, bend: 0.134, curlHand: 0.59, spread: 0.087,
-    detail: centipede, pose: ripple, anchors: roots,
-    tipsOfArms: [[-0.378, 0.895, 0.103], [0.378, 0.895, 0.103], [-0.676, 0.028, 0.148], [0.676, 0.028, 0.148]], form: 'Rinkaku',
+    build: 0.942, bulk: 0.95, headWidth: 0.948, jaw: 0.921, chin: 1.025, top: 0x1e1d2a, pants: tar,
+    shoe: 0x24212b, bootY: 291, armOut: 0.056, bend: 0.134, curlHand: [0.39, 0.68], spread: 0.087,
+    detail: centipede, pose: stalk, ...kanekiRig, form: 'Rinkaku',
     alternate: { id: 'kaneki-student', form: 'Student', cm: 169, skin: 0xffdcc3, hair: 0x181721, length: 101,
       jaw: 0.922, build: 0.89, bulk: 0.926, part: 27, sweep: -0.42, bangY: -9, top: 0x59545b, pants: tar,
       face: { iris: 0x4b4549, width: 25, height: 13, size: 13, brow: 3, smile: 3 },
@@ -341,9 +324,13 @@ export const cast = [
   },
   {
     id: 'rize-kamishiro', name: 'Rize Kamishiro', role: 'Binge Eater · 20th Ward', cm: 164, body: 'f',
-    bangs: cuts.rize, hair: 0x672851, tips: 0x873a67, length: 518, wave: 0.52, part: -29, sweep: 0.714,
-    face: { smirk: 2.1, lipTint: 0.21, iris: 0x86405f, height: 9.5, width: 24, size: 10, tilt: 0.122, brow: 3, lashes: true, smile: 6, mouth: 26 },
-    jaw: 0.931, chin: 1.061, leg: 0.902, skin: 0xffd2ba, pants: 0xe1d4ad, top: 0x433977, sleeve: 'rolled',
-    shoe: 0xb93355, sole: navy, armOut: 0.037, detail: librarian,
+    bangs: cuts.rize, hair: 0x875679, tips: 0xa4678d, length: 0, part: -43, volume: 0.99,
+    face: { smirk: 1.4, lipTint: 0.26, iris: 0x71324e, height: 10.2, width: 25, size: 10.6,
+      tilt: 0.086, browY: 26, brow: 2.7, lashes: true, lash: 3.5, smile: 5, mouth: 23, blush: 0.09 },
+    active: { face: { sclera: '#251527', iris: 0xee1640, pupil: 0.38, smile: 7, tilt: 0.135 } },
+    headWidth: 0.953, jaw: 0.927, chin: 1.042, nose: 0.94, leg: 0.902,
+    skin: 0xffd9c6, pants: 0xe1dfb7, shirt: 0xffd9c6, top: 0x5357ad, sleeves: 0xe1e5ef, sleeve: 'short',
+    shoe: 0x313250, bootY: 132, shoes: { toe: 0xd45b7d }, sole: navy, armOut: 0.021,
+    detail: librarian, pose: poise, equip: rizeRig,
   },
 ]

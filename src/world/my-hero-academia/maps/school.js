@@ -70,6 +70,12 @@ function classroom(site){
  room.block('metal',0x8faba9,0,0,7.93,18,.56,.135)
  room.hit(0,7.93,18,.16,5)
  room.draw(k=>{
+   for(const s of sides){
+     k.box('metal',iron,s*8.97,0,7.93,.18,5,.24)
+     k.box('metal',iron,s*9.015,0,-.05,.11,5,16)
+   }
+ })
+ room.draw(k=>{
     k.box('plain',0x9692b8,0,.012,6.53,17.59,.017,2.75)
     for(let j=-6;j<=6;j++){
       k.box('plain',0xe5edf7,j*1.34,.033,6.56,.75,.012,.135)
@@ -184,21 +190,57 @@ function wing(section,direction,front){
    },159)
  }
 }
+// Local X runs along each wall. Keep a single collision span up to the
+// coping, with panel joints and pilasters independent of the hit boxes.
+function wall(at,length){
+ const panels=Math.ceil(length/6.45)
+ at.hit(0,0,length,1.14,6.7,-.16)
+ at.draw(k=>{
+   k.box('plaster',0xe4cca2,0,-.16,0,length,5.37,1.03,{base:true})
+   k.box('metal',0x476367,0,5.2,0,length,1.26,.28,{base:true})
+   k.box('metal',0x603639,0,6.41,0,length,.29,.77,{base:true})
+   k.box('metal',0x623d3d,0,5.14,0,length,.24,1.25,{base:true})
+   k.box('plaster',0xb3987b,0,-.03,0,length,.49,1.13)
+   for(let i=0;i<=panels;i++){
+     const x=length*(i/panels-.5)
+     k.box('metal',0x71474a,x,0,0,.19,6.55,1.18)
+     k.box('metal',0x986459,x,5.35,0,.23,1.07,.45)
+   }
+ })
+}
+function serviceGate(at,label){
+ for(const s of sides){
+   at.block('plaster',0xcd8c73,7.5*s,0,0,1.1,6.72,2)
+   at.draw(k=>{
+     k.box('metal',dark,7.5*s,0,0,1.23,.68,2.13)
+     for(const face of sides){
+       k.box('daylight',amber,7.5*s,3.24,face*1.01,.22,1.67,.08)
+       if(s>0)k.sign(0,6.3,face*.94,6.68,.96,label,'',amber,face>0?0:PI)
+     }
+   })
+ }
+ at.block('metal',blue,0,5.61,0,15.98,1.35,1.8)
+}
+function perimeter(land){
+ for(const end of [-244,150]){
+   const edge=Math.sign(end)*7.65
+   const corner=end<0?-211:end
+   wall(land.at((edge+corner)/2,71),Math.abs(corner-edge))
+   const side=land.at(end,37,0,PI/2)
+   serviceGate(side,end<0?'WEST  •  RESIDENCE':'EAST  •  USJ')
+   wall(side.at(-21,0),26)
+   wall(side.at(143.5,0),271)
+ }
+ wall(land.at(-235.5,71),17)
+ serviceGate(land.at(-219,71),'SPORTS  •  ARENA')
+ serviceGate(land.at(85,-242),'NORTH  •  TRAINING')
+ wall(land.at(-83.5,-242),321)
+ wall(land.at(121.5,-242),57)
+}
 function bound(land){
  const gate=land.at(0,71)
  const indigo=0x303b8a
  for(const d of sides){
-   for(let i=0;i<11;i++){
-     const x=d*(10.89+6.45*i)
-     gate.block('plaster',i===0?0xcd8c73:0xe4cca2,x,-.16,0,6.44,5.37,1.03)
-     gate.block('metal',0x476367,x,5.2,0,6.46,1.26,.28)
-     gate.draw(k=>{
-       k.box('metal',0x603639,x,6.41,0,6.57,.29,.77)
-       k.box('metal',0x71474a,x-3.21*d,0,0,.19,6.55,1.18)
-       k.box('metal',0x623d3d,x,5.14,0,6.47,.24,1.25)
-       k.box('plaster',0xb3987b,x,-.03,0,6.4,.49,1.13)
-     })
-   }
    gate.block('metal',indigo,6.63*d,0,0,2.16,6.15,7.94)
    gate.draw(k=>{
      for(const z of [-2,2]){
@@ -234,7 +276,7 @@ export function campus(p){
    wing(land.at(d*24.06,-27),d,false)
    land.block('metal',0x214565,d*24,0,-13.5,20,55.63,5.25)
    for(let i=0;i<5;i++){
-      const z=17+i*11.8
+      const z=i===2?43.6:17+i*11.8
       land.tree(d*(13.72+i*.97),z,i%2?'willow':'blush',1.23)
       lantern(land,d*8.8,z,3.7)
       land.draw(k=>{
@@ -247,7 +289,13 @@ export function campus(p){
  // The upper corridor and roof have separate supports. Flying between
  // the buildings remains possible above and below each span.
  for(const z of [-16,2]){
-    if(z<0)land.block('metal',glass,0,21,z,19,10,12)
+    if(z<0){
+      land.block('metal',glass,0,21,z,19,10,16.32)
+      land.draw(k=>k.at(0,0,z-8.21,PI,()=>{
+        windows(k,18.41,4.74,2,7,0,21.58)
+        for(const y of [21,30.97])k.box('plaster',white,0,y,.14,20,.65,.57,{base:true})
+      }))
+    }
     land.block('metal',blue,0,20.94,z,20, .64,16.36)
     land.block('metal',blue,0,27.38,z,20,4.07,16.33).deck=true
     land.draw(k=>{
@@ -258,6 +306,7 @@ export function campus(p){
     })
  }
  classroom(land)
+ perimeter(land)
  bound(land)
  land.draw(k=>{
    for(const s of sides)for(const x of [6.4,7.13,20.25])k.box('paving',ivory,x*s,.02,36,.37,.018,78)

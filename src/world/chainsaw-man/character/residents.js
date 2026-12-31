@@ -22,4 +22,5 @@ export const people = [
  ["Kobeni Higashiyama",2,-31,"It’s the same corridor again. I’m sure I passed that sign already.",undefined,'kobeni-higashiyama'],
  ["Himeno",-41,14,"The last train’s a long way off. We have time for another coffee.",undefined,'himeno'],
  ["Kishibe",-128,-71,"This place gets quieter every year. Leave the flowers where they are.",undefined,'kishibe'],
+ ["Reze",-3,14,"The café stays quiet after the rain. Come sit before the last train leaves.",undefined,'reze'],
 ]

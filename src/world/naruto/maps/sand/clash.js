@@ -22,6 +22,7 @@ export const arts = [
     windup: 0.42,
   },
   { name: 'Eclipse', color: 0xffcf64, damage: 65, cooldown: 9, windup: 0.76 },
+  { name: 'Gale front', color: 0x89fddf, damage: 45, cooldown: 11, windup: 0.68 },
 ]
 export function match() {
   return {
@@ -29,7 +30,7 @@ export function match() {
     enemy: 180,
     x: 0,
     time: 0,
-    ready: [0, 0, 0, 0],
+    ready: arts.map(() => 0),
     cast: null,
     burst: null,
     beat: 0,
@@ -99,7 +100,7 @@ export function stepMatch(m, dt, direction, guard) {
       return
     }
   }
-  for (let i = 0; i < 4; i++) m.ready[i] = Math.max(0, m.ready[i] - dt)
+  for (let i = 0; i < arts.length; i++) m.ready[i] = Math.max(0, m.ready[i] - dt)
   if (!m.cast) return
   const art = arts[m.cast.index]
   m.cast.age += dt

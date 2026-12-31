@@ -1,0 +1,52 @@
+/* One quiet, text-only row across the worlds, including the Leaf HUD. */
+#control-guide {
+  position: fixed;
+  z-index: 4;
+  left: 50%;
+  bottom: max(14px, 3dvh, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1em;
+  margin: 0;
+  width: max-content;
+  color: white;
+  font: 700 clamp(12px, .92vw, 17px)/1.36 Manrope, system-ui, sans-serif;
+  text-shadow: 0 1px 2px #101223, 0 2px 6px #101223ba;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+#control-guide span { word-spacing: .11em }
+#control-guide .thumb-guide,
+#control-guide[hidden], .sand-hint:empty,
+body:has(dialog[open], #launch, #crossing-veil, #siege:not([hidden]),
+  .wind-duel:not([hidden]), #conversation:not([hidden]), #speech:not([hidden]),
+  #voyage-line:not([hidden]), #battle:not([hidden]), #seaway.in-conversation) #control-guide,
+body[data-chapter] #control-guide {
+  display: none !important;
+}
+body:has(#control-guide:not([hidden])) .sand-hint:not(:empty) {
+  bottom: max(12dvh, 112px);
+}
+body.high-contrast #control-guide { text-shadow: 0 1px 2px black, 0 0 4px black, 0 0 8px black }
+@media (max-width: 1160px) {
+  #control-guide { gap: .78em; font-size: 11px }
+  body:has(#control-guide:not([hidden])) #cursor-tip { bottom: 53px; font-size: 11px }
+}
+@media (max-width: 910px) {
+  #control-guide [data-key="Shift"] { display: none }
+}
+@media (max-width: 765px), (max-height: 420px) {
+  #control-guide { gap: .75em; font-size: 10px; bottom: max(8px, env(safe-area-inset-bottom)) }
+  #control-guide [data-key="V"] { display: none }
+}
+@media (max-width: 600px) {
+  #control-guide :is([data-key="Shift"], [data-key="M"]) { display: none }
+  #control-guide { max-width: 57vw; white-space: normal; flex-wrap: wrap; row-gap: 0 }
+  #control-guide span { white-space: nowrap }
+}
+.touch #control-guide span { display: none }
+.touch #control-guide span.thumb-guide { display: inline !important; white-space: normal; text-align: center }
+.touch #control-guide { font-size: clamp(10px, 1.5vw, 15px); max-width: 44vw }

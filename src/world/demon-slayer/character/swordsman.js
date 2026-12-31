@@ -363,6 +363,13 @@ export function company(scene) {
         0.034 * Math.cos(a) * g,
       )
       head.rotation.set(-0.72 * chest.rotation.x, -0.5 * chest.rotation.y, 0)
+      // A guest copies these angles onto longer legs. Solve in its own units
+      // so each planted shoe reaches the same floor as the local traveler.
+      const guest = slot && root.children.find((node) => node.userData.corpsFit)
+      const size = guest ? guest.scale.y : 1
+      const thighLength = guest ? 0.443 : upper
+      const shinLength = guest ? 0.444 : lower
+      const restDrop = guest ? 0.957 - guest.userData.corpsFit.ankle : upper + lower - 0.007
       for (const [i, l] of limbs.entries()) {
         const { s, arm, fore, thigh, knee, foot } = l
         const phase = a + (s < 0 ? pi : 0),
@@ -375,18 +382,18 @@ export function company(scene) {
         const arc = Math.sin(pi * recovery)
         const length = (2 * pi) / (3.32 - 1.26 * r)
         const reach =
-          (duty * 0.5 - progress + recovery * recovery * (3 - 2 * recovery)) * length * g
-        const drop = hips.position.y - 0.084 - arc * (0.085 + 0.2 * r) * g
+          (duty * 0.5 - progress + recovery * recovery * (3 - 2 * recovery)) * length * g / size
+        const drop = restDrop + (hips.position.y - (upper + lower + 0.077) - arc * (0.085 + 0.2 * r) * g) / size
         const bend = Math.acos(
           T.MathUtils.clamp(
-            (drop * drop + reach * reach - upper ** 2 - lower ** 2) / (2 * upper * lower),
+            (drop * drop + reach * reach - thighLength ** 2 - shinLength ** 2) / (2 * thighLength * shinLength),
             -1,
             1,
           ),
         )
         thigh.rotation.set(
           -Math.atan2(reach, drop) -
-            Math.atan2(lower * Math.sin(bend), upper + lower * Math.cos(bend)) -
+            Math.atan2(shinLength * Math.sin(bend), thighLength + shinLength * Math.cos(bend)) -
             (s > 0 ? 0.92 : 0.02) * air,
           0,
           s * 0.038,

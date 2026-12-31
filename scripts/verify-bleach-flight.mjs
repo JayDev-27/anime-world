@@ -8,9 +8,10 @@ import { chromium } from './chrome.mjs'
 
 const out = process.env.SHOTS || 'references/sweep'
 fs.mkdirSync(out, { recursive: true })
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
+const browser = await chromium.launch({ channel: 'chrome', executablePath: process.env.TEST_BROWSER, args: ['--enable-gpu'] })
 try {
   const p = await browser.newPage({ viewport: { width: 2560, height: 1440 }, deviceScaleFactor: 1 })
+  await p.routeWebSocket('**/*', () => {})
   p.setDefaultTimeout(90000)
   const errors = []
   p.on('pageerror', (e) => { errors.push(e.message); console.error(e.message) })

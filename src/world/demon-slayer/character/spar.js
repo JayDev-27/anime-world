@@ -204,7 +204,7 @@ export function sparring(scene, ui, artisans) {
   }
   clickAttack(document.querySelector('body > canvas'), () => {
     if (match) hit = true
-  })
+  }, { always: true })
   function key(e) {
     if (!near || e.repeat) return false
     if (e.code === 'KeyB') {

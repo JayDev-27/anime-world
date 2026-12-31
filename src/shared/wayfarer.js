@@ -2,8 +2,9 @@ import { Group } from 'three/webgpu'
 import { bindModel, prepareModel } from './morphora.js'
 import { onLook, readLook } from './look.js'
 import { onRealmExit } from './realm-life.js'
-import { activeAlly, announceParty, everyone, isTraveler, setAlly, unlocked } from './allies.js'
+import { activeAlly, announceParty, everyone, isTraveler, party, setAlly, setParty, unlocked } from './allies.js'
 import { travelerSlot } from './realm-gate.js'
+import { forms } from './cast/forms.js'
 import { sheath } from './combat/katana.js'
 
 const wearers = new Set()
@@ -228,6 +229,14 @@ export async function playAs(id) {
   } finally {
     changing = false
   }
+}
+// Change only this seat, after its other model has loaded successfully.
+export async function changeForm(id) {
+  const next = forms[id]?.next
+  if (!next || !party().includes(id) || !unlocked().has(next)) return false
+  if (activeAlly() === id && !await playAs(next)) return false
+  setParty(party().map(entry => entry === id ? next : entry))
+  return true
 }
 // After a change behind a menu, greet the player when the world is back.
 export async function greet() {

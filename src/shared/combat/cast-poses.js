@@ -1,4 +1,5 @@
 import { chains, techniques } from './cast-kits.js'
+import { captainMotion } from '../../world/one-piece/character/captain-poses.js'
 
 // Pose keys for a +Z forward skeleton. Each line describes the wind-up and
 // contact of a particular action. The generator below times the preparation,
@@ -275,6 +276,8 @@ for (const a of techniques) {
   keys.forEach((key, i) => {
     let frames
     Object.defineProperty(castMoves, key, { enumerable: true,
-      get: () => (frames ??= motion(a, combo ? combo[i] : a.motion)) })
+      get: () => (frames ??= !a.formId && a.hero === 'monkey-d-luffy'
+        ? captainMotion(a, i)
+        : motion(a, combo ? combo[i] : a.motion)) })
   })
 }

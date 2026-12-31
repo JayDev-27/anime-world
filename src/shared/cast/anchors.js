@@ -3,6 +3,16 @@ const steady = new Quaternion(), vertical = new Vector3(0, 1, 0)
 
 // A realm solves its usual skeleton, but the visible actor may be a fitted
 // guest. Always start a strike on that actor's real hand, paw or eye.
+// A native shinobi uses the realm's own attack sockets. Expose its costume
+// to the projection layer without replacing the realm's hand solver.
+const draped = new WeakMap()
+export function dressForm(root, model) {
+  draped.set(root, model)
+  return () => {
+    if (draped.get(root) === model) draped.delete(root)
+  }
+}
+export const formActor = root => fitted.get(root) ?? draped.get(root)
 const fitted = new WeakMap()
 export function mount(root, model) {
   fitted.set(root, model)
@@ -45,6 +55,16 @@ export function locate(root, shot) {
   const model = mounted(root)
   if (!model) return false
   const { rig, size, focusZ, eye } = model
+  if (!rig.limbs.length) {
+    // Coordinates are in the 1.72 m bind figure's local space. Squash,
+    // stride and flight are inherited from the creature's moving root.
+    rig.head.localToWorld(shot.hand.set(-0.45, 0.76, 0.78))
+    rig.head.localToWorld(shot.off.set(0.45, 0.76, 0.78))
+    rig.head.localToWorld(shot.heel.set(-0.37, 0.12, 0.18))
+    rig.head.localToWorld(shot.toe.set(0.37, 0.12, 0.18))
+    shot.tip.copy(shot.hand)
+    shot.otherTip.copy(shot.off)
+  }
   for (const side of rig.limbs) {
     const target = side.s < 0 ? shot.hand : shot.off
     ;(side.held || side.hand || side.elbow).getWorldPosition(target)

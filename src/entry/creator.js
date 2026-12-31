@@ -101,8 +101,8 @@ const tabs = [
   },
   {
     id: 'extras',
-    name: 'Extras',
-    view: 'face',
+    name: 'Accessories',
+    view: 'extras',
     icon: 'M12 2l3 7 7 .5-5.5 4.5 2 7.5L12 17.5 5.5 21.5l2-7.5L2 9.5 9 9z',
     parts: ['extra', 'extraColor'],
   },
@@ -116,6 +116,10 @@ const crops = {
   mouth: [396, 600, 232, 180],
   mark: [110, 60, 804, 720],
 }
+// These two cuts already use an explicit fringe for their default style.
+// Present the actual option only once, preserving the original save value.
+const defaultFringe = { bob: 'blunt', windswept: 'swept' }
+const samples = new Set(['style', 'fringe', 'extra', 'topStyle', 'bottomStyle'])
 // Fringe and the length sliders shape the generated cuts only.
 const needsCut = new Set(['fringe', 'hairLength', 'hairVolume'])
 const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
@@ -128,37 +132,43 @@ export function openCreator(id, back, saved = () => {}) {
   let stage
   const before = Object.fromEntries(slots.map((s) => [s.id, readLook(s.id)]))
   const history = { male: [], female: [] }
+  const future = { male: [], female: [] }
   const dialog = (screen = document.createElement('dialog'))
   dialog.id = 'creator'
   dialog.setAttribute('aria-labelledby', 'creator-title')
   dialog.innerHTML = `<canvas aria-label="Traveler preview. Drag to turn."></canvas>
     <p class="status" role="status">Preparing the mirror…</p>
-    <header><small>Create your traveler</small><h2 id="creator-title"></h2>
+    <div class="fit-area" aria-hidden="true"></div>
+    <header><small>Traveler studio</small><h2 id="creator-title"></h2>
       <div class="who" role="group" aria-label="Traveler">${slots
         .map((s) => `<button type="button" data-slot="${s.id}">${s.name}</button>`)
         .join('')}</div></header>
     <nav role="tablist" aria-label="Parts" aria-orientation="vertical">${tabs
       .map(
         (t) =>
-          `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-controls="creator-panel">${icon(t.icon)}<span>${t.name}</span></button>`,
+          `<button type="button" role="tab" id="tab-${t.id}" data-tab="${t.id}" aria-label="${t.name}" title="${t.name}" aria-controls="creator-panel">${icon(t.icon)}<span>${t.name}</span></button>`,
       )
       .join('')}</nav>
+    <div class="chapter"><h3></h3><div>
+      <button type="button" data-act="undo" title="Undo" aria-label="Undo">${icon('M8 4L3 9l5 5M4 9h10a6 6 0 010 12h-3')}</button>
+      <button type="button" data-act="redo" title="Redo" aria-label="Redo">${icon('M16 4l5 5-5 5M20 9H10a6 6 0 000 12h3')}</button></div></div>
     <section id="creator-panel" role="tabpanel" tabindex="-1"></section>
     <div class="turn" role="group" aria-label="Preview">
       <button type="button" data-turn="-0.6" aria-label="Turn left">${icon('M9 5L4 10l5 5M4 10h9a7 7 0 017 7v2')}</button>
       ${['idle', 'walk', 'run'].map((p) => `<button type="button" data-pose="${p}" aria-pressed="${p === 'idle'}">${p[0].toUpperCase() + p.slice(1)}</button>`).join('')}
       <button type="button" data-turn="0.6" aria-label="Turn right">${icon('M15 5l5 5-5 5M20 10h-9a7 7 0 00-7 7v2')}</button>
+      <button type="button" data-act="center" title="Reset view" aria-label="Reset view">${icon('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M15 12a3 3 0 11-6 0 3 3 0 016 0z')}</button>
     </div>
     <footer>
-      <button type="button" data-act="undo">Undo</button>
-      <button type="button" data-act="shuffle">Randomize</button>
-      <button type="button" data-act="reset">Reset</button>
+      <button type="button" data-act="shuffle" title="Randomize" aria-label="Randomize">${icon('M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4')}<span>Randomize</span></button>
+      <button type="button" data-act="reset" title="Reset look" aria-label="Reset">${icon('M3 4v6h6M3 10a9 9 0 119 11 9 9 0 01-8-5')}<span>Reset</span></button>
       <span></span>
       <button type="button" data-act="cancel">Cancel</button>
       <button type="button" class="done" data-act="done">Save look</button>
     </footer>`
   const $ = (q) => dialog.querySelector(q)
   const panel = $('section')
+  const area = $('.fit-area')
 
   // Coalesce slider input to one rebuild per frame. Storage is written on save.
   let queued
@@ -170,6 +180,7 @@ export function openCreator(id, back, saved = () => {}) {
   }
   function put(change, group) {
     const list = history[slot.id]
+    future[slot.id].length = 0
     // One drag is one undo step.
     if (!group || list.group !== group) {
       list.push({ ...readLook(slot.id), ...queued })
@@ -182,8 +193,9 @@ export function openCreator(id, back, saved = () => {}) {
   }
 
   function tile(name, option) {
-    const media =
-      crops[name] || name === 'style' ? '<canvas width="144" height="128"></canvas>' : ''
+    const media = name === 'extra' && option.value === 'none'
+      ? '<i class="remove">' + icon('M21 12a9 9 0 11-18 0 9 9 0 0118 0zM6 18 18 6') + '</i>'
+      : crops[name] || samples.has(name) ? '<canvas width="216" height="176" aria-hidden="true"></canvas>' : ''
     return `<label class="tile${media ? '' : ' words'}"><input type="radio" name="look-${name}" value="${option.value}">${media}<span>${option.name}</span></label>`
   }
   const swatches = (name) =>
@@ -196,6 +208,7 @@ export function openCreator(id, back, saved = () => {}) {
         '',
       )}<label class="any" title="Any colour"><input type="color" data-any="${name}" aria-label="${choices[name].label}: any colour"><i></i></label>`
   function build() {
+    $('.chapter h3').textContent = tab.name
     panel.setAttribute('aria-labelledby', 'tab-' + tab.id)
     panel.innerHTML = tab.parts
       .map((name) => {
@@ -218,14 +231,16 @@ export function openCreator(id, back, saved = () => {}) {
   function thumbnails() {
     const look = readLook(slot.id)
     cancelAnimationFrame(drawing)
-    stage?.thumbnails(
-      tab.id !== 'hair'
-        ? []
-        : [...panel.querySelectorAll('[data-part="style"] .tile')].map((label) => ({
-            look: { ...look, style: label.firstChild.value },
-            sheet: label.querySelector('canvas'),
-          })),
-    )
+    const previews = []
+    for (const part of tab.parts) {
+      if (!samples.has(part) || (part === 'fringe' && ['original', 'crest', 'shaved'].includes(look.style))) continue
+      for (const sheet of panel.querySelectorAll(`[data-part="${part}"] canvas`)) {
+        const value = sheet.parentNode.firstChild.value
+        if (part === 'fringe' && defaultFringe[look.style] && value === 'natural') continue
+        previews.push({ slot: slot.id, part, sheet, look: { ...look, [part]: value } })
+      }
+    }
+    stage?.thumbnails(previews)
     const jobs = tab.parts.flatMap((name) =>
       crops[name]
         ? [...panel.querySelectorAll(`[data-part="${name}"] .tile`)].map((label) => [name, label])
@@ -255,7 +270,12 @@ export function openCreator(id, back, saved = () => {}) {
   function sync(look = readLook(slot.id)) {
     for (const part of panel.querySelectorAll('[data-part]')) {
       const name = part.dataset.part
-      const value = look[name]
+      const fringe = name === 'fringe' && defaultFringe[look.style]
+      if (name === 'fringe') {
+        const natural = part.querySelector('[value="natural"]')
+        natural.parentNode.hidden = natural.disabled = !!fringe
+      }
+      const value = fringe && look.fringe === 'natural' ? fringe : look[name]
       if (sliders[name]) {
         const input = part.querySelector('input')
         input.value = Math.round(value * 100)
@@ -280,8 +300,10 @@ export function openCreator(id, back, saved = () => {}) {
       part.hidden = off
     }
     $('[data-act="undo"]').disabled = !history[slot.id].length
+    $('[data-act="redo"]').disabled = !future[slot.id].length
   }
   function choose(next, focus) {
+    flush()
     tab = next
     for (const button of dialog.querySelectorAll('[role=tab]')) {
       const on = button.dataset.tab === tab.id
@@ -295,13 +317,13 @@ export function openCreator(id, back, saved = () => {}) {
   async function wear(next) {
     flush()
     slot = next
-    dialog.className = slot.id
+    dialog.dataset.traveler = slot.id
+    shown = readLook(slot.id)
     $('h2').textContent = slot.name
     for (const button of dialog.querySelectorAll('[data-slot]'))
       button.setAttribute('aria-pressed', button.dataset.slot === slot.id)
     build()
-    await stage?.show(slot.id)
-    thumbnails()
+    if (stage) await stage.show(slot.id)
   }
 
   panel.oninput = ({ target }) => {
@@ -331,10 +353,15 @@ export function openCreator(id, back, saved = () => {}) {
         b.setAttribute('aria-pressed', b === button)
     } else if (act === 'shuffle') put(randomLook())
     else if (act === 'reset') put({ ...original })
-    else if (act === 'undo') {
+    else if (act === 'center') stage?.center()
+    else if (act === 'undo' || act === 'redo') {
+      const [from, to] = act === 'undo' ? [history, future] : [future, history]
+      const last = from[slot.id].pop()
+      if (!last) return
+      to[slot.id].push({ ...readLook(slot.id), ...queued })
+      history[slot.id].group = undefined
       queued = undefined
-      const last = history[slot.id].pop()
-      if (last) setLook(slot.id, cleanLook(last), false)
+      setLook(slot.id, cleanLook(last), false)
       sync()
     } else if (act === 'cancel') cancel()
     else if (act === 'done') {
@@ -358,20 +385,25 @@ export function openCreator(id, back, saved = () => {}) {
   // Movement and shortcut keys belong to the creator while it is open.
   dialog.onkeydown = (event) => {
     event.stopPropagation()
-    if ((event.metaKey || event.ctrlKey) && event.key === 'z') $('[data-act="undo"]').click()
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault()
+      $(event.shiftKey ? '[data-act=redo]' : '[data-act=undo]').click()
+    }
   }
   dialog.oncancel = (event) => {
     event.preventDefault()
     cancel()
   }
-  // Skin, hair and iris colours repaint the option tiles.
+  // Keep existing tiles while the renderer updates their material and shape.
   let shown = readLook(slot.id)
   const unlisten = onLook((changed, look) => {
     if (changed !== slot.id) return
-    if (
-      ['skin', 'hair', 'iris', 'irisRight', 'browColor', 'fringe'].some((k) => shown[k] !== look[k])
-    )
-      thumbnails()
+    // Selecting an attachment doesn't invalidate every other model.
+    const inputs = tab.id === 'extras' ? ['extraColor'] :
+      tab.id === 'outfit' ? ['top', 'bottom', 'accent'] :
+      tab.id === 'hair' ? ['skin', 'style', 'fringe', 'hair', 'tips', 'hairLength', 'hairVolume'] :
+      ['skin', 'iris', 'irisRight', 'browColor', 'lips', 'markColor']
+    if (inputs.some((k) => shown[k] !== look[k])) thumbnails()
     shown = look
   })
   dialog.onclose = () => {
@@ -390,8 +422,7 @@ export function openCreator(id, back, saved = () => {}) {
   import('./creator-stage.js')
     .then(({ creatorStage }) =>
       creatorStage($('canvas'), {
-        // Share of the width covered by the option panel on wide screens.
-        gap: () => (innerWidth > 760 ? (panel.offsetWidth + 24) / innerWidth : 0),
+        workshop: () => area.getBoundingClientRect(),
       }),
     )
     .then(async (ready) => {

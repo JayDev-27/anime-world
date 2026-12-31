@@ -1,7 +1,6 @@
 import { cellKey } from './arch.js'
 import * as T from 'three/webgpu'
-import { unlitSurface } from '../../../render/materials.js'
-import { Plant, cut, golden, broadleaf } from '../../black-clover/maps/trees.js'
+import { Plant, cut, golden, broadleaf, pine } from '../../black-clover/maps/trees.js'
 import { foliage } from '../../black-clover/maps/surface-nodes.js'
 import { random } from '../../../shared/terrain-math.js'
 import { backdrop, blocked, districts, gates, ground, hill, prison, south, wall } from './plan.js'
@@ -10,11 +9,9 @@ const { cos, sin, hypot, PI, max, min } = Math
 const V = (x, y, z) => new T.Vector3(x, y, z)
 
 const sakuraBark = new T.Color(0x4a3931)
-const pineBark = new T.Color(0x563f30)
 const bambooCulm = new T.Color(0x5e8a4a)
 
 const sakuraTones = [0xf7c6d8, 0xf2a5c1, 0xffe4ee, 0xe88cad].map((c) => new T.Color(c))
-const pineTones = [0x1b3c28, 0x2c5637, 0x45744a].map((c) => new T.Color(c))
 const bambooTones = [0x4c7c39, 0x6ea04b, 0x8dbd62].map((c) => new T.Color(c))
 
 function pickTone(palette, t) {
@@ -53,7 +50,7 @@ function buildSakura(seed, detail = 1) {
   plant.limb(trunk, 0.44, 0.16, detail ? 7 : 5, detail ? 6 : 4, sakuraBark, { flare: 0.7 })
 
   const tips = []
-  const boughs = detail ? 6 : 4
+  const boughs = 6
   for (let i = 0; i < boughs; i++) {
     const a = (i / boughs) * PI * 2 + (rng() - 0.5) * 0.45
     const t0 = 0.55 + (i % 2) * 0.25
@@ -63,11 +60,11 @@ function buildSakura(seed, detail = 1) {
     const d = V(cos(a) * spread, rise, sin(a) * spread)
     const mid = start.clone().addScaledVector(d, 0.5).add(V(0, 0.65, 0))
     const end = start.clone().add(d)
-    plant.limb([start, mid, end], 0.19, 0.06, detail ? 5 : 4, detail ? 4 : 3, sakuraBark)
+    plant.limb([start, mid, end], 0.19, 0.06, detail ? 5 : 4, detail ? 4 : 2, sakuraBark)
     tips.push(end)
 
     // Secondary forked drooping branchlets carrying rich blossom clouds
-    const forks = detail ? 3 : 2
+    const forks = 3
     for (let f = 0; f < forks; f++) {
       const fa = a + (f - (forks - 1) / 2) * 0.78 + (rng() - 0.5) * 0.3
       const fl = 1.7 + rng() * 1.3
@@ -79,106 +76,35 @@ function buildSakura(seed, detail = 1) {
     }
   }
 
-  // Layer airy sunlit pink blossom sprays around every branch tip
-  const spraysPerTip = detail ? 26 : 16
+  // Both distances share every fork and twig. The folded sprays start on
+  // the wood, so looking up through the blossoms never reveals loose cards.
   for (const tip of tips) {
-    const rad = detail ? 2.15 : 2.1
-    for (let i = 0; i < spraysPerTip; i++) {
-      const y = 1 - (2 * (i + 0.5)) / spraysPerTip
+    for (let i = 0; i < 8; i++) {
+      const y = 1 - (2 * (i + 0.5)) / 8
       const a = i * golden + tip.x * 0.7
-      const q = Math.sqrt(max(0, 1 - y * y))
+      const q = Math.sqrt(1 - y * y)
       const d = V(cos(a) * q, y * 0.7, sin(a) * q).normalize()
-      const at = tip.clone().addScaledVector(d, rad * (0.35 + 0.65 * rng() ** 0.7))
-      const col = pickTone(sakuraTones, 0.25 + 0.55 * (y * 0.5 + 0.5) + 0.25 * (rng() - 0.5))
-      const long = (detail ? 1.02 : 1.18) * (0.78 + 0.42 * rng())
-      plant.spray(
-        at,
-        bend(d, 0.65 + 0.5 * rng(), rng() * PI * 2),
-        V(0, 1, 0),
-        long,
-        long * 1.08,
-        d.clone().add(V(0, 0.45, 0)).normalize(),
-        col,
-        cut.broad,
-        { fold: 0.26, droop: 0.26, fine: true },
-      )
-    }
-  }
-  return plant.build()
-}
-
-/** Pure-3D sculpted Japanese black pine (kuromatsu) with lush tiered horizontal needle pads. */
-function buildPine(seed, detail = 1) {
-  const plant = new Plant()
-  const rng = random(seed)
-  const tall = 10.5 + rng() * 3.5
-  const driftX = (rng() - 0.5) * 1.6
-  const driftZ = (rng() - 0.5) * 1.6
-  const trunk = [
-    V(0, -0.5, 0),
-    V(driftX * 0.35, tall * 0.28, -driftZ * 0.2),
-    V(-driftX * 0.25, tall * 0.58, driftZ * 0.4),
-    V(driftX * 0.4, tall * 0.88, driftZ * 0.2),
-    V(driftX * 0.2, tall, 0),
-  ]
-  const spine = new T.CatmullRomCurve3(trunk)
-  plant.limb(trunk, 0.48, 0.1, detail ? 6 : 5, detail ? 6 : 4, pineBark, { flare: 0.65 })
-
-  const tiers = detail ? 9 : 6
-  for (let t = 0; t < tiers; t++) {
-    const frac = 0.28 + (t / (tiers - 1)) * 0.7
-    const start = spine.getPoint(frac)
-    const limbsPerTier = detail ? 2 : 1
-    for (let l = 0; l < limbsPerTier; l++) {
-      const reach = (4.8 - (t / tiers) * 2.5) * (0.85 + rng() * 0.35)
-      const a = t * golden + l * PI * 0.92 + rng() * 0.45
-      const end = start.clone().add(V(cos(a) * reach, -0.25 + rng() * 0.65, sin(a) * reach))
-      plant.limb(
-        [start, start.clone().lerp(end, 0.5).add(V(0, 0.28, 0)), end],
-        0.19 - t * 0.014,
-        0.045,
-        4,
-        3,
-        pineBark,
-      )
-      const sprays = detail ? 20 : 12
-      for (let i = 0; i < sprays; i++) {
-        const sa = i * golden + t + l * 1.3
-        const rad = (1.35 + (1 - t / tiers) * 1.45) * (0.3 + 0.7 * rng())
-        const at = end.clone().add(V(cos(sa) * rad, (rng() - 0.3) * 0.72, sin(sa) * rad))
-        const d = V(cos(sa), 0.12 + rng() * 0.3, sin(sa)).normalize()
-        const col = pickTone(pineTones, 0.18 + 0.68 * rng())
-        const long = (detail ? 1.25 : 1.45) * (0.82 + 0.42 * rng())
+      const end = tip.clone().addScaledVector(d, 0.85 + 0.68 * rng())
+      plant.limb([tip, end], 0.037, 0.012, 3, 1, sakuraBark)
+      const col = pickTone(sakuraTones, 0.54 + 0.28 * y + 0.25 * (rng() - 0.5))
+      const length = 1.04 + 0.4 * rng()
+      const normal = d.clone().add(V(0, 0.45, 0)).normalize()
+      for (const side of detail ? [0, -1, 1] : [0]) {
+        const along = side ? bend(d, 0.86, a + side * PI / 2) : d
+        const long = length * (detail ? 1 : 1.21)
         plant.spray(
-          at,
-          d,
+          side ? tip.clone().lerp(end, 0.68) : end,
+          along,
           V(0, 1, 0),
           long,
-          long * 1.15,
-          V(0, 1, 0).addScaledVector(d, 0.35).normalize(),
+          long * (detail ? 1.08 : 1.42),
+          normal,
           col,
-          cut.needle,
-          { fold: 0.22, droop: 0.16, fine: !!detail },
+          cut.broad,
+          { fold: 0.26, droop: 0.26, fine: !!detail },
         )
       }
     }
-  }
-  // Crown apex needle tuft
-  const top = spine.getPoint(1.0)
-  for (let i = 0; i < (detail ? 14 : 8); i++) {
-    const a = i * golden
-    const d = V(cos(a) * 0.85, 0.55, sin(a) * 0.85).normalize()
-    plant.spray(
-      top.clone().add(V(cos(a) * 0.45, 0.15 * rng(), sin(a) * 0.45)),
-      d,
-      V(0, 1, 0),
-      1.2,
-      1.15,
-      V(0, 1, 0),
-      pickTone(pineTones, 0.45 + 0.45 * rng()),
-      cut.needle,
-      { fold: 0.24, droop: 0.12, fine: !!detail },
-    )
   }
   return plant.build()
 }
@@ -201,9 +127,11 @@ function buildBamboo(seed) {
       V(bx + leanX, h, bz + leanZ),
     ]
     plant.limb(pts, 0.08, 0.035, 5, 4, bambooCulm, { kind: cut.solid })
+    const culm = new T.CatmullRomCurve3(pts)
     for (let s = 0; s < 5; s++) {
-      const tip = pts[2].clone().add(V((rng() - 0.5) * 1.2, -s * 0.55, (rng() - 0.5) * 1.2))
-      const d = V(cos(rng() * PI * 2), -0.15, sin(rng() * PI * 2)).normalize()
+      const tip = culm.getPoint(1 - s * 0.055)
+      const angle = a + s * golden
+      const d = V(cos(angle), -0.15, sin(angle)).normalize()
       plant.spray(
         tip,
         d,
@@ -220,16 +148,15 @@ function buildBamboo(seed) {
   return plant.build()
 }
 
-/** Place instanced pure-3D sakura, pine, bamboo groves & drifting sakura petals across Soul Society. */
+/** Place instanced pure-3D sakura, pine, and bamboo groves across Soul Society. */
 export function trees(scene, clock) {
   // Always keep alpha-cutout enabled so distant Rukongai & forest trees never render solid square quads.
   const leafMat = foliage(clock, true)
-  const leafMatFar = leafMat
 
   const sakuraHero = buildSakura(101, 1)
-  const sakuraFar = buildSakura(202, 0)
-  const pineHero = buildPine(303, 1)
-  const pineFar = buildPine(404, 0)
+  const sakuraFar = buildSakura(101, 0)
+  const pineHero = pine(61, 1)
+  const pineFar = pine(13, 2)
   const bambooGeo = buildBamboo(505)
 
   const placements = {
@@ -240,7 +167,6 @@ export function trees(scene, clock) {
     bamboo: [],
     oak: [],
   }
-  const petalCenters = []
 
   let seed = 23
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -257,7 +183,6 @@ export function trees(scene, clock) {
     const z = prison.z + sin(a) * r
     if (!blocked(x, z, 1.8)) {
       push(placements.sakuraHero, x, z, 1.15 + rnd() * 0.45)
-      if (i % 2 === 0) petalCenters.push([x, ground(x, z) + 5.5, z])
     }
   }
 
@@ -271,7 +196,6 @@ export function trees(scene, clock) {
   ]) {
     if (!blocked(x, z, 1.4)) {
       push(placements.sakuraHero, x, z, s)
-      petalCenters.push([x, 5.5, z])
     }
   }
   for (const [x, z, s] of [
@@ -304,7 +228,6 @@ export function trees(scene, clock) {
         const z = sin(g.a) * r + cos(g.a) * side * 16.5
         if (!blocked(x, z, 2.2) && hypot(x, z) > hill.r + 18) {
           push(placements.sakuraHero, x, z, 0.95 + rnd() * 0.25)
-          if (r < 260) petalCenters.push([x, 5.2, z])
         }
       }
     }
@@ -343,7 +266,6 @@ export function trees(scene, clock) {
   const verge = { pineHero: [], sakuraHero: [] }
   for (const { x, z, kind, scale, yaw } of south.trees) {
     push(verge[kind] ?? placements[kind], x, z, scale, yaw)
-    if (kind === 'sakuraHero') petalCenters.push([x, ground(x, z) + 5.2 * scale, z])
   }
 
   const meshes = []
@@ -362,9 +284,9 @@ export function trees(scene, clock) {
       im.setMatrixAt(idx, dummy.matrix)
     })
     im.instanceMatrix.needsUpdate = true
-    im.computeBoundingSphere()
     im.computeBoundingBox()
     im.boundingBox.expandByScalar(1) // Allow wind displacement beyond the resting crown.
+    im.boundingSphere = im.boundingBox.getBoundingSphere(new T.Sphere())
     scene.add(im)
     meshes.push(im)
     return im
@@ -376,93 +298,46 @@ export function trees(scene, clock) {
   }
 
   addBatch('Sakura trees', sakuraHero, placements.sakuraHero, leafMat, true)
-  addBatch('Rukongai sakura', sakuraFar, placements.sakuraFar, leafMatFar, false)
+  addBatch('Rukongai sakura', sakuraFar, placements.sakuraFar, leafMat, false)
   addBatch('Black pines', pineHero, placements.pineHero, leafMat, true)
-  addBatch('Outer pines', pineFar, placements.pineFar, leafMatFar, false)
-  const oak = broadleaf('oak', 653, 2, [0x315231, 0x719042, 0xbcd456])
-  addBatch('South road broadleaf', oak, placements.oak, leafMatFar, false)
+  addBatch('Outer pines', pineFar, placements.pineFar, leafMat, false)
+  const oak = (level) => broadleaf('oak', 653, level, [0x315231, 0x719042, 0xbcd456])
 
   // Keep each tree rooted at one matrix. Each cell has conservative bounds
-  // for both crowns, so the culler never tests a stale silhouette. The far
-  // shapes are already used by yard trees and need no extra allocations.
+  // for both crowns, so the culler never tests a stale silhouette.
   const rows = []
-  for (const [name, near, far] of [
-    ['pineHero', pineHero, pineFar],
-    ['sakuraHero', sakuraHero, sakuraFar],
+  for (const [name, list, near, far, cast] of [
+    ['pineHero', verge.pineHero, pineHero, pineFar, true],
+    ['sakuraHero', verge.sakuraHero, sakuraHero, sakuraFar, true],
+    ['broadleaf', placements.oak, oak(0), oak(2), false],
   ]) {
-    const groups = Map.groupBy(verge[name], (p) => cellKey(p.x, p.z, 96))
+    const groups = Map.groupBy(list, (p) => cellKey(p.x, p.z, 96))
     for (const group of groups.values()) {
-      const mesh = addCell('South road ' + name, near, group, leafMat, true)
+      const mesh = addCell('South road ' + name, near, group, leafMat, cast)
       const bounds = mesh.boundingBox.clone()
       mesh.geometry = far
       mesh.computeBoundingBox()
       mesh.boundingBox.expandByScalar(1).union(bounds)
       mesh.boundingSphere = mesh.boundingBox.getBoundingSphere(new T.Sphere())
       mesh.geometry = near
-      rows.push({ mesh, near, far })
+      rows.push({ mesh, near, far, range: cast ? 192 : 52 })
     }
   }
   addBatch('Bamboo groves', bambooGeo, placements.bamboo, leafMat, true)
 
-  // Gentle instanced drifting sakura petals in the breeze
-  const petalCount = min(420, petalCenters.length * 14)
-  let petalMesh = null
-  const petalData = []
-  if (petalCount > 0) {
-    const pGeo = new T.PlaneGeometry(0.18, 0.12)
-    const pMat = unlitSurface({
-      color: 0xffd2e3,
-      side: T.DoubleSide,
-      transparent: true,
-      opacity: 0.9,
-      depthWrite: false,
-    })
-    petalMesh = new T.InstancedMesh(pGeo, pMat, petalCount)
-    petalMesh.name = 'Drifting sakura petals'
-    for (let i = 0; i < petalCount; i++) {
-      const c = petalCenters[i % petalCenters.length]
-      petalData.push({
-        cx: c[0],
-        cy: c[1],
-        cz: c[2],
-        ox: (rnd() - 0.5) * 26,
-        oy: rnd() * 7,
-        oz: (rnd() - 0.5) * 26,
-        spd: 0.35 + rnd() * 0.45,
-        phase: rnd() * PI * 2,
-      })
-    }
-    scene.add(petalMesh)
-    meshes.push(petalMesh)
-  }
-
   return {
     meshes,
-    trees: meshes.filter((object) => object !== petalMesh),
-    step(t, eye) {
+    trees: meshes,
+    step(_t, eye) {
       if (eye) {
-        for (const { mesh, near, far } of rows) {
+        for (const { mesh, near, far, range } of rows) {
           const distance = mesh.boundingBox.distanceToPoint(eye)
           // A return trip switches back before the camera reaches the
           // detailed row. The 32 m gap keeps a hovering lens stable.
-          if (distance > 224) mesh.geometry = far
-          else if (distance < 192) mesh.geometry = near
+          if (distance > range + 32) mesh.geometry = far
+          else if (distance < range) mesh.geometry = near
         }
       }
-      if (!petalMesh) return
-      for (let i = 0; i < petalData.length; i++) {
-        const p = petalData[i]
-        const fall = (t * p.spd + p.phase) % 7.5
-        const x = p.cx + p.ox + sin(t * 0.7 + p.phase) * 2.2 + fall * 0.55
-        const y = max(0.3, p.cy + p.oy - fall)
-        const z = p.cz + p.oz + cos(t * 0.6 + p.phase) * 2.0
-        dummy.position.set(x, y, z)
-        dummy.rotation.set(t * 1.6 + p.phase, t * 2.1, p.phase)
-        dummy.scale.setScalar(1)
-        dummy.updateMatrix()
-        petalMesh.setMatrixAt(i, dummy.matrix)
-      }
-      petalMesh.instanceMatrix.needsUpdate = true
     },
   }
 }

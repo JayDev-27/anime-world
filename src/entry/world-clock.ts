@@ -2,6 +2,7 @@ import {
   clockText,
   dayMinutes,
   dragMinutes,
+  forwardMinutes,
   handMinute,
   maxWait,
   pickMinutes,
@@ -10,6 +11,7 @@ import {
 } from '../shared/clock.js'
 import { onRealmExit } from '../shared/realm-life.js'
 import { preferences } from './settings.js'
+import { panorama } from './clock-panorama.ts'
 import './world-clock.css'
 
 type Clock = ReturnType<typeof worldTime>
@@ -47,27 +49,25 @@ function face(now: number) {
         : `<text x="${Math.sin(a) * 158}" y="${-Math.cos(a) * 158 + 6}">${String(hour).padStart(2, '0')}</text>`
     return `<path transform="rotate(${degree})" d="M0 -184v${i % 4 ? 5 : 13}" stroke="${i % 4 ? '#c1cae0' : '#ffe3a6'}" stroke-width="${i % 4 ? 1 : 2}"/>${label}`
   }).join('')
-  const stars = Array.from(
-    { length: 46 },
-    (_, i) =>
-      `<circle cx="${Math.sin(182.6 * i) * 118}" cy="${-18 - ((i * 31) % 113)}" r="${i % 5 ? 0.9 : 1.65}"/>`,
-  ).join('')
   const rays = Array.from(
     { length: 8 },
     (_, i) => `<path d="M0 -10v-4" transform="rotate(${45 * i})"/>`,
   ).join('')
   return `<svg viewBox="-230 -230 460 460" aria-hidden="true">
   <defs>
-    <linearGradient id="wc-air" x2="0" y2="1">
-      <stop stop-color="var(--wc-top)"/><stop offset=".61" stop-color="var(--wc-horizon)"/>
-      <stop offset="1" stop-color="var(--wc-depth)"/>
+    <linearGradient id="wc-brass" x1=".1" y1=".15" x2=".79" y2=".94">
+      <stop stop-color="#8a6336"/><stop offset=".1" stop-color="#fff4d2"/>
+      <stop offset=".31" stop-color="#daa854"/><stop offset=".54" stop-color="#835937"/>
+      <stop offset=".76" stop-color="#fae4b5"/><stop offset=".9" stop-color="#daa962"/><stop offset="1" stop-color="#916038"/>
     </linearGradient>
-    <radialGradient id="wc-halo">
-      <stop stop-color="#fff5cd" stop-opacity=".85"/><stop offset="1" stop-color="#ffdfa1" stop-opacity="0"/>
+    <radialGradient id="wc-enamel"><stop stop-color="#112238"/><stop offset=".67" stop-color="#0d1827"/>
+      <stop offset=".8" stop-color="#1b3448"/><stop offset=".94" stop-color="#0d1d2e"/><stop offset="1" stop-color="#070e1c"/>
     </radialGradient>
-    <clipPath id="wc-view"><circle r="133"/></clipPath>
   </defs>
-  <circle r="200" fill="#101b34" fill-opacity=".87" stroke="#daca9c"/>
+  <circle r="201" fill="url(#wc-enamel)" stroke="url(#wc-brass)" stroke-width="5"/>
+  <circle r="198" fill="none" stroke="#000919" stroke-width="2"/>
+  <circle r="194" fill="none" stroke="#d3ad76" stroke-width="3" stroke-dasharray=".5 1.95" opacity=".47"/>
+  <circle r="136" fill="url(#wc-brass)" stroke="#071222" stroke-width="2"/>
   <g stroke="#cab786" fill="none">
     <circle r="189"/><circle r="140" opacity=".6"/>
     <path d="M-208 -20A209 209 0 0 1 -20 -208 M20 -208A209 209 0 0 1 208 -20 M208 20A209 209 0 0 1 20 208 M-20 208A209 209 0 0 1 -208 20" opacity=".6"/>
@@ -78,18 +78,7 @@ function face(now: number) {
       <path d="M226 2h-29m24 5h-17m12 5h-8m13-14a9 9 0 0 0-18 0" stroke="#ffa37e" fill="#ffa37e"/>
     </g>
   </g>
-  <g clip-path="url(#wc-view)">
-    <circle r="133" fill="url(#wc-air)"/>
-    <g fill="#fff9e3" opacity="var(--wc-stars)">${stars}</g>
-    <g data-lamp fill="#fff7da"><circle r="64" fill="url(#wc-halo)"/><circle r="16"/><path d="M3 -16a16 16 0 1 0 12 22Q-5 4 3 -16"/></g>
-    <path fill="#fffbef" opacity=".32" d="M-125-66h20q16-13 32-6t22 5h40l-43 4h-56ZM28-30h20q13-7 22-4 20-12 32-4h28v10H49ZM-140-24h35l15-4h9l22 4h40l-58 4h-63Z"/>
-    <path fill="var(--wc-ranges)" d="M-150 0l34-19 45 38 42-27 23 18L49-42l9-6 52 49 46-27V57H-144Z"/>
-    <path fill="#fff4ec" opacity=".59" d="M26-18l23-24 9-6 25 24-25-15 10 16-11-8-5 12-1-13Z"/>
-    <path fill="var(--wc-depth)" opacity=".85" d="M-145-32l56 30 30 8 41 20L5 16l15 6 63-29 33 2 46-23V46H-144Z"/>
-    <path fill="#ffe6ae" opacity=".52" d="M-70 47H60l-83 4h61l-14 3H4l18 4h-53l19-4h-39l45-4Z"/>
-    <path fill="#101f38" d="M-145-3l54 26 31 6 50 19-57 17 82 22L-145 105ZM160 10l-24-8-34 8-18 16-36 8-28 12 41 5 8 9-66 10-30 11 24 15-98 4v72h270Z"/>
-    <path fill="#101f38" d="M-110 32l6-61 8 53h-20l13-39 14 40ZM-99 38l10-44 11 44H-99ZM66 52l10-63 11 61h-18l8-38 13 35ZM94 41l12-75 15 74Z"/>
-  </g>
+  ${panorama()}
   <circle r="133" stroke="#fae0a1" stroke-width="2" fill="none"/>
   <g text-anchor="middle" fill="#ffedc7" font-size="17" font-weight="700">${marks}</g>
   <g fill="none" transform="${rotation(now)}" stroke-linecap="round">
@@ -98,12 +87,14 @@ function face(now: number) {
     <path d="M0-186l-6-9 6-9 6 9Z" fill="#96ffed" stroke="#07293e" stroke-width="2"/>
   </g>
   <g data-needle stroke-linejoin="round" pointer-events="visiblePainted">
-    <path d="M0 29l-7-26 7-139 7 139Z" stroke="#142039" stroke-width="4" fill="#ffe3a1"/>
-    <path d="M0 19V-114l4 116Z" fill="#99704b"/>
+    <path d="M0 39l-6-35 6-144 6 144Z" stroke="#0e2134" stroke-width="3" fill="#ffe6af"/>
+    <path d="M0 34V-129L4 3Z" fill="#ad763c"/>
     <path d="M0-175l-13-20 13-19 13 19Z" stroke="#172945" stroke-width="3" fill="#ffe3a1"/>
-    <circle cy="-195" r="5" fill="#4f472c"/>
+    <path d="M0-211V-179L10-195Z" fill="#a67943"/>
+    <circle cy="-195" r="5.5" fill="#163049"/><circle cy="-195" r="2.5" fill="#9cf0de"/>
   </g>
-  <circle r="12" fill="#1b2942" stroke="#fadd95" stroke-width="3"/><circle r="5" fill="#ffeac3"/>
+  <circle r="12" fill="#0a1e2b" stroke="url(#wc-brass)" stroke-width="3.5"/>
+  <circle r="7" fill="url(#wc-brass)"/><circle r="4" fill="#63cdc9"/><circle r="1.8" cx="-1.1" cy="-1.1" fill="#ecffff"/>
 </svg>`
 }
 
@@ -146,6 +137,8 @@ export function openWorldClock(onCancel: () => void) {
   const dialog = document.createElement('dialog')
   panel = dialog
   dialog.id = 'world-clock'
+  const steady = preferences.steady || matchMedia('(prefers-reduced-motion: reduce)').matches
+  dialog.classList.toggle('wc-steady', steady)
   dialog.setAttribute('aria-labelledby', 'wc-heading')
   dialog.innerHTML = `<button type="button" class="wc-close" aria-label="Cancel" title="Cancel (Esc)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
@@ -160,6 +153,11 @@ export function openWorldClock(onCancel: () => void) {
           <div><span>Wait until</span><b data-time></b></div>
         </div>
         <p data-phase></p>
+        <div class="wc-presets" role="group" aria-label="Next time of day">
+          ${['Dawn', 'Noon', 'Dusk', 'Midnight'].map((name, i) =>
+            `<button data-hour="${(i + 1) * 6 % 24}" title="Next ${name.toLowerCase()} · ${clockText((i+1)*360)}">${name}</button>`,
+          ).join('')}
+        </div>
         <div class="wc-nudge">
           <button data-step="-15" aria-label="Subtract 15 minutes">−15 min</button>
           <button data-step="15" aria-label="Add 15 minutes">+15 min</button>
@@ -177,9 +175,14 @@ export function openWorldClock(onCancel: () => void) {
   const dial = get('.wc-dial')
   const confirm = get<HTMLButtonElement>('[data-confirm]')
   const steps = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-step]'))
-  const hand = get('[data-needle]'),
-    lamp = get('[data-lamp]')
-  function update(minutes: number) {
+  const hand = get('[data-needle]')
+  const sun = get('[data-sun]')
+  const moon = get('[data-moon]')
+  const glint = get('[data-glint]')
+  const presets = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-hour]'))
+  let animation = 0
+  let painted = 0
+  function update(minutes: number, glide = false) {
     wait = Math.min(maxWait, Math.max(0, minutes))
     const end = now + wait
     const minute = end % dayMinutes
@@ -199,7 +202,28 @@ export function openWorldClock(onCancel: () => void) {
       const by = Number(button.dataset.step)
       button.disabled = by < 0 ? !wait : by === dayMinutes ? wait + by > maxWait : wait === maxWait
     }
-    hand.setAttribute('transform', rotation(minute))
+    for (const button of presets)
+      button.setAttribute('aria-pressed', String(Number(button.dataset.hour) * 60 === minute))
+    cancelAnimationFrame(animation)
+    if (!glide || steady) return paint(wait)
+    const start = performance.now()
+    const from = painted
+    const duration = Math.min(620, 150 + Math.abs(wait - from) * 0.49)
+    // Keep a continuous angle across midnight. A full extra day has to
+    // move the hand even though it ends up on the same number.
+    function sweep(t: number) {
+      if (!dialog.open) return
+      const x = Math.min(1, Math.max(0, t - start) / duration)
+      paint(from + (wait - from) * (1 - (1 - x) ** 3))
+      if (x < 1) animation = requestAnimationFrame(sweep)
+    }
+    animation = requestAnimationFrame(sweep)
+  }
+  function paint(wait: number) {
+    painted = wait
+    const h = ((now + wait) % dayMinutes) / 60
+    const phase = sunlight(h)
+    hand.setAttribute('transform', rotation(now + wait))
     get('[data-sweep]').setAttribute('stroke-dasharray', Math.min(wait, dayMinutes) + ' 1441')
     get('[data-extra]').setAttribute('stroke-dasharray', Math.max(0, wait - dayMinutes) + ' 1441')
     const { night, glow, elevation } = phase
@@ -210,17 +234,17 @@ export function openWorldClock(onCancel: () => void) {
     dial.style.setProperty('--wc-depth', tone('#3888a4', '#874569', '#16264a'))
     dial.style.setProperty('--wc-ranges', tone('#81aec9', '#ba736c', '#415884'))
     dial.style.setProperty('--wc-stars', String(night))
-    const moon = night > 0.7
-    lamp.setAttribute(
-      'transform',
-      `translate(${Math.sin(((h - 12) * Math.PI) / 12) * (moon ? -1 : 1) * 85} ${-Math.abs(elevation) * 68 - 14})`,
-    )
-    lamp.lastElementChild!.setAttribute('display', moon ? 'inline' : 'none')
-    lamp.children[1].setAttribute('display', moon ? 'none' : 'inline')
+    const x = Math.sin(((h - 12) * Math.PI) / 12) * 97
+    sun.setAttribute('transform', `translate(${x} ${-elevation * 58 - 27})`)
+    moon.setAttribute('transform', `translate(${-x} ${elevation * 58 - 27})`)
+    sun.setAttribute('opacity', String(1 - night))
+    moon.setAttribute('opacity', String(night))
+    glint.setAttribute('transform', `translate(${x * (1 - 2 * night)} 0)`)
   }
   function close(accept = false) {
     if (!dialog.open) return
     if (accept && !wait) return
+    cancelAnimationFrame(animation)
     window.removeEventListener('keydown', key, true)
     dialog.close()
     dialog.remove()
@@ -229,13 +253,7 @@ export function openWorldClock(onCancel: () => void) {
       onCancel()
       return
     }
-    if (
-      clock?.wait(
-        wait,
-        preferences.steady || matchMedia('(prefers-reduced-motion: reduce)').matches,
-      )
-    )
-      showPassage(clock)
+    if (clock?.wait(wait, steady)) showPassage(clock)
   }
   function key(e: KeyboardEvent) {
     e.stopImmediatePropagation()
@@ -258,7 +276,7 @@ export function openWorldClock(onCancel: () => void) {
     }
     if (e.key in offsets) {
       e.preventDefault()
-      update(wait + offsets[e.key])
+      update(wait + offsets[e.key], !e.repeat)
     } else if (e.key === 'Enter') {
       e.preventDefault()
       if (!e.repeat) close(true)
@@ -288,14 +306,22 @@ export function openWorldClock(onCancel: () => void) {
     if (e.button !== 0 || !e.isPrimary) return
     e.preventDefault()
     dial.focus({ preventScroll: true })
+    cancelAnimationFrame(animation)
+    paint(wait)
+    // A key or preset can have moved the selected hour ahead of the
+    // animated hand. Resolve the grip against both faces before capturing.
+    const grip = (e.target instanceof Element && !!e.target.closest('[data-needle]')) ||
+      !!document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-needle]')
     dial.setPointerCapture(e.pointerId)
     last = undefined
-    pick(e, e.target instanceof Element && !!e.target.closest('[data-needle]'))
+    pick(e, grip)
   }
   dial.onpointermove = (e) => {
     if (dial.hasPointerCapture(e.pointerId)) pick(e)
   }
-  for (const button of steps) button.onclick = () => update(wait + Number(button.dataset.step))
+  for (const button of steps) button.onclick = () => update(wait + Number(button.dataset.step), true)
+  for (const button of presets) button.onclick = () =>
+    update(forwardMinutes(now, Number(button.dataset.hour) * 60) || dayMinutes, true)
   get('.wc-close').onclick = () => close()
   confirm.onclick = () => close(true)
   dialog.oncancel = (e) => {

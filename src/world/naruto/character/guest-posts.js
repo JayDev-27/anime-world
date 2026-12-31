@@ -29,4 +29,16 @@ export const guestPosts = [
     id: 'lee', design: 'rock-lee', site: 'field', x: -152.5, z: 27, yaw: 1.58,
     line: 'One more lap around the posts! If you make it here before I do, I’ll carry your pack back to the village.',
   },
+  {
+    id: 'obito', design: 'obito-uchiha', site: 'shrine', x: 167, z: -69, yaw: -1.08,
+    line: 'There used to be a shortcut behind this wall. I could take it in the dark, even with my goggles fogged up.',
+  },
+  {
+    id: 'kimimaro', design: 'kimimaro', site: 'dojo', x: -105, z: 35, yaw: 1.24,
+    line: 'Watch my feet this time. You’ll know which way the blade will turn before I move my wrist.',
+  },
+  {
+    id: 'kabuto', design: 'kabuto-yakushi', site: 'inn', x: 72, z: -20, yaw: 1.88,
+    line: 'You’ve been favoring your left side since the gate. Sit down for a moment and let me check that shoulder.',
+  },
 ]

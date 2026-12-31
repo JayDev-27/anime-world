@@ -11,8 +11,9 @@ import { ownCast, playAs } from '../../../shared/wayfarer.js'
 import { tempest } from './tempest.js'
 import { performer } from './ensemble.js'
 import { cast, shinobi } from './shinobi.js'
-import { duration, transformation } from './roster.js'
-import { glyphs, recover, rename, skill } from '../../../entry/skills.js'
+import { formsFor } from '../../../shared/combat/awakenings.js'
+import { skill } from '../../../entry/skills.js'
+import { controlGuide } from '../../../entry/control-guide.js'
 import { partyRail } from '../../../entry/party.js'
 import { costumes, courier } from './courier.js'
 import * as T from 'three'
@@ -144,7 +145,6 @@ export function forms(onActivate) {
     },
   })
   const params = new URLSearchParams(location.search)
-  const clock = transformation()
   const gestureButton = skill(
     'G',
     'Gesture',
@@ -153,11 +153,7 @@ export function forms(onActivate) {
     get('gesture'),
   )
   gestureButton.title = 'Signature gesture (G)'
-  const power = skill('Y', '', glyphs.flame, '#ffcc77', get('power-button'))
-  const mode = get('mode'),
-    meter = get('meter')
-  let special = 0,
-    close = false
+  let close = false
   const couriers = costumes.map((name, i) => ({ name, create: () => courier(i) }))
   // Selection may change after the title-screen warmup.
   let stand = null
@@ -212,25 +208,6 @@ export function forms(onActivate) {
   const shadow = new T.Mesh(new T.CircleGeometry(0.54, 24), contactShade(0x201725, 0.64))
   shadow.rotation.x = -Math.PI / 2
   shadow.scale.y = 0.65
-  function transform(next) {
-    if (!active?.forms || !Number.isInteger(next) || next < 0 || next > active.forms.length) return
-    clock.set(next, performance.now())
-    special = next
-    active.transform(next)
-    mode.value = String(next)
-    rename(power, special ? active.forms[next - 1] : active.forms[0])
-    recover(power, 1)
-    power.classList.toggle('charged', !!special)
-    get('hero-name').textContent = active.name + (special ? ' · Active' : ' · Activate')
-    get('power-button').title =
-      (next === active.forms.length ? 'Return to base' : 'Activate ' + active.forms[next]) + ' (Y)'
-    get('power-button').setAttribute('aria-pressed', String(!!special))
-    meter.hidden = !special
-    burst = 0.72
-  }
-  function changeMode() {
-    if (active?.forms) transform((special + 1) % (active.forms.length + 1))
-  }
   function invoke() {
     if (!active || !(library === defaults || library === couriers)) return
     gesture = 1.8
@@ -244,12 +221,8 @@ export function forms(onActivate) {
     get('closeup').checked = close
     cut = -1
   }
-  get('power-button').onclick = changeMode
   get('gesture').onclick = invoke
-  mode.onchange = () => transform(Number(mode.value))
   function choose(next) {
-    if (special) transform(0)
-
     cut = -1
     index = next
     active?.actor.removeFromParent()
@@ -260,19 +233,12 @@ export function forms(onActivate) {
     if (active) onActivate()
     else close = front = false
     showParty(index, library === defaults)
+    const canInspect = !!active && !!formsFor(active.id).length
     get('special-actions').hidden = !active?.forms
-    get('closeup').disabled = !active?.forms
-    if (!active?.forms) close = false
+    get('closeup').disabled = !canInspect
+    if (!canInspect) close = false
     get('closeup').checked = close
-    mode.replaceChildren(new Option('Base', '0'))
-    mode.disabled = !active?.forms
-    active?.forms?.forEach((name, i) => mode.add(new Option(name, i + 1)))
-    if (active?.forms) transform(0)
-
-    power.style.setProperty(
-      '--tone',
-      '#' + (active?.color ?? 0xffcc77).toString(16).padStart(6, '0'),
-    )
+    follow.combat?.equip(active?.id ?? travelerSlot())
     get('front').checked = front
     get('front').disabled = !active
     energy.color.setHex(active?.color ?? 0xffcf6a)
@@ -340,9 +306,10 @@ export function forms(onActivate) {
     choose(initial >= 0 ? initial : place(activeAlly()))
     burst = 0
     if (params.has('portrait')) inspect(true)
-    if (params.has('form')) transform(Number.parseInt(params.get('form'), 10) || 0)
+    if (params.has('form')) follow.initialForm = Number.parseInt(params.get('form'), 10)
   }
   partyRail(get('party'))
+  const guide = controlGuide(get('hud'))
   get('closeup').onchange = () => {
     close = get('closeup').checked
     front = get('front').checked = true
@@ -370,22 +337,15 @@ export function forms(onActivate) {
     if (e.code === 'KeyB') inspect(false)
     if (e.code === 'KeyN') inspect(true)
     if (e.code === 'KeyG') invoke()
-    if (e.code === 'KeyY') changeMode()
     if (e.code === 'Digit0') pick(-1)
   })
   const arm = {}
   function follow(scene, view, dt, state) {
     inFlight = !!state?.flying
+    guide(state.talking || state.elevated || state.guided || front || close ? null :
+      inFlight ? 'flight' : state.interior ? 'indoors' :
+        state.motion.water?.swim > 0.2 ? 'swim' : 'leaf')
     get('special-actions').hidden = !active?.forms || state.elevated
-    if (special) {
-      const progress = clock.tick(performance.now())
-      if (!progress.mode) transform(0)
-      else {
-        meter.value = progress.remaining / duration
-        recover(power, progress.remaining / duration, '', false)
-        meter.title = Math.ceil(progress.remaining / 1000) + ' seconds remaining'
-      }
-    }
     const body = active ?? traveler()
     if (!body || state?.elevated || state.talking) {
       training.clear()
@@ -459,7 +419,7 @@ export function forms(onActivate) {
     const eyePitch = view.rotation.x
     camera.copy(view, false)
     const open = state?.interior?.free || state.lens || free
-    const giant = active?.forms?.[special - 1] === 'Susanoo'
+    const giant = follow.combat?.form?.giant
     const reach = close
       ? Math.max(0.84, 0.62 / camera.aspect)
       : front
@@ -513,10 +473,9 @@ export function forms(onActivate) {
           reset,
         )
     actor.visible = distance > 0.65
-    if (!actor.visible) {
-      shadow.visible = fx.visible = false
-      return view
-    }
+    // Hide the head when the near plane reaches it, without swapping to
+    // the interaction camera and jumping the last 65 cm through the player.
+    if (!actor.visible) shadow.visible = fx.visible = false
     camera.position.x += sx * distance
     camera.position.z += sz * distance
     if (close) {
@@ -558,6 +517,10 @@ export function forms(onActivate) {
       pitch += (Math.atan2(pivot - height, aim) - pitch) * orbit
     }
     if (freeOrbit) pitch = frameTorso(pitch, distance, camera.position.y - pos.y + .66, camera.fov, eye - .66)
+    if (distance < 0.65) {
+      const t = distance / 0.65
+      camera.position.y = T.MathUtils.lerp(pos.y, camera.position.y, t * t * (3 - 2 * t))
+    }
     const near = front ? 1 : clamp((distance - 0.65) / 1.6, 0, 1)
     camera.rotation.x = eyePitch + (pitch - eyePitch) * (near * near * (3 - 2 * near))
     follow.combat?.lens(camera, state.guided || front || close ? null : obstacle)

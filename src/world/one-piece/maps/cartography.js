@@ -1,3 +1,4 @@
+import { plots } from './landmark-plots.js'
 import { axis, rings, crossings, mouths, waterways, jetties, lotCenter } from './route.js'
 import { barracks, rim, courtX } from './precinct.js'
 import { keep, lawns, orchard } from './greens.js'
@@ -113,7 +114,11 @@ function waterSeven(c, t) {
       }
     for (let i = 0; i < 6; i++) tree(s * 15, 3 + 12 * i, 1.8)
   }
-  box(-44, 70, 18, 15, wall)
+  for (const {x,z} of plots) {
+    box(Math.sign(x)*88,-16,48,30,land)
+    roof(x,z,12,16,x<0?'#b74148':'#eeb338')
+  }
+  box(-44, 75, 18, 4, wall)
   box(40, 88, 34, 8, '#407774')
 }
 function enies(c, t) {

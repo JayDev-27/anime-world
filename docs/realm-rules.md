@@ -20,7 +20,7 @@ Alex, Anya and the nine valley fighters who use a sword carry one on the hip. Ea
 
 ## A new realm
 
-Ten campaign worlds and one additional exploration world currently share these rules. The README, world roster and directory test must agree on all eleven. Extra map entries do not grant campaign rings.
+Ten campaign worlds and five additional exploration worlds currently share these rules. The README, world roster and directory test must agree on all fifteen. Extra map entries do not grant campaign rings.
 
 | Rule | Shared code | Check |
 | --- | --- | --- |
@@ -28,6 +28,7 @@ Ten campaign worlds and one additional exploration world currently share these r
 | Residents can be hit, fall, leave and come back. Call `folk.begin` right before drawing the crowd. The Infinity Castle is the one exception: nobody lives there | `bystanders()` | `realm-rules.test.js`, `bystanders.test.js` |
 | On open routes, double-tap Space to fly. Hold Space to climb or C to descend. Keep the camera on the traveler through takeoff, V, free fall and landing. A map jump clears flight input | `flightGesture()`, `flightOrbit()` | `flight-gesture.test.js`, `flight-camera.test.js`, `verify-flight.mjs` |
 | V changes between third and first person. No other feature may use V | `eyeView()` | `realm-rules.test.js` |
+| Show one plain white control hint at bottom centre. Change it with locomotion, respect the hint preference and step aside for dialogue, maps and menus | `controlGuide()` | `realm-rules.test.js`, `verify-control-guide.mjs` |
 | The round map, heading strip and party rail are in the same place | `explorer()` | `realm-rules.test.js` |
 | Touch controls cover everything the keyboard can do, in landscape | `touchControls()` | `realm-rules.test.js`, `scripts/verify-mobile.mjs` |
 | The mouse hides during play, and Tab, Esc or Alt shows it | `captureMouse()` | `realm-rules.test.js` |

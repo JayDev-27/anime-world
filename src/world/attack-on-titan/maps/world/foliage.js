@@ -1,15 +1,13 @@
 import { botany, updatePlants } from './botany.js'
-import { woodland, leafSpray } from './woodland.js'
+import { woodland } from './woodland.js'
+import { sprayMap } from './sprays.js'
 import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
 import { PI, rnd, sin, cos, canvas, texture, pick } from '../core/math.js'
 import { time } from '../materials/surfaces.js'
 import { fieldHeight } from './layout.js'
 
-// Leaf clusters are organic cutouts of small hand-shaped blades. Layering them
-// on several axes preserves the outline when the drone flies overhead.
-function leafMap(blades = false) {
-  if (!blades) return texture(leafSpray())
+function grassMap() {
   const c = canvas(256)
   for (let i = 0; i < 125; i++) {
     const x = rnd(12, 244),
@@ -27,11 +25,11 @@ function leafMap(blades = false) {
   }
   return texture(c)
 }
-function canopy(w, items, grass = false) {
+function canopy(w, items, map, alphaTest) {
   const mat = new T.MeshStandardNodeMaterial({
-    map: leafMap(grass),
+    map,
     side: T.DoubleSide,
-    alphaTest: 0.45,
+    alphaTest,
     roughness: 0.94,
   })
   const basis = N.referenceAttribute('instanceMatrix', 'mat4')
@@ -127,7 +125,8 @@ function canopy(w, items, grass = false) {
   return { mat, refresh }
 }
 export function greenery(w) {
-  const trees = woodland(w)
+  const broad = sprayMap(0)
+  const trees = woodland(w, broad)
   const foliage = [],
     grass = []
   for (const [x, z, , , far] of w.trees) {
@@ -187,8 +186,8 @@ export function greenery(w) {
       ])
     }
   }
-  const ivy = canopy(w, foliage),
-    lawn = canopy(w, grass, true)
+  const ivy = canopy(w, foliage, broad, 0.5),
+    lawn = canopy(w, grass, grassMap(), 0.45)
   const plant = botany(w, lawn.mat)
   return (quality) => {
     ivy.refresh(quality)

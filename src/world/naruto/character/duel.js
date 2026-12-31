@@ -19,13 +19,14 @@ export function duel(id) {
     { name: 'Firestorm', color: 0xff7838, delay: 0.49, flight: 0.45, cd: 4.8, power: 34 },
     { name: 'Skybolt', color: 0x87caff, delay: 0.32, flight: 0.18, cd: 3.3, power: 35 },
     { name: spirit, color: 0xffda70, delay: 0.46, flight: 1.03, cd: 10, power: 58 },
+    { name: 'Breakthrough', color, delay: 0.62, flight: 0.61, cd: 13, power: 72 },
   ]
   return {
     skills,
     player: { x: 0, z: 8, hp: 100, y: 0, vy: 0 },
     boss: { x: 0, z: -3, hp: 260 },
     wards: [-5, 5].map((x) => ({ x, z: -6, hp: 58 })),
-    cool: [0, 0, 0, 0],
+    cool: skills.map(() => 0),
     time: 0,
     attack: 2.6,
     round: 0,
@@ -125,7 +126,7 @@ function tick(s, dt, input) {
     s.ended += dt
     return
   }
-  for (let i = 0; i < 4; i++) s.cool[i] = Math.max(0, s.cool[i] - dt)
+  for (let i = 0; i < s.cool.length; i++) s.cool[i] = Math.max(0, s.cool[i] - dt)
   if (input.jump && !p.y && !p.vy) p.vy = 7.7
   p.vy -= 20 * dt
   p.y = Math.max(0, p.y + p.vy * dt)

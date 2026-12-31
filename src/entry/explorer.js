@@ -1,3 +1,4 @@
+import { controlGuide } from './control-guide.js'
 import { compassStrip } from './hud.js'
 import { preferences } from './settings.js'
 import { partyRail } from './party.js'
@@ -43,6 +44,7 @@ export function explorer({ name, openMap, paint, pins = [], controls = [] }) {
   const turn = compassStrip(root.querySelector('.strip'))
   const rail = root.querySelector('.party')
   partyRail(rail)
+  const guide = controlGuide(root)
   map.onclick = () => {
     map.blur()
     openMap()
@@ -89,9 +91,10 @@ export function explorer({ name, openMap, paint, pins = [], controls = [] }) {
       tile = undefined
       last = ''
     },
-    update({ x, z, yaw, facing = yaw, visible = true, party = true, radius = 90 }) {
+    update({ x, z, yaw, facing = yaw, visible = true, party = true, radius = 90, controls = 'field' }) {
       if (root.hidden === visible) root.hidden = !visible
       if (rail.hidden === party) rail.hidden = !party
+      guide(visible ? controls : null)
       if (!visible || !Number.isFinite(x + z + yaw)) return
       const up = preferences.northUp
       const key = [(x * 4) | 0, (z * 4) | 0, yaw.toFixed(3), facing.toFixed(2), radius, up].join()

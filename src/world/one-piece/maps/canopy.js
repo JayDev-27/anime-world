@@ -1,5 +1,43 @@
 import * as T from 'three'
+import { crown } from '../../../shared/crown.js'
 import { random } from '../../../shared/math.js'
+
+// Clover's broad fan (2) and clump (5) alternate with the port's larger
+// single leaves (1). Keep the same pattern as each garden lobe sheds detail.
+const bladeMode = (i) => (i % 3 ? 1 : i % 2 ? 5 : 2)
+
+export function quayCanopy() {
+  const geometry = crown(random(774), 13, 24, true, {
+    rng: random(772),
+    extra: 6,
+    twigs: true,
+  })
+  const { position, blade } = geometry.attributes
+  const root = new T.Vector3()
+  const tip = new T.Vector3()
+  const point = new T.Vector3()
+  // Paired cards have two four-corner halves with separate normals. Widen
+  // each half away from its midrib, leaving the shared stem rooted in place.
+  let card = 0
+  for (let i = 0; i < blade.count; i++) {
+    if (blade.getZ(i) !== 1) continue
+    const mode = bladeMode(card++)
+    if (mode !== 1) {
+      root.fromBufferAttribute(position, i)
+      tip.fromBufferAttribute(position, i + 3)
+      for (let j = i; j < i + 8; j++) {
+        const center = blade.getY(j) ? tip : root
+        point.fromBufferAttribute(position, j).sub(center).multiplyScalar(2.4)
+        point.add(root)
+        if (center === tip) point.addScaledVector(tip, 1.72).addScaledVector(root, -1.72)
+        position.setXYZ(j, point.x, point.y, point.z)
+        blade.setZ(j, mode)
+      }
+    }
+    i += 7
+  }
+  return geometry
+}
 
 // A shell of overlapping leaf sprays follows each individual lobe, including
 // its underside. Distant trees retain the lobes and the same silhouette.
@@ -71,7 +109,9 @@ export function canopy(detail) {
         .addScaledVector(up, -0.17)
         .normalize()
       const across = new T.Vector3().crossVectors(radial, axis).normalize()
-      const length = (0.13 + 0.144 * rng()) * (detail === 2 ? 1 : 1.17)
+      const mode = bladeMode(j)
+      const length = (0.13 + 0.144 * rng()) * (detail === 2 ? 1 : 1.17) * (mode === 1 ? 1 : 1.6)
+      const width = length * (mode === 1 ? 0.379 : 0.49)
       const ink = (0.66 + rng() * 0.46) * (0.59 + 0.65 * Math.max(0, root.y))
       const n = radial.clone().addScaledVector(up, 0.91).normalize()
       const start = pos.length / 3
@@ -80,7 +120,7 @@ export function canopy(detail) {
           const p = root
             .clone()
             .addScaledVector(axis, (v - 0.31) * length)
-            .addScaledVector(across, u * length * 0.379)
+            .addScaledVector(across, u * width)
             .addScaledVector(radial, (1 - Math.abs(u)) * 0.095 * length)
           // Opposing corners bend by different amounts along the midrib.
           p.addScaledVector(radial, length * v * (0.091 * u * Math.sin(phi) - 0.064))
@@ -93,7 +133,7 @@ export function canopy(detail) {
             ink * (0.81 + 0.34 * v - 0.068 * u),
             u,
             v,
-            1,
+            mode,
           )
         }
       }

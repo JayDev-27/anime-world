@@ -1,4 +1,5 @@
-import { Float32BufferAttribute, Vector3 } from 'three'
+import { Plant, cut } from '../../black-clover/maps/trees.js'
+import { Color, Float32BufferAttribute, Vector3 } from 'three'
 import { geometry, tau } from '../../../shared/geometry.js'
 import { random } from './route.js'
 
@@ -44,7 +45,9 @@ function mesh() {
 
 // Close leaves keep the serrated silhouette, midrib and fine secondary
 // veins. The farther levels use solid faceted leaves for early depth rejection.
-export function greenCrown(level = 0, shrub = false) {
+export function greenCrown(level = 0, shrub = false, folded = false) {
+  const plant = folded ? new Plant() : null
+  const bark = new Color(.41, .27, .16)
   const {vertex,stem,index,finish} = mesh()
   const count = shrub ? 12 : 19
   const sprays = shrub ? 4 : 5
@@ -61,15 +64,36 @@ export function greenCrown(level = 0, shrub = false) {
     const end = flat(a, r, height-.084)
     if (close || level===1 && !shrub) {
       const w = shrub ? .014 : .019
-      stem(base,fork,w,w*.7)
-      stem(fork,end,w*.7,w*.39)
+      if (plant) plant.limb([base, fork, end], w, w * .39, 3, 2, bark)
+      else {
+        stem(base,fork,w,w*.7)
+        stem(fork,end,w*.7,w*.39)
+      }
     }
     const hue = .76 + .37*centers()
     for (let sprig=0;sprig<sprays;sprig++) {
       const yaw = a+sprig*golden+.26*centers()
       const tip = end.clone().add(flat(yaw, .074+.115*centers(), .025+.155*centers()))
-      if (close) stem(end,tip,.008,.0032)
       const rng = random(seed+j*103+sprig*89187)
+      if (plant) {
+        // Keep the same buds as the far mesh. Multiple folded sprays grow
+        // from each twig, with the Clover shader cutting each blade.
+        if (close) plant.limb([end, tip], .008, .0032, 3, 1, bark)
+        const count = close ? (shrub ? 5 : 6) : 2
+        for (let i = 0; i < count; i++) {
+          const spin = yaw + golden*i + rng()*.32
+          const tilt = rng()*1.61 - .61
+          const dir = flat(spin,cos(tilt),sin(tilt))
+          const up = flat(spin + Math.PI / 2, rng() - .5, 1)
+          const normal = flat(a, r, .46).addScaledVector(dir,.34).normalize()
+          const length = (.214 + .12*rng()) * (close ? 1 : 1.31)
+          const light = (.56 + .49*tip.y + .41*rng()) * hue
+          const color = new Color(.81 + .21*rng(), 1, .88 + .33*rng()).multiplyScalar(light)
+          plant.spray(tip, dir, up, length, length*.92, normal, color, cut.broad, { fine: close })
+        }
+        continue
+      }
+      if (close) stem(end,tip,.008,.0032)
       for (let i=0;i<leaves;i++) {
         const angle = yaw+golden*i+.41*rng()
         const steep = .85-1.59*rng()
@@ -112,7 +136,7 @@ export function greenCrown(level = 0, shrub = false) {
       }
     }
   }
-  return finish()
+  return plant ? plant.build() : finish()
 }
 const PI2 = Math.PI/2
 

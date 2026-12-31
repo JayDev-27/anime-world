@@ -45,7 +45,7 @@ export function partyRail(host) {
   host.setAttribute('aria-label', 'Party')
   let shown = ''
   async function choose(id, button) {
-    if (playingChapter() || id === leader()) return
+    if (playingChapter() || id === leader() || button.ariaBusy === 'true') return
     button.ariaBusy = 'true'
     try {
       await playAs(id)

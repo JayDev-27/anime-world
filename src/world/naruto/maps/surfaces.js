@@ -1,3 +1,5 @@
+import { foliage, release } from '../../black-clover/maps/surface-nodes.js'
+import { onRealmExit } from '../../../shared/realm-life.js'
 import * as N from 'three/tsl'
 import { matrixOf } from '../../../render/materials.js'
 import * as nodes from './material-nodes.js'
@@ -54,6 +56,8 @@ export function materials() {
 
   result.cover = { value: 0 }
   result.breeze = { value: 0 }
+  result.sprays = foliage(result.breeze)
+  onRealmExit(release)
   result.sunDir = { value: new T.Vector3(-0.6, 0.6, 0.5).normalize() }
   // Layered sway and leaf flutter, a colour shift per plant, darker inner
   // foliage and sunlight scattered through leaves seen against the sun.

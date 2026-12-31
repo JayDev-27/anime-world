@@ -181,7 +181,11 @@ test('flight mode prevents camera snaps, duplicate movement and key conflicts ac
   assert.ok(sand.indexOf('const flightTap = flightGesture()') < sand.indexOf('function enter('), 'flightTap declared before enter/travel')
   assert.match(sand, /follow\(dt, x, y, z, yaw, pitch, v, false, flying\)/)
   const sandChase = read('src/world/naruto/maps/sand/chase.js')
-  assert.match(sandChase, /flying \? \(lotAt\(u, v\)\?\.h \?\? -Infinity\) > y \+ 0\.21 : blocked\(u, v, y\)/)
+  // The air camera now uses the same finite clearance as flight itself,
+  // including non-lot towers, the canyon pass and impassable ground.
+  assert.match(sandChase, /flying \? airFloor\(u, v, y\) > y \+ 0\.21 : sample\(u, v, y\) > y \+ 0\.55 \|\| blocked\(u, v, y\)/)
+  assert.match(sand, /airspace\(/)
+  assert.match(sand, /clearance/)
   assert.match(sandChase, /motion\.flying = flying/)
   assert.match(sandChase, /v !== 0 \|\| flying/)
 
@@ -199,7 +203,7 @@ test('flight mode prevents camera snaps, duplicate movement and key conflicts ac
   assert.match(slayerCheck, /if \(!flying\) body\.stride \+=/)
 })
 
-test('realm HUD footer hints show the tilde Traveler menu shortcut', () => {
+test('every map uses the same plain control legend with the tilde Traveler menu shortcut', () => {
   const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8')
   for (const file of [
     'src/world/roam.js',
@@ -211,8 +215,15 @@ test('realm HUD footer hints show the tilde Traveler menu shortcut', () => {
     'src/world/one-piece/game.js',
     'src/world/naruto/maps/sand/game.js',
   ]) {
-    assert.match(read(file), /~\s*(?:·\s*)?Menu/, file + ' must show tilde Menu hint')
+    assert.match(read(file), /explore\.update\(\{\s*controls:/, file)
+    assert.doesNotMatch(read(file), /<footer>|class="guides"|WASD.*~\s*Menu/, file)
   }
+  assert.match(read('src/world/naruto/character/forms.js'), /controlGuide\(/)
+  assert.match(read('src/entry/explorer.js'), /controlGuide\(root\)/)
+  const guide = read('src/entry/control-guide.js')
+  assert.match(guide, /\['~', 'Menu'\]/)
+  assert.doesNotMatch(guide, /<kbd|<button/)
+  assert.doesNotMatch(read('src/entry/control-guide.css'), /background:|border:|box-shadow:/)
 })
 
 test('hover settles exactly within half a millimetre of the integrated glide at all frame rates', () => {

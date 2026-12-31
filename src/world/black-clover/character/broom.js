@@ -64,7 +64,8 @@ export function astride({ hips, chest, head, limbs }, k, pace, lean, t) {
   mix(chest, 0.14 + 0.2 * pace, 0, -lean * 0.18)
   mix(head, -0.24 - 0.36 * pace, lean * 0.16, 0)
   for (const { s, arm, fore, thigh, knee, foot } of limbs) {
-    mix(arm, -0.86 - 0.12 * pace, 0, -s * 0.26)
+    // Counter the deeper torso lean at speed so wrists stay above the shaft.
+    mix(arm, -0.64 - 0.81 * pace, 0, -s * 0.31 - lean * (0.02 + 0.096 * pace))
     mix(fore, -0.34 + 0.1 * pace, 0, 0)
     mix(thigh, -1.05 - 0.1 * pace, 0, s * 0.2)
     mix(knee, 1.5 + 0.22 * pace + sway, 0, 0)
@@ -91,7 +92,7 @@ export function broom(scene, material) {
     get pace() {
       return pace
     },
-    update(dt, on, body, speed, turn, climb, rig, t) {
+    update(dt, on, speed, turn, climb, rig, t) {
       k = damp(k, on ? 1 : 0, 9, dt)
       if (!on && k < 0.01) k = 0
       lean = damp(lean, on ? turn : 0, 5, dt)
@@ -101,22 +102,23 @@ export function broom(scene, material) {
       if (!k) return
       const { root } = rig
       root.rotation.order = 'YXZ'
-      root.rotation.z += -lean * 0.42 * k
-      root.rotation.x += -pitch * 0.5 * k
+      root.rotation.z = -lean * 0.42 * k
+      root.rotation.x = -pitch * 0.42 * k
+      root.userData.grip = k
       astride(rig, k, pace, lean, t)
       root.updateMatrixWorld(true)
-      const heading = root.rotation.y
-      // Under the seat, between the thighs.
-      const seat = 0.8
-      mesh.position.set(body.x, body.y, body.z)
-      mesh.rotation.set(root.rotation.x - 0.06, heading, root.rotation.z, 'YXZ')
+      // The hip height follows the seated animation. Pitch the handle around
+      // that contact point so climbing and banking cannot pull it sideways.
+      mesh.position.copy(rig.hips.position)
+      mesh.position.y -= 0.075
+      mesh.position.z += 0.02
+      mesh.position.applyQuaternion(root.quaternion).add(root.position)
+      mesh.quaternion.copy(root.quaternion)
+      mesh.rotateX(-0.06)
       mesh.scale.setScalar(0.35 + 0.65 * k)
-      mesh.updateMatrix()
-      const up = V(0, seat, 0.02).applyQuaternion(mesh.quaternion)
-      mesh.position.add(up)
     },
     leave() {
-      k = 0
+      k = lean = pitch = pace = 0
       mesh.visible = false
     },
   }

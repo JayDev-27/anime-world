@@ -1,0 +1,246 @@
+#awakening {
+  --aura: #ffe5b2;
+  --remaining: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  font: 650 13px/1.25 Manrope, system-ui, sans-serif;
+  color: white;
+  pointer-events: none;
+}
+#awakening[hidden], body.bound #awakening, body[data-chapter] #awakening,
+body:has(dialog[open], #launch, #crossing-veil, #conversation:not([hidden]), #speech:not([hidden]),
+  #valley aside:not([hidden]), #seaway aside:not([hidden]), #seaway.in-conversation, #battle:not([hidden]),
+  #siege:not([hidden]), .wind-duel:not([hidden]), #voyage-line:not([hidden])) #awakening {
+  display: none;
+}
+#awakening button, #awakenings button {
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+#awakening svg, #awakenings svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Desktop: Awakening orb sits cleanly on the 10 o'clock arc of the left-side wheel. */
+#awakening #power-button {
+  position: absolute;
+  left: 37px;
+  top: 73px;
+  transform: translate(-50%, -50%);
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  background: none;
+  border-radius: 50%;
+  flex: none;
+  text-shadow: 0 1px 4px #12152c;
+}
+#awakening #power-button > span {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #111c32eb;
+  border: 1px solid color-mix(in srgb, var(--aura) 60%, #ffebcc55);
+  box-shadow: 0 6px 18px #020921aa;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 4;
+}
+#awakening #power-button:is(:hover, :focus-visible) > span {
+  display: block;
+}
+#power-button small, #power-button em { display: block; font-style: normal; white-space: nowrap }
+#power-button small { color: #ffe3ad; font-size: 10.5px; font-weight: 800; margin-bottom: 1px }
+#power-button em { font-size: 12.5px; font-weight: 800 }
+#power-button i, #awakenings .form-list i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 54px;
+  height: 54px;
+  aspect-ratio: 1;
+  position: relative;
+  isolation: isolate;
+  border-radius: 50%;
+  color: white;
+  background: conic-gradient(var(--aura) var(--remaining, 100%), #263048 0);
+  box-shadow: 0 2px 12px #071326cc;
+}
+#power-button i::before, #awakenings .form-list i::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  z-index: -1;
+  background: radial-gradient(circle at 72% 20%, color-mix(in srgb, var(--aura) 46%, #122147), #12213f 91%);
+}
+#power-button .timer {
+  position: absolute;
+  font: 800 17px/1 Manrope, system-ui, sans-serif;
+  color: #fff;
+  text-shadow: 0 1px 4px #071020;
+}
+#power-button.charged i:has(.timer:not(:empty)) svg {
+  opacity: 0.28;
+}
+#power-button kbd {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 21px;
+  height: 19px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  color: #2b3146;
+  text-shadow: none;
+  text-align: center;
+  background: #fffaf0;
+  box-shadow: 0 1px 3px #10162a99;
+  border-radius: 4px;
+  font: 800 12px/19px Manrope, system-ui, sans-serif;
+}
+#power-button.charged i, #power-button:focus-visible i, #power-button:hover i {
+  box-shadow: 0 0 0 1.5px white, 0 0 20px var(--aura);
+}
+#awakenings [data-close] {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  justify-content: center;
+  background: #1a2442d9;
+  border: 1px solid #ffebcc9c;
+}
+#awakenings [data-close]:hover {
+  color: #ffdb94;
+  border-color: var(--aura);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--aura) 55%, transparent);
+}
+#awakenings [data-close] svg { width: 17px; height: 17px }
+#awakenings {
+  --gold: #fed592;
+  color: #fffbf0;
+  box-sizing: border-box;
+  width: min(94vw, 680px);
+  padding: 0;
+  max-height: calc(100dvh - 36px);
+  font: 600 14px/1.42 Manrope, system-ui, sans-serif;
+  background: radial-gradient(ellipse at 93% 5%, #2a4158, transparent 52%), #111c32;
+  border: 1px solid #d9c7a877;
+  border-radius: 19px;
+  box-shadow: 0 24px 72px #02092199, inset 0 1px 0 #eff6ff1a;
+  overflow: hidden;
+  text-align: left;
+}
+#awakenings[open] { display: flex; flex-direction: column }
+#awakenings::backdrop { background: #070e20a6; backdrop-filter: blur(8px) }
+#awakenings :is(header, footer) {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  padding: 17px 24px;
+  gap: 12px;
+}
+#awakenings h2 { font: 650 clamp(22px, 3vw, 30px)/1.2 Cinzel, Georgia, serif; margin: 0 }
+#awakenings header small {
+  font-size: 10px; text-transform: uppercase; color: var(--gold); letter-spacing: .23em; font-weight: 800;
+}
+#awakenings .form-list {
+  overflow-y: auto; overscroll-behavior: contain;
+  display: grid;
+  grid-auto-rows: min-content;
+  gap: 10px; padding: 5px 20px;
+  scrollbar-width: thin;
+}
+#awakenings .form-list button {
+  padding: 16px;
+  gap: 18px;
+  width: 100%;
+  text-align: start;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--aura) 10%, transparent), #c8ddff09);
+  border-radius: 12px;
+  border: 1px solid #d3e0ff2e;
+  transition: border-color .14s;
+}
+#awakenings .form-list button:is(:hover, :focus-visible, [aria-pressed=true]) {
+  border-color: var(--aura);
+}
+#awakenings .form-list i { flex: none }
+#awakenings strong { font-size: 17px; font-weight: 800; color: var(--aura) }
+#awakenings .form-list small { margin-left: .7em; color: #f5d3a8 }
+#awakenings p { font-size: 13px; color: #d6def3; margin: 5px 0 9px }
+#awakenings .form-moves { display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: 12px }
+#awakenings .form-moves span:last-child { color: var(--gold) }
+#awakenings b { color: var(--aura); margin-right: 2px }
+#awakenings footer { font-size: 12px; color: #bbc8df }
+#awakenings footer button {
+  font-size: 13px; color: #202646; background: #ffe4b2; font-weight: 800; padding: .71em 1.14em; border-radius: 30px;
+}
+#awakenings footer button:disabled { opacity: .48; cursor: default }
+@media (max-width: 1040px), (max-height: 560px) {
+  #awakenings :is(header, footer) { padding: 9px 18px }
+  #awakenings .form-list button { padding: 11px 14px }
+  #awakenings .form-list { padding-inline: 15px }
+}
+@media (max-height: 430px) {
+  #awakenings { max-height: calc(100dvh - 16px) }
+  #awakenings header small, #awakenings footer span { display: none }
+  #awakenings footer { justify-content: end; padding-block: 6px }
+  #awakenings footer button { padding-block: 7px }
+}
+@media (max-width: 540px) {
+  #awakenings .form-list i { display: none }
+  #awakenings strong { font-size: 15px }
+}
+.touch #awakening {
+  position: fixed;
+  inset: auto;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  right: auto;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: calc(var(--b, 12px) + 132px);
+  gap: 9px;
+}
+.touch #awakening #power-button {
+  position: static;
+  transform: none;
+  width: 44px;
+  height: 44px;
+  background: none;
+  padding: 0;
+}
+.touch #awakening kbd,
+.touch #awakening #power-button > span { display: none !important }
+.touch #power-button i { width: 44px; height: 44px; flex: none; aspect-ratio: 1 }
+@media (pointer: coarse) and (max-height: 355px) {
+  .touch #awakening { left: calc(108px + env(safe-area-inset-left)); bottom: calc(var(--b, 12px) + 112px) }
+}

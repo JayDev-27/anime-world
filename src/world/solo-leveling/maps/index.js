@@ -23,6 +23,8 @@ import {
   places,
   draws,
   sea,
+  seabed,
+  landExtent,
   portals,
   stairwell,inSubway,areaName,
 } from './plan.js'
@@ -213,7 +215,7 @@ function street(p, a, b) {
 }
 function land(i, group) {
   const [x, z, r, grass, rock] = places[i]
-  const extent = Math.ceil((r + 30) / 4) * 4
+  const extent = landExtent(r)
   const geo = new T.PlaneGeometry(extent * 2, extent * 2, extent / 2, extent / 2).rotateX(-PI / 2)
   const pos = geo.attributes.position
   for (let j = 0; j < pos.count; j++) pos.setY(j, vertex(x + pos.getX(j), z + pos.getZ(j)))
@@ -287,7 +289,21 @@ function ocean(scene, time) {
   m.normalNode = N.cameraViewMatrix.mul(N.vec4(n, 0)).xyz.normalize()
   const rim = N.dot(m.normalNode, N.positionViewDirection).clamp().oneMinus().pow(3)
   m.colorNode = N.mix(N.color(0x145375), N.color(0x62aeb7), ripple)
-  m.opacityNode = rim.mul(0.22).add(0.76)
+  // At swim height the sightline can leave a tile well before the surface
+  // point does. Measure the margin at the bottom along that same ray.
+  const ray = N.positionWorld.sub(N.cameraPosition)
+  const travel = ray.xz.mul(sea - seabed).div(ray.y.negate().max(0.001)).toVar()
+  const bottom = p.add(travel).toVar()
+  let margin = N.float(0)
+  for (const [x, z, radius] of places) {
+    const offset = bottom.sub(N.vec2(x, z)).abs()
+    margin = margin.max(N.float(landExtent(radius)).sub(offset.x.max(offset.y)))
+  }
+  // Keep the last full cell opaque. At grazing angles stop transmitting
+  // before the projected point can reach a different island.
+  const clear = N.smoothstep(8 * 8, 48 * 48, N.dot(travel, travel)).oneMinus()
+  const transmission = N.smoothstep(4, 28, margin).mul(clear)
+  m.opacityNode = N.mix(N.float(1), rim.mul(0.22).add(0.76), transmission)
   m.emissiveNode = glow.mul(rim.mul(0.21).add(N.smoothstep(0.72, 0.92, ripple).mul(0.23)))
   const water = new T.Mesh(new T.PlaneGeometry(4400, 4400).rotateX(-PI / 2), m)
   water.position.y = sea

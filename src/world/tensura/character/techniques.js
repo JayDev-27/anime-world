@@ -89,3 +89,15 @@ export const techniques = [
     ],
   },
 ]
+
+// Keep the learned skill set in both bodies. The slime projects its blades
+// directly from the water at the front of the dome.
+const ruler = techniques.find(t => t.id === 'rimuru-tempest')
+techniques.push({
+  ...ruler, id: 'rimuru-slime', name: 'Rimuru Tempest',
+  note: 'Slime form · Jura Tempest Federation',
+  attacks: ruler.attacks.map((attack, i) => i ? attack : [
+    'Water Blade', attack[1], attack[2], attack[3],
+    'Compress water and let it fly in three quick cuts from the surface.',
+  ]),
+})

@@ -2,7 +2,8 @@ import { clickAttack } from '../../../../entry/click.js'
 import { glyphs, powerKeys, powerOf, recover, skill } from '../../../../entry/skills.js'
 import { isTouch, keyButton, stick } from '../../../../entry/touch.js'
 import { kitFor } from '../../../../shared/combat/kits.js'
-import { activeAlly } from '../../../../shared/allies.js'
+import { preferences } from '../../../../entry/settings.js'
+import { activeAlly, everyone } from '../../../../shared/allies.js'
 import { travelerSlot } from '../../../../shared/realm-gate.js'
 import * as T from 'three'
 import { courier } from '../../character/courier.js'
@@ -67,12 +68,11 @@ export function arena(scene, camera, hero, strikes) {
   hud.innerHTML =
     '<header><strong></strong><b></b><strong></strong></header><footer class="skills"></footer>'
   document.body.append(hud)
-  let id, buttons
-  // The ring shows the four attacks of whoever stepped into it.
+  let id, buttons, name, lateral = 0, drift = 0
   function arm() {
     id = activeAlly() ?? travelerSlot()
-    // The ring's rules know four of them.
-    buttons = kitFor(id).slice(0, 4).map(({ name, icon, color }, i) => {
+    name = everyone.find(one => one.id === id)?.name ?? 'Traveler'
+    buttons = kitFor(id).slice(0, arts.length).map(({ name, icon, color }, i) => {
       const b = skill(powerKeys[i], name, icon, color)
       b.onclick = () => cast(m, i)
       return b
@@ -84,14 +84,20 @@ export function arena(scene, camera, hero, strikes) {
   const [player, signal, enemy] = hud.firstChild.children
   let m
   function reset() {
+    strikes.settle()
+    strikes.stop()
+    lateral = drift = 0
+    thrown = null
     m = match()
   }
-  clickAttack(document.querySelector('body > canvas'), () => !hud.hidden && cast(m, 0))
+  clickAttack(document.querySelector('body > canvas'), () => !hud.hidden && cast(m, 0), {
+    engaged: () => !hud.hidden,
+  })
   function input(code) {
     if (code === 'KeyR' && m.result) reset()
     const slot = powerOf(code)
     if (code.startsWith('Digit')) cast(m, Number(code.slice(-1)) - 1)
-    else if (slot >= 0 && slot < 4) cast(m, slot)
+    else if (slot >= 0 && slot < arts.length) cast(m, slot)
   }
   function fighter(unit, x, z, yaw, charge, move, fallen, stagger) {
     unit.actor.visible = true
@@ -118,7 +124,6 @@ export function arena(scene, camera, hero, strikes) {
     stepMatch(m, dt, dir, shield)
     const { x, time, beat, burst, cast: shot } = m
     const attack = hazard(m)
-    shadows[0].position.set(m.x, 0.04, 362)
     shadows[1].position.set(m.rivalX, 0.04, 352)
     shadows[1].material.opacity = 0.32 - 0.08 * m.leap
     const impact = burst ? Math.max(0, 1 - burst.age * 3) : 0
@@ -143,6 +148,7 @@ export function arena(scene, camera, hero, strikes) {
       })
     thrown = shot
     strikes.pose(dt, hero.actor, hero.rig, camera)
+    shadows[0].position.set(hero.actor.position.x, 0.04, hero.actor.position.z)
     const foe = fighter(
       rival,
       m.rivalX,
@@ -189,13 +195,17 @@ export function arena(scene, camera, hero, strikes) {
       }
       sparks.instanceMatrix.needsUpdate = true
     }
-    const sweep = shot?.index === 3 ? Math.sin((Math.PI * shot.age) / 1.08) : 0
+    const special = shot?.index >= 3 && !preferences.steady
+    const pull = special ? T.MathUtils.smoothstep(shot.age, 0, 0.56) : 0
+    lateral += (x - lateral) * (1 - Math.exp(-dt * 14))
+    drift += (pull - drift) * (1 - Math.exp(-dt * 7))
+    const portrait = Math.max(0, 1.4 / camera.aspect - 1)
     camera.position.set(
-      x + 1.6 + sweep * 2.25,
-      2.02 + 0.24 * Math.sin(time * 0.9) + impact * 0.13 * Math.sin(time * 115),
-      365.25 - sweep * 2.2,
+      lateral * 0.81 + 1.95 + drift * 0.91,
+      2.32 + 0.17 * drift,
+      366.43 + 2.3 * portrait + drift * 0.51,
     )
-    camera.lookAt(x * 0.44 + m.rivalX * 0.28, 1.03 + 0.24 * m.leap, 357)
+    camera.lookAt(lateral * 0.49 + m.rivalX * 0.32, 1.1 + 0.17 * m.leap, 357)
     strikes.lens(camera)
     function label(node, value) {
       if (node.textContent !== value) node.textContent = value
@@ -203,7 +213,7 @@ export function arena(scene, camera, hero, strikes) {
     player.style.setProperty('--hp', m.hp + '%')
     enemy.style.setProperty('--hp', m.enemy / 1.8 + '%')
     signal.classList.toggle('alert', warning.visible)
-    label(player, 'REED  ·  ' + m.hp)
+    label(player, name + '  ·  ' + m.hp)
     label(enemy, 'EMBER  ·  ' + m.enemy)
     label(
       signal,
@@ -233,8 +243,10 @@ export function arena(scene, camera, hero, strikes) {
     show(on) {
       root.visible = on
       hud.hidden = !on
+      strikes.settle()
       strikes.stop()
       if (on) {
+        strikes.bench()
         arm()
         reset()
       }

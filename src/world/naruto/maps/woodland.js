@@ -1,3 +1,4 @@
+import { plantPine } from './trees.js'
 import { forestDuff } from './forest-duff.js'
 import { pathGardens, rosette } from './ground-flora.js'
 import * as nodes from './material-nodes.js'
@@ -299,7 +300,9 @@ function understory(b) {
   for (const { x, z, r, h, y } of trees) {
     const habit = treeHabit(x, z),
       offset = habit.angle
-    const lean = habit.lean - 0.044
+    const evergreen = habit.name === 'pine' || habit.name === 'cedar'
+    if (evergreen) plantPine(b, habit, x, y + h * .32, z, h * .78)
+    const lean = evergreen ? 0 : habit.lean - 0.044
     const dx = Math.sin(offset) * lean * h,
       dz = Math.cos(offset) * lean * h
     b.part('oldTrunk', 'bark', 0xa48a6c, x, y, z, r, h, r, offset, lean)
@@ -310,7 +313,7 @@ function understory(b) {
         Z = z + dz * height + Math.cos(t) * r * 3.1 * reach
       const Y = y + h * height,
         w = (r * 3.28 + 1.7) * scale
-      if (j)
+      if (!evergreen && j)
         b.beam(
           0x6f6146,
           [x + dx * habit.base, y + h * habit.base, z + dz * habit.base],
@@ -318,8 +321,8 @@ function understory(b) {
           r * 0.52,
           'trunk',
         )
-      b.part('canopy', 'leaf', habit.leaves[j % 3], X, Y, Z, w, w * habit.lift, w * 0.92, t)
-      if (j && j % 2 === 1) {
+      if (!evergreen) b.part('canopy', 'leaf', habit.leaves[j % 3], X, Y, Z, w, w * habit.lift, w * 0.92, t)
+      if (!evergreen && j && j % 2 === 1) {
         const angle = t + 1.21
         const tip = [X + Math.sin(angle) * w * 0.78, Y - 0.11 * w, Z + Math.cos(angle) * w * 0.78]
         b.beam(0x695139, [X, Y, Z], tip, r * 0.17, 'trunk')

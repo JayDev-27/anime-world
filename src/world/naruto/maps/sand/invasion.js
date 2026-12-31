@@ -1,4 +1,3 @@
-import { glyphs, skill } from '../../../../entry/skills.js'
 import { explorationFov } from '../../../../entry/options.js'
 import { counter } from './counter.js'
 import { relief } from './basin.js'
@@ -69,16 +68,7 @@ export function invasion(scene, hero, world, damage, notify, camera, settings = 
   bar.innerHTML =
     '<strong role="meter" aria-label="Health"><i></i><b></b></strong><div class="skills"></div><small role="status"></small>'
   document.body.append(bar)
-  const [health, moves, note] = bar.children
-  const shield = skill('B', 'Guard', glyphs.shield, '#9fe8ff')
-  shield.title = 'Hold to guard (B)'
-  // The button holds the same key, so touch and keyboard share one rule.
-  const hold = (type) => () =>
-    dispatchEvent(new KeyboardEvent(type, { code: 'KeyB', key: 'b', bubbles: true }))
-  shield.onpointerdown = hold('keydown')
-  shield.onpointerup = shield.onpointerleave = shield.onpointercancel = hold('keyup')
-  shield.classList.add('small')
-  moves.append(shield)
+  const [health, , note] = bar.children
   let hp = 100,
     now = 0,
     player,
@@ -203,7 +193,6 @@ export function invasion(scene, hero, world, damage, notify, camera, settings = 
     }
     label(health.lastChild, Math.ceil(hp) + ' / 100')
     health.style.setProperty('--hp', hp + '%')
-    shield.classList.toggle('charged', !!guard)
     const target = aim(x, y, z, p.yaw, 55, units, damage.broken)
     const a = target.building
     label(

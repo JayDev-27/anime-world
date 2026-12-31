@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { arenaSword } from './arena-sword.js'
 import { perform, performer } from '../character/ensemble.js'
 import { femaleTitan } from '../../attack-on-titan/character/annie.js'
 import { wayfarer } from '../character/wayfarer.js'
@@ -21,6 +22,7 @@ export function arena(root, region, follow, borrowed) {
   // The traveler as the player dressed them.
   const player = wayfarer(travelerSlot(), true)
   borrowed.push(player.actor)
+  const wield = arenaSword(root, player, travelerSlot())
   const enemies = boss ? [] : [performer('Demon'), performer('Demon')]
   const giant = new T.Group()
   root.add(giant)
@@ -80,7 +82,7 @@ export function arena(root, region, follow, borrowed) {
   )
   const light = new T.PointLight(0xffd995, 9, 10)
   root.add(light)
-  let track = 0
+  let track = 0, focus = 0, depth = 4.45, press = 0, facing = Math.PI
   const update = (t, state) => {
     const { beat, age, dt, speaker, camera, z, battle } = state
     const s = battle?.state
@@ -94,10 +96,11 @@ export function arena(root, region, follow, borrowed) {
       camera.position.set(x, y, d + base)
       camera.lookAt(tx, ty, tz + base)
     }
+    if (!s) wield(null)
     const phase = s?.cycle ?? 0
     const swing = ease((phase - 0.91) / 0.64) - ease((phase - 3.78) / 0.42)
     if (boss) {
-      pose(t, 1, swing, Math.min(phase, 1.8))
+      pose(t, 1, swing, phase)
       giant.visible = !!s || intro || (emerging && collapse < 1)
       giant.scale.setScalar(1 - 0.98 * collapse)
       track += ((s?.mark ?? 0) - track) * (1 - Math.exp(-dt * 6))
@@ -115,9 +118,9 @@ export function arena(root, region, follow, borrowed) {
       const u = burst ? 1 - s.flash / 0.23 : (t * 0.35 + i * 0.183) % 1
       const r = burst ? u * 1.8 : 1.1 + u * 2
       o.position.set(
-        (s?.mark ?? 0) + Math.sin(i * 5.2) * r,
+        (s?.enemyX ?? 0) + Math.sin(i * 5.2) * r,
         (burst ? 1.47 : 0) + u * (burst ? 1 : 5),
-        (burst ? 1.8 : -1) + Math.cos(i * 5.2) * r,
+        (burst ? s.enemyZ : -1) + Math.cos(i * 5.2) * r,
       )
       o.scale.setScalar(Math.sin(Math.PI * u) * (emerging ? 3 : 0.69))
     })
@@ -125,47 +128,48 @@ export function arena(root, region, follow, borrowed) {
       const p = player
       p.actor.visible = true
       p.actor.position.set(s.x, 0, s.z)
-      p.actor.rotation.y = Math.PI + Math.atan2(s.x - (boss ? s.mark : 0), s.z - 1.65)
+      const yaw = Math.atan2(s.enemyX - s.x, s.enemyZ - s.z)
+      const delta = yaw - facing
+      facing += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 22))
+      p.actor.rotation.y = facing
       p.animate(dt, s.speed, false)
-      const roll = Math.sin((Math.PI * s.dodge) / 0.71),
-        attack = Math.sin((Math.PI * s.hit) / (s.art ? 0.59 : 0.29))
-      const guard = +!!s.block
-      p.rig.body.rotation.z += roll * 0.68
-      p.rig.body.rotation.x += roll * 0.49 + attack * 0.33
-      p.rig.hip.position.y -= roll * 0.16
-      for (const l of p.rig.limbs) {
-        const punch = s.art || l.s === (s.combo % 2 ? 1 : -1) ? attack : 0
-        l.arm.rotation.x -= 1.52 * punch + 0.81 * guard
-        l.elbow.rotation.x -= 1.03 * guard + 0.42 * punch
-      }
+      wield(s, dt, state.flashes !== false)
       const rush = Math.sin((s.ally / 0.52) * Math.PI)
       friend.actor.visible = true
-      const offset = Math.max(0, 1 - Math.hypot(s.x + 1.82, s.z - 3.8))
-      friend.actor.position.set(-1.82 + rush * 0.94 - offset * 0.68, 0, 3.8 - rush * 1.85)
-      friend.actor.rotation.y = 2.42
+      // Naruto approaches the target's outside shoulder. Never attack through
+      // the traveler or keep facing an old target as the Titan changes lanes.
+      const gap = Math.max(0, 1.26 - Math.hypot(s.x + 2.24, s.z - 3.58))
+      const flank = s.enemyX - 0.89 - Math.max(0, 0.9 - Math.abs(s.x - s.enemyX + 0.9))
+      const home = -2.24 - gap
+      friend.actor.position.set(home + rush * (flank - home), rush * 0.24, 3.58 + rush * (s.enemyZ - 3.37))
+      friend.actor.rotation.y = Math.atan2(s.enemyX - friend.actor.position.x, s.enemyZ - friend.actor.position.z)
       friend.animate(dt, rush * 5, false)
       friend.rig.limbs[0].arm.rotation.x -= 1.73 * rush
+      friend.rig.limbs[1].arm.rotation.x += 0.92 * rush
       friend.rig.body.rotation.x += rush * 0.44
       enemies.forEach((enemy, i) => {
-        if (i >= s.wave) return
+        const fallen = i >= s.wave && s.fallen
+        if (i >= s.wave && !fallen) return
         const current = i === s.wave - 1
         const dash = current ? Math.sin(Math.PI * ease((phase - 1.05) / 1.04)) : 0
         enemy.actor.visible = true
         enemy.actor.position.set(
-          current ? dash * s.mark : 1.67,
-          0,
-          current ? 1.65 + dash * (s.z - 2.25) : -0.51,
+          fallen ? fallen.x - fallen.age * 1.66 : current ? s.enemyX : 1.67,
+          fallen ? -Math.max(0, fallen.age - 0.29) * 5 : 0,
+          fallen ? fallen.z - fallen.age : current ? s.enemyZ : -0.51,
         )
         enemy.actor.rotation.y = Math.atan2(
           s.x - enemy.actor.position.x,
           s.z - enemy.actor.position.z,
         )
-        enemy.animate(dt, dash * 4, false)
+        const down = fallen ? ease(fallen.age / 0.34) : current && s.finish ? ease(1 - s.finish / 0.38) : 0
+        enemy.actor.rotation.z = -down * 1.45
+        enemy.animate(dt, current && s.fallen ? 5 : dash * 4, false)
         enemy.rig.body.rotation.x += 0.31 + dash * 0.49 - s.flash * 2
         enemy.face(t, false, 0, { open: 0.43, tension: 1 })
         enemy.rig.limbs[1].arm.rotation.x -= 1.61 * dash
       })
-      lane.visible = phase < 1.55
+      lane.visible = !s.finish && phase < 1.55
       lane.position.set(s.mark, 0.122, 4.08)
       const full = Math.min(1, phase / 1.55)
       fill.scale.z = Math.max(0.001, full)
@@ -182,21 +186,29 @@ export function arena(root, region, follow, borrowed) {
       orb.visible = halo.visible = s.art > 0
       const energy = ease((0.59 - s.art) / 0.35)
       orb.position.set(
-        s.x + energy * ((boss ? s.mark : 0) - s.x),
+        s.x + energy * (s.enemyX - s.x),
         1.26 + energy * (boss ? 0.78 : 0.19),
-        s.z + (1.65 - s.z) * energy,
+        s.z + (s.enemyZ - s.z) * energy,
       )
       halo.position.copy(orb.position)
       halo.rotation.set(t * 7, t * 3, t)
       light.color.setHex(s.art ? 0x63e9ff : 0xffbf75)
       light.intensity = 6 + (state.flashes===false ? s.art * 8 : s.art * 34 + s.flash * 160)
+      const glide = 1 - Math.exp(-8 * dt)
+      focus += ((s.x * 0.61 + s.enemyX * 0.39) - focus) * glide
+      depth += (s.z - depth) * glide
+      press += ((state.reduced ? 0 : s.flash * 1.2) - press) * (1 - Math.exp(-dt * 17))
+      // A lateral offset separates silhouettes. Keep the boots above the
+      // tutorial and the wrist below the health meter, even in portrait.
+      const wide = Math.min(1, camera.aspect / 1.2)
+      const shoulder = (boss ? 2.38 : 2.54) * wide
       aim(
-        boss ? 0 : 0.29 * s.x,
-        boss ? 3.6 : 2.48,
-        (boss ? 12.1 : 8.96) + pan * 5,
-        0,
-        boss ? 3.08 : 1.23,
-        1.88,
+        focus + shoulder,
+        (boss ? 3.26 : 2.46) + 0.06 * (depth - 3.5),
+        (boss ? 14.62 : 8.82) + pan * 4.6 + (depth - 3.4) * (boss ? 0.26 : 0.54) - press,
+        focus - 0.12,
+        boss ? 3.05 - 0.48 * swing : 1.09,
+        2.34,
       )
     } else if (intro) {
       const walk = beat.id === 'pursuit'

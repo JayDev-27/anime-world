@@ -4,7 +4,7 @@ import { makeProp } from '../../../shared/combat/props.js'
 import { styles } from '../../../shared/combat/katana.js'
 import { joint } from '../../naruto/character/sculpt.js'
 import { skeleton } from '../../naruto/character/shinobi.js'
-import { corps } from './corps-cast.js'
+import { corps, corpsFit } from './corps-cast.js'
 import { gear } from './gear.js'
 
 export { corps, guests } from './corps-cast.js'
@@ -13,10 +13,8 @@ export { corps, guests } from './corps-cast.js'
 // the party, on the same joints. Here they breathe, talk and take a guard.
 const V = (...a) => new T.Vector3(...a)
 const angles = (x, y, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ'))
-const standing = 0.957,
-  ankle = 0.07,
-  // Sternum height above the hips. A guard is held in front of it.
-  sternum = 0.28
+// Sternum height above the hips. A guard is held in front of it.
+const sternum = 0.28
 const prayer = angles(-2.75, 0)
 const names = Object.keys(corps)
 
@@ -24,6 +22,12 @@ const names = Object.keys(corps)
 // then where the elbow points.
 const relaxed = [0.27, -0.075, 0.05, 0.35, -1, -0.7]
 const stances = {
+  tanjiro: [0.26, -0.08, 0.08, 0.42, -1, -0.45],
+  zenitsu: [0.24, -0.047, 0.145, 0.23, -1, -0.45],
+  flame: [0.29, -0.058, 0.063, 0.63, -1, -0.4],
+  mist: [0.245, -0.084, 0.042, 0.11, -1, -0.6],
+  serpent: [0.242, -0.044, 0.11, 0.25, -1, -0.55],
+  wind: [0.297, -0.04, 0.11, 0.8, -1, -0.6],
   inosuke: [0.2, 0.09, 0.07, 1, -0.4, -0.5],
   sound: [0.2, 0.09, 0.07, 1, -0.4, -0.5],
   // Hands together in prayer.
@@ -68,6 +72,7 @@ function armed(rig, id) {
 
 export function makeCorps(root, id) {
   const [name, height] = corps[id]
+  const { ankle, standing } = corpsFit(id)
   root.name = name
   const rig = skeleton({ id, size: height / 1.72 })
   const { hip, body, head, limbs } = rig
@@ -86,8 +91,15 @@ export function makeCorps(root, id) {
     hands = null,
     reach = 0.262
 
+  // Keep the mask and back weapons in silhouette. Hide smaller ornaments
+  // with the full-detail body rather than drawing every stud across the valley.
+  const ornaments = []
   function wear(model, scale) {
     worn = gear(id, rig, false)
+    for (const joint of [hip, head, body.getObjectByName('Body gear'), ...limbs.map((l) => l.arm)]) {
+      if (id === 'inosuke' && joint === head) continue
+      for (const mesh of joint.children) if (mesh.name === 'garment') ornaments.push(mesh)
+    }
     hands = Object.fromEntries(
       [1, -1].map((s) => [s, model.getObjectByName((s > 0 ? 'Left' : 'Right') + 'Hand')]),
     )
@@ -196,7 +208,12 @@ export function makeCorps(root, id) {
   pose(0)
   return {
     pose,
-    body: { distance: (away, shadow) => figure?.distance(away, shadow) },
+    body: {
+      distance(away, shadow) {
+        figure?.distance(away, shadow)
+        for (const mesh of ornaments) mesh.visible = !away
+      },
+    },
     get dressed() {
       return !!hands
     },

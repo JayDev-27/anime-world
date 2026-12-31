@@ -116,3 +116,26 @@ test('leaving during the first Leaf import cannot reattach a visitor', async () 
   tick(approach(river))
   assert.equal(scene.children.length, 0)
 })
+
+test('newly playable visitors yield their street post to the player and return after a swap', async () => {
+  const { scene, guests, follow, tick, bonds } = village()
+  await loadCast('leaf')
+  for (const design of ['obito-uchiha', 'kimimaro', 'kabuto-yakushi']) {
+    const spot = guestPosts.find((p) => p.design === design)
+    const here = approach(spot)
+    tick(here)
+    await setImmediate()
+    tick(here)
+    assert.ok(scene.getObjectByName(design), design)
+    follow.hero = design
+    tick(here)
+    assert.equal(scene.getObjectByName(design), undefined)
+    assert.ok(guests.clear(spot.x, spot.z))
+    follow.hero = undefined
+    tick(here)
+    assert.ok(scene.getObjectByName(design))
+    tick(null)
+  }
+  assert.deepEqual(bonds, [])
+  guests.dispose()
+})

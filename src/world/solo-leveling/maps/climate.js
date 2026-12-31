@@ -26,13 +26,18 @@ const base = [city, vault, snow, ash, jeju]
 const concourse=light(0xb4d9e3,.005,0xc3efff,0xeafdff,0xb8cad4,.33,1.39,0)
 const underpass=light(0x215375,.012,0x95e5ff,0xbad9ff,0x708b9c,.29,1.48,0)
 
+// Finish the blend before the 300 m boundary where the local preset changes.
+function islandWeight(i, x, z) {
+  const [u, v, r] = places[i]
+  return 1 - smooth(Math.hypot(x - u, z - v), r + 26, Math.min(300, r + 106))
+}
+
 export function climateBands({ fog, sun, hemi }) {
   const density = fog.density
   const haze = new T.Color()
   return ({ x, y, z }, { night }) => {
     const i = region(x, z)
-    const [u, v, r] = places[i]
-    const weight = 1 - smooth(Math.hypot(x - u, z - v), r + 26, r + 106)
+    const weight = islandWeight(i, x, z)
     fog.density = density
     if (!weight) return
     const metro=i===0 && y<-.24 && inSubway(x,z)
@@ -97,9 +102,10 @@ export function weather(scene, time) {
   return (body) => {
     const { x, y, z } = body
     const i = region(x, z)
+    const weight = islandWeight(i, x, z)
     const enclosed = Number.isFinite(ceiling(x, z, y))
     const underground = i === 1 || (i === 4 && z < 617)
-    flurry.visible = !enclosed || underground
+    flurry.visible = weight > 0 && (!enclosed || underground)
     if (!flurry.visible) return
     const preset = base[i]
     centre.value.set(x, y + 4, z)
@@ -112,7 +118,7 @@ export function weather(scene, time) {
           : 0x82c9ff,
     )
     size.value = i === 2 ? 0.147 : i === 3 ? 0.112 : 0.073
-    fade.value = i === 0 ? 0.4 : i === 2 ? 0.86 : 0.76
+    fade.value = weight * (i === 0 ? 0.4 : i === 2 ? 0.86 : 0.76)
     flurry.count = i === 2 ? 1580 : i === 0 ? 360 : 790
   }
 }

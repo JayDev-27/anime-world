@@ -81,12 +81,12 @@ test('every built front and back door has a reachable threshold and an unambiguo
     if (before) globalThis.document = before
     else delete globalThis.document
   }
-  assert.equal(directory.doors.length, 588)
-  assert.equal(new Set(directory.doors.map((d) => d.id)).size, 525)
+  assert.equal(directory.doors.length, 590)
+  assert.equal(new Set(directory.doors.map((d) => d.id)).size, 527)
   const names = new Set(directory.houses.map((h) => h.owner))
-  assert.equal(names.size, 525)
+  assert.equal(names.size, 527)
   for (const [i, r] of neighbourhood().entries()) names.add(streetProfile(i, r.role).name)
-  assert.equal(names.size, 918)
+  assert.equal(names.size, 920)
   assert.equal(new Set(directory.houses.map((h) => h.kind)).size, 16)
   const layouts = new Set(),
     families = new Set()
@@ -154,7 +154,7 @@ test('every built front and back door has a reachable threshold and an unambiguo
         )
       }
     }
-  assert.equal(layouts.size, 1050)
+  assert.equal(layouts.size, 1054)
   assert.deepEqual([...families].sort(), [
     'atelier',
     'bakery',

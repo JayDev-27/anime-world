@@ -1,3 +1,4 @@
+import { landmarkStops, plots } from './maps/landmark-plots.js'
 import { mechanisms } from './maps/enies/mechanisms.js'
 import { campaign,phases } from './maps/enies/campaign.js'
 import { labels } from './maps/enies/tides.js'
@@ -16,9 +17,8 @@ import { activatesControl, listenRealm, ownRenderer, onRealmExit } from '../../s
 import { seaAtlas } from './maps/atlas.js'
 import { realmGate, arriving, travelerSlot } from '../../shared/realm-gate.js'
 import { crewAt } from './character/crew.js'
-import { rescueActor } from './character/rescue-actor.js'
+import { oceanRescue } from './character/rescue-actor.js'
 import { approach, inlay, landfalls, oceanArch } from './maps/landfalls.js'
-import { rescue } from './maps/rescue.js'
 import { caravel } from './maps/caravel.js'
 import { voyager } from './maps/voyage.js'
 import {
@@ -213,7 +213,6 @@ export async function sail() {
   root.innerHTML = `<header><div class="rose">✥</div><div><small>REALM 02 &nbsp; / &nbsp; GRAND LINE</small><h1></h1></div></header>
  <nav><button id="atlas-open" aria-haspopup="dialog" aria-keyshortcuts="M"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>Map · M</button><button id="vista">Panorama</button><button id="route">Destinations</button><a href="./">Exit</a></nav>
  <aside hidden></aside>
- <div class="guides"><span>WASD · Move</span><span>Mouse · Look</span><span>Shift · Run</span><span>Space · Jump</span><span>~ · Menu</span></div>
  <button id="sea-jump" hidden>Jump</button><button id="travel" hidden></button>
  <div id="voyage-line" role="status" aria-atomic="true" hidden><b></b><span></span></div>
  <button id="coach-view" hidden></button>
@@ -227,6 +226,7 @@ export async function sail() {
   const p = { ...points[0] }
   const merryStop = points.findIndex(v=>v.name==='Going Merry')
   const keelStop = points.findIndex(v=>v.name==='Keelhouse')
+  const yardStops = landmarkStops.map(v => points.indexOf(v))
   let ladder = null
   const walking = walker(court.strata, streetHeight, walkable)
   const feetAt = (x,z) => walking.state.x === x && walking.state.z === z
@@ -355,7 +355,8 @@ export async function sail() {
     stop = 0
     pitch = 0.034
     backdrop = realmGate(scene, oceanArch)
-    encounter = rescue(scene, clock, rescueActor(), p, travelerSlot(), merry)
+    encounter = oceanRescue(scene, clock, p, travelerSlot(), merry)
+    onRealmExit(() => encounter?.dispose())
     launch.visible = false
     liftView(null, camera)
   }
@@ -687,7 +688,7 @@ export async function sail() {
     menu.replaceChildren()
     for (const index of stop
       ? [4, ...points.flatMap((point, i) => (i >= 15 && point.x > 600 ? [i] : []))]
-      : [0, merryStop, 10, 11, 5, 6, 7, 8, 9, 12, 14, 3, 1, 2, 13, keelStop]) {
+      : [0, merryStop, 10, 11, 5, 6, 7, 8, 9, 12, 14, 3, 1, ...yardStops, 2, 13, keelStop]) {
       const b = document.createElement('button')
       b.textContent = points[index].name
       b.onclick = () => place(index)
@@ -981,7 +982,7 @@ export async function sail() {
     pitch = T.MathUtils.clamp(pitch + (key('ArrowUp') - key('ArrowDown')) * dt * 1.35, -1.45, 1.35)
     if (encounter) {
       strikes.rest(dt)
-      const result = encounter.frame(dt, camera, avatar, swimmer, motion(dt), pitch, steady)
+      const result = encounter.frame(dt, camera, swimmer, motion(dt), pitch, steady)
       caption.hidden = !result.cue
       if (result.cue) {
         write(caption.firstElementChild, result.cue[0])
@@ -1000,7 +1001,7 @@ export async function sail() {
         document.title = 'Uncanon · Water Seven'
         backdrop.dispose()
         backdrop = null
-        find('.guides').hidden = grounded = false
+        grounded = false
       } else {
         const swimming = result.phase === 'rescue'
         const feet = { ...p, y: swimming ? -1.3 : 2.84 }
@@ -1010,9 +1011,8 @@ export async function sail() {
         write(travel, 'F · ' + result.action)
         travel.hidden = !result.action
         jumpButton.hidden = find('#route').hidden = find('#vista').hidden = true
-        find('.guides').hidden = grounded = !swimming
-        write(find('.guides span'), 'WASD · Swim')
-        find('.guides span:nth-child(4)').hidden = true
+        grounded = !swimming
+        explore.update({ ...chartPosition(), yaw: p.yaw, controls: swimming ? 'rescue' : null })
         canvas.dataset.view = result.phase
         canvas.dataset.position = [p.x.toFixed(2), p.z.toFixed(2)].join(',')
         canvas.dataset.swimming = String(swimming)
@@ -1035,7 +1035,6 @@ export async function sail() {
             refresh.update(renderer, camera)
             post.draw(scene, camera)
           },
-          ...avatar.subjects,
           merry.ship,
           ...encounter.subjects,
         )
@@ -1322,10 +1321,12 @@ export async function sail() {
         : swim
           ? 'Swimming'
           : room
-            ? (room.door.name ??
+            ? ((room.up ? undefined : room.door.home?.id === 523 ? 'Dock One' : room.door.name) ??
               (room.up ? 'Upstairs' : venues[room.door.kind]) +
                 ' · ' +
                 String(room.door.id + 1).padStart(3, '0'))
+            : !boat && !stop && Math.abs(p.x) > 77 && Math.abs(p.z + 12) < 9
+              ? plots[Number(p.x > 0)].name
             : boat?.merry
               ? 'Going Merry'
             : boat && offshore(p)
@@ -1358,29 +1359,6 @@ export async function sail() {
                                   : 'Dock One'
                                 : 'Water Seven',
     )
-    write(
-      find('.guides span'),
-      rider
-        ? rider.external
-          ? 'Drag · Orbit'
-          : rider.seat
-            ? 'Window seat'
-            : 'WASD · Walk aisle'
-        : overview
-          ? 'Scroll · Zoom'
-          : swim
-            ? 'WASD · Swim'
-            : boat?.merry && voyage.helming
-              ? 'W / S · Sails'
-            : boat && !boat.merry
-              ? 'W / S · Sail'
-              : 'WASD · Move',
-    )
-    find('.guides span:nth-child(2)').hidden = !!rider?.external
-    for (const k of [3, 4])
-      find('.guides span:nth-child(' + k + ')').hidden =
-        overview || !!boat || !!room || !!rider || (!!swim && (k === 3 || !climb(p)))
-    write(find('.guides span:nth-child(4)'), !swim ? 'Space · Jump' : climb(p) ? 'Space · Climb out' : 'Swim to a wall to climb out')
     jumpButton.hidden = !!(
       exitWater ||
       lift ||
@@ -1409,6 +1387,10 @@ export async function sail() {
     if (voyage.settled()) renderer.shadowMap.needsUpdate = true
     const spot = chartPosition()
     explore.update({
+      controls: rider ? (rider.external ? 'orbit' : rider.seat ? 'seat' : 'train') :
+        flying ? 'flight' : swim ? (climb(p) ? 'climb' : 'sea') :
+          boat?.merry && voyage.helming ? 'sails' : boat && !boat.merry ? 'boat' :
+            room ? 'indoors' : 'field',
       ...spot,
       yaw: rider ? spot.yaw : p.yaw,
       facing: spot.yaw,

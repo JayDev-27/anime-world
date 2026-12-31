@@ -1,6 +1,6 @@
 import * as nodes from './material-nodes.js'
 import { insideLip, screened } from './courtVisibility.js'
-import { canopy } from './canopy.js'
+import { canopy, quayCanopy } from './canopy.js'
 import { fanlights } from './fanlights.js'
 import { envelope, behindTerrace } from './visibility.js'
 import { bays } from './facade.js'
@@ -187,13 +187,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
           mesh.computeBoundingSphere()
           mesh.computeBoundingBox()
           if (type === 'grove' && !closeLeaves)
-            closeLeaves = garden
-              ? canopy(2)
-              : crown(random(774), 13, 24, true, {
-                  rng: random(772),
-                  extra: 6,
-                  twigs: true,
-                })
+            closeLeaves = garden ? canopy(2) : quayCanopy()
           const bounds = envelope(mesh.boundingBox)
           if (garden) mesh.boundingBox.expandByScalar(0.27)
           batches.push({

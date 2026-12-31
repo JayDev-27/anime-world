@@ -1,4 +1,4 @@
-import { pineAt } from './groves.js'
+import { coastalTips, pineAt } from './groves.js'
 import { put, solid, seed } from './plan.js'
 import { random } from '../../../shared/terrain-math.js'
 import { PI, cos, sin, dark, iron, sides, slab, shard, rod } from './depth.js'
@@ -38,8 +38,14 @@ function crown() {
         const skin = i < 3 ? 'rock' : 'plain'
         k.face(skin, colors[i], [pos(a[i]), pos(b[i]), pos(b[i + 1]), pos(a[i + 1])])
       }
+      const [x, y, z] = pos(a[4])
+      // Alternate exposed grass with scrub emerging from each shelf pad.
+      if ((j - 26) % 3 !== 0) {
+        coastalTips(k, { x, y: y + 0.4, z: z + 0.1, r: 0.91, flat: 0.34 },
+          2, 1.02, random(seed + 801 + j), 'plain')
+        continue
+      }
       for (let i = 0; i < 4; i++) {
-        const [x, y, z] = pos(a[4])
         const u = x + i * 0.62
         k.face('plain', i % 2 ? 0x849e43 : 0x5c8634, [
           [u, y - 0.39, z],

@@ -9,6 +9,8 @@ import { venues } from './districts.js'
 import { houses, archive } from './precincts.js'
 export { houses, layout } from './precincts.js'
 export const stairHomes = houses.filter(hasSteps)
+// The sign spans the lane between the inspection halls from 7.3 to 8.7 m.
+export const underLintel = (x, z) => Math.abs(x) < 4.95 && Math.abs(z - 52) < 1.05
 export function floor(x, z, elevation = Infinity, broken) {
   if (!boundary(x, z)) return Infinity
   if (z > 344 && z < 397 && Math.abs(x) < 72) return apron(x, z - 180)
@@ -39,6 +41,8 @@ export function floor(x, z, elevation = Infinity, broken) {
   if (Math.abs(ax) < 2.75 && Math.abs(z + 50) < 1) return Infinity
   if (Math.abs(Math.abs(ax) - 5) < 2.3 && Math.abs(z + 56) < 0.9)
     return Infinity
+  if (Number.isFinite(elevation) && elevation > 5.45 && underLintel(x, z))
+    return Math.abs(x) > 3.4 ? 10.5 : 8.7
   if (Math.abs(Math.abs(x) - 4.6) < 0.65 && Math.abs(z - 52) < 0.7)
     return Infinity
   if (

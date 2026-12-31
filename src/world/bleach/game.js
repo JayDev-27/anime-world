@@ -1,10 +1,10 @@
 import { lights } from '../../render/lighting-cycle.js'
 import './flight.css'
 import { landingSurfaces } from './maps/surfaces.js'
-import { fly, jumpGesture, takeOff, traverse } from './maps/flight.js'
+import { flightArm, fly, jumpGesture, takeOff, traverse } from './maps/flight.js'
 import { behindCityWall, behindHill, visibleBeyondWall } from './maps/visibility.js'
 import * as T from 'three/webgpu'
-import { aimBoom, flightOrbit, followHeight, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
+import { aimBoom, flightOrbit, floorOrbit, followHeight, glideBoom, lensRadius, pavementLook, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
 import { device } from '../../render/device.ts'
 import { timeline } from '../../render/timeline.ts'
@@ -158,7 +158,6 @@ export async function explore() {
  <div id="notice" role="status"></div>
  <nav><button id="route" aria-expanded="false">Map · M</button><a href="?">Exit to title</a></nav>
  <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Soul Society map" hidden></aside>
- <footer></footer>
  <button id="valley-jump" data-key="Space">Jump</button>`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
@@ -384,12 +383,14 @@ export async function explore() {
     const step = (pace * dt) / max(1, hypot(forward, right))
     const dx = (right * cz - forward * sx) * step + swing.x,
       dz = (-forward * cz - right * sx) * step + swing.z
+    let support
     if (flight) {
       const rise = Number(keys.has('Space')) - Number(keys.has('KeyC'))
       const next = fly(flight, x, z, dx, dz, rise, dt, surface)
       x = next.x
       z = next.z
       velocity = 0
+      support = next.support
       lift = flight.y - footing(x, z)
       if (next.landed) {
         perch = next.raised
@@ -435,7 +436,7 @@ export async function explore() {
         z,
         flying: !!flight,
         air: flight ? 1 : min(lift * 4, 1),
-        altitude: lift,
+        altitude: flight ? max(0, y - support) : lift,
         run: body.sprint * body.gait,
       }),
       t,
@@ -448,14 +449,22 @@ export async function explore() {
     const orbit = flightOrbit(arm, flight, dt, firstPaint || cut)
     const reach = distance * (1 + 0.35 * orbit)
     target.set(x, followHeight(arm, y + 1.32, flight || lift > 0, dt, firstPaint || cut), z)
-    let boom = reach * cos(tilt),
-      incline = Math.tan(tilt)
+    const raised = !!flight || perch !== null
+    const pitch = raised ? floorOrbit(tilt, reach, target.y - (support ?? base) - 0.3) : tilt
+    let boom = reach * cos(pitch),
+      incline = Math.tan(pitch),
+      cover = Infinity
     const obstacle = (u, v) => {
       const top = topAt(u, v, 0.08)
       return top !== null && top > y + 0.75
     }
     boom = glideBoom(arm, x, z, sx, cz, boom, lensRadius(camera), obstacle, dt, firstPaint || cut)
-    for (let s = 0.32; s <= boom + 0.1; s += 0.2) {
+    if (raised) {
+      const sweep = flightArm(surface, x, y, z, sx, cz, target.y, boom, incline)
+      boom = sweep.boom
+      incline = sweep.incline
+      cover = sweep.cover
+    } else for (let s = 0.32; s <= boom + 0.1; s += 0.2) {
       const d = min(boom, s)
       incline = max(incline, (max(footing(x + sx * d, z + cz * d), 0) + 0.45 - target.y) / d)
       boom = min(boom, max(1.65, reach / hypot(1, incline)))
@@ -467,6 +476,9 @@ export async function explore() {
       target.z -= cz * (aim - boom)
     }
     camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline, orbit), z + cz * boom)
+    camera.position.y = min(camera.position.y, cover - 0.25)
+    if (tilt < -0.24 && !firstPerson())
+      target.y += pavementLook(tilt, aim, orbit, camera.position.y, target.y, y + 0.9, camera.fov)
     camera.lookAt(target)
     strikes.lens(camera, obstacle)
     sight.apply(
@@ -512,10 +524,10 @@ export async function explore() {
     const near = nearest(x, z)
     const name = hypot(x, z) <= hill.r || hypot(near.x - x, near.z - z) < 130 ? near.name : 'Soul Society'
     if (title.textContent !== name) title.textContent = name
-    explore.update({ x, z, yaw, facing: body.yaw - PI, visible: true, radius: 90 })
-    const hint = flight ? 'Space  Rise   C  Descend   Shift  Boost   Double Jump  Land' : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map   ~  Menu'
-    const foot = get('footer')
-    if (foot.textContent !== hint) foot.textContent = hint
+    explore.update({
+      controls: flight ? 'flight' : indoors ? 'indoors' : 'jump',
+      x, z, yaw, facing: body.yaw - PI, visible: panel.hidden, radius: 90,
+    })
     particles.step(dt, { x, y, z }, hypot(x, z) < wall.r ? 'stone' : 'grass', lift > 0, {
       beat: body.stride / PI - 0.5,
       indoors,

@@ -1,5 +1,5 @@
 import { environmentClock } from '../../../../render/lighting-cycle.js'
-import { flightGesture, flightVelocity } from '../../../../shared/flight-gesture.js'
+import { flightGesture } from '../../../../shared/flight-gesture.js'
 import { combat as attacks } from '../../../../shared/combat/controller.js'
 import { bystanders } from '../../../../shared/combat/bystanders.js'
 import { eyeView, firstPerson } from '../../../../shared/view.js'
@@ -31,6 +31,7 @@ import { realmGate, depart, arriving, travelerSlot } from '../../../../shared/re
 import { sandGate, approachGate } from '../crossroads.js'
 import { fringe } from './fringe.js'
 import { structures } from './damage.js'
+import { airspace } from './airborne.js'
 import { traversal } from './collision.js'
 import { invasion } from './invasion.js'
 import { arena } from './arena.js'
@@ -138,7 +139,8 @@ export async function start() {
   const street = detail(scene, new URLSearchParams(location.search).get('streets'), damage)
   const world = traversal(damage, street.layout)
   const { sample, blocked } = world
-  const currentDoor = () => doorAt(x, z, y, damage.broken)
+  const skyRoute = airspace(world)
+  const currentDoor = () => !flying && doorAt(x, z, y, damage.broken)
   const shutDoor = closedDoors(scene, civicSpecs())
   const threshold = doorsteps(scene, {
     shown: (id, moving) => shutDoor(id, !moving && !damage.broken.has(id)),
@@ -174,7 +176,7 @@ export async function start() {
       camera.far = far
       camera.updateProjectionMatrix()
     }
-    particles.step(0, drone || interior || journey ? null : hero.actor.position, 'sand', v !== 0, {
+    particles.step(0, drone || interior || journey ? null : hero.actor.position, 'sand', flying || v !== 0, {
       beat: hero.motion.beat,
     })
     frames.screen.submit(
@@ -347,7 +349,7 @@ export async function start() {
     document.getElementById('atlas').close()
     depart('leaf')
   }
-  const { hero, shade, follow } = chase(scene, camera, blocked, sample)
+  const { hero, shade, follow } = chase(scene, camera, blocked, sample, skyRoute.clearance)
   const raid = invasion(
     scene,
     hero,
@@ -359,6 +361,7 @@ export async function start() {
   )
   if (page) raid.pause()
   const strikes = attacks(scene, {
+    awakenKey: 'J',
     open: (u, w, h) => !blocked(u, w, h),
     floor: sample,
     // A raider comes before a neighbour when both are in reach.
@@ -380,7 +383,7 @@ export async function start() {
   let sparring = false,
     ring
   function spar() {
-    if (page) return
+    if (page || flying) return
     if (!ring) ring = arena(scene, camera, hero, strikes)
     sparring = !sparring
     ring.show(sparring)
@@ -719,7 +722,7 @@ export async function start() {
       hero.actor.rotation.y = yaw + Math.PI
       return
     }
-    if (e.code === 'KeyR' && roof && !map) {
+    if (!flying && e.code === 'KeyR' && roof && !map) {
       x = roof.x
       z = roof.z
       y = roof.h
@@ -742,7 +745,12 @@ export async function start() {
       )
     }
     if (e.code === 'Space' && !world.room(x, y, z)) {
-      if ((!chapter || chapter.traveling) && flightTap.press(e.timeStamp) && !drone && !journey && !interior && !terrace && !sparring && !intro) {
+      if ((!chapter || chapter.traveling) && !drone && !journey && !interior && !terrace &&
+          !sparring && !intro && !threshold.busy && !strikes.held && !engaged && flightTap.press(e.timeStamp)) {
+        if (flying && skyRoute.landing(x, z, y) === null) {
+          notify('Move clear of the obstacle to land')
+          return
+        }
         flying = !flying
         v = flying ? 12 : 0
       } else if (!flying && y === sample(x, z, y)) v = 10
@@ -794,8 +802,8 @@ export async function start() {
       camera.position.y += 2.76 * blend
       camera.position.z += 1.03 * blend
       camera.lookAt(x, y + 1.09 + 0.42 * blend, z - 3 * blend)
-      hud.hidden = false
-      hud.textContent = 'Forest fringe   ·   Land of Wind     Space   Skip'
+      hud.hidden = true
+      hud.textContent = ''
       controls.hidden = status.hidden = explore.root.hidden = true
       raid.pause()
       strikes.rest(dt)
@@ -859,8 +867,9 @@ export async function start() {
         Math.max(1, Math.hypot(f, s))
     showMap(map, districts, x, z, yaw, data, chapter?.atlas)
     controls.hidden = clean || map || !!drone || !!journey || !!interior
-    duelButton.hidden = !!page || !!work.active
+    duelButton.hidden = flying || !!page || !!work.active
     explore.update({
+      controls: drone || work.active || sparring ? null : flying ? 'flight' : room ? 'indoors' : 'sand',
       x: drone ? drone.x : x,
       z: drone ? drone.z : z,
       yaw,
@@ -981,7 +990,7 @@ export async function start() {
       y,
       z,
       yaw,
-      air: v !== 0,
+      air: flying || v !== 0,
       moving: !!(s || f),
     })
     if (swing.held) {
@@ -991,24 +1000,15 @@ export async function start() {
       if (swing.x || swing.z)
         ({ x, y, z } = advance(x, z, y, swing.x, swing.z, data.stage === 4, blocked, sample))
     }
-    surf = momentum(surf, dt, x, z, yaw, f > 0 && keys.has('KeyL') && !terrace)
+    surf = flying ? 0 : momentum(surf, dt, x, z, yaw, f > 0 && keys.has('KeyL') && !terrace)
     trail(x, y, z, surf)
     if (flying) {
       const pace = (running ? 42 : 24) * dt
       const len = Math.max(1, Math.hypot(s, f))
       const dx = ((s * Math.cos(yaw) - f * Math.sin(yaw)) * pace) / len
       const dz = (-(f * Math.cos(yaw) + s * Math.sin(yaw)) * pace) / len
-      x = Math.max(-520, Math.min(520, x + dx))
-      z = Math.max(-520, Math.min(520, z + dz))
       const climb = Number(keys.has('Space')) - Number(keys.has('KeyC'))
-      v = flightVelocity(v, climb, dt)
-      const floor = sample(x, z, y)
-      y = Math.max(floor, Math.min(240, y + v * dt))
-      if (climb < 0 && y <= floor + 0.05) {
-        y = floor
-        v = 0
-        flying = false
-      }
+      ;({ x, y, z, v, flying } = skyRoute.move(x, y, z, v, dx, dz, climb, dt))
     } else {
       if (step && (s || f)) {
         const dx = (step + surf * dt) * (s * Math.cos(yaw) - f * Math.sin(yaw))
@@ -1021,15 +1021,16 @@ export async function start() {
         } else ({ x, y, z } = advance(x, z, y, dx, dz, data.stage === 4, blocked, sample))
       }
       if (!terrace) v -= 20 * dt
+      const floor = sample(x, z, y)
       y += v * dt
-      if (y <= sample(x, z, y)) {
-        y = sample(x, z, y)
+      if (y <= floor) {
+        y = floor
         v = 0
       }
     }
     follow(dt, x, y, z, yaw, pitch, v, false, flying)
     strikes.pose(dt, hero.actor, hero.rig, camera)
-    gate.update({ x, y, z }, dt, (!chapter || chapter.traveling) && !map && !room && !terrace && !work.active && !v && !clean)
+    gate.update({ x, y, z }, dt, (!chapter || chapter.traveling) && !map && !room && !terrace && !work.active && !v && !flying && !clean)
     if (
       !page && !map &&
       raid.tick(dt, {
@@ -1039,6 +1040,7 @@ export async function start() {
         yaw,
         guard: keys.has('KeyB'),
         open:
+          !flying &&
           !terrace &&
           !room &&
           !work.active &&
@@ -1074,7 +1076,7 @@ export async function start() {
     if (y > 1 || near === 'Raider') near = null
     if (Math.hypot(x + 55, z - 362) < 3) near = 'Supply cache'
     combatText = ''
-    if (data.stage === 4 && Math.hypot(x - 35, z - 362) < 5 && !map) {
+    if (!flying && y < relief(x, z) + 3 && data.stage === 4 && Math.hypot(x - 35, z - 362) < 5 && !map) {
       if (!engaged) {
         yaw = Math.atan2(x - 35, z - 362)
         pitch = -0.09
@@ -1133,21 +1135,15 @@ export async function start() {
     if (activityText && !work.active) notify(activityText)
     const activityHint =
       room?.role === 'Home' ? 'P   Rest' : activity(room) ? 'P   ' + activity(room)[0] : ''
-    const trailHint =
-      Math.abs(x) < 5 && z > 366 && z < 397
-        ? Math.cos(yaw) < 0
-          ? 'R   Face the canyon     W + Shift   Run to Hidden Sand'
-          : 'W + Shift   Follow the canyon     R   Face the forest gate'
-        : ''
+    const trailHint = ''
     const prompt = work.active
       ? activityText
       : combatText
         ? combatText
         : t < until
           ? message
-          : trailHint ||
-            [action, activityHint, roof ? 'R   Climb roof' : ''].filter(Boolean).join('     ') ||
-            'WASD   Move     Shift   Run     ↔   Look     M   Travel     U   Drone     ~   Menu'
+          : flying ? '' : trailHint ||
+            [action, activityHint, roof ? 'R   Climb roof' : ''].filter(Boolean).join('     ')
     if (hud.textContent !== prompt) hud.textContent = prompt
     outside(t)
   }
@@ -1156,12 +1152,13 @@ export async function start() {
     const { residence } = await import('../canon/residence.js')
     chapter = await runChapter(page, {
       scene, camera, floor: sample, obstructed: blocked,
-      read: () => ({ x, y, z, yaw, air: v !== 0, flying, busy: threshold.busy }),
+      read: () => ({ x, y, z, yaw, air: flying || v !== 0, flying, busy: threshold.busy }),
       set: residence(scene, damage, shutDoor),
       morning() { time = 23 },
       stop() { keys.clear(); strikes.stop() },
       place(p) {
         threshold.cancel()
+        flightTap.reset()
         if (interior) enter()
         keys.clear()
         strikes.stop()

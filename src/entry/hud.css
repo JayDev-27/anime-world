@@ -362,6 +362,7 @@ body:not(:has(#mission)) #preferences-toggle {
   right: calc(var(--edge) + 7px);
   left: auto;
   bottom: auto;
+  box-sizing: border-box;
   width: 42px;
   height: 42px;
 }

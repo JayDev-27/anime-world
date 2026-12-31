@@ -1,7 +1,9 @@
 import { random, noise, smooth } from '../../../shared/terrain-math.js'
 const { abs, max, hypot, PI, floor: down } = Math
 export const seed = 70065,
-  sea = -0.68
+  sea = -0.68,
+  seabed = -4
+export const landExtent = (radius) => Math.ceil((radius + 30) / 4) * 4
 export const places = [
   // island centre, radius, grass, stone, sky, fog
   [0, 0, 198, 0x49624e, 0x414451, 0x18233d, 0x586a99],
@@ -20,7 +22,7 @@ export function vertex(x, z) {
   const u = x - a,
     v = z - b
   const radius = i ? hypot(u, v) : max(abs(u), abs(v))
-  if (radius > r + 26) return -4
+  if (radius > r + 26) return seabed
   const n = noise(x * 0.035, z * 0.035)
   const edge = radius - r + n * 13
   const ridge = smooth(radius, i ? r - 55 : r - 24, r - 10) * (1 - smooth(edge, -14, 5))

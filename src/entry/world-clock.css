@@ -5,8 +5,8 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
   transition: none;
 }
 #world-clock {
-  --wheel: min(39vw, 77dvh, 600px);
-  --label: clamp(13px, 1.06vw, 18px);
+  --wheel: min(40vw, 79dvh, 810px);
+  --label: clamp(13px, 1.06vw, 21px);
   position: fixed;
   inset: 0;
   margin: 0;
@@ -34,13 +34,13 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
   place-items: center end;
 }
 #world-clock::backdrop {
-  background: linear-gradient(100deg, #11153229, #161d39cc 34%, #141b37eb 70%, #16203ce6);
-  backdrop-filter: blur(1.6px);
+  background: linear-gradient(103deg, #0613204a, #091829e0 35%, #0c2136ee 68%, #081527f7);
+  backdrop-filter: blur(3px);
 }
 #world-clock .wc-layout {
   display: grid;
-  grid-template-columns: clamp(294px, 25vw, 418px) var(--wheel);
-  gap: clamp(20px, 3.8vh, 50px) 4vw;
+  grid-template-columns: clamp(304px, 26vw, 532px) var(--wheel);
+  gap: clamp(16px, 2.8dvh, 36px) 4vw;
   margin: auto 6vw auto 0;
   padding: 22px 0;
   align-items: end;
@@ -55,6 +55,7 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
   cursor: grab;
   border-radius: 50%;
   filter: drop-shadow(0 12px 30px #03041e66);
+  background: radial-gradient(closest-side, #1e3e55 55%, #5fc6e21e 90%, transparent);
 }
 #world-clock .wc-dial:active {
   cursor: grabbing;
@@ -77,10 +78,11 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
 }
 #world-clock #wc-heading {
   font:
-    600 clamp(26px, 2.45vw, 41px)/1.24 Cinzel,
+    600 clamp(26px, 2.52vw, 56px)/1.24 Cinzel,
     Georgia,
     serif;
-  letter-spacing: 0.02em;
+  margin: 0;
+  letter-spacing: 0.04em;
 }
 #world-clock .wc-divider {
   position: relative;
@@ -126,7 +128,7 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
 }
 #world-clock [data-phase] {
   color: var(--gold-light);
-  margin: 0.75em 0 1.6em;
+  margin: 0.75em 0 1.1em;
 }
 #world-clock .wc-nudge {
   display: grid;
@@ -136,11 +138,31 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
 #world-clock button {
   font: inherit;
   border: 1px solid #e9d7b482;
-  background: #27304ac4;
+  background: #193145cf;
   width: 100%;
   height: clamp(42px, 3.15vw, 50px);
-  border-radius: 24px;
+  border-radius: 8px;
+  cursor: pointer;
   backdrop-filter: none;
+}
+#world-clock .wc-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.3fr;
+  margin: 0 0 1em;
+  border-block: 1px solid #bce2ed45;
+}
+#world-clock .wc-presets button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 0.93em;
+  padding: 0 0.08em;
+  color: #c7e6f4;
+}
+#world-clock .wc-presets button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px #8ee9df;
+  color: #a7efe9;
+  background: linear-gradient(transparent, #75eae528);
 }
 #world-clock .wc-close {
   position: fixed;
@@ -149,6 +171,7 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
   right: max(16px, 3vw, env(safe-area-inset-right));
   background: var(--ivory);
   color: var(--night-ink);
+  border-radius: 50%;
   width: 44px;
   height: 44px;
   border: 2px solid #f7dca1;
@@ -181,7 +204,7 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
   border: 2px solid #fff0cb;
   outline: 1px solid #9c753352;
   outline-offset: -5px;
-  border-radius: 50px;
+  border-radius: 8px;
 }
 #world-clock [data-confirm] svg {
   fill: currentColor;
@@ -227,7 +250,7 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
 @media (orientation: portrait) and (max-width: 960px), (max-width: 605px) and (min-height: 560px) {
   #world-clock {
     /* Leave room for the readings, nudge buttons and keyboard hint. */
-    --wheel: min(88vw, 47dvh, 430px, max(170px, 100dvh - 324px));
+    --wheel: min(88vw, 47dvh, 430px, max(153px, 100dvh - 386px));
   }
   #world-clock .wc-layout {
     grid-template-columns: 1fr;
@@ -302,4 +325,53 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
   #world-clock #wc-tip {
     display: none;
   }
+}
+
+#world-clock .wc-water { opacity: .45 }
+#world-clock .wc-glint { opacity: .76 }
+@media (prefers-reduced-motion: no-preference) {
+  #world-clock[open]:not(.wc-steady) .wc-details {
+    animation: wc-in .38s ease-out;
+  }
+  #world-clock[open]:not(.wc-steady) .wc-clouds {
+    animation: wc-breeze 16s ease-in-out infinite alternate;
+  }
+  #world-clock[open]:not(.wc-steady) .wc-clouds.wc-low {
+    animation-duration: 24s;
+    animation-direction: alternate-reverse;
+  }
+  #world-clock[open]:not(.wc-steady) .wc-glint {
+    animation: wc-reflection 2.2s ease-in-out infinite alternate;
+  }
+  #world-clock[open]:not(.wc-steady) .wc-water {
+    animation: wc-reflection 3.7s ease-in-out infinite alternate-reverse;
+  }
+  #world-clock[open]:not(.wc-steady) .wc-stars {
+    animation: wc-light 3.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes wc-in {
+  from { opacity: 0; transform: translateY(6px) }
+}
+@keyframes wc-breeze {
+  from { transform: translateX(-18px) }
+  to { transform: translateX(17px) }
+}
+@keyframes wc-reflection {
+  from { transform: translate(-1px, -1px); opacity: .37 }
+  to { transform: translate(1.5px, 1.5px); opacity: .83 }
+}
+@keyframes wc-light {
+  from { opacity: .52 }
+  to { opacity: 1 }
+}
+@media (max-height: 625px) {
+  #world-clock .wc-presets { margin-bottom: 8px }
+  #world-clock .wc-presets button { height: 33px }
+}
+@media (max-height: 345px) {
+  #world-clock .wc-layout { padding: 7px 0; row-gap: 9px }
+  #world-clock [data-phase] { margin: 3px 0 6px }
+  #world-clock #wc-tip { display: none }
+  #world-clock #wc-heading { margin-bottom: 5px }
 }

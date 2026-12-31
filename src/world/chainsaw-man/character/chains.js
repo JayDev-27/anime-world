@@ -91,7 +91,26 @@ export function transformed({ h, limbs }) {
   h.tube(black, [[-116, 87, 22], [-111, 183, 0], [-85, 199, -9],
     [85, 199, -9], [111, 183, 0], [116, 87, 22]], 18, 10, { square: 0.38 })
   bar(h, (x, y, z, ...r) => [x, 63 + y + z * 0.129, 116 + z - y * 0.129, ...r], 538, 51, 9, 15)
+  // The motor's back plate and starter remain visible from the chase camera.
+  h.box(black, [0, 48, -135], [172, 127, 40], 14)
+  h.box(link, [0, 49, -156], [151, 102, 9], 7)
+  for (let j = -3; j <= 3; j++) h.box(black, [0, 49 + j * 13, -162], [125, 8, 6], 2)
   for (const { s, fore } of limbs) {
+    for (const y of [-2, 98]) h.ball(steel, [s * 78, y, -156], [6, 6, 5], null, 8)
+    h.tube(0x383641, [[s * 96, 126, 50, 9], [s * 68, 157, -26, 9],
+      [s * 61, 150, -77, 8], [s * 72, 97, -133, 7]], 1, 8)
+    for (let j = 0; j < 4; j++) {
+      const x = s * (41 + 17 * j)
+      h.tube(orange, [[x, 37, 197 - j * 4, 6], [x, 77, 189 - j * 5, 7],
+        [x, 112, 151 - j * 10, 6], [x * 0.8, 145 - j * 5, 81, 4]], 1, 7)
+    }
+    for (const y of [886, 1015]) {
+      fore.ball(link, [s * 77, y, 0], [6, 13, 13], null, 10)
+      fore.ball(steel, [s * 81, y, 0], [5, 8, 8], null, 6)
+    }
+    fore.tube(link, [[s * 49, 1046, -38], [s * 51, 982, -71], [s * 41, 914, -57],
+      [s * 32, 849, -42]], 9, 8)
+
     h.box(orange, [s * 111, 41, 122], [42, 94, 131], 9, [0, 0, 0.19 * s])
     h.tube(0xffd45b, [[s * 29, 6, 198, 6], [s * 84, 24, 184, 13], [s * 123, 47, 141, 1]], 1, 8)
     h.box(black, [s * 130, 61, 9], [41, 91, 108], 9)
@@ -99,7 +118,13 @@ export function transformed({ h, limbs }) {
     for (let i = 0; i < 10; i++) {
       const x = i < 4 ? 12 + i * 23 : 101 + Math.min(23, (i - 4) * 8)
       const z = i < 4 ? 196 - i * 4 : 167 - (i - 4) * 24
-      for (const k of sides) h.tube(pearl, [[s * x, -39 + k * 27, z, 11], [s * (x + 2), -37 - k * 11, z + 6, 0.6]], 1, 7)
+      for (const k of sides) {
+        const offset = k * (i < 4 ? 5 : 0)
+        const edge = i < 4 ? 4 : 9
+        h.tube(pearl, [[s * (x + offset), -39 + k * 27, z + edge, 11],
+          [s * (x + offset + 2), -38 + k * 13, z + edge + 3, 9],
+          [s * (x + offset + 4), -37 - k * (10 + i % 3 * 3), z + edge + 5, 0.6]], 1, 7)
+      }
     }
     fore.loft(ink, [[791, 43, 49], [974, 64, 69], [1064, 54, 58]], 16)
     fore.box(motor, [s * 38, 953, 14], [76, 177, 126], 14)

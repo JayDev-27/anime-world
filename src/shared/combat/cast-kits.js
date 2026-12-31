@@ -1,3 +1,4 @@
+import { awakenings } from './awakenings.js'
 import { disciplines } from '../cast/techniques.js'
 
 // Timings in seconds. Reach, radius and travel are in world metres. A projectile
@@ -157,4 +158,25 @@ function compile({ id, color, attacks }) {
 }
 
 export const castKits = Object.fromEntries(disciplines.map((d) => [d.id, compile(d)]))
-export const techniques = Object.values(castKits).flat()
+// Forms have their own pose / effect ids but never become extra party members.
+export const awakenedKits = {}
+for (const form of awakenings) {
+  if (!form.moves) continue
+  const attacks = form.moves.map(([name, motion, effect, symbol, tuning], i) => {
+    const profile = motions[motion]
+    const reach = tuning?.reach ?? profile.reach
+    const hold = tuning?.hold
+    const range = tuning?.range ?? profile.range
+    const radius = tuning?.radius ?? Math.max(i === 4 ? 5.8 : 0, profile.radius * (i ? 1.14 : 1.08))
+    const speed = i === 0 ? 0.82 : i === 4 ? 1 : 0.91
+    const detail = hold ? 'Bind for ' + hold + ' s' : i === 4 ? 'Ultimate' : i ? 'Special' : 'Chain'
+    const note = detail + ' · ' + range.toFixed(1) + ' m range · ' + radius.toFixed(1) + ' m radius'
+    return [name, motion, effect, symbol, note, {
+      formId: form.id, hero: form.hero, edge: form.edge, awaken: true, reach, radius,
+      wind: profile.wind * speed, damage: i === 4 ? 1.85 : 1.35, cool: [0.05, 2.2, 3.4, 5.3, 10][i],
+      ...tuning,
+    }]
+  })
+  awakenedKits[form.id] = compile({ ...form, id: 'awaken-' + form.id, attacks })
+}
+export const techniques = [...Object.values(castKits), ...Object.values(awakenedKits)].flat()

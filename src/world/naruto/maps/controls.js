@@ -11,7 +11,7 @@ import { doorSpec } from './doors.js'
 import { atlas } from './atlas.js'
 import { leapTarget, mantle, nearestBank, plunge } from '../../../shared/mantle.js'
 import { floatDepth, immersion, levelAt } from './waterline.js'
-import { free, sites, buildings, nearest, groundLevel, approach } from './city.js'
+import { free, lensClear, sites, buildings, nearest, groundLevel, approach } from './city.js'
 import { views, eye, travel, clamp, summit, carvingCamera } from './route.js'
 
 export function controls(
@@ -57,7 +57,7 @@ export function controls(
   const residence = buildings.find((a) => a.id === 'tower')
   const inside = () =>
     !interior && !rooftop && !elevated && !flying && !roofDrop && inOffice(camera.position.x, camera.position.z)
-  const lens = (x, z) => threshold.passage(x, z) || (free(x, z) && gates.clear(x, z))
+  const lens = (x, z) => threshold.passage(x, z) || (lensClear(x, z) && gates.clear(x, z))
   const open = (x, z) =>
     free(x, z) &&
     gates.clear(x, z) &&
@@ -530,6 +530,7 @@ export function controls(
         motion.mantle === undefined &&
         update.ready(),
       id: update.fighter(),
+      inspect: !guidedWalk && !visitors.speaking && !threshold.busy && !elevated && !auto && !soaring,
       x: pos.x,
       y: pos.y - eye,
       z: pos.z,

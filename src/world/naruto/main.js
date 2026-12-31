@@ -174,6 +174,8 @@ export async function village() {
     },
   })
   update.combat = follow.combat = strikes
+  strikes.equip(follow.fighter())
+  if (follow.initialForm) strikes.activate(follow.initialForm)
   update.ready = follow.ready
   update.fighter = follow.fighter
   const portal = realmGate(scene, leafGate)

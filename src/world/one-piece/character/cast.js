@@ -1,3 +1,4 @@
+import { captain } from './captain.js'
 import { fringe } from '../../../shared/cast/fringe.js'
 import { sides, tone, tau } from '../../../shared/cast/sculpt.js'
 import { gold, steel, belt, ink, pearl } from '../../../shared/cast/tailor.js'
@@ -312,6 +313,7 @@ const robin = {
 }
 
 export const cast = [
+  captain,
   { ...zoro, alternate: { ...zoro, id: 'zoro-drawn', form: 'Wado Ichimonji', drawn: true,
     pose: carry(-1, 0.66), curlHand: [0.97, 0.44] } },
   { ...nami, alternate: { ...nami, id: 'nami-sailor', form: 'Sailor stripes', classic: true,

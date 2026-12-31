@@ -113,7 +113,6 @@ export async function explore() {
  <div id="practice" hidden><span></span><div><i></i></div></div><div id="bout" hidden></div><div id="actions"><button id="spar" hidden></button><button id="train" hidden></button><button id="talk" hidden></button><span id="threshold" hidden></span></div><div class="skills"><button id="strike" hidden></button><button id="guard" hidden></button></div>
  <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><nav><button id="storm">Rain</button><button id="route" aria-expanded="false">Map · M</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
  <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Valley map" hidden></aside>
- <footer>WASD  Move   Shift  Run   Space  Jump   V  View   M  Map   ~  Menu</footer>
  <button id="valley-jump" data-key="Space">Jump</button>`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
@@ -844,21 +843,14 @@ export async function explore() {
     if (title.textContent !== name) title.textContent = name
     const [mapX, mapZ] = position()
     explore.update({
+      controls: duel.state ? 'spar' : flying ? 'flight' : swim > 0.2 ? 'swim' :
+        room ? (house.rooms.length > 1 ? 'staircase' : 'indoors') : 'field',
       x: mapX,
       z: mapZ,
       yaw,
       facing: Number.isFinite(body.yaw) ? body.yaw - Math.PI : yaw,
       visible: panel.hidden && !chat.id,
     })
-    const hint = ui.querySelector('footer')
-    const controls = duel.state
-      ? 'Click  Cut    K  Guard    B  Leave    First to three'
-      : swim > 0.2
-        ? 'WASD  Swim    Shift  Fast stroke    Mouse  Look'
-        : room && house.rooms.length > 1
-          ? 'WASD  Walk   Mouse  Look   Follow the wooden steps between floors'
-          : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map   ~  Menu'
-    if (hint.textContent !== controls) hint.textContent = controls
     particles.step(
       dt,
       crossing ? null : { x, y: swim > 0.05 ? y + swim * 0.72 : y, z },

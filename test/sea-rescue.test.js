@@ -2,7 +2,8 @@ import { loadRig } from '../scripts/headless-models.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { rescueActor } from '../src/world/one-piece/character/rescue-actor.js'
+import { setAlly, activeAlly } from '../src/shared/allies.js'
+import { oceanRescue, rescueActor } from '../src/world/one-piece/character/rescue-actor.js'
 import { travelerAvatar } from '../src/shared/traveler.js'
 import { stride } from '../src/shared/emerge.js'
 import { landfalls, approach, inlay } from '../src/world/one-piece/maps/landfalls.js'
@@ -94,4 +95,33 @@ test('dialogue follows the selected traveler and clears before disembarking', ()
   assert.equal(voyageCue(6)[0], 'Lookout')
   assert.equal(voyageCue(15)[0], 'Luffy')
   assert.equal(voyageCue(22), null)
+})
+
+test('the traveler rescues the only captain even when Luffy is selected for free roam', () => {
+  const scene = new T.Scene()
+  const p = {}
+  const clock = { value: 0 }
+  const id = 'monkey-d-luffy'
+  assert.equal(setAlly(id), id)
+  const trip = oceanRescue(scene, clock, p, 'male')
+  const step = () => trip.frame(0.05, new T.PerspectiveCamera(), new T.Vector4(), new T.Vector2(), 0, false)
+  try {
+    assert.equal(step().phase, 'rescue')
+    assert.equal(scene.getObjectsByProperty('name', 'Luffy · castaway').length, 1)
+    assert.ok(scene.getObjectByName('Alex · V2'))
+    assert.equal(scene.getObjectByName(id), undefined)
+    Object.assign(p, { x: -23, z: 381.5 })
+    trip.action()
+    assert.equal(step().phase, 'boarding')
+    trip.action()
+    assert.equal(step().phase, 'voyage')
+    trip.action()
+    assert.equal(step().phase, 'ashore')
+    assert.equal(activeAlly(), id)
+  } finally {
+    trip.dispose()
+    setAlly(null)
+  }
+  assert.equal(scene.getObjectByName('Alex · V2'), undefined)
+  assert.equal(scene.getObjectByName('Luffy · castaway'), undefined)
 })

@@ -6,6 +6,7 @@ import { jacket, tie } from '../../../shared/cast/accessories.js'
 import { suit, shirt, hood } from '../../../shared/cast/street.js'
 import { braid, robe, bandolier } from '../../../shared/cast/layers.js'
 import { horn } from '../../../shared/cast/eastern.js'
+import { reze } from './reze.js'
 import { pochita, transformed } from './chains.js'
 
 const tar = 0x1d2029, blazer = 0x252a33, ivory = 0xebe7d9, leather = 0x4f3128, denim = 0x2e456d
@@ -32,8 +33,21 @@ function collared({ t, limbs, pelvis }, d) {
 }
 function hunter(parts, d) {
   collared(parts, d)
+  const { t, pelvis } = parts
+  pelvis.box(0xb1aea3, [0, 982, 127], [64, 39, 6], 2)
+  // A sunken patch pocket, placket and creases running out to the armholes.
+  t.tube(0xc8c6b8, [[72, 1259, 104], [71, 1186, 91], [103, 1172, 73],
+    [138, 1183, 49], [146, 1254, 58]], 2, 6)
+  for (const s of sides) {
+    t.tress(0xcfcdbf, [[s * 128, 1353, 82, 2], [s * 102, 1322, 95, 6, 2], [s * 66, 1309, 106]])
+    t.tube(0xc3c2b6, [[s * 117, 1359, -81], [s * 64, 1355, -104], [0, 1350, -111]], 2, 5)
+    t.tube(0xcccabe, [[s * 128, 1191, -50, 1], [s * 99, 1139, -74, 5], [s * 29, 1105, -92, 1]], 2)
+    pelvis.box(leather, [s * 96, 983, 98], [14, 60, 14], 2, [0, s * 0.37, 0])
+  }
   for (const { foot, shin, s } of parts.limbs) {
     foot.tube(0x943c32, [[s * 53, 32, -34], [s * 61, 35, 49], [s * 53, 36, 122]], 4)
+    foot.tube(burnt, [[-51, 40, 138], [-39, 54, 123], [0, 67, 122], [39, 54, 123], [51, 40, 138]], 4)
+    foot.tube(burnt, [[s * 53, 32, -35], [s * 55, 73, -45], [s * 47, 126, -30]], 4)
     foot.loop(0x943c32, [s * 51, 91, -7], 21, 21, 4, 'yz')
     shin.loft(tar, [[118, 62, 68], [156, 65, 71], [190, 58, 68]], 14, { folds: 7, seam: 0.075 })
   }
@@ -138,7 +152,7 @@ function veteran(parts, d) {
 }
 
 const denji = {
-  id: 'denji', name: 'Denji', role: 'Devil hunter · Special Division 4', cm: 173, hair: 0xdfa650,
+  id: 'denji', name: 'Denji', role: 'Devil hunter · Special Division 4', cm: 173, hair: 0xdca856,
   bangs: fringe(-22, [
     [-93, -34, 7, 15], [-79, 2, 9, 12], [-65, -6, 16, 14], [-52, 18, 9, 13],
     [-42, 17, 11, 14], [-18, 3, -9, 17], [2, 24, -19, 15], [15, -12, -22, 15],
@@ -154,17 +168,25 @@ const denji = {
     ],
     back: [[177, -95, -34], [113, -158, 25], [86, -166, -26], [19, -192, 9], [-39, -155, 17], [-116, -134, -4, 7]], width: 17, lean: -0.23, scatter: 1.37,
   },
-  skin: 0xf0c09b, length: 91, spikes: 42, sweep: 0.24, part: -19, volume: 1.028, bangY: -6,
-  face: { iris: 0x85442b, width: 24.3, size: 8.1, height: 9.7, tilt: 0.055, brow: 3.1,
-    mouth: 31, smile: 7, teeth: 9, tired: true },
+  skin: 0xf5c7a4, length: 81, spikes: 34, sweep: 0.24, part: -19, volume: 1.028, bangY: -6,
+  face: { iris: 0x8b5434, width: 24, size: 7.8, height: 9.3, tilt: 0.07, brow: 2.7, browY: 20,
+    mouth: 29, smirk: 1.3, smile: 4.8, teeth: 9, tired: true },
   paint({ line }, layer) {
-    if (layer === 'over') line('M-24 65 L-19 72 L-15 69 L-11 76 L-6 70 L0 78 L6 70 L12 76 L16 69 L20 72 L24 65', '#663f33', 1.3)
+    if (layer === 'over') line('M-24 69 L-20 73 L-16 69 L-11 77 L-6 71 L0 78 L6 71 L11 76 L16 69 L20 72 L24 67', '#663f33', 1.3)
   },
+  pose({ head, limbs }, { stride, breath }) {
+    const idle = 1 - stride
+    head.rotation.z -= 0.122 * idle
+    head.rotation.x -= (0.087 + breath * 0.012) * idle
+    limbs[1].arm.rotation.x += 0.23 * idle
+    limbs[1].elbow.rotation.x -= 0.49 * idle
+  },
+  equip: { curlHand: 0.88, spread: 0.105, bend: 0.18 },
   top: ivory, sleeve: 'rolled', drape: 0.43, pants: tar, build: 0.974, bulk: 0.938,
   shoe: pearl, sole: burnt, shoes: trainers, curlHand: 0.31, detail: hunter, form: 'Human',
 }
 const transformedDenji = { ...denji, id: 'denji-hybrid', form: 'Chainsaw', helmet: true, tip: [0, 0.14, 0.696],
-  glove: ink, curlHand: 0.84, armOut: 0.216, spread: 0.13, bend: 0.33, portraitDistance: 2.34, focusZ: 132,
+  equip: null, glove: ink, curlHand: 0.84, armOut: 0.216, spread: 0.13, bend: 0.33, portraitDistance: 2.34, focusZ: 132,
   pose({ limbs }, { phase, stride }) {
     // Keep the forward blade low and on the outside of the torso.
     for (const { s, arm, elbow } of limbs) {
@@ -274,4 +296,5 @@ export const cast = [
     equip: { ...bladeGrip, tip: [0, 0.39, 0] },
     armOut: 0.048, spread: 0.08, build: 1.096, bulk: 1.121, detail: veteran,
   },
+  reze,
 ]

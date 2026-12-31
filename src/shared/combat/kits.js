@@ -12,7 +12,7 @@
 //   sound   at the release and at the hit
 import { castIcons } from './cast-icons.js'
 import { glyphs } from '../../entry/skills.js'
-import { castKits, techniques } from './cast-kits.js'
+import { castKits, techniques, awakenedKits } from './cast-kits.js'
 import { slayerIcons, slayerKits } from './slayer-kits.js'
 
 export { powerKeys as attackKeys } from '../../entry/skills.js'
@@ -1061,7 +1061,11 @@ export const shows = {
     }),
   ],
 }
-export const kitFor = (id) => kits[id] ?? kits.male
+export const kitFor = (id, form) => {
+  const base = kits[id] ?? kits.male
+  if (!form || (form.hero !== id && !(form.hero === 'traveler' && ['female', 'male'].includes(id)))) return base
+  return awakenedKits[form.id] ?? base.map(move => ({ ...move, damage: 1.25 }))
+}
 
 // The character an effect belongs to is only known while it runs, so the
 // controller asks for one combo step at a time.

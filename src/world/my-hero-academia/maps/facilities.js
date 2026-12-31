@@ -241,23 +241,16 @@ const inkRing=0x556b7c
 
 function grounds(p){
  const land=p.site(0,0)
- // Anchor the north and east sides with service paths, planting and a
- // drop-off loop. Leave clear lanes leading to the dormitory and pool.
- for(const [x,z,w,d] of [[0,96,130,14],[0,96,20,47],[0,-63,292,8],[0,-88,12,66],[65,0,8,139],[-60,-5,8,112],[0,128,420,18]]){
-   pavement(land,x,z,w,d,0x646876,.036)
- }
  for(const s of sides){
    for(let j=0;j<15;j++){
      const x=(6+j*6.8)*s
-     if(s>0||j<9)land.tree(x,-48+(j%2)*2.7,j%2?'oak':'willow',1.27)
-     if(j>1)land.draw(k=>k.box('plain',ivory,x,.055,96,3.7,.018,.17))
+     if((s>0||j<9)&&p.path(x,-48)>2)land.tree(x,-48+(j%2)*2.7,j%2?'oak':'willow',1.27)
    }
    for(let i=0;i<8;i++){
      const x=s*(12+i*7.82)
      if(i!==4)land.tree(x,81,i%3?'blush':'oak',1.12)
-     land.draw(k=>k.box('plain',ivory,x,.052,128,4.8,.019,.11))
    }
-   for(let i=0;i<12;i++)land.tree(s*50,-34+i*7,i%3===2?'blush':'willow',1.1)
+   for(let i=0;i<12;i++)if(p.path(s*50,-34+i*7)>1)land.tree(s*50,-34+i*7,i%3===2?'blush':'willow',1.1)
    for(let j=0;j<4;j++){
      const z=-22+j*22
      lantern(land,45*s,z,3.27)
@@ -270,10 +263,9 @@ function grounds(p){
      })
    }
  }
- for(let j=-4;j<=4;j++)land.draw(k=>k.box('plain',white,j*1.49,.06,87,.94,.016,5.14))
  for(let j=-16;j<=16;j++){
     const x=j*12.82
-    if(Math.abs(x)<10)continue
+    if(p.path(x,114)<2)continue
     const y=p.ground(x,114)
     if(y>-.1){
       p.site(x,114).tree(0,0,'oak',.94)

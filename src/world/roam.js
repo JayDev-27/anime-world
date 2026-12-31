@@ -229,7 +229,7 @@ export async function roam(world, entry = {}) {
  <div id="notice" role="status"></div>
  <nav><button id="route" aria-expanded="false">Map · M</button><a href="?">Exit to title</a></nav>
  <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="${world.title} map" hidden></aside>
- <footer>WASD  Move   Shift  Run   F  Interact   V  View   M  Map   ~  Menu</footer><button id="ask" hidden>Talk</button>
+<button id="ask" hidden>Talk</button>
  <button id="valley-jump" data-key="Space">Jump</button>${world.fly ? '<button id="descend" class="only-touch" aria-label="Descend" hidden>↓</button>' : ''}`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
@@ -631,6 +631,7 @@ export async function roam(world, entry = {}) {
       : world.areaName?.(body) ?? nearest()[1])
     if (title.textContent !== name) title.textContent = name
     explore.update({
+      controls: body.flying ? 'flight' : body.swim > 0.2 ? 'swim' : 'field',
       x,
       z,
       yaw,

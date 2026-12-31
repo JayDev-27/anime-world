@@ -102,7 +102,8 @@ export function forest(scene, material, plain, list) {
       all,
       levels: [0, 1, 2, 3].map((l) => {
         const size = min(all.length, [30, 200, 700, 1e9][l])
-        const mesh = new T.InstancedMesh(make(l), l > 2 ? plain : material, max(1, size))
+        const opaque = l > 2 && !['oak', 'oak2', 'beech'].includes(kind)
+        const mesh = new T.InstancedMesh(make(l), opaque ? plain : material, max(1, size))
         mesh.name = kind + ' ' + l
         mesh.instanceColor = new T.InstancedBufferAttribute(
           new Float32Array(max(1, size) * 3).fill(1),

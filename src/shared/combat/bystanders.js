@@ -140,6 +140,7 @@ export function bystanders({ puff } = {}) {
       }
       return { hits: 0, downs: 0, helped }
     }
+    const damage = Math.round(harm[slot] * (move?.damage ?? 1))
     let hits = 0,
       downs = 0
     for (const { id, x, y, z } of ready) {
@@ -151,7 +152,7 @@ export function bystanders({ puff } = {}) {
       const away = Math.hypot(x - from.x, z - from.z) || 1
       Object.assign(s, { x, y, z, dx: (x - from.x) / away, dz: (z - from.z) / away })
       s.hold = move?.hold ?? 0
-      s.hp = Math.max(0, s.hp - (s.hold ? Math.min(30, harm[slot]) : harm[slot]))
+      s.hp = Math.max(0, s.hp - (s.hold ? Math.min(30, damage) : damage))
       s.phase = !s.hp ? 'down' : s.hold ? 'held' : 'stagger'
       s.since = now
       s.greeted = false

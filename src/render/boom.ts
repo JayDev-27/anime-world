@@ -114,7 +114,14 @@ export function aimBoom(distance: number, floor = 1.6) {
   return Math.max(distance, floor)
 }
 
-export type Arm = { boom?: number; eye?: number; aim?: number; air?: boolean; orbit?: number }
+export type Arm = {
+  boom?: number
+  eye?: number
+  aim?: number
+  air?: boolean
+  orbit?: number
+  trail?: { x: number; z: number; dx: number; dz: number; hold: number }
+}
 
 /** Follow the measured vertical travel while airborne. Smoothing the entire
  * altitude makes a fast climb put the subject above the frame and reverses
@@ -134,13 +141,12 @@ export function flightOrbit(state: Arm, flying: boolean, dt: number, cut = false
   const delta = ((state.orbit ?? goal) - goal) * Math.exp(-10 * dt)
   return (state.orbit = cut || Math.abs(delta) < 0.001 ? goal : goal + delta)
 }
-const spread = [0.07, 0.15, 0.24, 0.35, 0.48, 0.62]
 const thin = 0.72
 
-/** The camera arm every realm walks with. It looks to both sides as well as
- * back, and begins to shorten before a corner arrives behind the traveler, so
- * the view glides past buildings instead of jumping when the corner cuts in.
- * Lamp posts and pillars are left to pass through the picture. */
+/** A wall alongside the player must not shorten a clear, parallel shot.
+ * Predict where the arm is actually sweeping from the change in position
+ * and heading. A constant fan of rays also hits the walls of straight alleys
+ * and can dial the camera in and out at every shop front. */
 export function glideBoom(
   state: Arm,
   x: number,
@@ -156,32 +162,54 @@ export function glideBoom(
   // Something narrow has open ground on both sides of it.
   const solid: Blocked = (u, v, s) => {
     if (!blocked(u, v, s)) return false
-    return blocked(u + dz * thin, v - dx * thin, s) || blocked(u - dz * thin, v + dx * thin, s)
+    return blocked(u + dz * thin, v - dx * thin, s) ||
+      blocked(u - dz * thin, v + dx * thin, s) ||
+      // A diagonal roof corner can be narrow across the hit but deep along it.
+      (s + thin <= reach && blocked(u + dx * thin, v + dz * thin, s + thin))
   }
   let hard = traceBoom(x, z, dx, dz, reach, radius, solid)
   // The lens itself never rests inside a post.
   for (let i = 0; i < 12 && hard > 0.4 && blocked(x + dx * hard, z + dz * hard, hard); i++)
     hard -= 0.12
+  const last = state.boom
+  const trail = state.trail
+  if (cut || !trail || last === undefined) {
+    state.trail = { x, z, dx, dz, hold: 0 }
+    return (state.boom = settleBoom(last, hard, dt, cut))
+  }
+  const lateral = (x - trail.x) * dz - (z - trail.z) * dx
+  const turn = Math.atan2(dx * trail.dz - dz * trail.dx, dx * trail.dx + dz * trail.dz)
+  trail.x = x
+  trail.z = z
+  trail.dx = dx
+  trail.dz = dz
   let soft = hard
-  for (const side of [-1, 1]) {
-    let wall = reach
-    for (const angle of spread) {
-      const c = Math.cos(angle),
-        s = Math.sin(angle) * side
-      const u = dx * c - dz * s,
-        v = dz * c + dx * s
-      for (let at = 0.3; at < wall; at += 0.24)
-        if (solid(x + u * at, z + v * at, at)) {
-          wall = Math.max(0, at - 0.24 - radius)
-          break
-        }
-      const t = angle / 0.7
-      soft = Math.min(soft, wall + (reach - wall) * t * t * (3 - 2 * t))
+  if (dt > 0 && Math.abs(lateral) + reach * Math.abs(turn) > 0.16 * dt) {
+    // Two short forecasts, scaled in seconds rather than render frames.
+    // A future pivot inside masonry is unreachable by the player's collision.
+    for (const lead of [0.12, 0.27]) {
+      const ahead = lead / Math.max(dt, 1 / 240)
+      const shift = Math.max(-1.65, Math.min(1.65, lateral * ahead))
+      const ox = x + dz * shift, oz = z - dx * shift
+      if (solid(ox, oz, 0)) continue
+      const a = Math.max(-0.74, Math.min(0.74, turn * ahead))
+      const c = Math.cos(a), sn = Math.sin(a)
+      const u = dx * c + dz * sn, v = dz * c - dx * sn
+      // The live arm has the full near-plane sweep. Its predictions only
+      // need the first depth sample and a conservative buffer.
+      for (let at = 0.16; at < soft; at += 0.16) {
+        if (!solid(ox + u * at, oz + v * at, at)) continue
+        const limit = Math.max(0, at - 0.16 - radius)
+        soft = Math.min(soft, limit + (reach - limit) * (lead < 0.2 ? 0.06 : 0.39))
+        break
+      }
     }
   }
-  const last = state.boom
-  if (cut || last === undefined) return (state.boom = hard)
-  if (soft > last) return (state.boom = settleBoom(last, soft, dt))
+  // Wait a few frames before extending after contact. A shaky input on the
+  // exact edge of a wall must not pump the lens in and out every other tick.
+  if (hard < reach && hard < last - 0.012) trail.hold = 0.066
+  else trail.hold = Math.max(0, trail.hold - dt)
+  if (soft > last) return (state.boom = trail.hold ? last : settleBoom(last, soft, dt))
   // Closing in: quick, but always over several frames. A blocked main ray
   // (a wall right behind) still retracts fast; a corner only clipping the
   // side rays eases in, so grazing it cannot pump the arm in and out.

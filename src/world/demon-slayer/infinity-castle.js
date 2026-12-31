@@ -107,7 +107,6 @@ export async function explore() {
   ui.innerHTML = `<header><small>REALM 03  /  INFINITY CASTLE</small><strong></strong></header>
  <div id="notice" role="status"></div><div id="actions"></div><nav><button id="route" aria-expanded="false">Map · M</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
  <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Infinity Castle map" hidden></aside>
- <footer></footer>
  <button id="valley-jump" data-key="Space">Jump</button>`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
@@ -540,6 +539,7 @@ export async function explore() {
     const name = aboard >= 0 ? ferries[aboard].name : roomAt(x, z).name
     if (title.textContent !== name) title.textContent = name
     explore.update({
+      controls: flying ? 'flight' : aboard >= 0 ? 'room' : 'jump',
       x,
       z,
       yaw,
@@ -547,12 +547,6 @@ export async function explore() {
       visible: panel.hidden,
       radius: 62,
     })
-    const hint =
-      aboard >= 0
-        ? 'Stay aboard. The room waits at each side'
-        : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map   ~  Menu'
-    const foot = get('footer')
-    if (foot.textContent !== hint) foot.textContent = hint
     particles.step(
       dt,
       { x, y, z },

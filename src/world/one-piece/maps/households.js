@@ -1,3 +1,4 @@
+import { office, house, landmarkFloor } from './landmark-plots.js'
 // Trades are ordered so the original address kinds remain valid.
 export const trades = [
   [
@@ -190,10 +191,38 @@ export function kindAt(frame, id) {
   return choices[Math.floor(seedFor(id)() * choices.length)]
 }
 export function household(id, kind) {
-  const trade = trades[kind]
+  let trade = trades[kind]
+  if (id === office.id)
+    trade = {
+      ...trade,
+      job: 'Galley-La drafter',
+      story:
+        'Iceburg left the tide charts on his desk. See that double line? The next dock has to float.',
+      early: 'Check the waterline',
+      late: 'File the plans',
+    }
+  if (id === house.id)
+    trade = {
+      ...trade,
+      job: 'salvage foreman',
+      role: 'carpenter',
+      story:
+        'We buy hulls the shipyard cannot mend. That engine came off a wreck with a full tank of cola.',
+      early: 'Strip a wreck',
+      late: 'Sort the brass',
+    }
   // Street residents hold names 524 to 916. Later homes continue after them.
   const owner = personalName(id < 524 ? id : id + 393)
-  const title = id === 523 ? 'Dock One' : id === 524 ? 'Keelhouse' : owner + ' · ' + trade.name
+  const title =
+    id === 523
+      ? 'Dock One'
+      : id === 524
+        ? 'Keelhouse'
+        : id === office.id
+          ? office.name
+          : id === house.id
+            ? house.name
+            : owner + ' · ' + trade.name
   return { id, kind, trade, owner, title }
 }
 
@@ -218,6 +247,7 @@ export function floorPlan(address, up = false) {
     blocks.push(item)
     return item
   }
+  if (!up && (id === office.id || id === house.id)) return landmarkFloor(address, fixture, blocks)
   const trim = choose([0x15595c, 0x245280, 0x9c4133, 0x476748, 0x82436a, 0x263d54, 0x814332])
   const wood = choose([0x6f3929, 0x794831, 0x995938, 0x543431, 0x864d2d])
   const wall = choose([0xffedcd, 0xf3d7ad, 0xffe8dc, 0xd8e6d5, 0xffe6b5])

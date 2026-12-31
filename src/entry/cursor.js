@@ -29,7 +29,7 @@ export function captureMouse(canvas, { turn, blocked = () => false }) {
     menued = -1e9,
     tick
   const locked = () => document.pointerLockElement === canvas
-  const menu = () => !!document.querySelector('dialog[open], #crossing-veil, #launch') || blocked()
+  const menu = () => !!document.querySelector('dialog[open], #crossing-veil, #launch, .wind-duel:not([hidden])') || blocked()
   const tip = document.createElement('div')
   tip.id = 'cursor-tip'
   tip.setAttribute('aria-hidden', 'true')
@@ -101,7 +101,7 @@ export function captureMouse(canvas, { turn, blocked = () => false }) {
       if (e.code === 'AltLeft' || e.code === 'AltRight') {
         if (locked()) e.preventDefault()
         held = true
-      } else if (e.code === 'Tab' && locked()) {
+      } else if (e.code === 'Tab' && locked() && !document.querySelector('#siege:not([hidden]), .wind-duel:not([hidden])')) {
         e.preventDefault()
         e.stopImmediatePropagation()
         wanted = false

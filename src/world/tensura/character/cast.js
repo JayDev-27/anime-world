@@ -83,16 +83,25 @@ function slime(actor) {
       p.tube(0x303557, path, 9, 8, { edge: 0 })
     }
   }
-  let t = 0
+  let t = 0, squash = 1
+  function action(run, age) {
+    // Match the body pulse to release, without accumulating scale drift.
+    const load = run ? Math.sin(Math.PI * Math.min(1, age / run.wind)) : 0
+    const spring = run && age > run.wind
+      ? Math.sin(Math.PI * Math.min(1, (age - run.wind) / 0.31)) : 0
+    const height = squash * (1 - 0.21 * load + 0.19 * spring)
+    root.scale.set(1 / Math.sqrt(height), height, 1 / Math.sqrt(height))
+    head.rotation.x = 0.09 * load - 0.085 * spring
+  }
   function move(dt, speed, jump, clip = -1) {
-    const v = clip < 0 ? speed : [0, 2, 6][clip] || 0
+    const v = clip < 0 ? Math.min(8, speed) : [0, 2, 6][clip] || 0
     t += dt * (3 + v * 1.7)
     const hop = Math.max(0, Math.sin(t))
-    const squash = 1 + Math.sin(t) * (0.032 + 0.019 * v)
-    root.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash))
-    root.position.y = hop * v * 0.055
+    squash = 1 + Math.sin(t) * (0.032 + 0.019 * v)
+    action(null)
+    root.position.y = jump ? 0 : hop * v * 0.055
   }
-  return { bones, finish, rig: { hip: root, head, body: root, limbs: [] }, move }
+  return { bones, finish, rig: { hip: root, head, body: root, limbs: [], action }, move }
 }
 
 function dragon({ t, h, pelvis, cloak, limbs }, d) {

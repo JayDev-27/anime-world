@@ -2,7 +2,7 @@ import { performer } from '../world/naruto/character/ensemble.js'
 import { cast, shinobi } from '../world/naruto/character/shinobi.js'
 import { original, slayers } from './original.js'
 import { onRealmExit } from './realm-life.js'
-import { mount, rollGrip } from './cast/anchors.js'
+import { dressForm, mount, rollGrip } from './cast/anchors.js'
 import { fighterModel } from './cast/playable.js'
 import { party, playableId } from './allies.js'
 
@@ -47,7 +47,7 @@ export function embody(id, rig, standing, shared = false) {
   const { actor, rig: own } = hero
   const size = actor.scale.y
   const rest = own.hip.position.y
-  const detach = hero.appearance || hero.poseHands ? mount(rig.root, hero) : null
+  const detach = hero.appearance || hero.poseHands ? mount(rig.root, hero) : dressForm(rig.root, hero)
   const pairs = [
     [own.hip, rig.hips],
     [own.body, rig.chest],

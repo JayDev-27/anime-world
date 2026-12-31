@@ -24,7 +24,7 @@ export function fighterFraming() {
   }
   return (camera, model, dt, strength, steady, blocked) => {
     const tall = model ? MathUtils.smoothstep(model.eye, 1.86, 2.86) : 0
-    const shoulders = Math.abs(model?.rig.limbs[0].arm.position.x || 0) * (model?.size || 1)
+    const shoulders = Math.abs(model?.rig.limbs[0]?.arm.position.x || 0) * (model?.size || 1)
     const broad = Math.max(tall, MathUtils.smoothstep(shoulders, 0.26, 0.53))
     const approach = 1 - Math.exp(-Math.min(0.1, Math.max(0, dt)) * 11)
     const extend = tall * 9

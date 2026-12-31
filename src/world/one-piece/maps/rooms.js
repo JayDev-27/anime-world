@@ -1,3 +1,5 @@
+import { landmarkFixture, landmarkRoom } from './landmark-rooms.js'
+import { office, house } from './landmark-plots.js'
 import * as nodes from './material-nodes.js'
 import { chambers } from './chambers.js'
 import { tradeDetails } from './bench.js'
@@ -338,7 +340,7 @@ function buildRoom(plan) {
   }
   for (const b of blocks) {
     const { x, z, w: span, d: depth, h, type } = b
-    if (furniture(b)) continue
+    if (landmarkFixture(k,b) || furniture(b)) continue
     if (['hull', 'loft', 'tools', 'timber', 'menu', 'safe', 'porthole'].includes(type)) {
       fittings(b)
     } else if (type === 'stairs') {
@@ -468,7 +470,7 @@ function buildRoom(plan) {
     }
   }
   if (!up) {
-    sign(
+    if(address.id!==office.id) sign(
       address.title.toUpperCase(),
       -0.62,
       plan.layout === 'office' || plan.layout === 'parlour'
@@ -488,7 +490,7 @@ function buildRoom(plan) {
     if (plan.layout === 'bunkhouse') wheel(1.594, 2.35, -d + 0.76, 0.779)
   }
   // Double exit doors matching the two-leaf doors on the street facade.
-  const double = address.title === 'Keelhouse'
+  const double = address.title === 'Keelhouse' || [office.id,house.id,523].includes(address.id)
   const exitW = double ? 2.72 : 1.72,
     exitH = double ? 2.66 : 2.72,
     leafW = exitW * 0.5 - 0.025,
@@ -531,7 +533,8 @@ function buildRoom(plan) {
     room.add(plume)
   }
   if (!up) {
-    shopfront(k, plan, height, stock)
+    if (![office.id,house.id].includes(address.id)) shopfront(k, plan, height, stock)
+    landmarkRoom(k,plan,height)
     tradeDetails(k, plan, height)
   }
   finish()

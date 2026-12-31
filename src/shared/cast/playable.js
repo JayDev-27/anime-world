@@ -1,3 +1,4 @@
+import { identity } from './forms.js'
 import { castRealm } from './techniques.js'
 import { loadCast } from './roster.js'
 
@@ -28,7 +29,7 @@ export function fighterModel(id) {
   if (!realm) return null
   const library = sources.get(realm)
   if (!library) throw new Error('Prepare ' + id + ' before fitting the fighter')
-  const model = library.create(id, armed.has(id), true)
+  const model = library.create(identity(id), id === 'rimuru-slime' || armed.has(id), true)
   model.appearance = model.id
   model.id = id
   // The realm already supplies a ground patch that tracks jumps and stairs.

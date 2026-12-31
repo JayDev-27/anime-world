@@ -1,6 +1,17 @@
 // Click, Q, E, Z, X. Each row pairs a motion with an effect, icon and hint.
 export const techniques = [
   {
+    id: 'monkey-d-luffy', name: 'Monkey D. Luffy', color: '#ff7049',
+    skill: 'Gum-Gum Fruit', note: 'Captain · Straw Hat Pirates',
+    attacks: [
+      ['Gum-Gum Pistol', 'fists', 'gumPistol', 'fists', 'Stretch a fist straight ahead. Alternate hands and finish with a rising punch.', { range: 9, dash: 0, fly: 0.125 }],
+      ['Gum-Gum Gatling', 'drive', 'gumGatling', 'volleyFire', 'Send eight alternating punches into a tight cluster.', { wind: 0.32, fly: 0.74, radius: 2.22, impact: 'punch' }],
+      ['Gum-Gum Jet Bazooka', 'palm', 'jetBazooka', 'palmWard', 'Brace low, then thrust both palms forward in Gear Second.', { wind: 0.53, fly: 0.19, radius: 3.67, color: '#ebbfd6', cue: 'whoosh', impact: 'pressure' }],
+      ['Gum-Gum Red Hawk', 'fire', 'redHawk', 'flame', 'Ignite a hardened fist and drive it through the target.', { wind: 0.68, fly: 0.29, range: 17, radius: 4.11 }],
+      ['Gum-Gum Elephant Gun', 'transform', 'elephantGun', 'glassfist', 'Inflate one arm in Gear Third and slam down a giant Haki-coated fist.', { wind: 0.84, fly: 0.41, range: 16, radius: 5.71, color: '#df4652', impact: 'thunder' }],
+    ],
+  },
+  {
     id: 'roronoa-zoro', name: 'Roronoa Zoro', color: '#7ce9bd',
     skill: 'Three Sword Style', note: 'Swordsman · Straw Hat Pirates',
     attacks: [

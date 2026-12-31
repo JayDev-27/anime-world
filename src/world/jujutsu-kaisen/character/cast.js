@@ -1,12 +1,13 @@
-import { brush } from '../../../shared/cast/tufts.js'
+import { crop, swept } from './hair.js'
 import { fringe } from '../../../shared/cast/fringe.js'
 import { sides, tone } from '../../../shared/cast/sculpt.js'
 import { collar, belt, pouch, pearl, gold, steel } from '../../../shared/cast/tailor.js'
-import { bandolier, binding, cape, robe, scarf } from '../../../shared/cast/layers.js'
+import { binding, cape, robe, scarf } from '../../../shared/cast/layers.js'
 import { spectacles } from '../../../shared/cast/accessories.js'
 import { staff, carry, earring, blade, bladeGrip } from '../../../shared/cast/arms.js'
 import { crossover, sandals, obi, sleeves } from '../../../shared/cast/eastern.js'
 import { hood, suit, zipper } from '../../../shared/cast/street.js'
+import { guard, jacket, schoolHood, summerUniform, wrap } from './uniforms.js'
 import { panda } from './panda.js'
 
 const jet = 0x181621, blue = 0x222539, navy = 0x222132, button = 0xbf8e42, suede = 0x604532
@@ -28,22 +29,19 @@ function buttoned({ t, skirt, limbs }, d) {
     fore.loft(d.top, [[777, 46, 54], [841, 49, 56]], 18)
 }
 
-function vessel({ t, limbs, h }, d) {
+function vessel(parts, d) {
+  const { t, limbs, h } = parts
+  schoolHood(parts)
   h.loft(0x6f4038, [[-43, 81, 54, 0, -47], [3, 103, 96, 0, -31], [69, 105, 107, 0, -16]], 19)
-  for (let i = -5; i <= 5; i++) {
-    const x = 15 * i
-    h.tress(tone(d.hair, 0.83 + 0.14 * Math.cos(i * 3.1)),
-      [[x, 72 - i * i * 1.31, 83 - 1.42 * i * i, 16, 12], [x - 9, 93 - i * i, 111 - i * i * 2, 19, 13],
-        [x * 1.19 + 8 * Math.cos(i * 3.9), 121 - i * i, 101 - i * i, 13, 9],
-        [x * 1.33 + 24 * Math.sin(i * 4.1), 143 - i * i * 2.6 + Math.sin(i * 1.7) * 16, 129 - i * i * 3]])
-  }
+  crop(h, d)
   zipper(t, 0x676475, 935, 1434, 27)
   t.loft(jet, [[896, 177, 123], [931, 181, 126], [978, 149, 106]], 24)
   hood(t, 0x922335, 0x4c1929, null)
   collar(t, 0x751a29, 55, red, 98, 97)
   t.ball(button, [26, 1395, 122], [11, 11, 8])
   for (const { arm, fore, shin, foot } of limbs) {
-    arm.loft(d.top, [[1033, 68, 81], [1093, 79, 86], [1153, 69, 78]], 20, { folds: 7, seam: 0.072 })
+    arm.ball(d.top, [0, 1080, 0], [70, 70, 81], null, 18)
+    arm.loft(d.top, [[1033, 68, 81], [1093, 79, 86], [1153, 69, 78], [1215, 69, 83]], 20, { folds: 7, seam: 0.072 })
     fore.loft(d.top, [[999, 68, 75], [1033, 75, 83], [1080, 61, 74]], 18)
     shin.loft(jet, [[244, 69, 76], [281, 73, 84], [319, 71, 89]], 18)
     foot.loop(0x6b2029, [0, 128, -1], 54, 63, 8, 'xz')
@@ -76,17 +74,8 @@ function hammer({ t, pelvis, limbs, skirt }, d) {
 }
 
 function limitless(parts, d) {
-  buttoned(parts, d)
-  const { h, t } = parts
-  collar(t, d.top, 47, 0x40384e, 122, 111)
-  t.tube(0x413951, [[-146, 1300, 67], [0, 1202, 117], [67, 1163, 94]], 5)
-  if (!d.cover) return
-  // The blindfold follows the brow, including the upper edge of the nose.
-  const start = h.start()
-  h.loft(0x14121d, [[-32, 101, 113], [-14, 111, 117], [9, 113, 117],
-    [38, 111, 123], [53, 109, 119]], 32, { folds: 4, seam: 0.016, cap: false })
-  for (const s of sides) h.tube(0x2b2435, [[s * 85, 21, 81], [s * 39, 29, 111], [0, 30, 118]], 3)
-  if (d.battle) h.fold(start, (x, y, z) => [x * 1.077, 67 + y * 0.43, z + 1.7])
+  jacket(parts, d)
+  if (d.cover) wrap(parts.h, d.battle)
 }
 
 function shrine({ h, t, pelvis, limbs, skirt }, d) {
@@ -123,18 +112,31 @@ function tattoos({ ctx, shape, line, oval, dark }, layer) {
   }
 }
 
+// The gallery pose grips the upper strap. Combat overrides this with bladeGrip.
+function holdStrap({ limbs }, { stride, breath, air, gesture }) {
+  const { arm, elbow } = limbs[0]
+  const weight = (1 - stride) * (1 - air) * (1 - gesture)
+  arm.rotation.x += (0.63 + 0.012 * breath - arm.rotation.x) * weight
+  arm.rotation.y += (0.21 - arm.rotation.y) * weight
+  arm.rotation.z += (-0.68 - arm.rotation.z) * weight
+  elbow.rotation.x += (-2.50 - elbow.rotation.x) * weight
+}
+
 function queen(parts, d) {
   const { h, t, limbs } = parts
-  buttoned(parts, d)
-  bandolier(t, 0x262a38, -1, { width: 30, extra: 21 })
-  const at = (u, ...r) => [-u * 0.38, 1207 + u * 0.925, -204, ...r]
+  summerUniform(parts, d)
+  const at = (u, ...r) => [-u * 0.38, 1207 + u * 0.925, -179, ...r]
   t.tube(0x242435, [at(-717, 39, 49), at(476, 51, 64)], 1, 14, { square: 0.47 })
   t.tube(0x4d515e, [at(443, 54, 67), at(491, 54, 68)], 1, 12, { square: 0.47 })
+  for (const y of [-696, -541, 305, 434])
+    t.tube(0x394252, [at(y, 51, 65), at(y + 13, 52, 66)], 1, 14, { square: 0.47 })
   for (const s of sides) h.tress(d.hair, [[s * 53, 119, 54, 28, 19],
     [s * 62, 36, 98, 18, 11], [s * 78, -32, 76]])
   if (d.battle) blade(limbs[0].held, { edge: steel, grip: jet, length: 868, width: 27, guard: 59,
     swept: 38, trim: 0x4b4859, angle: 0.94, dir: 1 })
-  limbs[1].hand.loop(steel, [-15, -94, -16], 9, 11, 3, 'xz', 15)
+  const hand = limbs[1].hand
+  hand.loop(steel, [-7, -94, -10], 10, 10, 2.6, 'xz', 18)
+  hand.ball(pearl, [3, -94, -10], [4, 4, 4], null, 10)
 }
 
 function weapons({ t, h, pelvis, cloak, limbs }) {
@@ -228,11 +230,11 @@ const gojo = {
     ],
     back: [[219, -141, 26], [175, -174, -24], [113, -177, 17], [44, -161], [-8, -128]], width: 23, lean: 0.16, bend: 0.15,
   },
-  bangs: brush({ height: 58, peak: 5, tilt: 21, rise: 111, back: 95, rough: 1.77 }),
-  skin: 0xffd4b2, fringe: 'none', spikes: 68, sweep: 0.38, length: 76, top: 0x221c32, pants: 0x221c32,
-  shoe: black, volume: 1.08, headWidth: 0.947, jaw: 0.94, chin: 1.048, build: 1.011, leg: 0.946,
-  face: { smirk: 3.9, iris: 0x36b4ee, size: 9.6, height: 10.2, width: 25, tilt: 0.18, brow: 3.3,
-    brows: 0x988690, smile: 6, mouth: 26, lashes: true }, cover: true, outerCollar: true, detail: limitless, form: 'Blindfold',
+  bangs: swept,
+  skin: 0xffd4b2, fringe: 'none', spikes: 68, sweep: 0.38, length: 32, sideStart: 1.58, top: 0x221c32, pants: 0x221c32,
+  shoe: black, curlHand: [0.27, 0.49], bend: 0.09, volume: 1.055, headWidth: 0.947, jaw: 0.94, chin: 1.048, build: 1.011, leg: 0.946,
+  face: { smirk: 2.9, iris: 0x36b4ee, size: 9.6, height: 10.2, width: 25, tilt: 0.18, brow: 3.3,
+    brows: 0x988690, smile: 4, mouth: 26, lashes: true }, cover: true, detail: limitless, form: 'Blindfold',
 }
 const toge = {
   ...tailor, id: 'toge-inumaki', name: 'Toge Inumaki', role: 'Cursed speech · Tokyo High', cm: 164,
@@ -270,11 +272,11 @@ export const cast = [
     face: { shout: 21, iris: 0x864e2a, width: 24, size: 8, height: 11, tilt: 0.176, browY: 19,
       brow: 4.8, smile: 3, mouth: 24, brows: 0x422729 },
     paint({ line, dark }, layer) {
-      if (layer === 'over') line('M-67 16 L-49 23 L-35 22 M67 16 L49 23 L35 22', dark, 2.1)
+      if (layer === 'over') line('M-66 14 Q-55 24 -34 21 M66 14 Q55 24 34 21 M-63 20 L-59 23 M63 20 L59 23', dark, 1.9)
     },
     top: jet, pants: jet, sleeve: 'rolled', shoe: red, sole: 0x521823, bootY: 239, tucked: 262,
     shoes: { laces: 0x62262b, toe: 0xb23b36 }, build: 1.034, bulk: 1.097, stance: 1.069, baggy: 0.68,
-    armOut: 0.048, curlHand: 0.49, detail: vessel,
+    armOut: 0.048, curlHand: [0.64, 0.43], pose: guard, detail: vessel,
   },
   {
     ...tailor, id: 'megumi-fushiguro', name: 'Megumi Fushiguro', role: 'Ten Shadows · Tokyo High', cm: 175,
@@ -324,7 +326,7 @@ export const cast = [
       },
       bangs: fringe(12, [[-97, -27, 1], [-73, -6, 7], [-49, 15, 8], [-28, 6, 13],
         [-10, -14, 14], [9, 7, 15], [34, 15, 12], [62, 2, 11], [87, -33, 2]]),
-      fringe: 'layered', bangY: -4, length: 102, sweep: -0.27, part: 11, volume: 1.045 },
+      fringe: 'layered', sideStart: 1.23, bangY: -4, length: 102, sweep: -0.27, part: 11, volume: 1.045 },
   },
   {
     id: 'ryomen-sukuna', name: 'Ryomen Sukuna', role: 'King of Curses · Shrine', cm: 173, hair: 0xcb6961,
@@ -345,15 +347,16 @@ export const cast = [
   {
     ...tailor, id: 'yuta-okkotsu', name: 'Yuta Okkotsu', role: 'Special grade · Tokyo High', cm: 178,
     bangs: fringe(-15, [
-      [-94, -58, 0, 21], [-71, -7, 4, 16], [-44, 19, -17, 16], [-37, 8, -25, 12],
-      [-24, 24, -21, 16], [7, 11, -13, 12], [17, 26, -12, 14], [40, 27, -22, 18],
+      [-94, -58, 0, 21], [-71, -7, 4, 16], [-46, 40, -9, 16], [-38, 34, -16, 12],
+      [-24, 24, -21, 16], [7, 4, -13, 9], [17, 23, -12, 12], [40, 34, -22, 16],
       [55, 12, -28, 17], [73, -11, -15, 18], [90, -54, -2, 18],
     ]),
-    skin: 0xf3ccae, hair: 0x1c1d26, part: -14, sweep: 0.38, fringe: 'parted', length: 102,
+    skin: 0xf3ccae, hair: 0x202932, part: -14, sweep: 0.38, fringe: 'parted', length: 84,
     chin: 1.04, headWidth: 0.958, jaw: 0.941, build: 0.955,
-    face: { iris: 0x373744, height: 10.6, size: 8.4, width: 24.5, brow: 3, tired: true, tilt: 0.041, smile: 1 },
+    face: { iris: 0x373744, height: 10.6, size: 8.4, width: 24.5, brow: 3, browY: 28, tired: true, tilt: -0.023, smile: -0.6 },
     equip: { ...bladeGrip, tip: [0.022, 1.002, 0.031] },
-    top: ivory, pants: 0x272634, shoe: pearl, sole: steel, shoes: { laces: steel }, detail: queen,
+    sleeve: 'rolled', curlHand: [0.81, 0.22], bend: 0.1, pose: holdStrap, top: ivory, pants: 0x272634,
+    shoe: pearl, sole: steel, shoes: { laces: steel }, detail: queen,
   },
   {
     id: 'maki-zenin', name: 'Maki Zenin', role: 'Cursed tool specialist · Tokyo High', cm: 170,

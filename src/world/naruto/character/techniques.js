@@ -88,4 +88,37 @@ export const techniques = [
       ['Fifth Gate · Hidden Lotus', 'hiddenLotus', 'lotusGate', 'gateBloom', 'Open the fifth gate, race through a flurry and end in a diving strike.', { awaken: 1 }],
     ],
   },
+  {
+    id: 'obito-uchiha', name: 'Obito Uchiha', color: '#b49aef',
+    skill: 'Kamui', note: 'Uchiha clan · Space–time ninjutsu',
+    attacks: [
+      ['Rift Fist', 'fists', 'riftFist', 'fists', 'Strike twice, then drive a pulse of violet energy through the guard.'],
+      ['Kamui Step', 'flash', 'blink', 'blinkIcon', 'Slip through a fold in space and reappear with a short strike.', { dash: 5.2 }],
+      ['Fire Style · Bomb Blast Dance', 'tigerSeal', 'emberGlobe', 'fireball', 'Seal both hands and breathe a rolling sphere of fire.', { hand: 'mouth', gesture: 'tiger', color: '#ff7132', radius: 4.1 }],
+      ['Wood Style · Cutting Sprigs', 'plant', 'woodSprigs', 'spikes', 'Plant a palm and send a line of jagged roots through the ground.', { color: '#d9ad7b', impact: 'boom' }],
+      ['Kamui · Folding Space', 'pull', 'kamuiFold', 'voidMouth', 'Twist space around a distant point and trap anyone caught in the fold.', { hold: 2.5, radius: 5.1, cue: 'gather', impact: 'pressure' }],
+    ],
+  },
+  {
+    id: 'kimimaro', name: 'Kimimaro', color: '#efe7d6',
+    skill: 'Shikotsumyaku', note: 'Sound Five · Kaguya clan',
+    attacks: [
+      ['Bone Sword', 'sword', 'slice', 'sword', 'Alternate two cuts with a thrust and finish with a downward chop.'],
+      ['Digital Shrapnel', 'focus', 'boneShots', 'shardsIcon', 'Fire a succession of tiny bone fragments from the open hand.', { hand: 'off', cue: 'wire', impact: 'punch' }],
+      ['Dance of the Camellia', 'corkscrew', 'camellia', 'knife', 'Turn through the guard and cut several times in quick succession.', { hand: 'tip' }],
+      ['Dance of the Clematis', 'blade', 'clematis', 'spear', 'Drive the spiral point of the bone sword straight ahead.', { dash: 5.4, hand: 'tip', impact: 'slash' }],
+      ['Dance of the Seedling Fern', 'plant', 'boneFern', 'spikes', 'Trap the target in a ring of rising bone spikes.', { radius: 5.6, hold: 1.5, cue: 'rumble', impact: 'boom', hand: 'off' }],
+    ],
+  },
+  {
+    id: 'kabuto-yakushi', name: 'Kabuto Yakushi', color: '#79e2c0',
+    skill: 'Chakra Scalpel', note: 'Hidden Sound · Medical ninja',
+    attacks: [
+      ['Scalpel Strikes', 'palms', 'softPalm', 'fists', 'Alternate shallow palm strikes with a precise two-handed push.'],
+      ['Chakra Scalpel', 'cut', 'scalpel', 'blades', 'Draw a thin edge of chakra across the space in front of you.', { range: 6, impact: 'slash' }],
+      ['Hidden Shadow Snake Hands', 'pull', 'snakeHands', 'whip', 'Reach out with a coiling strike that binds a distant target.', { hold: 1.8, color: '#aa85d2' }],
+      ['Mystical Palm · First Aid', 'rest', 'medicalPalm', 'tonic', 'Gather healing chakra to revive fallen residents around you.', { mend: 110, radius: 4.4 }],
+      ['Nerve Strike', 'rush', 'nerveStrike', 'fang', 'Close the gap and briefly disable the target with a precise strike.', { hold: 2.65, dash: 5.2, color: '#bc8feb', impact: 'zap' }],
+    ],
+  },
 ]

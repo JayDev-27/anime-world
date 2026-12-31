@@ -169,6 +169,18 @@ try {
         assert.ok(await clock.isVisible(), 'Turned phone lost the open clock')
         assert.equal(await dial.getAttribute('aria-valuenow'), selection)
       }
+      if (name === all[0]) {
+        for (const hour of [6, 12, 18, 0]) {
+          const preset = clock.locator('[data-hour="' + hour + '"]')
+          if (touch) await preset.tap()
+          else await preset.click()
+          assert.equal(await clock.locator('[data-time]').textContent(), String(hour).padStart(2, '0') + ':00')
+          assert.equal(await preset.getAttribute('aria-pressed'), 'true')
+          if (!touch) await p.waitForTimeout(670)
+          await shot('preset-' + hour)
+        }
+        await dial.focus()
+      }
       await target(1, 0)
       const label = await clock.locator('[data-time]').textContent()
       assert.ok(['17:59', '18:00', '18:01'].includes(label), label)

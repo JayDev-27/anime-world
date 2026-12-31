@@ -2,11 +2,12 @@
   --side: 42px;
   position: fixed;
   z-index: 6;
+  box-sizing: border-box;
   width: var(--side);
   height: var(--side);
   right: calc(var(--edge) + var(--side) + 16px);
   top: calc(var(--edge) + 7px);
-  border-color: #e3d7bca6;
+  border: 1px solid #e3d7bca6;
   border-radius: 12px;
   color: var(--gold-light);
   background: var(--glass);
@@ -63,7 +64,7 @@ body:has(#seaway) #companion-toggle {
   }
 }
 #hud nav {
-  padding-right: 108px;
+  padding-right: 111px;
   zoom: 1;
 }
 @media (pointer: coarse), (max-width: 760px) {

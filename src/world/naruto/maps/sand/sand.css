@@ -163,7 +163,13 @@ body:has(.sand-status) #atlas button svg {
   color: #fff1bf;
 }
 .sand-field .skills {
-  bottom: calc(var(--edge, 24px) + 104px);
+  bottom: calc(var(--edge, 24px) + 188px);
+  left: calc(var(--edge, 24px) + 258px);
+}
+@media (min-width: 761px) and (pointer: fine) {
+  .sand-field .skills {
+    bottom: calc(var(--edge, 24px) + 16px);
+  }
 }
 .sand-field strong {
   position: fixed;

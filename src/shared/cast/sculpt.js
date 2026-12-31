@@ -218,7 +218,9 @@ export function sculpt(bones, emissive) {
         list.push([i, ...xyz])
       }
     }
-    return { vertex, link, start, cycle, fold, ball, box, loft, tube, lock, tress, undercoat, loop, hand }
+    // Indices address vertices in this one shared skinned geometry.
+    function triangle(a, b, c) { index.push(a, b, c) }
+    return { vertex, triangle, link, start, cycle, fold, ball, box, loft, tube, lock, tress, undercoat, loop, hand }
   }
   function finish() {
     const g = new T.BufferGeometry()

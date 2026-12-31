@@ -442,7 +442,7 @@ for (const r of cityResidences) {
 export const south = southRoad()
 for (const { x, z, kind, scale } of south.trees) {
   const w = (kind === 'oak' ? 0.84 : 0.94) * scale
-  barrier(x, z, 0, 0, 0, w, w, (kind.startsWith('pine') ? 13 : 8) * scale)
+  barrier(x, z, 0, 0, 0, w, w, (kind.startsWith('pine') ? 14 : 8) * scale)
 }
 for (const { x, z } of south.lanterns) barrier(x, z, 0, 0, 0, 1.42, 1.42, 3.1)
 for (const { x, z, length } of south.rails) barrier(x, z, 0, 0, 0, 0.34, length + 0.33, 1.19)
@@ -704,22 +704,33 @@ const roofsNear = neighborhood([
 ])
 // Lintels are ceilings only inside a passage. Clearance is measured to
 // the underside so a flyer can pass below or cross above the same arch.
-export function overhead(x, z) {
+export function overhead(x, z, cameraFeet) {
   const ax = abs(x), az = abs(z)
   const dist = hypot(x - prison.x, z - prison.z)
-  if (dist > 15.3 && dist < 22) return prison.base + prison.top - 9
-  if (abs(max(ax, az) - wall.r) < 11 && min(ax, az) < 9.8) return 17.25
-  if (abs(x - senkaimon.x) < 9 && abs(z - senkaimon.z - 14) < 11.5)
-    return senkaimon.top + senkaimon.high - 4
-  if (max(ax, az) < 80 || max(ax, az) > 365) return Infinity
+  // The camera starts lowering before a passage and recovers on the way
+  // out. The physical ceiling still stops exactly at the edge of the roof.
+  let cover = Infinity
+  function lintel(gap, height) {
+    if (cameraFeet === undefined) {
+      if (gap < 0) cover = min(cover, height)
+    } else if (cameraFeet <= height - 2.1) {
+      cover = min(cover, height + max(0, gap) * 0.65)
+    }
+  }
+  lintel(max(15.3 - dist, dist - 22), prison.base + prison.top - 9)
+  lintel(max(abs(max(ax, az) - wall.r) - 11, min(ax, az) - 9.8), 17.25)
+  lintel(max(abs(x - senkaimon.x) - 9, abs(z - senkaimon.z - 14) - 11.5),
+    senkaimon.top + senkaimon.high - 4)
+  const margin = cameraFeet === undefined ? 0 : 24
+  if (max(ax, az) < 80 - margin || max(ax, az) > 365 + margin) return cover
   for (const c of estates) {
     const u = x - c.x, v = z - c.z
     const onX = c.gate === 'e' || c.gate === 'w'
     const sign = c.gate === 'w' || c.gate === 'n' ? -1 : 1
-    if (abs(onX ? v : u) < 4.4 &&
-        abs(onX ? u - sign * c.w / 2 : v - sign * c.d / 2) < 5) return 5.35
+    const offset = sign * (onX ? c.w : c.d) / 2
+    lintel(max(abs(onX ? v : u) - 4.4, abs((onX ? u : v) - offset) - 5), 5.35)
   }
-  return Infinity
+  return cover
 }
 
 export function airFloor(x, z, y = Infinity) {

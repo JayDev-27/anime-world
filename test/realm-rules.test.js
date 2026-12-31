@@ -22,6 +22,7 @@ const required = {
   'the shared attacks': [/shared\/combat\/controller\.js/, /\.move\(dt|\.combat/],
   'people who can be hit and come back': [/bystanders\(\{/, /folk\.begin\(/, /folk\.strike\(/],
   'V for first and third person': [/eyeView\(\{/, /\.unveil\(\)/],
+  'one shared bottom control legend': [/explore\.update\(\{\s*controls:|controlGuide\(/],
   'the party rail': [/explorer\(\{|partyRail\(/],
   'touch controls': [/touchControls\(/],
   'the hidden mouse': [/captureMouse\(/],

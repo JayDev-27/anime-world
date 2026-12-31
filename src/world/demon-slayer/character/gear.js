@@ -1,5 +1,6 @@
 import { joint, sides, studio, tau } from '../../naruto/character/sculpt.js'
 import * as T from 'three/webgpu'
+import { corpsFit } from './corps-cast.js'
 import { blades } from './weapons.js'
 
 // What each fighter wears besides hair and cloth, built on the joints every
@@ -32,6 +33,14 @@ function belt({ rings, add }, hip, wide = 1, deep = 1) {
   )
   add(hip, plate, new T.BoxGeometry(0.07, 0.05, 0.012).translate(0, 0.051, 0.121 + out))
   add(hip, ink, new T.BoxGeometry(0.046, 0.028, 0.014).translate(0, 0.051, 0.122 + out))
+  // Belt loops, tongue and paired rivets share the buckle batch.
+  add(hip, plate, new T.BoxGeometry(0.031, 0.005, 0.004).translate(-0.008, 0.051, 0.13 + out))
+  for (const side of sides) {
+    add(hip, 0xad9062, new T.BoxGeometry(0.008, 0.047, 0.012)
+      .rotateY(side * 0.34).translate(side * 0.056 * wide, 0.051, 0.11 + out))
+    add(hip, plate, new T.SphereGeometry(0.0035, 7, 5)
+      .translate(side * 0.044 * wide, 0.051, 0.117 + out))
+  }
 }
 // A band round the head at one height.
 const band = ({ rings }, head, colour, y, high, w = 0.121, d = 0.137) =>
@@ -43,6 +52,11 @@ const band = ({ rings }, head, colour, y, high, w = 0.121, d = 0.137) =>
 
 const worn = {
   tanjiro({ add, seam }, { head }) {
+    // A short branching mark follows the curve of the brow beneath the bangs.
+    seam(head, 0x953842, [[0.02, 0.119, 0.115], [0.044, 0.136, 0.105],
+      [0.05, 0.13, 0.103], [0.069, 0.15, 0.087]], 0.006)
+    seam(head, 0xb54b46, [[0.039, 0.13, 0.107], [0.049, 0.153, 0.1],
+      [0.043, 0.163, 0.097]], 0.0035)
     // Painted paper earrings.
     for (const s of sides) {
       const x = s * 0.112
@@ -76,7 +90,13 @@ const worn = {
         )
     }
   },
-  nezuko({ add, seam, ball }, { head }) {
+  nezuko({ add, seam, ball, rings }, { head, hip }) {
+    // Obi edged with two narrow cords and an overlapping knot at the back.
+    band({ rings }, hip, 0x8d273e, 0.053, 0.092, 0.145, 0.117)
+    for (const y of [0.017, 0.089])
+      band({ rings }, hip, 0xe8b571, y, 0.008, 0.147, 0.12)
+    for (const side of sides)
+      ball(hip, 0xb54359, side * 0.055, 0.047, -0.126, 0.067, 0.055, 0.032, side * 0.29)
     const muzzle = new T.CylinderGeometry(0.0155, 0.0155, 0.098, 16).rotateZ(Math.PI / 2)
     add(head, 0x8fb04a, muzzle.translate(0, 0.012, 0.122))
     for (const s of sides) {
@@ -278,7 +298,7 @@ const worn = {
         0.003,
       )
     }
-    belt(s, hip, paper, 0xd8364f)
+    belt(s, hip, 1.04, 1.02)
   },
   butterfly(s, { head, hip }) {
     // Wings that hold the hair at the back.
@@ -298,7 +318,7 @@ const worn = {
     belt(s, hip)
   },
   mist(s, { hip }) {
-    belt(s, hip)
+    belt(s, hip, 1.07, 1.12)
   },
   serpent(s, { head, body, hip }) {
     // Bandages over the mouth, and Kaburamaru round the neck.
@@ -396,9 +416,28 @@ const worn = {
 
 /** Dress the joints. Returns what has to be thrown away with the body. */
 export function gear(id, rig, live = true) {
+  const fit = corpsFit(id)
+  // Scale costume, mask, hands and scabbard together. The outer actor keeps
+  // its roster scale for the camera, stride length and combat solver.
+  rig.actor.userData.corpsFit = fit
+  const shape = joint(rig.actor, 0, 0, 0, 'Fitted build')
+  shape.scale.set(fit.breadth, 1, Math.sqrt(fit.breadth))
+  shape.add(rig.hip, rig.actor.getObjectByName('Morphora · ' + id))
   const s = studio()
   const body = joint(rig.body, 0, -rig.body.position.y, 0, 'Body gear')
   if (id === 'tanjiro') belt(s, rig.hip)
+  if (id === 'sound' || id === 'stone') {
+    // Leather keepers bridge the coat and the weapons at both shoulders.
+    const heavy = id === 'stone'
+    for (const side of sides) {
+      const x = side * (heavy ? 0.162 : 0.127)
+      const z = heavy ? -0.19 : -0.151
+      s.seam(body, 0x483236, [[x, 0.39, -0.08], [x, 0.365, z],
+        [x * 0.65, 0.29, z - 0.014], [x * 0.24, 0.22, z]], 0.022)
+      s.add(body, gold, new T.BoxGeometry(0.056, 0.024, 0.012)
+        .rotateZ(-side * 0.45).translate(x * 0.86, 0.33, z - 0.028))
+    }
+  }
   worn[id]?.(s, { ...rig, body })
   s.bake()
   return blades(id, rig, live)

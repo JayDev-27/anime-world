@@ -251,7 +251,13 @@ for (const a of barriers) {
       cells.get(k).push(a)
     }
 }
+// Walking needs the full shoulder clearance. The camera already sweeps its
+// near plane and must not collide with the traveler's own invisible padding.
+export const lensClear = (x, z) => clearAt(x, z, 0)
 export function free(x, z) {
+  return clearAt(x, z, 0.34)
+}
+function clearAt(x, z, margin) {
   if (z > bounds.south) {
     if (!onForestFloor(x, z)) return false
   } else if (x < bounds.west || x > bounds.east || z < bounds.north) return false
@@ -262,7 +268,7 @@ export function free(x, z) {
   if (arena > 18.6 && arena < 24.7 && Math.min(Math.abs(x - 150), Math.abs(z - 13)) > 2.8)
     return false
   return !(cells.get(key(x, z)) || []).some(
-    (a) => Math.abs(x - a.x) < a.w + 0.34 && Math.abs(z - a.z) < a.d + 0.34,
+    (a) => Math.abs(x - a.x) < a.w + margin && Math.abs(z - a.z) < a.d + margin,
   )
 }
 export function groundLevel(x, z) {

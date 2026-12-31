@@ -4,7 +4,6 @@ import * as T from 'three/webgpu'
 import { wayfarer } from '../../character/wayfarer.js'
 import { travelerSlot } from '../../../../shared/realm-gate.js'
 import { eye } from '../route.js'
-import { lotAt } from './basin.js'
 import { ground } from './route.js'
 
 // Sample at less than a wall thickness. Pull in immediately, ease back out.
@@ -20,7 +19,7 @@ export function clearance(x, y, z, yaw, blocked, floor = ground, radius = 0.16) 
   )
 }
 
-export function chase(scene, camera, blocked, sample = ground) {
+export function chase(scene, camera, blocked, sample = ground, airFloor = sample) {
   const hero = wayfarer(travelerSlot())
   const { actor, animate } = hero
   // The city caches its sun map. A moving rig would leave a frozen silhouette.
@@ -54,8 +53,7 @@ export function chase(scene, camera, blocked, sample = ground) {
           4.2,
           lensRadius(camera),
           (u, v) =>
-            sample(u, v, y) > y + 0.55 ||
-            (flying ? (lotAt(u, v)?.h ?? -Infinity) > y + 0.21 : blocked(u, v, y)),
+            flying ? airFloor(u, v, y) > y + 0.21 : sample(u, v, y) > y + 0.55 || blocked(u, v, y),
           dt,
           cut,
         )
@@ -63,15 +61,6 @@ export function chase(scene, camera, blocked, sample = ground) {
     shade.visible = actor.visible && !v && !flying
     shade.position.set(x, y + 0.04, z)
     const angle = Math.max(-0.16, Math.min(1.25, 0.27 - pitch))
-    if (!actor.visible) {
-      camera.position.set(x, y + eye, z)
-      // Blend the eye pitch into the chase pitch as the arm opens, so a
-      // wall pulling the arm in cannot pop the angle at the hide range.
-      const blend = Math.max(0, Math.min(1, (reach - 0.55) / 0.6))
-      const steady = blend * blend * (3 - 2 * blend)
-      camera.rotation.set(pitch + (-angle - pitch) * steady, yaw, 0, 'YXZ')
-      return
-    }
     if (!initialized || distance > 3) {
       actor.rotation.y = yaw + Math.PI
       initialized = true
@@ -82,13 +71,16 @@ export function chase(scene, camera, blocked, sample = ground) {
     motion.flying = flying
     motion.vy = v
     animate(dt, flying || distance > 3 ? 0 : distance / Math.max(0.001, dt), v !== 0 || flying, -1, motion)
+    // Keep the lens on one continuous orbit even after the head disappears.
+    // The old branch discarded the entire last 1.15 m at the visibility edge.
+    const blend = T.MathUtils.smoothstep(reach, 0.18, 1.15)
     const arm = reach * Math.cos(angle)
     camera.position.set(
       x + arm * Math.sin(yaw),
-      y + 1.09 + reach * Math.sin(angle),
+      y + T.MathUtils.lerp(eye, 1.09 + reach * Math.sin(angle), blend),
       z + arm * Math.cos(yaw),
     )
-    camera.lookAt(x, y + 1.09, z)
+    camera.rotation.set(T.MathUtils.lerp(pitch, -angle, blend), yaw, 0, 'YXZ')
   }
   return { hero, shade, follow }
 }

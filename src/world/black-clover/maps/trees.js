@@ -338,9 +338,9 @@ export function broadleaf(name, seed, level, tones = greens[name]) {
     half = box.getSize(V()).multiplyScalar(0.5)
   heart.y -= half.y * 0.25
   for (const { points, r0, r1, order } of tree.wood) {
-    if (order > [3, 2, 1, 0][level]) continue
-    const sides = [[14, 7, 4, 3], [7, 4, 3], [5, 3], [4]][level][order]
-    const steps = [[14, 6, 3, 1], [6, 3, 1], [3, 1], [2]][level][order]
+    if (order > [3, 2, 1, 1][level]) continue
+    const sides = [[14, 7, 4, 3], [7, 4, 3], [5, 3], [4, 3]][level][order]
+    const steps = [[14, 6, 3, 1], [6, 3, 1], [3, 1], [2, 1]][level][order]
     plant.limb(points, r0, r1, sides, steps, shapes[name].wood, {
       flare: order || level > 1 ? 0 : 0.8,
       kind: tree.kind,
@@ -395,18 +395,33 @@ export function broadleaf(name, seed, level, tones = greens[name]) {
       })
     }
   }
-  // A dark solid heart also hides everything behind the crown.
-  if (level > 1) {
-    const blobs = []
-    for (
-      let i = 0;
-      i < tree.twigs.length;
-      i += Math.ceil(tree.twigs.length / [0, 9, 11, 5][level])
-    ) {
-      const p = tree.twigs[i].curve.points[0].clone().lerp(heart, 0.3)
-      blobs.push({ x: p.x, y: p.y, z: p.z, r: min(half.x, half.y) * [0, 0, 0.2, 0.32][level] })
+  // Use the same fork points at both distances. Each lower-detail limb
+  // is drawn as a straight taper, so root its foliage along that chord.
+  if (level >= 2) {
+    for (const { points, r0, r1, order } of tree.wood) {
+      if (order !== 1) continue
+      const [base, , tip] = points
+      const axis = tip.clone().sub(base).normalize()
+      const count = level === 2 ? (oak ? 6 : 3) : (oak ? 3 : 1)
+      for (let i = 0; i < count; i++) {
+        const at = base.clone().lerp(tip, 0.52 + 0.44 * ((i + rng()) / count))
+        const dir = bend(axis, 0.85 + 0.6 * rng(), i * golden + rng())
+        const normal = dir.clone().addScaledVector(axis, 0.4).normalize()
+        const color = shade(0.18 + 0.2 * dir.y + 0.16 * rng())
+        if (level === 3) {
+          plant.clump(at, normal, tree.long * 2.85, normal, color, rng() * PI)
+        } else {
+          const length = tree.long * (1.6 + 0.6 * rng())
+          // A short woody fork carries the first spray out from the limb.
+          if (!i) {
+            const end = at.clone().addScaledVector(dir, length * 0.56)
+            plant.limb([at, end], r0 * 0.42, r1 * 0.32, 3, 1, shapes[name].wood, { kind: tree.kind })
+            at.copy(end)
+          }
+          plant.spray(at, dir, axis, length, length, normal, color, cut.broad, { fine: false })
+        }
+      }
     }
-    puffs(plant, blobs, tones, 0)
   }
   return plant.build()
 }

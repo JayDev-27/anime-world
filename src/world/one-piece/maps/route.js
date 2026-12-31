@@ -1,3 +1,4 @@
+import { insideLandmark, landmarkStops } from './landmark-plots.js'
 import { courtStep } from './enies/surfaces.js'
 import { insideKeelhouse } from './keelhouse-plot.js'
 import { galleryHeight } from './steps.js'
@@ -39,6 +40,7 @@ export const points = [
   { name: 'High Court Stairs', x: courtX, z: -154.1, yaw: 0, pitch: -0.08 },
   { name: 'Island Watch', x:courtX, z:-12, yaw:0, pitch:0.21 },
   { name: 'Justice Stairs', x: courtX, z: -240.1, yaw: 0, pitch: -0.08 },
+  ...landmarkStops,
 ]
 export const rings = Array.from({ length: 7 }, (_, i) => ({ radius: 210 - i * 24, y: 22 + i * 12 }))
 export const axis = -248
@@ -127,6 +129,7 @@ export function lotCenter(i) {
 }
 export function walkable(x, z) {
   const u = Math.abs(x)
+  if (z < 0 && insideLandmark(x,z)) return false
   for (const station of stops) {
     const local = Math.abs(x - station)
     if (local <= 17 && z >= 83) {

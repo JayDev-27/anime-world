@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { crown } from '../../black-clover/maps/trees.js'
 import { Builder } from '../../jujutsu-kaisen/maps/fitout.js'
 import { random } from '../../../shared/terrain-math.js'
 import { seed, solid } from './plan.js'
@@ -87,6 +88,44 @@ function spray(k, l, w, fall, phase, count, rich) {
     if (rich) patch(k, color, a, b, d, c)
     patch(k, color, c, d, end)
   }
+  // The two lower vertices of a six-sided spray and the terminal point.
+  if (count === 6) return [circle(4, 0.61, 1), circle(5, 0.61, 1), end].map(p => new T.Vector3(...p))
+}
+
+// Fold two opaque faces around one shoot. Winding follows the exposed
+// surface, including the dark underside of snow-covered boughs.
+function fan(k, skin, root, direction, out, length, width, color) {
+  const side = direction.clone().cross(out)
+  if (side.lengthSq() < 1e-8) {
+    side.crossVectors(direction, Math.abs(direction.x) < 0.9 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0))
+  }
+  side.normalize()
+  const lift = side.clone().cross(direction)
+  const mid = root.clone().addScaledVector(direction, 0.58 * length).addScaledVector(lift, -0.2 * width)
+  const tip = root.clone().addScaledVector(direction, length)
+  const edge = (s) => mid.clone().addScaledVector(side, s * width * 0.5).toArray()
+  k.face(skin, color, [root.toArray(), edge(1), tip.toArray()])
+  k.face(skin, color, [root.toArray(), tip.toArray(), edge(-1)])
+}
+
+// Use the same golden-angle shell and depth shading as the Clover trees.
+// The solid pads already fill the interior, so spend two triangles per tip.
+export function coastalTips(k, blob, count, size, rng, skin = 'canopy') {
+  const center = new T.Vector3(blob.x, blob.y, blob.z)
+  const turn = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), rng() * tau)
+  const plant = {
+    spray(at, along, over, length, width, normal, color) {
+      const direction = along.addScaledVector(normal, 0.36)
+      direction.y *= 0.74
+      // Recess the root into the solid pad without shortening the exposed tip.
+      const offset = at.sub(center).applyQuaternion(turn)
+      const root = center.clone().addScaledVector(offset, 0.36)
+      direction.normalize().applyQuaternion(turn).multiplyScalar(length).addScaledVector(offset, 0.64)
+      const reach = direction.length()
+      fan(k, skin, root, direction.normalize(), normal.applyQuaternion(turn), reach, width * 0.68, color)
+    },
+  }
+  crown(plant, [blob], count, size, [0x254a31, 0x527d36, 0x8ba445], rng)
 }
 
 function fir(k, level) {
@@ -136,25 +175,19 @@ function fir(k, level) {
             const q = sin(i * 34 + j * 1.63 + s + m)
             const len = l * (0.54 - 0.29 * p + 0.076 * q)
             k.at(0, -fall * p * p, l * p, s * (1.11 - 0.59 * p + 0.21 * q), () => {
-              spray(k, len, w * (0.84 - 0.23 * p), len * (0.52 + 0.18 * q), a + m, near ? 6 : 4, false)
+              const sag = len * (0.52 + 0.18 * q)
+              const width = w * (0.84 - 0.23 * p)
+              const anchor = spray(k, len, width, sag, a + m, near ? 6 : 4, false)
               if (!near) return
-              // Groups of downward shoots break the edge into fine points.
-              for (let n = 0; n < 6; n++) {
-                const angle = n * 2.399,
-                  b = 0.73 + 0.17 * sin(angle)
-                const x = w * 0.49 * cos(angle)
-                const z = len * b,
-                  v = -len * (0.52 + 0.18 * q) * b * b
-                const edge = [
-                  x + w * 0.3 * cos(angle),
-                  v - w * (0.67 + 0.41 * sin(a + n)),
-                  z + w * 0.73,
-                ]
-                k.face('canopy', n % 3 ? 0x19413b : 0x2a5450, [
-                  [x - 0.22 * w, v, z],
-                  edge,
-                  [x + 0.22 * w, v, z + 0.19 * w],
-                ])
+              // Each side shoot carries two lateral fans and a longer
+              // terminal fan. Anchor all three on its curved lower edge.
+              for (const [index, side] of [-1, 1, 0].entries()) {
+                const root = anchor[index]
+                const u = root.z / len
+                const dir = new T.Vector3(side * (0.62 - 0.3 * u), -sag / len, 0.8).normalize()
+                const out = new T.Vector3(side * 0.51, -1, 0.16)
+                fan(k, 'canopy', root, dir, out, len * (0.46 - 0.12 * u) + width * 0.35,
+                  width * 0.71, side ? 0x19413b : 0x2a5450)
               }
             })
           }
@@ -208,6 +241,7 @@ function foliage(k, x, y, z, w, h, d, id, n) {
 }
 function maritime(k, level) {
   const rng = random(seed + 9273)
+  const tips = random(seed + 9274)
   const near = level === 0
   const fork = [0.19, 2.35, -0.07],
     elbow = [-0.39, 3.76, 0.19],
@@ -236,21 +270,13 @@ function maritime(k, level) {
         b = y + 0.37 * sin(3.76 * m + j)
       if (near && m % 2 === 0) wood(k, joint, [u, b, v], 0.051, 0.021, 3)
       foliage(k, u, b, v, 0.69, 0.44, 0.57, j + m, near ? 6 : 4)
-      if (near) {
-        for (let i = 0; i < 6; i++) {
-          const p = t + i * 1.017,
-            dx = sin(p) * 0.56,
-            dz = cos(p) * 0.48
-          k.face('canopy', i % 2 ? 0x648b3f : 0x3c652f, [
-            [u + dx - 0.11, b, v + dz],
-            [u + dx + 0.11, b, v + dz],
-            [u + dx * 1.4, b + 0.16 + 0.27 * sin(t + i), v + dz * 1.52],
-          ])
-        }
-      }
+      if (near) coastalTips(k, { x: u, y: b, z: v, r: 0.64, flat: 0.56 }, 3, 0.47, tips)
     }
   }
-  if (near) foliage(k, -0.41, 0.34, 0.2, 1.15, 0.67, 0.91, 7, 9)
+  if (near) {
+    foliage(k, -0.41, 0.34, 0.2, 1.15, 0.67, 0.91, 7, 6)
+    coastalTips(k, { x: -0.41, y: 0.4, z: 0.2, r: 1.06, flat: 0.47 }, 5, 0.64, tips)
+  }
 }
 
 // Keep one batch per species and detail level. A metre of hysteresis

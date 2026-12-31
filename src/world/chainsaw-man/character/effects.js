@@ -1,6 +1,6 @@
 import { Vector3 } from 'three'
 import { boom, fade, gather, pi, smooth, swing, trail } from '../../../shared/combat/strokes.js'
-import { aura, dash, effectHand, placement, seal, shock, span, sparks, strike, up, whirlwind } from '../../../shared/combat/cast-strokes.js'
+import { aura, dash, effectHand, flame, placement, seal, shock, span, sparks, strike, up, volley, whirlwind } from '../../../shared/combat/cast-strokes.js'
 import { bind, pressure } from '../../../shared/combat/cast-elements.js'
 import { guard, mend, spray, throwTool, whirl } from '../../../shared/combat/cast-common.js'
 import { grasp } from '../../../shared/combat/hand.js'
@@ -67,7 +67,67 @@ function raise(s, item, scale) {
   aura(s, 'hand', 0.21, red, 0, s.wind)
 }
 
+function detonate(s, radius, scale = 1) {
+  boom(s, s.to, radius, { tone: '#ff572d', edge: '#ffef93', dirt: 0.41, flash: 0.66, dome: scale })
+  flame(s, { radius, alpha: 0.69 })
+  sparks(s, '#ffdc8c', 'burst', radius * 0.9, 0.92, 0.68)
+}
+
 export const effects = {
+  fuseKick(s) {
+    strike(s, { height: [0.45, 1.03, 1.44][s.step], tilt: [0.1, -0.39, 1.21][s.step] })
+    iron(s, s.step === 1 ? 'heel' : 'toe', 0.44)
+    if (s.step === 2) detonate(s, 1.3, 0.46)
+  },
+  sparkShot(s) {
+    volley(s, { size: 0.19, high: 1.13 })
+    detonate(s, s.radius)
+  },
+  jetStep(s) {
+    for (const at of ['heel', 'toe']) flame(s, { at, from: 0.04, until: s.hit, radius: 0.77 })
+    dash(s, amber, 0.45, 2)
+    detonate(s, s.radius, 0.54)
+  },
+  blastWheel(s) {
+    for (let i = 0; i < 2; i++) {
+      swing(s, { tone: i ? amber : red, back: !!i, r: 2.43 + i * 0.84,
+        y: 0.66 + i * 0.54, tilt: i ? -0.66 : 0.56, from: s.wind * (0.17 + i * 0.36), to: s.hit + i * 0.23 })
+    }
+    trail(s, amber)
+    detonate(s, s.radius, 0.47)
+  },
+  chainDetonation(s) {
+    aura(s, 'eye', 0.32, amber, 0, s.wind, 1)
+    for (let i = 0; i < 5; i++) {
+      const a = i * pi * 0.4
+      const point = placement(new Vector3(), s, s.to, Math.sin(a) * 3.5, 0, Math.cos(a) * 3.5)
+      boom(s, point, 2.53, { t: s.hit + i * 0.062, tone: i % 2 ? red : amber, crater: 0, dirt: 0, flash: 0.17 })
+    }
+    detonate(s, s.radius, 0.45)
+  },
+  scrapper(s) {
+    strike(s, { reach: 0.81, height: [1.25, 1.11, 1.41][s.step] })
+  },
+  lowBlow(s) {
+    swing(s, { r: 1.6, tilt: 1.32, y: 0.72, from: s.wind * 0.48, to: s.hit + 0.15 })
+    shock(s, s.color, 1.1, 0.83)
+    sparks(s, amber, 'burst', 0.9, 0.7, 0.73)
+  },
+  bodyCheck(s) {
+    trail(s, '#ffeaba')
+    shock(s, s.color, 1.71, 1.17)
+    sparks(s, '#b68970', 'burst', 1.84, 0.41, 0.11)
+  },
+  alleyCounter(s) {
+    for (const back of [false, true]) swing(s, { back, r: 1.63, tilt: back ? 0.67 : -0.41,
+      y: back ? 1.31 : 1, from: s.wind * (back ? 0.59 : 0.23), to: s.hit + (back ? 0.25 : 0.06) })
+    shock(s, amber, 1.39, 1.22)
+  },
+  lastTrain(s) {
+    dash(s, s.color, 1.18, 2)
+    swing(s, { r: 2.41, y: 1.35, tilt: -1.23, from: s.wind * 0.71, to: s.hit + 0.17 })
+    boom(s, s.to, s.radius, { dome: 0, crater: 0, flash: 0.34, dirt: 0.53 })
+  },
   ripper(s) {
     strike(s, { tilt: s.step === 2 ? 0.16 : undefined, reach: 1.39 })
     iron(s)

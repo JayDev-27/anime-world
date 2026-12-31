@@ -12,16 +12,39 @@
   border: 0;
   border-radius: 0;
   color: #fff6e2;
-  background: linear-gradient(#141a36, #5a5583 58%, #b98a80);
+  background: linear-gradient(#07121f, #19394e 58%, #225367);
   font:
     600 14px/1.4 Manrope,
     system-ui,
     sans-serif;
-  --gold: #f0c77e;
-  --edge: #e3c98c5c;
-  --glass: #171b36e6;
-  --panel: clamp(320px, 31vw, 460px);
+  --gold: #ffdda1;
+  --edge: #b5d9e53b;
+  --glass: #081927d9;
+  --muted: #a9c6d3;
+  --accent: #8ce3da;
+  --panel: clamp(310px, 32vw, 508px);
+  --rail: clamp(184px, 16vw, 264px);
+  --inset: clamp(14px, 2.3vw, 52px);
+  --heading: clamp(68px, 10dvh, 92px);
+  --feet: clamp(66px, 9dvh, 82px);
+  --top: 0px;
+  --bar: 0px;
 }
+#creator *, #creator *::before, #creator *::after { box-sizing: border-box }
+#creator > .fit-area {
+  pointer-events: none;
+  position: absolute;
+  inset: 10px var(--panel) calc(var(--feet) + 12px) var(--rail);
+}
+#creator::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0 var(--panel) 0 0;
+  background: linear-gradient(90deg, #020c1b94, transparent 36%),
+    linear-gradient(0deg, #04142299, transparent 15%);
+}
+#creator > :is(header, nav, .turn) { z-index: 1 }
 #creator[open] {
   animation: creator-in 0.35s ease-out;
 }
@@ -37,7 +60,7 @@
 #creator > canvas {
   position: absolute;
   inset: 0;
-  width: 100%;
+  width: calc(100% - var(--panel));
   height: 100%;
   opacity: 0;
   cursor: grab;
@@ -75,14 +98,14 @@
   font: inherit;
   cursor: pointer;
   border: 1px solid var(--edge);
-  border-radius: 3em;
+  border-radius: 6px;
   background: var(--glass);
   transition:
     background 0.15s,
     border-color 0.15s;
 }
 #creator button:hover:not(:disabled, [aria-pressed='true'], [aria-selected='true']) {
-  background: #333a68;
+  background: #2b5268;
 }
 #creator button:disabled {
   opacity: 0.42;
@@ -104,69 +127,144 @@
 }
 #creator header {
   position: absolute;
-  top: clamp(14px, 3.4vh, 34px);
-  left: clamp(16px, 2.6vw, 44px);
+  top: clamp(15px, 4dvh, 54px);
+  left: var(--inset);
   display: block;
   margin: 0;
   padding: 0;
   pointer-events: none;
 }
 #creator header small {
+  display: block;
+  width: max-content;
   color: var(--gold);
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  font-size: clamp(10px, 0.8vw, 14px);
+  font-weight: 750;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
-#creator h2 {
-  margin: 0 0 8px;
+#creator h2,
+#creator .chapter h3 {
   color: inherit;
-  font:
-    600 clamp(28px, 3.6vw, 46px)/1.05 Cinzel,
-    Georgia,
-    serif;
+  font: 600 clamp(34px, 3.75vw, 58px)/1.1 Cinzel, Georgia, serif;
+  margin: 5px 0 16px;
+  letter-spacing: 0.025em;
 }
-#creator .who {
+#creator .who, #creator .turn, #creator .chapter div {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 3px;
+  width: max-content;
   pointer-events: auto;
 }
-#creator .who button {
-  padding: 6px 18px;
+#creator .who, #creator .turn {
+  padding: 4px;
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px #06131f33;
 }
-#creator [aria-pressed='true'],
-#creator nav [aria-selected='true'] {
-  color: #1b1d38;
-  border-color: var(--gold);
-  background: var(--gold);
+#creator :is(.who, .turn, .chapter, nav) button {
+  border-color: transparent;
+  background: none;
+}
+#creator .who button {
+  padding: 6px 16px;
+}
+#creator :is(.who, .turn) button[aria-pressed='true'],
+#creator footer .done {
+  color: #152437;
+  background: linear-gradient(115deg, #fff1c6, #eabe7d);
+  border-color: #ffe7b4;
+  font-weight: 800;
 }
 #creator nav {
   position: absolute;
-  top: 50%;
-  left: clamp(16px, 2.6vw, 44px);
-  display: grid;
-  gap: 8px;
-  transform: translateY(-38%);
+  pointer-events: none;
+  inset: clamp(152px, 24dvh, 245px) auto var(--feet) 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(2px, 0.74dvh, 13px);
+  width: calc(var(--rail) + 10px);
+  margin: 0;
+  padding: 0;
 }
 #creator nav button {
+  position: relative;
+  pointer-events: auto;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 11px;
-  padding: 9px 18px 9px 13px;
-  white-space: nowrap;
+  gap: 13px;
+  min-height: 0;
+  padding: 0 6px 0 var(--inset);
+  height: clamp(38px, 6.9dvh, 70px);
+  flex-shrink: 1;
+  border: 0;
+  color: #d3e3e9;
   text-align: left;
+  border-radius: 0;
+  white-space: nowrap;
+  font-size: clamp(13px, 1.04vw, 17px);
 }
-#creator section {
-  box-sizing: border-box;
+#creator nav button[aria-selected='true'] {
+  color: #fff1d2;
+  background: linear-gradient(90deg, #b987454d, #92633321 75%, transparent);
+  box-shadow: inset 3px 0 var(--gold);
+}
+#creator nav button[aria-selected='true'] svg {
+  color: var(--gold);
+  filter: drop-shadow(0 0 6px #ffc98566);
+}
+#creator nav button[aria-selected='true']::before {
   position: absolute;
-  inset: 0 0 74px auto;
+  left: calc(var(--inset) / 2 - 3px);
+  content: '';
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--gold);
+}
+#creator .chapter, #creator footer, #creator section {
+  position: absolute;
   width: var(--panel);
-  padding: 26px 24px 18px;
+  right: 0;
+  margin: 0;
+  border-left: 1px solid var(--edge);
+  background: #0a1b2a;
+  padding-inline: clamp(16px, 1.65vw, 30px);
+}
+#creator .chapter {
+  top: calc(var(--top) + var(--bar));
+  height: var(--heading);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--edge);
+  background: linear-gradient(100deg, #143146, #0b1c2b);
+}
+#creator .chapter h3 {
+  margin: 0;
+  color: #fff4da;
+  font-size: clamp(18px, 1.64vw, 29px);
+}
+#creator .chapter button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+#creator .chapter svg { width: 18px; height: 18px }
+#creator section {
+  top: calc(var(--top) + var(--bar) + var(--heading));
+  bottom: var(--feet);
+  padding-block: clamp(14px, 2.7dvh, 36px) 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   outline: none;
-  background: linear-gradient(90deg, #171b36d9, #171b36f7 14%);
-  border-left: 1px solid var(--edge);
-  scrollbar-color: #8d86ad transparent;
+  background: linear-gradient(155deg, #10273a, #091826 84%);
+  scrollbar-width: thin;
+  scrollbar-color: #467083 transparent;
 }
 #creator fieldset {
   display: grid;
@@ -176,7 +274,7 @@
   padding: 0;
   border: 0;
 }
-#creator [hidden] {
+#creator [hidden], #creator fieldset label[hidden] {
   display: none;
 }
 #creator legend {
@@ -189,14 +287,18 @@
   font-size: 14px;
 }
 #creator legend b {
-  color: #c9c4dd;
+  color: var(--muted);
   font-weight: 500;
 }
 #creator .tiles {
-  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+}
+#creator :is([data-part="extra"], [data-part="topStyle"], [data-part="fringe"]) {
+  grid-template-columns: repeat(3,minmax(0,1fr));
 }
 #creator .dyes {
-  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+  gap: 12px;
 }
 #creator fieldset label {
   position: relative;
@@ -219,18 +321,39 @@
   text-align: center;
   font-size: 12.5px;
   border: 1px solid #ffffff24;
-  border-radius: 11px;
-  background: #262b50;
+  border-radius: 8px;
+  color: #d4e4eb;
+  background: #173045;
+  transition: border-color .16s, box-shadow .16s;
 }
-#creator .tile canvas {
-  display: block;
+#creator .tile canvas, #creator .tile .remove {
+  display: grid;
+  place-items: center;
   width: 100%;
-  aspect-ratio: 9 / 8;
-  background: #3a3e69;
+  aspect-ratio: 216 / 176;
+  background: #28465b;
+  pointer-events: none;
 }
+#creator .tile .remove svg { width: 36%; height: 48%; color: #cfdee6; stroke-width: 1.2 }
 #creator .tile span {
-  display: block;
   padding: 5px 3px 6px;
+  display: block;
+  pointer-events: none;
+  font-size: clamp(11px, 0.82vw, 14px);
+  letter-spacing: -0.015em;
+}
+#creator .tile:has(:checked)::after {
+  content: '✓';
+  font: bold 13px/18px system-ui;
+  color: #172435;
+  background: var(--gold);
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 20px;
+  height: 19px;
+  border-bottom-left-radius: 6px;
+  pointer-events: none;
 }
 #creator .words span {
   padding: 11px 4px;
@@ -239,7 +362,7 @@
   border-color: #ffffff80;
 }
 #creator .tile:has(:checked) {
-  color: #1b1d38;
+  color: #142537;
   border-color: var(--gold);
   background: var(--gold);
 }
@@ -258,7 +381,7 @@
   background: var(--dye);
 }
 #creator .dyes i.authored {
-  background: linear-gradient(135deg, transparent 46%, var(--gold) 47% 53%, transparent 54%) #262b50;
+  background: linear-gradient(135deg, transparent 46%, var(--gold) 47% 53%, transparent 54%) #1a384f;
 }
 #creator .any i {
   background: conic-gradient(#e2574c, #e5b84b, #62b36b, #45a5c4, #7663c7, #d066a0, #e2574c);
@@ -275,7 +398,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: baseline;
-  margin-bottom: 16px;
+  margin-bottom: clamp(14px, 2.3dvh, 28px);
 }
 #creator .slide label {
   display: block;
@@ -285,7 +408,7 @@
   width: auto;
   margin: 0;
   text-align: right;
-  color: #c9c4dd;
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 #creator input[type='range'] {
@@ -297,7 +420,7 @@
   padding: 0;
   border: 0;
   cursor: pointer;
-  background: linear-gradient(90deg, var(--gold) var(--at), #ffffff33 var(--at)) center / 100% 4px
+  background: linear-gradient(90deg, #538f9c, var(--accent) var(--at), #ffffff33 var(--at)) center / 100% 3px
     no-repeat;
 }
 #creator input[type='range']::-webkit-slider-thumb {
@@ -323,52 +446,46 @@
   grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
-  color: #c9c4dd;
+  color: var(--muted);
   font-size: 12px;
 }
 #creator .turn {
   position: absolute;
-  bottom: 22px;
-  left: calc((100vw - var(--panel)) / 2);
-  display: flex;
-  gap: 6px;
+  bottom: calc((var(--feet) - 48px) / 2 + 5px);
+  left: calc((100vw - var(--panel) + var(--rail)) / 2);
   transform: translateX(-50%);
 }
 #creator .turn button {
-  padding: 8px 15px;
+  display: grid;
+  place-items: center;
+  padding: 0 clamp(7px, 0.89vw, 18px);
+  height: 36px;
 }
+#creator .turn svg, #creator footer svg { width: 18px; height: 18px }
 #creator footer {
-  box-sizing: border-box;
-  position: absolute;
-  right: 0;
   bottom: 0;
   display: flex;
   align-items: center;
   gap: 6px;
-  width: var(--panel);
-  height: 74px;
-  margin: 0;
-  padding: 0 18px;
+  height: var(--feet);
+  padding-inline: clamp(12px, 1vw, 17px);
   border-top: 1px solid var(--edge);
-  border-left: 1px solid var(--edge);
-  background: #171b36f7;
 }
-#creator footer span {
-  flex: 1;
-}
+#creator footer > span { flex: 1 }
 #creator footer button {
-  padding: 9px 11px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 clamp(8px, 0.75vw, 16px);
+  height: 40px;
   font-size: 13px;
   white-space: nowrap;
 }
-#creator footer .done {
-  color: #1b1d38;
-  border-color: var(--gold);
-  background: var(--gold);
-}
-#creator footer .done:hover {
-  background: #ffdf9e;
-}
+#creator footer .done { padding-inline: clamp(16px, 1.45vw, 28px) }
+#creator footer .done:hover:not(:disabled) { background: #ffedbc }
+#creator footer [data-act=cancel] { border-color: transparent }
+#creator footer button span { display: none }
 
 #launch .traveler-row {
   display: flex;
@@ -402,65 +519,78 @@
 #launch #customize:is(:hover, :focus-visible) {
   filter: brightness(1.25);
 }
-@media (max-width: 1180px) and (min-width: 761px) {
-  #creator nav button span {
-    display: none;
-  }
-  #creator nav button {
-    padding: 11px;
-  }
-  #creator footer button {
-    padding: 8px;
-    font-size: 12px;
-  }
+@media (min-width: 1440px) {
+  #creator footer button span { display: inline }
 }
-@media (max-width: 760px) {
+@media (min-width: 761px) and (max-width: 1130px), (max-height: 580px) and (min-width: 670px) {
+  #creator { --rail: 64px; --inset: 18px }
+  #creator nav button span { display: none }
+  #creator header small { display: none }
+  #creator .who button { padding: 5px 11px }
+  #creator h2 { font-size: 26px; margin: 0 0 8px }
+  #creator nav { top: 117px; bottom: 14px }
+}
+@media (max-height: 580px) and (min-width: 670px) {
+  #creator { --heading: 48px; --feet: 52px; --panel: clamp(277px, 36vw, 405px) }
+  #creator header { top: 9px; left: 9px }
+  #creator h2 { display: none }
+  #creator nav { top: 54px; bottom: 6px; gap: 1px }
+  #creator .turn button { padding: 0 7px; height: 29px }
+  #creator .turn { bottom: 7px }
+  #creator footer { padding-inline: 8px; gap: 4px }
+  #creator footer button { height: 36px; padding: 0 7px }
+  #creator footer .done { padding-inline: 12px }
+  #creator footer button span { display: none }
+  #creator .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+@media (max-width: 760px) and (min-height: 581px), (max-width: 669px) {
   #creator {
     --panel: 100vw;
+    --rail: 0px;
+    --top: 44dvh;
+    --bar: 46px;
+    --feet: 58px;
+    --heading: 50px;
   }
-  #creator > canvas {
-    height: 48dvh;
-  }
-  #creator .status {
-    top: 24dvh;
-  }
+  #creator > canvas, #creator::after { width: 100%; height: var(--top) }
+  #creator > .fit-area { inset: 15px 0 auto; height: calc(var(--top) - 65px) }
+  #creator .status { top: 20dvh; width: 100% }
+  #creator header { left: 8px; top: 8px }
+  #creator header :is(h2, small) { display: none }
+  #creator .who { flex-direction: column }
+  #creator .who button { width: 100%; padding: 5px 8px; font-size: 12px }
   #creator nav {
-    top: 48dvh;
-    left: 0;
-    display: flex;
+    inset: var(--top) 0 auto;
+    flex-direction: row;
     gap: 0;
     width: 100%;
-    transform: none;
-    background: var(--glass);
+    height: var(--bar);
+    background: #091825;
   }
   #creator nav button {
     flex: 1;
+    height: 100%;
     justify-content: center;
-    padding: 12px 0;
-    border: 0;
-    border-radius: 0;
+    padding: 0;
   }
-  #creator nav button span {
-    display: none;
+  #creator nav button[aria-selected='true'] {
+    box-shadow: inset 0 -2px var(--gold);
+    background: #ffdfab1a;
   }
-  #creator section {
-    inset: calc(48dvh + 46px) 0 60px;
-    padding: 16px;
-  }
-  #creator footer {
-    height: 60px;
-    padding: 0 10px;
-  }
-  #creator .turn {
-    bottom: calc(52dvh + 10px);
-  }
-  #creator h2 {
-    font-size: 26px;
-  }
-  #launch .traveler-row {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
+  #creator nav button[aria-selected='true']::before,
+  #creator nav button span { display: none }
+  #creator section { padding: 14px }
+  #creator footer { padding: 0 10px }
+  #creator .turn { bottom: calc(100% - var(--top) + 6px); left: 50% }
+  #creator .turn button { padding: 0 10px; height: 31px; font-size: 13px }
+  #launch .traveler-row { flex-wrap: wrap; justify-content: center }
+}
+@media (max-height: 480px) and (max-width: 669px) {
+  #creator { --top: 36dvh; --bar: 32px; --feet: 44px; --heading: 38px }
+  #creator .turn { left: auto; transform: none; right: 4px; padding: 2px }
+  #creator .turn button { padding: 0 5px; height: 25px }
+  #creator footer button { height: 33px }
+  #creator section { padding-block: 8px }
 }
 @media (prefers-reduced-motion: reduce) {
   #creator[open] {

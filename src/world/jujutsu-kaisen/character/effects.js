@@ -322,7 +322,14 @@ export const effects = {
   },
   roll(s) { trail(s, s.color); whirlwind(s, s.color, 0.72, 3); shock(s, s.color, s.radius, 0.43) },
   pandaGuard(s) { knuckles(s); guard(s); field(s, { size: 1.57, at: 'feet', count: 3 }) },
-  gorilla(s) { knuckles(s); auraBurst(s); fall(s, { lift: true, count: 7 }) },
+  gorilla(s) {
+    knuckles(s)
+    // Keep the bright core below the outstretched arms at the strike.
+    arcs(s, 'feet', s.color, 1.21, s.wind * 0.24, s.hit + 0.39)
+    pillar(s, { target: 'feet', height: 1.04, width: 0.76, alpha: 0.26, from: 0.12 })
+    boom(s, s.to, s.radius, { dirt: 0.23, dome: 0.21, flash: 0.22 })
+    fall(s, { lift: true, count: 7 })
+  },
   drumming(s) {
     knuckles(s)
     trail(s, s.color)

@@ -1,3 +1,5 @@
+import { travelerAvatar } from '../../../shared/traveler.js'
+import { rescue } from '../maps/rescue.js'
 import { bindModel } from '../../../shared/morphora.js'
 import * as T from 'three'
 import fits from '../../../shared/measurements.json' with { type: 'json' }
@@ -83,6 +85,25 @@ export function rescueActor() {
     dispose() {
       avatar?.dispose()
       root.removeFromParent()
+    },
+  }
+}
+
+// The subtitles name the traveler. Keep that body through the voyage even
+// when Luffy is the selected party member. The shore avatar stays offstage.
+export function oceanRescue(scene, clock, p, slot, merry) {
+  const traveler = travelerAvatar(slot)
+  const trip = rescue(scene, clock, rescueActor(), p, slot, merry)
+  return {
+    subjects: [...traveler.subjects, ...trip.subjects],
+    get heading() { return trip.heading },
+    action: trip.action,
+    frame(dt, camera, swimmer, direction, pitch, steady) {
+      return trip.frame(dt, camera, traveler, swimmer, direction, pitch, steady)
+    },
+    dispose() {
+      traveler.dispose()
+      trip.dispose()
     },
   }
 }

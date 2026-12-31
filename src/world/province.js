@@ -59,7 +59,7 @@ function landscape(scene,plan,clock,night){
  return landPatches(g,across)
 }
 
-function horizon(scene,clock,{night,sunDir},pal){
+function horizon(scene,clock,{night,sunDir},pal,terrain){
  const sky=new T.MeshBasicNodeMaterial({side:T.BackSide,depthWrite:false,fog:false})
  const d=N.positionWorld.sub(N.cameraPosition).normalize(),t=clockNode(clock)
  const uv=d.xz.div(d.y.abs().add(.11)).mul(12).add(N.vec2(t.mul(.042),t.mul(.003)))
@@ -75,7 +75,7 @@ function horizon(scene,clock,{night,sunDir},pal){
  dome.userData.realmSky=true
  dome.renderOrder=50
  scene.add(dome)
- const ocean=new T.Mesh(new T.PlaneGeometry(5800,5800).rotateX(-Math.PI/2),current(clock,night))
+ const ocean=new T.Mesh(new T.PlaneGeometry(5800,5800).rotateX(-Math.PI/2),current(clock,night,terrain))
  ocean.position.y=seaLevel
  ocean.receiveShadow=true
  scene.add(ocean)
@@ -86,7 +86,7 @@ function horizon(scene,clock,{night,sunDir},pal){
  }
 }
 
-function current(clock,night,deep=0x157b93,light=0x7ac9d1){
+function current(clock,night,terrain,deep=0x157b93,light=0x7ac9d1){
  const t=clockNode(clock)
  const liquid=new T.MeshStandardNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,metalness:.16,roughness:.19})
  const p=N.positionWorld.xz
@@ -97,11 +97,17 @@ function current(clock,night,deep=0x157b93,light=0x7ac9d1){
  const rim=N.abs(view.y).oneMinus().pow(3)
  liquid.colorNode=N.mix(N.color(deep),N.color(light),line).add(N.color(0xcbe5ec).mul(.31).mul(rim))
  liquid.normalNode=N.cameraViewMatrix.mul(N.vec4(N.vec3(breeze.sub(.5).mul(.095),1,ripple.sub(.5).mul(.097)).normalize(),0)).xyz
- // Fade to deep, opaque water before the last submerged terrain cell.
- // A transparent ocean over the sky would reveal the square seabed edge
- // whenever a traveler gained altitude or flew out over the open sea.
- const offshore=N.smoothstep(448,507,N.max(p.x.abs(),p.y.abs()))
- liquid.opacityNode=N.mix(rim.mul(.36).add(.58),N.float(1),offshore)
+ const alpha=rim.mul(.36).add(.58)
+ if(terrain){
+   // At swim height a sightline can leave the terrain far beyond its
+   // surface intersection. Bound both ends using this map's deepest bed.
+   const {span,pitch,heights}=terrain
+   const depth=seaLevel-heights.reduce((low,y)=>Math.min(low,y),seaLevel)
+   const bottom=p.sub(view.xz.mul(depth).div(view.y.max(.001)))
+   const edge=p.abs().max(bottom.abs())
+   const offshore=N.smoothstep(span-64,span-pitch-1,edge.x.max(edge.y))
+   liquid.opacityNode=N.mix(alpha,N.float(1),offshore)
+ }else liquid.opacityNode=alpha
  liquid.emissiveNode=N.color(0x27648a).mul(.13).add(N.smoothstep(.81,.94,line).mul(.22).mul(clockNode(night).mul(-.8).add(1)))
  return liquid
 }
@@ -109,7 +115,7 @@ function current(clock,night,deep=0x157b93,light=0x7ac9d1){
 export function channel(site,width,length,height,deep,light){
  site.move((group,materials,{night})=>{
    const time={value:0}
-   const water=new T.Mesh(new T.PlaneGeometry(width,length).rotateX(-Math.PI/2),current(time,night,deep,light))
+   const water=new T.Mesh(new T.PlaneGeometry(width,length).rotateX(-Math.PI/2),current(time,night,null,deep,light))
    water.position.y=height-site.y
    water.receiveShadow=true
    group.add(water)
@@ -172,7 +178,7 @@ export function region(plan,spec){
    const {night}=env,signs=new Builder(),materials=streetMaterials(night)
    const details=[]
    const ground=landscape(scene,plan,clock,night)
-   const sky=horizon(scene,clock,env,world)
+   const sky=horizon(scene,clock,env,world,plan.terrain)
    const visible=provinceView(ground,wood(scene,plan.trees,clock))
    lightPools(scene,plan,night)
    meadows(scene,clock,plan)

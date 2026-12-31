@@ -3,7 +3,8 @@ import { fighterModel, prepareFighter } from '../shared/cast/playable.js'
 import { slayers } from '../shared/original.js'
 import * as T from 'three/webgpu'
 import { device } from '../render/device.ts'
-import { hairstyle, scalps } from '../shared/hair.js'
+import { sampleRenderer } from './creator-samples.js'
+import { creatorSky } from './creator-sky.js'
 import { prepareModel } from '../shared/morphora.js'
 import { travelerAvatar } from '../shared/traveler.js'
 
@@ -12,7 +13,8 @@ const statures = Object.fromEntries(slayers.map((one) => [one.id, one.size]))
 const views = {
   face: [1.52, 1.28, 0.22],
   eyes: [1.545, 0.86, 0.1],
-  hair: [1.53, 1.62, 0.5],
+  hair: [1.53, 1.52, 0.42],
+  extras: [1.56, 1.36, -0.17],
   body: [0.8, 5, 0.32],
   outfit: [0.8, 4.9, 0.4],
   full: [0.79, 6.5, 0.34],
@@ -22,7 +24,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
 // A lit turntable with its own renderer. It exists only while the creator is
 // open and leaves no GPU resources behind.
-export async function creatorStage(canvas, { gap = () => 0, view = 'face', partyArea } = {}) {
+export async function creatorStage(canvas, { gap = () => 0, view = 'face', partyArea, workshop } = {}) {
   const renderer = await device(canvas)
   renderer.toneMapping = T.NeutralToneMapping
   const scene = new T.Scene()
@@ -31,7 +33,8 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
   const keep = (x) => (owned.push(x), x)
 
   const sky = keep(new T.SphereGeometry(18, 32, 20))
-  const tones = [new T.Color('#141a36'), new T.Color('#5a5583'), new T.Color('#d9a184')]
+  const tones = (workshop ? ['#040f1c', '#11283e', '#225367'] : ['#141a36', '#5a5583', '#d9a184'])
+    .map((tone) => new T.Color(tone))
   const shades = new Float32Array(sky.attributes.position.count * 3)
   for (let i = 0; i < shades.length / 3; i++) {
     const h = sky.attributes.position.getY(i) / 18
@@ -47,11 +50,12 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
     keep(new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, toneMapped: false })),
   )
   scene.add(sphere)
+  const skyFrame = workshop && creatorSky(scene, keep)
   const white = new T.Color('#ffffff')
   const mood = white.clone()
   const plinth = new T.Mesh(
     keep(new T.CylinderGeometry(0.92, 1.02, 0.1, 96)),
-    keep(new T.MeshStandardMaterial({ color: '#3a3b5e', roughness: 0.62 })),
+    keep(new T.MeshStandardMaterial({ color: workshop ? '#11283b' : '#3a3b5e', roughness: 0.62 })),
   )
   plinth.position.y = -0.052
   plinth.receiveShadow = true
@@ -60,6 +64,12 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
     keep(new T.MeshStandardMaterial({ color: '#f0c77e', emissive: '#9a6a2c', roughness: 0.3 })),
   )
   scene.add(plinth, rim)
+  if (workshop) {
+    for (const r of [0.73, 0.865]) {
+      const edge = new T.Mesh(keep(new T.TorusGeometry(r, 0.0022, 6, 120).rotateX(Math.PI / 2)), rim.material)
+      scene.add(edge)
+    }
+  }
   const fill = new T.HemisphereLight('#f3f1ff', '#8d7682', 2.7)
   scene.add(fill)
   const key = new T.DirectionalLight('#fff0dc', 2.5)
@@ -209,7 +219,8 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
     // Narrow windows need more distance to keep the shoulders in frame.
     const fit = Math.max(1, 0.72 / (camera.aspect * (1 - gap())))
     let framing = d * back * fit
-    const area = aperture ?? (partyArea?.width && partyArea?.height ? partyArea : null)
+    const panel = workshop?.()
+    const area = panel ?? aperture ?? (partyArea?.width && partyArea?.height ? partyArea : null)
     const vertical = area ? canvas.clientHeight / (area.height || canvas.clientHeight) : 1.28
     const aspect = Math.max(0.07, (area?.width || canvas.clientWidth * 0.39) / canvas.clientHeight)
     if (study) {
@@ -217,6 +228,8 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
       const width = 2 * Math.max(-min.x, max.x, -min.z, max.z)
       framing = closeUp ? (study.portraitDistance ?? study.size * 1.59) * Math.max(vertical, 0.69 / aspect) :
         Math.max(max.y * (clip ? 2.99 : 2.68) * vertical, width * 2.54 / aspect)
+    } else if (panel) {
+      framing = d * Math.max(vertical, (view === 'body' || view === 'outfit' ? 0.48 : 0.8) / aspect)
     } else if (area) framing = Math.max(5.05 * size * vertical, 2.34 * size / aspect)
     distance += (framing * zoom - distance) * k
     const move = pose === 'idle' ? 0 : 1
@@ -228,6 +241,7 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
     focusX += (front * Math.sin(turn) - focusX) * k
     camera.position.set(focusX, height + distance * 0.035, distance + focusZ)
     camera.lookAt(focusX, height, focusZ)
+    skyFrame?.(camera, height, reduced.matches ? 0 : now)
     shift += ((study && aperture ? 0 : gap()) - shift) * k
     sphere.material.color.lerp(mood, k)
     // Giant models can move the camera beyond the radius of the backdrop
@@ -258,90 +272,21 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
       { x: 0, y: 0, z: 0, yaw: turn, stride, gait, run, air: 0, altitude: 0 },
       now / 1000,
     )
-    snap()
+    if (queue.length && current === avatars.get(slot)) samples.draw(queue.shift())
     renderer.render(scene, camera)
   }
   renderer.setAnimationLoop(frame)
 
-  // Hairstyle thumbnails use the same canvas between two frames, so the option
-  // grid always matches the real geometry.
+  // One GPU, one full-size pass and at most one catalogue sample per frame.
   const booth = new T.Scene()
-  booth.background = new T.Color('#4a4d78')
+  booth.background = new T.Color(workshop ? '#28465b' : '#4a4d78')
   booth.add(new T.HemisphereLight('#ffffff', '#8d7682', 2.6))
   const lamp = new T.DirectionalLight('#fff4e4', 2.6)
   lamp.position.set(1, 1.4, 2)
   booth.add(lamp)
-  const skull = new T.Mesh(
-    keep(new T.SphereGeometry(1, 32, 24)),
-    keep(new T.MeshStandardMaterial({ color: '#ffd0b6', roughness: 0.9 })),
-  )
-  const { y, z, r } = scalps.male
-  skull.scale.set(...r)
-  skull.position.set(0, y, z)
-  const jaw = new T.Mesh(skull.geometry, skull.material)
-  jaw.scale.set(0.052, 0.075, 0.062)
-  jaw.position.set(0, 0.046, 0.034)
-  const bust = new T.Group()
-  bust.add(skull, jaw)
-  bust.rotation.y = 0.5
-  booth.add(bust)
-  const paint = keep(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: 2 }))
   const lens = new T.PerspectiveCamera(20, 1, 0.1, 5)
-  lens.position.set(0, 0.13, 1.28)
-  lens.lookAt(0, 0.085, 0)
   const queue = []
-  function snap() {
-    const job = queue.shift()
-    if (!job) return
-    const { look, sheet } = job
-    let hair, geometry
-    if (look.style === 'original') {
-      current.subjects[0].traverse((n) => {
-        if (/Body_Hair$/.test(n.name)) geometry ??= n
-      })
-      hair = new T.Mesh(geometry.geometry, geometry.material)
-      hair.position.copy(geometry.position)
-      hair.quaternion.copy(geometry.quaternion)
-      hair.scale.copy(geometry.scale)
-      geometry = null
-    } else {
-      const cut = hairstyle(slot, look)
-      geometry = cut.geometry
-      const c = new T.Color(look.hair ?? '#6d558f')
-      geometry.setAttribute(
-        'color',
-        new T.Float32BufferAttribute(
-          cut.shade.flatMap((v) => [c.r * v, c.g * v, c.b * v]),
-          3,
-        ),
-      )
-      hair = new T.Mesh(geometry, paint)
-    }
-    skull.material.color.set(look.skin ?? '#ffd0b6')
-    bust.add(hair)
-    renderer.render(booth, lens)
-    const w = canvas.width,
-      h = canvas.height,
-      side = Math.min(w, h)
-    lens.aspect = w / h
-    lens.updateProjectionMatrix()
-    renderer.render(booth, lens)
-    sheet
-      .getContext('2d')
-      .drawImage(
-        canvas,
-        (w - side) / 2,
-        (h - side) / 2,
-        side,
-        side,
-        0,
-        0,
-        sheet.width,
-        sheet.height,
-      )
-    hair.removeFromParent()
-    geometry?.dispose()
-  }
+  const samples = sampleRenderer(renderer, booth)
 
   // Draw portrait cards with this stage's renderer between full-size frames.
   // Only one preview skin is attached to the showcase at once.
@@ -353,7 +298,6 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
     const parent = group.parent
     group.rotation.y = -0.19
     booth.add(group)
-    bust.visible = false
     const distance = (model.portraitDistance ?? 1.69 * model.size) * Math.max(1, h / w)
     lens.aspect = w / h
     lens.far = Math.max(6, distance * 3)
@@ -369,10 +313,6 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
     group.removeFromParent()
     group.rotation.y = old
     parent?.add(group)
-    bust.visible = true
-    lens.far = 5
-    lens.position.set(0, 0.13, 1.28)
-    lens.lookAt(0, 0.085, 0)
   }
 
   return {
@@ -383,6 +323,10 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
       view = name
       zoom = 1
       turn = views[name][2]
+    },
+    center() {
+      zoom = 1
+      turn = 0
     },
     pose: (name) => (pose = name),
     spin: (amount) => (turn += amount),
@@ -401,6 +345,8 @@ export async function creatorStage(canvas, { gap = () => 0, view = 'face', party
       signal.abort()
       endStudy()
       renderer.setAnimationLoop(null)
+      queue.length = 0
+      samples.dispose()
       for (const avatar of avatars.values()) avatar.dispose()
       for (const x of owned) x.dispose()
       key.shadow.dispose()

@@ -14,7 +14,8 @@ import {
   unlocked,
 } from '../shared/allies.js'
 import { attackKeys, kitFor } from '../shared/combat/kits.js'
-import { greet, playAs } from '../shared/wayfarer.js'
+import { forms, identity, sameHero } from '../shared/cast/forms.js'
+import { changeForm, greet, playAs } from '../shared/wayfarer.js'
 
 const about = {
   male: { home: 'Another world', note: 'Fell through a gate and kept walking.' },
@@ -49,16 +50,18 @@ let screen
 export function openCharacters(playable = true) {
   if (screen) return screen
   const open = unlocked()
-  const people = everyone.map((one) => ({
+  const roster = everyone.map((one) => ({
     ...one,
     ...about[one.id],
     traveler: isTraveler(one.id),
     open: isTraveler(one.id) || open.has(one.id),
   }))
   // Everyone stands with the others from their world.
+  const people = roster.filter(p => !forms[p.id]?.base)
   const homes = [...new Set(people.map((p) => p.home))]
   people.sort((a, b) => homes.indexOf(a.home) - homes.indexOf(b.home))
-  const found = (id) => people.find((p) => p.id === id)
+  const found = (id) => roster.find((p) => p.id === id)
+  const equipped = id => party(open).find(member => sameHero(id, member)) ?? id
   const before = leader()
   let person = found(before)
   // The slot that receives the next person. An empty one is offered first.
@@ -93,12 +96,13 @@ export function openCharacters(playable = true) {
   const input = $('.cast-filter input')
   const headings = [...dialog.querySelectorAll('.people h4')]
   const byId = new Map(cards.map((card) => [card.dataset.id, card]))
-  const find = characterFinder(people, kitFor)
+  for (const id of Object.keys(forms)) byId.set(id, byId.get(identity(id)))
+  const find = characterFinder(roster, kitFor)
   const area = {}
   let results = cards
   const reveal = () => byId.get(person.id).scrollIntoView({ block: 'center', inline: 'center' })
   function filter(text) {
-    const matches = find(text)
+    const matches = new Set([...find(text)].map(identity))
     const groups = new Set()
     results = cards.filter((card, i) => {
       const visible = matches.has(people[i].id)
@@ -109,8 +113,8 @@ export function openCharacters(playable = true) {
     headings.forEach((h) => (h.hidden = !groups.has(h.textContent)))
     $('.no-hits').hidden = results.length !== 0
     dialog.classList.toggle('no-results', !results.length)
-    if (results.length && !matches.has(person.id)) {
-      person = found(results[0].dataset.id)
+    if (results.length && !matches.has(identity(person.id))) {
+      person = found(equipped(results[0].dataset.id))
       show()
     }
     if (results.length) reveal()
@@ -144,7 +148,7 @@ export function openCharacters(playable = true) {
     info.innerHTML = `<strong>${move.name}</strong><span>${move.note}</span>`
   }
   const frames = (id) => {
-    for (const card of id ? [byId.get(id)] : cards) {
+    for (const card of id ? [byId.get(identity(id))] : cards) {
       if (card) card.firstElementChild.innerHTML = bust(card.dataset.id)
     }
     if (id) {
@@ -162,8 +166,8 @@ export function openCharacters(playable = true) {
     else if (members.length < partySize) slot = members.length
     dialog.style.setProperty('--accent', person.color)
     for (const card of cards) {
-      const n = members.indexOf(card.dataset.id)
-      card.setAttribute('aria-pressed', String(card.dataset.id === person.id))
+      const n = members.findIndex(id => sameHero(id, card.dataset.id))
+      card.setAttribute('aria-pressed', String(sameHero(card.dataset.id, person.id)))
       card.querySelector('em').textContent = n < 0 ? '' : n + 1
     }
     const acts = []
@@ -177,12 +181,15 @@ export function openCharacters(playable = true) {
       acts.push(
         `<button type="button" class="main" data-act="play"${active || !playable ? ' disabled' : ''}>${active ? 'Playing now' : 'Play as ' + person.name}</button>`,
       )
+    const form = forms[person.id]
+    if (person.open && form && (at < 0 || playable))
+      acts.push(`<button type="button" class="shift-form" data-act="form">${form.label}</button>`)
     if (person.traveler)
       acts.push('<button type="button" data-act="customize">Customize look</button>')
     if (at >= 0 && members.length > 1)
       acts.push('<button type="button" data-act="drop">Remove from party</button>')
     $('section').innerHTML =
-      `<small>${person.home}</small><h3>${person.name}</h3><p>${person.note}</p>
+      `<small>${person.home}${form ? ' · ' + forms[form.next].label : ''}</small><h3>${person.name}</h3><p>${person.note}</p>
       <ul class="kit" aria-label="Attacks">${kitFor(person.id)
         .map(
           (a, i) =>
@@ -265,7 +272,7 @@ export function openCharacters(playable = true) {
       return
     }
     if (id) {
-      person = found(id)
+      person = found(equipped(id))
       show()
     } else if (n) {
       const member = party(open)[n]
@@ -281,6 +288,20 @@ export function openCharacters(playable = true) {
     else if (act === 'drop') {
       setParty(party(open).filter((one) => one !== person.id))
       await field()
+    } else if (act === 'form') {
+      const chosen = person.id
+      const next = forms[chosen]?.next
+      if (!next) return
+      button.disabled = true
+      try {
+        if (party(open).includes(chosen) && !await changeForm(chosen)) return
+        if (person.id !== chosen || !dialog.open) return
+        person = found(next)
+        await show()
+        $('[data-act=form]')?.focus({ preventScroll: true })
+      } finally {
+        button.disabled = false
+      }
     } else if (act === 'play') {
       button.disabled = true
       await playAs(person.id).catch((error) => console.warn('Could not switch character', error))
@@ -290,7 +311,7 @@ export function openCharacters(playable = true) {
         gallery.stop()
         gallery = undefined
         if (id) {
-          person = found(id)
+          person = found(equipped(id))
           if (byId.get(id).hidden) endSearch()
         }
         show()
@@ -311,7 +332,7 @@ export function openCharacters(playable = true) {
   dialog.ondragstart = (e) => {
     const from = e.target.closest?.('[data-id], [data-member]')
     if (!from) return
-    e.dataTransfer.setData('text/plain', from.dataset.id ?? from.dataset.member)
+    e.dataTransfer.setData('text/plain', from.dataset.id ? equipped(from.dataset.id) : from.dataset.member)
     e.dataTransfer.effectAllowed = 'move'
     const face = from.querySelector('img')
     if (face) e.dataTransfer.setDragImage(face, 40, 40)

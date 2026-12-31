@@ -1,3 +1,7 @@
+import { broadleaf, cut, pine } from '../../black-clover/maps/trees.js'
+import { foliage } from '../../black-clover/maps/surface-nodes.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import * as N from 'three/tsl'
 import { registerWoodland } from './woodland.js'
 import * as nodes from './material-nodes.js'
 import { shrineClearing, cedars } from './shrine.js'
@@ -11,9 +15,45 @@ function sequence(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 }
 
-// One shared indexed mesh per species and detail band. Use independent seeds for
-// the scaffold and small growth so branches line up across changes of detail.
-function specimen(species, detail) {
+// Use the same twigs and needle fans through the three valley distance bands.
+// Only the number and width of the sprays change. Scale to the existing paths.
+function canopy(species, detail) {
+  const level = [3, 1, 0][detail]
+  const bloom = species === 'wisteria'
+  const wide = species === 'maple' || bloom
+  const tree = wide
+    ? broadleaf('oak', 22, level, bloom ? [0x372d60, 0x705399, 0xb691df] : [0x22532b, 0x568c32, 0xa3c94c])
+    : pine(61, Math.min(2, level), species === 'snow')
+  if (wide) tree.scale(0.69, 0.515, 0.59)
+  else tree.scale(0.77, 1, 0.77)
+
+  const { position, leaf, sway } = tree.attributes
+  const growth = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
+  for (let i = 0; i < position.count; i++) {
+    // Bury the trunk on steep ground without lowering the crown.
+    const y = position.getY(i)
+    if (y < 0) position.setY(i, y * (wide ? 3 : 1.7))
+    growth.setXYZ(i, sway.getX(i), 0, leaf.getZ(i) === cut.bark ? -1 : sway.getX(i))
+  }
+  tree.setAttribute('growth', growth)
+  if (!bloom) return tree
+
+  // Hang real flower clusters from the lower twigs. Anchor to the same dense
+  // scaffold in all bands so that the curtains stay put when crossing a ring.
+  const flowers = understory(species, detail)
+  const motion = flowers.attributes.growth
+  flowers.deleteAttribute('uv')
+  const cards = [], bends = []
+  for (let i = 0; i < motion.count; i++) {
+    cards.push(0, 0, cut.solid)
+    bends.push(motion.getX(i))
+  }
+  flowers.setAttribute('leaf', new T.Float32BufferAttribute(cards, 3))
+  flowers.setAttribute('sway', new T.Float32BufferAttribute(bends, 1))
+  return mergeGeometries([tree, flowers])
+}
+
+function understory(species, detail) {
   const plan = sequence(893),
     rand = sequence(741)
   const points = [],
@@ -165,46 +205,6 @@ function specimen(species, detail) {
     leafCluster(end, wid * 1.15, v(Math.cos(heading), -0.05, Math.sin(heading)), darkCol, midCol, tipCol, 4, bend * 1.1, 0)
   }
 
-  function crown(p, radius, h, color, pointsAround, fringe) {
-    const peak = vertex(offset(p, 0, radius * 0.13, h), up, snow ? frost : color, 1.55, 0.3)
-    const bottom = vertex(offset(p, 0, 0, -h * 0.39), up, color, 0.3)
-    const ring = bottom + 1
-    for (let i = 0; i < pointsAround; i++) {
-      const a = (tau * i) / pointsAround
-      const n = v(Math.cos(a), 0.65, Math.sin(a)).normalize()
-      const size = radius * (0.74 + 0.36 * rand())
-      const rim = offset(p, a, size, h * (rand() - 0.52) * 0.41)
-      const shade = 0.72 + 0.51 * rand()
-      vertex(rim, n, color, 0.61 * shade, 0.43, 0, 0.59)
-      vertex(
-        offset(p, a, size * 0.76, h * (0.42 + 0.24 * rand())),
-        n,
-        snow ? frost : color,
-        shade,
-        0.3,
-      )
-      const j = ring + i * 2,
-        k = ring + ((i + 1) % pointsAround) * 2
-      faces.push(bottom, j, k, j, j + 1, k, k, j + 1, k + 1, j + 1, peak, k + 1)
-    }
-    for (let k = 0; k < fringe; k++) {
-      const a = (tau * k) / fringe + rand() * 0.45
-      const y = rand() * 0.86 - 0.12
-      const center = offset(p, a, radius * (0.79 - 0.52 * y * y), h * y)
-      spray(
-        center,
-        a,
-        radius * 0.24,
-        radius * 0.049,
-        h * (rand() * 0.33 - 0.23),
-        snow && y > 0.19 ? frost : color,
-        0.7 + rand() * 0.55 + y,
-        0.7,
-        3,
-      )
-    }
-  }
-
   function raceme(p, length, width) {
     const n = fine ? Math.ceil(length * 5) : 3
     const tilt = rand() * tau
@@ -228,7 +228,6 @@ function specimen(species, detail) {
     }
   }
 
-  const base = v(0, -0.84, 0)
   if (species === 'grass') {
     for (let i = 0; i < 10; i++) {
       const a = 2.4 * i
@@ -294,201 +293,19 @@ function specimen(species, detail) {
         leafCluster(p, 0.42 + plan() * 0.22, dir, deep, i % 2 ? new T.Color(0x6da638) : mid, tipCol, 5, 0.55)
       }
     }
-  } else if (species === 'cedar' || snow) {
-    const apex = v(0.47, 14.35, -0.24)
-    stem(base, apex, 0.34, 0.045, fine ? 14 : 6)
-    if (fine) {
-      // Taper buried root flares into the same stem, preserving
-      // the independent seed used for the main branch positions.
-      for (let i = 0; i < 7; i++) {
-        const a = i * 2.4
-        const knee = offset(base, a, 0.36, 0.96)
-        stem(v(0, 0.85 + 0.12 * Math.sin(a), 0), knee, 0.16, 0.118, 6)
-        stem(knee, offset(base, a + 0.18, 0.87, 0.53), 0.126, 0.042, 5)
-      }
-    }
-    const tint = new T.Color(snow ? 0x315260 : 0x2e6c45)
-    const sunlit = snow ? frost : new T.Color(0x679d47)
-    const dark = new T.Color(snow ? 0x1f3a43 : 0x1b3f2b)
-    // A spiral of individual evergreen limbs. Each has a dark underside,
-    // light-catching spine and dense feathered 3D needle sprays up close.
-    for (let i = 0; i < 32; i++) {
-      const t = i / 32
-      const a = i * 2.4 + plan() * 0.57
-      const size = (2.84 - 1.93 * t) * (0.76 + plan() * 0.43)
-      const h = (detail ? 0.83 : 1.46) + plan() * 0.92
-      const joint = base.clone().lerp(apex, 0.32 + t * 0.685)
-      const drop = (t - 0.76) * 0.74 - plan() * 0.48
-      if ((!detail && i % 2 === 0) || (detail === 1 && i % 6 === 2)) continue
-      const half = offset(joint, a, size * 0.54, drop * 0.88)
-      const tip = offset(joint, a, size, drop)
-      if (fine) {
-        stem(joint, half, 0.082 * (1.1 - t * 0.4), 0.048, 5)
-        stem(half, tip, 0.052, 0.014, 4)
-        // Lush feathered 3D needle fans radiating along every drooping evergreen bough.
-        for (let s = 0; s < 3; s++) {
-          const u = 0.2 + s * 0.3
-          const org = joint.clone().lerp(tip, u)
-          const reach = size * (0.48 - 0.14 * u)
-          for (const side of [-1, 1]) {
-            const ang = a + side * (1.08 - 0.42 * u)
-            needleSpray(
-              offset(org, a, 0, 0.12 * (1 - u)),
-              ang,
-              reach,
-              reach * 0.52,
-              -0.18 - u * 0.12,
-              dark,
-              tint,
-              snow && s > 0 ? frost : sunlit,
-              0.55 + u * 0.35,
-            )
-          }
-        }
-        needleSpray(half, a, size * 0.52, size * 0.34, -0.18, dark, tint, snow ? frost : sunlit, 0.85)
-        continue
-      }
-      const peak = vertex(offset(joint, a, size * 0.13, h), up, sunlit, 1.12, 0.22, 0, 0.36)
-      const root = vertex(joint, up, dark, 0.48)
-      const edge = vertex(tip, up, tint, 0.85, 0.72, 0, 0.77)
-      const middle = vertex(offset(half, a, 0, h * 0.5), up, sunlit, 1.16, 0.41, 0, 0.06)
-      for (const side of [-1, 1]) {
-        const outward = a + Math.PI * 0.5 * side
-        const width = size * (0.27 + rand() * 0.22)
-        const n = v(Math.cos(outward), 0.84, Math.sin(outward)).normalize()
-        const end = offset(half, outward, width, -0.05 - rand() * 0.17)
-        const flank = vertex(end, n, tint, 0.65 + rand() * 0.3, 0.56, 0, 0.74)
-        const first = faces.length
-        if (detail) {
-          const back = vertex(
-            offset(joint, outward, width * 0.57, h * 0.33),
-            n,
-            snow ? frost : tint,
-            0.88,
-            0.28,
-          )
-          const lower = vertex(offset(half, a, 0, -0.24), up, dark, 0.85, 0.24)
-          faces.push(
-            peak,
-            back,
-            flank,
-            back,
-            root,
-            flank,
-            peak,
-            flank,
-            middle,
-            middle,
-            flank,
-            edge,
-            lower,
-            root,
-            flank,
-            lower,
-            flank,
-            edge,
-          )
-        } else {
-          faces.push(peak, root, flank, peak, flank, edge, root, edge, flank)
-        }
-        // Opposite fans need opposite winding to keep both lit from above.
-        if (side < 0)
-          for (let j = first; j < faces.length; j += 3) {
-            const index = faces[j]
-            faces[j] = faces[j + 1]
-            faces[j + 1] = index
-          }
-        // Outlying sprays break up the triangular fans at middle distance too.
-        if (detail === 1 && i % 3 !== 0) {
-          const bough = offset(half, outward, width * 0.78, -0.07)
-          const branch = offset(bough, a + side * 0.66, size * 0.37, -0.22)
-          const tuft = offset(branch, a + side * 0.48, 0.15, 0.23)
-          const tipId = vertex(branch, n, tint, 0.83, 0.8, 0, 0.72)
-          const forkId = vertex(tuft, n, sunlit, 1.05, 0.92, 0, 0.93)
-          faces.push(middle, flank, tipId, flank, tipId, forkId)
-        }
-      }
-    }
-  } else {
-    // Broadleaf maple & wisteria: gracefully curved multi-segment trunk + flared limbs
-    // + sakura-level dense layered 3D cupped leaf rosettes (zero octagonal umbrella domes!).
-    const deepLeaf = new T.Color(bloom ? 0x3b3d6e : 0x225a2e)
-    const midLeaf = new T.Color(bloom ? 0x624d8f : 0x4b9333)
-    const tipLeaf = new T.Color(bloom ? 0x9b7bc4 : 0x99ca44)
-    let fork = base.clone()
-    if (fine) {
-      const segs = 4
-      for (let k = 0; k < segs; k++) {
-        const next = v(-0.08 * (k + 1) + 0.14 * Math.sin(k * 1.4), (k + 1) * 0.98 - 0.55, 0.12 * Math.cos(k * 1.5))
-        stem(fork, next, 0.41 - k * 0.06, 0.35 - k * 0.06, 12)
-        fork = next
-      }
-    } else {
-      fork = v(-0.22, 3.18, 0.17)
-      stem(base, fork, 0.42, 0.152, 6)
-    }
-    const tint = new T.Color(bloom ? 0x745697 : 0x70a735)
-    for (let i = 0; i < 10; i++) {
-      const a = i * 2.4,
-        t = i / 10
-      const joint = base.clone().lerp(fork, 0.59 + t * 0.41)
-      const elbow = offset(joint, a, 0.43 + 0.78 * plan(), 0.95 + t * 0.47)
-      const center = offset(elbow, a, 0.48 + (1 - t) * 1.37, 0.96 + plan() * 0.78)
-      const size = (detail ? 1.15 : 1.32) + plan() * 0.87
-      if (!detail && i % 3 === 1) continue
-      if (fine) {
-        stem(joint, elbow, 0.154, 0.104, 7)
-        stem(elbow, center, 0.11, 0.044, 6)
-        // Secondary spreading sub-branches & fine drooping twigs draped in cupped leaf rosettes.
-        const subs = bloom ? 4 : 5
-        for (let j = 0; j < subs; j++) {
-          const sa = a + (j - (subs - 1) * 0.5) * 0.82 + rand() * 0.25
-          const reach = size * (0.58 + rand() * 0.48)
-          const subEnd = offset(center, sa, reach, (rand() - 0.18) * size * 0.55)
-          stem(center, subEnd, 0.042, 0.014, 4)
-          for (let r = 0; r < 7; r++) {
-            const u = 0.2 + r * 0.15
-            const lp = center.clone().lerp(subEnd, Math.min(1, u)).add(
-              v((rand() - 0.5) * 0.48, (rand() - 0.38) * 0.38, (rand() - 0.5) * 0.48),
-            )
-            const dir = v(Math.cos(sa + rand() * 1.6 - 0.8), 0.32 + rand() * 0.88, Math.sin(sa + rand() * 1.6 - 0.8))
-            leafCluster(lp, 0.26 + rand() * 0.22, dir, deepLeaf, midLeaf, tipLeaf, 6, 0.62 + r * 0.05)
-          }
-        }
-        // Rich shaded inner leaf clusters anchoring the canopy core.
-        for (let r = 0; r < 5; r++) {
-          const lp = offset(center, r * 1.26, size * (0.18 + rand() * 0.26), (rand() - 0.4) * 0.42)
-          leafCluster(lp, 0.44 + rand() * 0.18, v(Math.cos(r * 1.26), 0.7, Math.sin(r * 1.26)), deepLeaf, midLeaf, tipLeaf, 5, 0.4)
-        }
-      } else if (detail === 1) {
-        stem(joint, center, 0.14, 0.045)
-        // Lush mid-distance multi-rosette crown (no flat octagonal umbrella domes!).
-        for (let r = 0; r < 8; r++) {
-          const ra = r * 2.4 + a
-          const lp = offset(center, ra, size * (0.28 + 0.52 * rand()), (rand() - 0.25) * size * 0.48)
-          const dir = v(Math.cos(ra) * 0.65, 0.72 + 0.3 * rand(), Math.sin(ra) * 0.65)
-          leafCluster(lp, size * (0.36 + 0.16 * rand()), dir, deepLeaf, midLeaf, tipLeaf, 5, 0.5)
-        }
-      } else {
-        stem(joint, center, 0.14, 0.045)
-        crown(center, size, size * 0.61, tint, 5, 0)
-      }
-      if (bloom) {
-        const count = [3, 8, 14][detail]
-        for (let j = 0; j < count; j++) {
-          const at = offset(center, j * 2.4, size * (0.43 + 0.49 * rand()), 0.15)
-          raceme(at, 0.57 + rand() * 1.53, fine ? 0.121 : 0.21)
-        }
-      }
+  } else if (bloom) {
+    const anchors = broadleaf('oak', 22, 2).scale(0.69, 0.515, 0.59)
+    const { position, leaf } = anchors.attributes
+    let count = 0
+    for (let i = 0; i < leaf.count; i++) {
+      if (leaf.getZ(i) !== cut.clump || leaf.getY(i) !== 0 || leaf.getX(i) !== -1) continue
+      const p = v().fromBufferAttribute(position, i).lerp(v().fromBufferAttribute(position, i + 2), 0.5)
+      if (p.y > 5.5 || Math.hypot(p.x, p.z) < 0.95) continue
+      const length = Math.min(p.y - 1.8, 0.78 + plan() * 1.63)
+      if (count++ % [4, 2, 1][detail] === 0) raceme(p, length, fine ? 0.145 : 0.22)
     }
   }
 
-  if (fine && species !== 'shrub' && species !== 'juniper' && species !== 'grass') {
-    for (let i = 0; i < 7; i++) {
-      const foot = offset(v(0, -0.65, 0), i * 2.4, 0.62 + rand() * 0.64, 0)
-      stem(v(0, 0.42 + rand() * 0.46, 0), foot, 0.22, 0.07, 5)
-    }
-  }
   const geometry = new T.BufferGeometry()
   for (const [name, values] of Object.entries({
     position: points,
@@ -538,7 +355,12 @@ export function buildForest(scene, ground, clear, camera) {
   const rand = sequence(39603)
   const time = { value: 0 },
     dusk = { value: 0 }
-  const material = leafMaterial(time, dusk)
+  const groundCover = leafMaterial(time, dusk)
+  const trees = foliage(time)
+  trees.shadowSide = T.FrontSide
+  // Wisteria keeps its luminous flower tips after sunset.
+  trees.emissiveNode = trees.emissiveNode.mul(N.reference('value', 'float', dusk).oneMinus())
+    .add(N.attribute('color', 'vec3').mul(N.attribute('growth', 'vec3').y).mul(0.24))
   const trunks = [],
     villageTrunks = [],
     batches = new Map(
@@ -791,6 +613,8 @@ export function buildForest(scene, ground, clear, camera) {
 
   const layers = []
   for (const [species, plants] of batches) {
+    const low = ['grass', 'shrub', 'juniper'].includes(species)
+    const material = low ? groundCover : trees
     const bands =
       species === 'grass'
         ? [[2, 42]]
@@ -813,7 +637,8 @@ export function buildForest(scene, ground, clear, camera) {
         species === 'wisteria'
           ? plants.length
           : plants.length + (Math.ceil((2 * range) / step) + 2) ** 2
-      const mesh = new T.InstancedMesh(specimen(species, detail), material, capacity)
+      const geometry = low ? understory(species, detail) : canopy(species, detail)
+      const mesh = new T.InstancedMesh(geometry, material, capacity)
       mesh.name = species + '-' + detail
       mesh.count = 0
       mesh.castShadow = detail > 0 && species !== 'grass'

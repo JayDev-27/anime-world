@@ -77,7 +77,9 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
   function clone(i) {
     if (!clones[i]) {
       const hero = createAlly('naruto')
-      clones[i] = { hero, rig: bones(hero.rig) }
+      // Effect actors never enter the list of targetable residents.
+      hero.actor.userData.cloneOf = 'naruto'
+      clones[i] = { hero, rig: bones(hero.rig), size: hero.actor.scale.clone(), owner: null }
     }
     return clones[i]
   }
@@ -117,11 +119,14 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
       for (const name of carried[id] ?? []) add('prop:' + name)
       if (id === 'naruto')
         for (const i of [0, 1]) {
-          const { actor } = clone(i).hero
+          const slot = clone(i)
+          const { actor } = slot.hero
+          if (slot.owner) continue
           show(actor)
           warming.push(() => {
+            if (slot.owner) return
             actor.removeFromParent()
-            actor.scale.setScalar(1)
+            actor.scale.copy(slot.size)
           })
         }
     }
@@ -217,21 +222,42 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
         })
       },
       clone(i, t0, t1, side, move, late = 0) {
-        const { hero, rig } = clone(i)
+        const slot = clone(i)
+        const { hero, rig } = slot
         const { actor } = hero
+        // Stand outside the caster's central swing, closing from the flanks.
+        // Rasengan's helper stays a step behind the striking hand.
         const spot = (m) => {
+          const approach = move === 'seals' ? 0 : MathUtils.smoothstep(s.age, t0, s.hit)
+          const forward = -0.24 + approach * 0.49
+          const gap = side * (1.16 - approach * 0.17)
           m.copy(s.feet)
-          m.x += s.dir.x * 0.15 - s.dir.z * side * 0.95
-          m.z += s.dir.z * 0.15 + s.dir.x * side * 0.95
+          m.x += s.dir.x * forward - s.dir.z * gap
+          m.z += s.dir.z * forward + s.dir.x * gap
+          const y = floor?.(m.x, m.z, m.y)
+          if (Math.abs(y - m.y) < 0.35) m.y = y
         }
         pieces.push({
           t0,
           t1,
-          start: () => root.add(actor),
-          stop: () => actor.removeFromParent(),
+          start() {
+            slot.owner = s
+            actor.scale.copy(slot.size)
+            root.add(actor)
+          },
+          stop() {
+            if (slot.owner !== s) return
+            slot.owner = null
+            actor.removeFromParent()
+          },
           draw(u, age, dt) {
+            if (slot.owner !== s) return
             spot(actor.position)
-            actor.rotation.set(0, yaw - side * 0.28, 0)
+            const dx = s.to.x - actor.position.x, dz = s.to.z - actor.position.z
+            // If a target dashes past, finish the strike forward. Never
+            // turn a copy through its owner to track somebody behind them.
+            const front = dx * s.dir.x + dz * s.dir.z
+            actor.rotation.set(0, front > 0.35 ? Math.atan2(dx, dz) : yaw + side * 0.58, 0)
             actor.visible = age - t0 > 0.05
             hero.animate(dt, 0, false, -1, { water: { swim: 0, damp: 0, line: actor.position.y } })
             const whole = lengthOf(move)
@@ -367,10 +393,10 @@ export function stage(scene, traveler = true, preferences = { flashes: true }) {
       if (body && !s.loose) {
         body.root.getWorldPosition(s.feet)
         s.feet.y -= body.lift ?? 0
-        const [a, b] = body.rig.limbs
-        const right = a.s < 0 ? a : b,
-          left = a.s < 0 ? b : a
         if (!locate(body.root, s)) {
+          const [a, b] = body.rig.limbs
+          const right = a.s < 0 ? a : b,
+            left = a.s < 0 ? b : a
           hand(right, s.hand)
           hand(left, s.off)
           s.tip.copy(s.hand)

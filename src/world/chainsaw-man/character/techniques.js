@@ -88,4 +88,26 @@ export const techniques = [
       ['Special Division Drill', 'split', 'drill', 'cleavers', 'Close in with a jumping cut and two fast follow-up slashes.', { cue: 'wire', impact: 'ringsteel' }],
     ],
   },
+  {
+    id: 'reze', name: 'Reze', color: '#ff685c',
+    skill: 'Bomb hybrid', note: 'Café worker · Explosive combat',
+    attacks: [
+      ['Fuse Kick', 'kicks', 'fuseKick', 'kick', 'Sweep low, turn through a roundhouse and finish with a burst at the heel.', { impact: 'boom' }],
+      ['Spark Shot', 'fingerShot', 'sparkShot', 'snap', 'Flick an explosive spark straight from a fingertip.', { reveal: 1, color: '#ffb54f' }],
+      ['Jet Step', 'airStep', 'jetStep', 'blinkIcon', 'Launch from both heels and strike twice in the air.', { reveal: 1, cue: 'blaze', impact: 'boom' }],
+      ['Blast Wheel', 'blueKick', 'blastWheel', 'volleyFire', 'Turn through two burning kicks and blow the target off balance.', { reveal: 1, hold: 1.2, color: '#ff5531' }],
+      ['Chain Detonation', 'unfold', 'chainDetonation', 'flashBlack', 'Pull in close, then ignite an expanding ring of overlapping blasts.', { reveal: 1, radius: 6.3, cue: 'rumble', impact: 'boom' }],
+    ],
+  },
+  {
+    id: 'denji-human', name: 'Denji', color: '#edac59',
+    skill: 'Bare-knuckle brawling', note: 'Public Safety · Human form',
+    attacks: [
+      ['Scrapper', 'fists', 'scrapper', 'fists', 'Throw a jab, a hook and a lifting uppercut.'],
+      ['Low Blow', 'highKick', 'lowBlow', 'kick', 'Step inside the guard and land a fast kick.', { hold: 0.74 }],
+      ['Shoulder Check', 'chargeShield', 'bodyCheck', 'shield', 'Brace a shoulder and drive forward through the crowd.', { impact: 'punch' }],
+      ['Backstreet Counter', 'stagger', 'alleyCounter', 'pressureMark', 'Duck in and follow a short punch with the other fist.', { hold: 1.27, cue: 'cloth' }],
+      ['Last Train', 'lionCombo', 'lastTrain', 'whirlwindIcon', 'Spring into a pair of flying kicks and land a heavy final hit.', { color: '#f38241', impact: 'boom' }],
+    ],
+  },
 ]

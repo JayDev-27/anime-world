@@ -34,6 +34,7 @@ import { interiors, release as clearRooms } from './maps/interiors.js'
 import { horizon, land, water } from './maps/land.js'
 import { landmarks } from './maps/landmarks.js'
 import { lamplight } from './maps/lamplight.js'
+import { clearForBroom, flight, fly, landable, walkable } from './maps/flight.js'
 import { forest, meadowland, plantings } from './maps/nature.js'
 import {
   blocked,
@@ -41,10 +42,8 @@ import {
   edge,
   footing,
   gate as arch,
-  grade,
   ground,
   nearest,
-  roof,
   smooth,
   stops,
   wall,
@@ -57,7 +56,6 @@ import '../demon-slayer/valley.css'
 import './kingdom.css'
 
 const { sin, cos, hypot, atan2, PI, max, min, abs } = Math
-const ceiling = 210
 export const portal = {
   id: 'clover',
   x: arch.x,
@@ -137,7 +135,6 @@ export async function explore() {
  <div id="notice" role="status"></div><div id="actions"><button id="talk" hidden></button><button id="receive" hidden></button></div>
  <article id="speech" hidden aria-live="polite"><b></b><p></p><div></div></article><nav><button id="ride">Broom</button><button id="route" aria-expanded="false">Map · M</button><button id="light">Dusk</button><a href="./">Exit</a></nav>
  <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Kingdom map" hidden></aside>
- <footer></footer>
  <button id="valley-jump" data-key="Space">Jump</button>`
   document.getElementById('hud').style.display = 'none'
   document.body.append(canvas, ui)
@@ -159,6 +156,8 @@ export async function explore() {
     dark = false,
     speaking = 0
   // On the broom the traveler has a height of their own.
+  const flightTap = flightGesture()
+  let tap = false
   let sky3 = null
   const keys = new Set(),
     body = {}
@@ -230,6 +229,8 @@ export async function explore() {
   function menu(open) {
     if (open && busy()) return
     keys.clear()
+    tap = false
+    flightTap.reset()
     chat.update(null)
     const wasOpen = !panel.hidden
     panel.hidden = !open
@@ -250,7 +251,12 @@ export async function explore() {
     velocity = lift = 0
     sky3 = null
     stickBroom.leave()
+    flightTap.reset()
+    tap = false
     Object.assign(body, {
+      x,
+      y: footing(x, z),
+      z,
       yaw: yaw + PI,
       stride: 0,
       reset: true,
@@ -313,15 +319,12 @@ export async function explore() {
     daylight.set(nightNow?'day':'night',true)
     lightLabel()
   }
-  const walkable = (u, v) =>
-    !blocked(u, v) && !(ground(u, v) > 0 && grade(u, v) > 1.15 && way(u, v).d > 0) && v < 520
-  const landable = (u, v) => walkable(u, v) && roof(u, v, 0.34) === null
   function mount() {
     if (busy() || !panel.hidden) return
     if (!sky3) {
       if (body.swim > 0.2) return tell('Find dry land to take off')
-      if (lift === 0 && roof(x, z, 0.1) !== null) return tell('Step outside to ride the broom')
-      sky3 = { y: body.y + 0.02, vx: 0, vy: 5.5, vz: 0, turn: 0, landing: false }
+      if (!clearForBroom(x, z)) return tell('Move into open space to ride the broom')
+      sky3 = flight(x, body.y, z, 5.5)
       velocity = lift = 0
       impact(scene, { x, y: ground(x, z), z }, 'earth')
     } else if (!landable(x, z)) tell('No room to land here')
@@ -373,8 +376,6 @@ export async function explore() {
     }
     keys.add(e.code)
   })
-  const flightTap = flightGesture()
-  let tap = false
   listenRealm('keyup', (e) => keys.delete(e.code))
   listenRealm('blur', () => {
     keys.clear()
@@ -414,51 +415,6 @@ export async function explore() {
     rise = 0
   const target = new T.Vector3(),
     arm = {}
-  /** Fly where the view points. Space climbs and C sinks. */
-  function fly(dt, forward, right) {
-    const s = sky3
-    const fast = keys.has('ShiftLeft') || keys.has('ShiftRight') || sprinting()
-    const top = fast ? 34 : 17
-    const slope = clamp(0.16 - tilt, -0.9, 0.8)
-    const floor = max(ground(x, z), 0, s.y >= (roof(x, z, 0.7) ?? 1e9) ? roof(x, z, 0.7) : -1e9)
-    let vx = (right * cos(yaw) - forward * sin(yaw)) * top,
-      vz = (-forward * cos(yaw) - right * sin(yaw)) * top
-    let vy = forward * top * slope + (keys.has('Space') ? 10 : 0) - (keys.has('KeyC') ? 11 : 0)
-    if (s.landing) {
-      vx *= 0.15
-      vz *= 0.15
-      vy = -max(2.6, min(15, (s.y - floor) * 1.5))
-    }
-    const old = atan2(s.vx, s.vz)
-    s.vx = damp(s.vx, vx, 2.6, dt)
-    s.vz = damp(s.vz, vz, 2.6, dt)
-    s.vy = damp(s.vy, vy, 3.4, dt)
-    if (!blocked(x + s.vx * dt, z, 0.72, s.y)) x += s.vx * dt
-    else s.vx *= 0.2
-    if (!blocked(x, z + s.vz * dt, 0.72, s.y)) z += s.vz * dt
-    else s.vz *= 0.2
-    const under = roof(x, z, 0.72)
-    const bed = max(ground(x, z), 0, under !== null && s.y >= under ? under : -1e9)
-    s.y = clamp(s.y + s.vy * dt, bed + (s.landing ? 0 : 0.35), ceiling)
-    const pace = hypot(s.vx, s.vz)
-    if (pace > 0.7) {
-      const next = atan2(s.vx, s.vz)
-      s.turn =
-        clamp(atan2(sin(next - old), cos(next - old)) / max(dt, 0.004), -2.4, 2.4) *
-        min(1, pace / 12)
-      body.yaw = next
-    } else s.turn = 0
-    if (s.landing && s.y <= bed + 0.03) {
-      if (landable(x, z)) {
-        sky3 = null
-        lift = velocity = 0
-        impact(scene, { x, y: bed, z }, 'earth')
-      } else {
-        s.landing = false
-        tell('No room to land here')
-      }
-    }
-  }
   function frame(_now, dt) {
     sight.unveil()
     t += dt
@@ -498,7 +454,18 @@ export async function explore() {
       b = z
     let y
     if (sky3) {
-      fly(dt, forward, right)
+      const result = fly(sky3, dt, {
+        forward, right, yaw, tilt, fast: run, climb: keys.has('Space'), descend: keys.has('KeyC'),
+      })
+      x = sky3.x
+      z = sky3.z
+      if (hypot(sky3.vx, sky3.vz) > 0.7) body.yaw = atan2(sky3.vx, sky3.vz)
+      if (result === 'missed') tell('No room to land here')
+      if (result === 'landed') {
+        sky3 = null
+        lift = velocity = 0
+        impact(scene, { x, y: footing(x, z), z }, 'earth')
+      }
       y = sky3?.y ?? footing(x, z)
       body.sprint = body.gait = 0
       body.swim = 0
@@ -564,7 +531,6 @@ export async function explore() {
     stickBroom.update(
       dt,
       !!sky3,
-      body,
       sky3 ? min(1, hypot(sky3.vx, sky3.vz) / 30) : 0,
       sky3 ? sky3.turn / 2.4 : 0,
       sky3 ? clamp(sky3.vy / 20, -1, 1) : 0,
@@ -662,6 +628,7 @@ export async function explore() {
       hypot(near.x - x, near.z - z) < 130 ? near.name : z > 380 ? 'Southern Sea' : 'Clover Kingdom'
     if (title.textContent !== name) title.textContent = name
     explore.update({
+      controls: sky3 ? 'broom' : wet > 0.2 ? 'swim' : 'clover',
       x,
       z,
       yaw,
@@ -669,13 +636,6 @@ export async function explore() {
       visible: panel.hidden && !chat.id,
       radius: 90 + 90 * soar,
     })
-    const hint = sky3
-      ? 'WASD  Fly    Mouse  Steer    Space  Climb    C  Sink    Shift  Fast    B  Land'
-      : wet > 0.2
-        ? 'WASD  Swim    Shift  Fast stroke    Mouse  Look'
-        : 'WASD  Move   Shift  Run   Space  Jump   B  Broom   V  View   M  Map   ~  Menu'
-    const foot = get('footer')
-    if (foot.textContent !== hint) foot.textContent = hint
     const road = way(x, z)
     particles.step(
       dt,
@@ -717,7 +677,9 @@ export async function explore() {
           !sky3 && body.swim < 0.05 ? { object: traveler, anchor: body } : undefined,
         )
       },
-      traveler,
+      // The traveler group stays at the origin. Its moving child carries the outfit.
+      pose.rig.root,
+      stickBroom.mesh,
     )
   }
   const frames = timeline(
@@ -741,7 +703,7 @@ export async function explore() {
     window.kingdomPose = (a, b, angle, pitch = 0.1, up = 0) => {
       place(a, b, angle)
       tilt = pitch
-      if (up) sky3 = { y: up, vx: 0, vy: 0, vz: 0, turn: 0, landing: false }
+      if (up) sky3 = flight(a, up, b)
     }
     window.kingdomSpeaker = (id) => {
       const p = person(id)

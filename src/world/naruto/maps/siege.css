@@ -1,19 +1,22 @@
 body:has(#siege:not([hidden])) #hud {
-  visibility: hidden;
+  display: none !important;
 }
 #siege {
   --gold: #ffd991;
   --panel: #0d141ff2;
   position: fixed;
   inset: 0;
-  z-index: 10;
-  pointer-events: auto;
+  z-index: 15;
+  pointer-events: none;
   font:
     600 14px Manrope,
     sans-serif;
   color: #fdf6df;
   background: linear-gradient(#0e0c1999, transparent 21%, transparent 69%, #090912b0);
   box-shadow: inset 0 0 105px rgba(221, 32, 0, var(--hurt, 0));
+}
+#siege button {
+  pointer-events: auto;
 }
 #siege button:not(.skill) {
   display: flex;
@@ -34,7 +37,7 @@ body:has(#siege:not([hidden])) #hud {
 #siege .exit {
   position: absolute;
   top: calc(var(--edge, 24px) + 6px);
-  right: calc(var(--edge, 24px) + 116px);
+  right: max(3%, calc(var(--edge, 24px) + 106px));
 }
 #siege .health {
   position: absolute;
@@ -125,7 +128,7 @@ body:has(#siege:not([hidden])) #hud {
 #siege .result button {
   margin: 10px auto;
 }
-#siege .extra {
+#siege > .extra {
   position: absolute;
   bottom: 5%;
   right: 3%;
@@ -183,7 +186,7 @@ body:has(#siege:not([hidden])) #hud {
   }
 }
 @media (max-width: 580px) {
-  #siege .extra {
+  #siege > .extra {
     bottom: 25%;
   }
   #siege .pad {

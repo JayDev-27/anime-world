@@ -1,3 +1,4 @@
+import { rubberEffects } from './captain-effects.js'
 import { Vector3 } from 'three'
 import { socket } from '../../../shared/cast/anchors.js'
 import { boom, clamp, fade, gather, petals, pi, smooth, swing, trail } from '../../../shared/combat/strokes.js'
@@ -110,6 +111,7 @@ function current(s, height, radius) {
 }
 
 export const effects = {
+  ...rubberEffects,
   steelFans(s) {
     edges(s, 0.09)
     strike(s, { reach: 1.38, tone: s.step === 1 ? light : s.color })

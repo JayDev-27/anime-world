@@ -1,3 +1,4 @@
+import { awakenedEffects } from './awakening-effects.js'
 import { castRealm } from '../cast/techniques.js'
 import { techniques } from './cast-kits.js'
 import { common } from './cast-common.js'
@@ -19,7 +20,8 @@ import { effects as leaf } from '../../world/naruto/character/effects.js'
 // Realm namespacing lets two casts use the same move name without stealing
 // one another's choreography. Shared effects still read the individual attack.
 const libraries = { academy, frieren, tempest, alchemy, ghoul, titan, dragon, chainsaw, solo, jjk, bleach, clover, water, leaf }
-export const castEffects = Object.fromEntries(techniques.map(({ id, hero, effect }) => {
+export const castEffects = Object.fromEntries(techniques.map(({ id, hero, effect, formId }) => {
+  if (formId) return [id, awakenedEffects[effect]]
   const library = libraries[castRealm.get(hero)]
   return [id, library[effect] ?? common[effect]]
 }))

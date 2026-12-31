@@ -22,10 +22,11 @@ export { concealed }
 // Bounds remain in district coordinates. Compute the clip matrix once for
 // the entire district, including when the 21F camera turns it around.
 export function districtVisibility(district, land) {
-  const batches = []
+  const batches = [], crowns = []
   land.updateWorldMatrix(true, true)
   land.traverse((mesh) => {
     if (!mesh.isMesh || mesh.material.transparent) return
+    if (mesh.userData.updateCrowns) crowns.push(mesh.userData.updateCrowns)
     const geometry = mesh.isInstancedMesh ? mesh : mesh.geometry
     if (!geometry.boundingBox) geometry.computeBoundingBox()
     const bounds = geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld)
@@ -49,13 +50,14 @@ export function districtVisibility(district, land) {
       .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       .multiply(district.matrixWorld)
     frustum.setFromProjectionMatrix(clip, camera.coordinateSystem)
+    if (!layer) for (const update of crowns) update(eye)
     candidates.length = 0
     // The reflection pass clips at the waterline. Keep its culling to
     // the actual oblique frustum and never touch the sun's layer (2).
     if (!layer) for (const wall of walls) if (frustum.intersectsBox(wall)) candidates.push(wall)
     for (const { mesh, bounds, mirror } of batches) {
       if (layer && !mirror) continue
-      let visible = frustum.intersectsBox(bounds)
+      let visible = mesh.count !== 0 && frustum.intersectsBox(bounds)
       if (visible)
         for (const wall of candidates) {
           if (concealed(bounds, wall, eye)) {

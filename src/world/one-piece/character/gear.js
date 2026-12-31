@@ -1,3 +1,4 @@
+import { CylinderGeometry, Mesh, MeshLambertNodeMaterial } from 'three/webgpu'
 import { sides, tau, tone } from '../../../shared/cast/sculpt.js'
 import { chain } from '../../../shared/combat/chain.js'
 import { familiar } from '../../../shared/combat/familiar.js'
@@ -133,8 +134,29 @@ function apparition() {
   return specter
 }
 
+function rubberHand(color) {
+  const hand = reachingHand(color)
+  const fore = new Mesh(
+    new CylinderGeometry(0.072, 0.048, 1, 18).rotateX(Math.PI / 2),
+    new MeshLambertNodeMaterial({ color }),
+  )
+  hand.add(fore)
+  // A thicker wrist on the giant strike still starts at a human elbow.
+  const base=fore.geometry.attributes.position
+  const tapered=base.clone()
+  for(let i=0;i<base.count;i++)if(base.getZ(i)<0){
+    tapered.setXY(i,base.getX(i)*.09,base.getY(i)*.09)
+  }
+  fore.geometry.morphAttributes.position=[tapered]
+  fore.updateMorphTargets()
+  hand.fore = fore
+  return hand
+}
+
 export const gear = {
   items: {
+    'rubber-hand': () => rubberHand(0xf4b178),
+    'rubber-haki': () => rubberHand(0x311c32),
     'storm-crest': cloud, 'seed-wolf': wolf, 'seed-skull': skull,
     'fur-guard': fluff, 'island-case': medkit, 'new-horns': horns, 'heavy-hoof': heavy,
     'bloom-palm': () => reachingHand(0xefac93),
@@ -143,6 +165,7 @@ export const gear = {
     'silent-note': note, 'sea-soul': apparition,
   },
   bags: {
+    'monkey-d-luffy': [...Array(4).fill('rubber-hand'), 'rubber-haki'],
     nami: ['storm-crest'],
     usopp: ['seed-wolf', 'seed-skull'],
     'tony-tony-chopper': ['fur-guard', 'island-case', 'new-horns', 'heavy-hoof'],

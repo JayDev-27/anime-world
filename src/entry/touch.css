@@ -368,13 +368,13 @@ html.touch {
 /* Sand health sits between the thumbs. */
 .touch .sand-field strong {
   z-index: 12;
-  bottom: var(--b);
-  left: 41%;
+  bottom: calc(var(--b) + 29px);
+  left: 50%;
   width: 18vw;
 }
 .touch .sand-field small {
-  bottom: calc(var(--b) + 20px);
-  left: 41%;
+  bottom: calc(var(--b) + 49px);
+  left: 50%;
   max-width: 24vw;
   white-space: normal;
   text-align: center;

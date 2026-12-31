@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { autumnCrowns, pairCrowns } from './autumn.js'
 import { terrain, coastVertex, islands } from './coast.js'
 import { islets } from './islets.js'
 import { caustics } from './water.js'
@@ -6,7 +7,7 @@ import * as N from 'three/tsl'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { random } from '../../../shared/terrain-math.js'
 import { foliage, grain } from '../../black-clover/maps/surface-nodes.js'
-import { Plant, pine, broadleaf, palm } from '../../black-clover/maps/trees.js'
+import { Plant, pine, palm } from '../../black-clover/maps/trees.js'
 import { headlands, woods, palms, bridges, plots, halls, towers, half, exits } from './plan.js'
 
 const roads = [0, -84, 102]
@@ -190,7 +191,7 @@ export function landscape(scene, clock) {
   for (const part of markings) part.dispose()
   const rng = random(601)
   const leaves = foliage(clock)
-  function plant(geometry, list) {
+  function plant(geometry, list, distant) {
     // Bound each grove separately. A camera facing Shibuya should not
     // submit every pine and every moving flower behind the traveler.
     const chunks = new Map()
@@ -203,19 +204,22 @@ export function landscape(scene, clock) {
         .setPosition(x, y, z)
       chunks.get(cell).push(m)
     }
-    for (const chunk of chunks.values()) {
-      const grove = new T.InstancedMesh(geometry, leaves, chunk.length)
+    function batch(shape, chunk) {
+      const grove = new T.InstancedMesh(shape, leaves, chunk.length)
       chunk.forEach((m, i) => grove.setMatrixAt(i, m))
       grove.computeBoundingSphere()
       grove.boundingSphere.radius += 0.42
       grove.castShadow = grove.receiveShadow = true
       scene.add(grove)
+      return grove
+    }
+    for (const chunk of chunks.values()) {
+      const grove = batch(geometry, chunk)
+      if (distant) pairCrowns(grove, batch(distant, chunk), chunk)
     }
   }
-  plant(
-    broadleaf('oak', 22, 2, [0x45542b, 0xb8692d, 0xf6ac39]),
-    woods.filter((_, i) => i % 4 === 0),
-  )
+  const [sprays, clusters] = autumnCrowns()
+  plant(sprays, woods.filter((_, i) => i % 4 === 0), clusters)
   plant(
     pine(61, 2),
     woods.filter((_, i) => i % 4 !== 0),

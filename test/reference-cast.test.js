@@ -15,13 +15,13 @@ const roster = [
   [11, 'ghoul', 8, 1],
   [10, 'titan', 9, 1],
   [9, 'dragon', 8, 0],
-  [8, 'chainsaw', 8, 1],
+  [8, 'chainsaw', 9, 2],
   [7, 'solo', 8, 2],
   [6, 'jjk', 10, 2],
   [5, 'bleach', 12, 3],
   [4, 'clover', 10, 5],
-  [2, 'water', 9, 6],
-  [1, 'leaf', 8, 6],
+  [2, 'water', 10, 6],
+  [1, 'leaf', 11, 6],
 ]
 test('the character viewer starts with the newest realm, without changing the campaign', async () => {
   assert.deepEqual(galleries.map(({ number, id }) => [number, id]), roster.map(([n, id]) => [n, id]))
@@ -46,9 +46,9 @@ test('the character viewer starts with the newest realm, without changing the ca
       }
     }
   }
-  assert.equal(ids.size, 122)
-  assert.equal(forms.size, 28)
-  assert.equal(new Set([...ids, ...forms]).size, 150)
+  assert.equal(ids.size, 127)
+  assert.equal(forms.size, 29)
+  assert.equal(new Set([...ids, ...forms]).size, 156)
 })
 
 test('Morphora extraction has two different complete finger poses and valid indices', () => {
@@ -68,6 +68,12 @@ for (const [n, realm] of roster) {
     const dir = readdirSync(referenceRoot).find((f) => Number(f.slice(0, 2)) === n)
     const names = readdirSync(referenceRoot + dir, { withFileTypes: true })
       .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort().map((entry) => entry.slice(3))
+    // The supplied captain GLB and Reze's views inside the Makima/Aki
+    // packs have no independent numbered folders in the original archive.
+    if (realm === 'water') names.unshift('Monkey D. Luffy')
+    if (realm === 'chainsaw') names.push('Reze')
+    // Sand/Rain sources and a second figure within the Rock Lee archive.
+    if (realm === 'leaf') names.push('Obito Uchiha', 'Kimimaro', 'Kabuto Yakushi')
     const { cast } = await loadCast(realm)
     assert.deepEqual(cast.map(({ name }) => name), names)
   })

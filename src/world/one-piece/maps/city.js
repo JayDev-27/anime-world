@@ -1,3 +1,4 @@
+import { buildLandmarks } from './landmarks.js'
 import { tideMarks } from './tide-marks.js'
 import { streetWindows } from './windows.js'
 import { bridgeTrim, quayArch, shadeTree, lamp } from './quay.js'
@@ -476,9 +477,7 @@ export function city(scene, clock, directory) {
     post(iron, x, 15, 82, 0.08, 6, 0.08)
     ball(gold, x, 12, 82, 0.64, 0.75, 0.64)
   }
-  box(0x285462, -44, 9, 75, 18, 14, 3)
-  for (let i = -7; i <= 7; i++) box(wood, -44 + i, 7, 76.6, 0.96, 9, 0.4)
-  sign('DOCK   1', -44, 14, 76.8, 13, 3.5)
+  buildLandmarks(lower, directory)
   streetWindows(lower, directory, fronts)
   const lowerDetail = finish(true)
   const tideDetail = tideMarks(scene)

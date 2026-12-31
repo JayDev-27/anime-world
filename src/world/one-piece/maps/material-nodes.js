@@ -1,4 +1,6 @@
 import * as N from 'three/tsl'
+import { cells, clearLeafage, leafage } from '../../black-clover/maps/leafage.js'
+import { onRealmExit } from '../../../shared/realm-life.js'
 import { matrixOf, tintOf, unlitSurface } from '../../../render/materials.js'
 
 // bark.js
@@ -612,87 +614,21 @@ export function distantCrown(m, u) {
 }
 
 export function leafWindPort(m, u) {
-  const localMatrix = matrixOf()
-  const blade = N.attribute('blade', 'vec3')
-  const petal = N.varyingProperty('vec3')
-  const leafSpace = N.varyingProperty('vec3')
-  const wind = N.reference('value', 'float', u.wind)
-  const placeVertex = N.Fn(() => {
-    const transformed = N.vec3(N.positionGeometry).toVar()
-    petal.assign(blade)
-    leafSpace.assign(N.positionGeometry)
-    const world = N.vec3(localMatrix[3].xyz).toVar()
-    const gust = N.float(wind.mul(1.74).add(world.x.mul(0.62)).add(world.z.mul(0.41))).toVar()
-    transformed.x.addAssign(
-      N.mul(0.022, N.sin(gust.add(N.positionGeometry.z))).mul(N.max(N.positionGeometry.y, 0)),
-    )
-
-    N.If(blade.z.greaterThan(0.5), () => {
-      const flutter = N.float(
-        N.sin(gust.mul(2.8).add(N.positionGeometry.z.mul(14)).add(N.positionGeometry.y.mul(28))),
-      ).toVar()
-      transformed.y.addAssign(N.mul(0.017, flutter).mul(blade.y))
-      transformed.z.addAssign(N.mul(0.021, flutter).mul(blade.y))
-    })
-
-    transformed.z.addAssign(
-      N.mul(0.014, N.cos(gust.mul(1.28).add(N.positionGeometry.x.mul(3)))).mul(
-        N.max(N.positionGeometry.y, 0),
-      ),
-    )
-
-    return N.positionLocal.add(localMatrix.mul(N.vec4(transformed.sub(N.positionGeometry), 0)).xyz)
-  })
-
-  const paintSurface = N.Fn(() => {
-    const diffuseColor = N.vec4(N.materialColor).toVar()
-
-    N.If(petal.z.greaterThan(0.5), () => {
-      const width = N.float(N.pow(N.max(0, N.sin(petal.y.mul(3.14159))), 0.62)).toVar()
-      const curl = N.float(N.sin(petal.y.mul(47))).toVar()
-
-      N.If(N.abs(petal.x).greaterThan(width.mul(N.add(0.947, N.mul(0.053, curl)))), () => {
-        N.Discard()
-      })
-
-      const vein = N.float(
-        N.abs(N.fract(petal.y.sub(N.mul(0.21, N.abs(petal.x))).mul(5)).sub(0.5)),
-      ).toVar()
-      diffuseColor.rgb.mulAssign(
-        N.vec3(N.add(0.96, N.mul(0.29, petal.y)), N.add(1, N.mul(0.18, petal.y)), 0.95).add(
-          N.mul(0.19, N.sub(1, N.smoothstep(0.02, 0.086, vein))),
-        ),
-      )
-      diffuseColor.rgb.mulAssign(
-        N.add(1.26, N.mul(0.28, N.sub(1, N.smoothstep(0.0, 0.086, N.abs(petal.x))))),
-      )
-    }).Else(() => {
-      const f = N.vec2(
-        N.vec2(
-          leafSpace.x.add(N.mul(0.65, leafSpace.z)),
-          leafSpace.y.sub(N.mul(0.53, leafSpace.z)),
-        ).mul(12),
-      ).toVar()
-      f.x.addAssign(N.mul(0.51, N.floor(f.y)))
-      const oval = N.vec2(N.fract(f).sub(0.5)).toVar()
-      const tone = N.float(N.fract(N.sin(N.dot(N.floor(f), N.vec2(51.4, 17.7))).mul(1433))).toVar()
-      const lobe = N.float(
-        N.sub(1, N.smoothstep(0.08, 0.28, N.dot(oval, oval).add(N.mul(0.82, oval.x).mul(oval.y)))),
-      ).toVar()
-      const scale = N.float(N.sub(1, N.smoothstep(0.17, 0.68, N.fwidth(f.y)))).toVar()
-      diffuseColor.rgb.mulAssign(
-        N.add(0.96, scale.mul(N.mul(0.26, tone.sub(0.5)).add(N.mul(0.45, lobe.sub(0.49))))),
-      )
-    })
-
-    return diffuseColor
-  })
-  m.positionNode = placeVertex()
-  m.colorNode = paintSurface()
-  return m
+  return leafWind(m, u, false)
 }
 
 export function leafWindGarden(m, u) {
+  return leafWind(m, u, true)
+}
+
+function sprayUV(card) {
+  const side = card.x.mul(0.5).add(0.5).clamp(0.004, 0.996)
+  const cell = N.select(card.z.greaterThan(4.5), 2, 0)
+  return N.vec2(side.add(cell).div(cells), card.y)
+}
+
+function leafWind(m, u, garden) {
+  onRealmExit(clearLeafage)
   const localMatrix = matrixOf()
   const blade = N.attribute('blade', 'vec3')
   const petal = N.varyingProperty('vec3')
@@ -729,23 +665,37 @@ export function leafWindGarden(m, u) {
   const paintSurface = N.Fn(() => {
     const diffuseColor = N.vec4(N.materialColor).toVar()
 
-    N.If(N.positionView.negate().z.lessThan(3.4), () => {
-      const radius = N.float(N.length(N.positionView.negate().xy)).toVar()
-      const cut = N.float(
-        N.smoothstep(0.5, 1.08, radius).add(N.smoothstep(2.15, 3.4, N.positionView.negate().z)),
-      ).toVar()
+    if (garden) {
+      N.If(N.positionView.negate().z.lessThan(3.4), () => {
+        const radius = N.float(N.length(N.positionView.negate().xy)).toVar()
+        const cut = N.float(
+          N.smoothstep(0.5, 1.08, radius).add(N.smoothstep(2.15, 3.4, N.positionView.negate().z)),
+        ).toVar()
 
-      N.If(
-        cut.lessThan(
-          N.fract(N.dot(N.floor(N.screenCoordinate.xy), N.vec2(0.25, 0.6875))).add(0.001),
-        ),
-        () => {
-          N.Discard()
-        },
-      )
-    })
+        N.If(
+          cut.lessThan(
+            N.fract(N.dot(N.floor(N.screenCoordinate.xy), N.vec2(0.25, 0.6875))).add(0.001),
+          ),
+          () => {
+            N.Discard()
+          },
+        )
+      })
+    }
 
-    N.If(petal.z.greaterThan(0.5), () => {
+    // Sample the same procedural boughs as Clover. Explicit gradients keep
+    // the coverage mip stable across the edges of neighbouring folded cards.
+    const uv = sprayUV(petal)
+    const dx = N.dFdx(uv).toVar()
+    const dy = N.dFdy(uv).toVar()
+    N.If(petal.z.greaterThan(1.5), () => {
+      const shape = N.texture(leafage(), uv).grad(dx, dy).toVar()
+      N.If(shape.r.lessThanEqual(0.5), () => {
+        N.Discard()
+      })
+      const hue = N.mix(N.vec3(0.9, 0.96, 0.92), N.vec3(1.14, 1.04, 0.9), shape.b)
+      diffuseColor.rgb.mulAssign(hue.mul(shape.g.mul(1.9).add(0.12)))
+    }).ElseIf(petal.z.greaterThan(0.5), () => {
       const width = N.float(N.pow(N.max(0, N.sin(petal.y.mul(3.14159))), 0.62)).toVar()
       const curl = N.float(N.sin(petal.y.mul(47))).toVar()
 
@@ -785,6 +735,12 @@ export function leafWindGarden(m, u) {
 
     return diffuseColor
   })
+  // Let light through holes in each spray. Camera thinning is view-only.
+  m.maskShadowNode = N.Fn(() => {
+    const card = N.varying(blade)
+    const edge = N.texture(leafage(), sprayUV(card)).r
+    return card.z.lessThan(1.5).or(edge.greaterThan(0.5))
+  })()
   m.positionNode = placeVertex()
   m.colorNode = paintSurface()
   return m

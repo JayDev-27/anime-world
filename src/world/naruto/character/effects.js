@@ -1,3 +1,4 @@
+import { recruitEffects } from './recruit-effects.js'
 import { Vector3 } from 'three'
 import { socket } from '../../../shared/cast/anchors.js'
 import { sides, tau } from '../../../shared/cast/sculpt.js'
@@ -39,7 +40,7 @@ function knots(s, tone, target, turns, radius, from, until) {
 }
 
 export const effects = {
-  ...desert, ...nara,
+  ...desert, ...nara, ...recruitEffects,
   kunaiEdge(s) {
     aura(s, 'tip', 0.11, ice, 0, s.hit + 0.08)
     strike(s, { tone: '#86b7f3', reach: 0.72, tilt: [0.43, -0.54, 1.06][s.step] })

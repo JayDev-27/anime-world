@@ -133,7 +133,7 @@ function cityTower(at,i,p,high){
 }
 function train(place){
  for(const side of sides)for(let i=0;i<10;i++){
-   const x=(i+.5)*23*side
+   const x=([11.5,34.5,57.5,74,100,126.5,149.5,180,195.5,218.5][i])*side
    place.block('ashlar',0x798189,x,0,0,1.63,9.45,4.56)
    place.draw(k=>k.box('plaster',0xbcb9b2,x,7.81,0,4,1.5,8))
  }
@@ -284,7 +284,25 @@ function serviceVan(at,color){
 }
 export function musutafu(p){
  const district=p.site(0,240)
- pavement(district,0,-5,520,189,0x545661)
+ pavement(district,0,-5,520,189,0x828185)
+ // Recess the rail bed between raised tiled shop aprons. Split each
+ // block at the same kerb limits as the boulevard network.
+ for(const s of sides)for(const [left,right] of [[12,74],[98,156],[180,246]]){
+   const block=district.at(s*(left+right)/2,0)
+   const width=right-left
+   for(const [a,b] of [[140,169],[193,228],[252,310]]){
+     pavement(block,0,(a+b)/2-240,width,b-a,0xa8a39a,.072)
+     block.draw(k=>{
+       for(const edge of [a+1,b-1])k.box('paving',0x777a84,0,.073,edge-240,width,.009,.5)
+       for(let j=-2;j<=2;j++)k.box('paving',0x928c83,j*11,.073,(a+b)/2-240,.17,.01,b-a)
+     })
+   }
+   pavement(block,0,-59,width,24,0x626475,.04)
+   for(const z of [-68,-50])block.draw(k=>{
+     k.box('plain',white,0,.05,z,width,.009,.18)
+     for(let i=-4;i<=4;i++)k.box('plain',white,i*6,.05,z+1.9,.13,.011,3.8)
+   })
+ }
  for(const s of sides){
    const lots=[23,46,68,104,127,150,186,209,232]
    for(let i=0;i<lots.length;i++)for(const [j,v] of [-84,-32,28,53].entries()){
@@ -299,24 +317,7 @@ export function musutafu(p){
        lane.tree(-6.81,.16,'willow',.91)
      }
    }
-   for(let i=0;i<23;i++){
-     district.draw(k=>{
-        k.box('plain',ivory,0,.059,s*(17+2.32*i),.161,.016,1.65)
-        if(![7,8,15,16].includes(i))k.box('plain',ivory,s*(21+i*10),.058,0,5.47,.021,.13)
-     })
-   }
-   for(const road of [0,86,-86,168,-168]){
-     district.draw(k=>{
-       k.box('plain',nickel,road+s*10.43,.021,-5,3.01,.097,183)
-       for(const d of road===-168?[-1,1]:[1]){
-         const x=road+41*d
-         k.box('plain',0xbdb8ac,x,.023,s*14.49,57,.11,5.18)
-         k.box('plain',0xf0be51,x,.134,s*13.77,56.98,.014,.248)
-         k.box('plain',white,x,.042,s*9.08,55.91,.018,.17)
-       }
-     })
-   }
-   for(const z of [-42,-26,24,46,72])district.tree(s*10.28,z,'willow',.91)
+   for(const z of [-42,-26,24,46,68])district.tree(s*10.28,z,'willow',.91)
    for(const x of [41,124,208])serviceVan(district.at(s*x,s*7.35,0,s*PI/2),x===41?0xf8edcf:0x6f99b5)
  }
  for(const x of [-168,-86,0,86,168])boulevard(district.at(x,0))
@@ -327,7 +328,7 @@ export function musutafu(p){
  for(let i=-13;i<=13;i++){
    const s=sea.at(i*11,5)
    roadside(s,i)
-   sea.tree(i*11,-5.29,'willow',.81)
+   if(i!==0)sea.tree(i*11,-5.29,'willow',.81)
    if(i%4===0)continue
    sea.block('metal',iron,i*11,0,8.62,10.74,.13,.19)
    sea.draw(k=>{

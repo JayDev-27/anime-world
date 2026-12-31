@@ -1,3 +1,6 @@
+import { greenCrown } from '../greenery.js'
+import { foliage, release } from '../../../black-clover/maps/surface-nodes.js'
+import { onRealmExit } from '../../../../shared/realm-life.js'
 import * as nodes from './material-nodes.js'
 import * as T from 'three/webgpu'
 import { crown } from '../../../../shared/crown.js'
@@ -28,7 +31,6 @@ export function kit(parent, seed = 713, clock = { value: 0 }, cellSize = 0, extr
     ball: new T.SphereGeometry(0.5, 14, 10),
     cone: new T.CylinderGeometry(0.08, 0.5, 1, 12),
     crown: crown(random(722), 14, 21),
-    grove: crown(random(421), 6, 13),
     glass: new T.CylinderGeometry(0.53, 0.4, 1, 6),
   }
   const mat = new T.MeshLambertNodeMaterial()
@@ -40,7 +42,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, cellSize = 0, extr
   nodes.palm(leaf, { wind: clock })
 
   nodes.masonry(mat)
-  let closeLeaves
+  let closeLeaves, sprays
   const groups = new Map()
   const transform = new T.Object3D(),
     base = new T.Matrix4()
@@ -120,9 +122,17 @@ export function kit(parent, seed = 713, clock = { value: 0 }, cellSize = 0, extr
         }
       : null
     for (const { type, items } of groups.values()) {
+      // Only the southern approach contains a grove. Build its sprays once
+      // and share them across every stand instead of every city kit.
+      if (type === 'grove' && !sprays) {
+        shapes.grove = greenCrown(1, false, true)
+        closeLeaves = greenCrown(0, false, true)
+        sprays = foliage(clock)
+        onRealmExit(release)
+      }
       const mesh = new T.InstancedMesh(
         shapes[type],
-        type === 'glass' ? luminous : type === 'crown' || type === 'grove' ? leaf : mat,
+        type === 'glass' ? luminous : type === 'grove' ? sprays : type === 'crown' ? leaf : mat,
         items.length,
       )
       if (scaleDetail) items.sort((a, b) => Number(a[2]) - Number(b[2]))
@@ -141,12 +151,6 @@ export function kit(parent, seed = 713, clock = { value: 0 }, cellSize = 0, extr
         if (firstFine >= 0 || distant[type]) {
           mesh.computeBoundingSphere()
           mesh.computeBoundingBox()
-          if (type === 'grove' && !closeLeaves)
-            closeLeaves = crown(random(774), 13, 24, true, {
-              rng: random(772),
-              extra: 6,
-              twigs: true,
-            })
           batches.push({
             medium: firstTiny < 0 ? items.length : firstTiny,
             close: type === 'grove' ? closeLeaves : null,
@@ -172,6 +176,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, cellSize = 0, extr
             : b.curved && distance > (low ? 34 : 53)
               ? b.far
               : b.near
+        if (b.close) b.mesh.material = b.mesh.geometry === b.far ? leaf : sprays
         b.mesh.count =
           distance > (cellSize ? 81 : low ? 88 : 142)
             ? b.coarse

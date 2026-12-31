@@ -1,5 +1,10 @@
 import { MathUtils, Vector3 } from 'three'
+import { identity } from '../cast/forms.js'
+import { changeForm as swapCharacterForm } from '../wayfarer.js'
 import { mounted } from '../cast/anchors.js'
+import { awakeningClock } from './awakenings.js'
+import { awakeningLook } from './awakening-look.js'
+import { awakeningControl } from '../../entry/awakening.js'
 import { fighterFraming } from './framing.js'
 import { powerOf, recover, skill } from '../../entry/skills.js'
 import { clickAttack } from '../../entry/click.js'
@@ -23,7 +28,7 @@ const early = new Set(['gather', 'birds', 'chime', 'poof', 'rumble'])
 //   floor(x, z, y)    height of the ground
 //   aim(range, yaw)   something worth hitting, as { x, y, z }, or nothing
 //   land(attack, point, slot)   what the hit does in this realm
-export function combat(scene, { open = () => true, floor, aim, land } = {}) {
+export function combat(scene, { open = () => true, floor, aim, land, awakenKey = 'Y' } = {}) {
   const fx = stage(scene, true, preferences)
   const bar = document.createElement('div')
   bar.className = 'skills kit'
@@ -44,6 +49,23 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     spun = 0,
     hidden = false
   const rested = new Map()
+  const form = awakeningClock()
+  const look = awakeningLook()
+  const dial = awakeningControl(form, activate, awakenKey, bar, swapCharacterForm)
+  const seconds = () => performance.now() / 1000
+  const committed = () => !!cast && !cast.run.fell
+  function activate(n) {
+    if (form.request(n, seconds(), committed())) changeForm()
+  }
+  function changeForm() {
+    look.clear()
+    want = -1
+    combo = 0
+    // Cooldowns stay on their five slots, even across a manual release.
+    kit = kitFor(id, form.active)
+    showKit()
+    dial.changed()
+  }
   const at = new Vector3(),
     to = new Vector3()
 
@@ -51,18 +73,25 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     if (id === next) return
     // A cooldown stays with the character it belongs to.
     if (id) {
-      rested.set(id, { ready, left: now })
+      rested.set(identity(id), { ready, left: now })
       // Do not transfer a queued attack or a travelling effect to the new body.
       want = -1
       undo()
       stop()
     }
+    look.clear()
     id = next
+    form.wear(id)
+    dial.display()
     kit = kitFor(id)
-    const old = rested.get(id)
+    const old = rested.get(identity(id))
     ready = old ? old.ready.map((n) => Math.max(0, n - (now - old.left))) : kit.map(() => 0)
     combo = 0
+    showKit()
+  }
+  function showKit() {
     bar.dataset.hero = id
+    bar.dataset.form = form.active?.id ?? 'base'
     buttons = kit.map((a, i) => {
       const b = skill(attackKeys[i], a.name, a.icon, a.color)
       b.dataset.attack = a.id
@@ -78,7 +107,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
       }
       return b
     })
-    bar.replaceChildren(...buttons)
+    bar.replaceChildren(...buttons, dial.element)
   }
   const chosen = () => activeAlly() ?? travelerSlot()
   const prepare = () => fx.warm(party())
@@ -88,7 +117,10 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     wear(chosen())
     prepare()
   })
-  onRealmExit(() => bar.remove())
+  onRealmExit(() => {
+    look.clear()
+    bar.remove()
+  })
 
   function ask(slot) {
     if (bar.hidden) return
@@ -200,6 +232,9 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     step.held = false
     step.yaw = null
     if (p.id) wear(p.id)
+    const stamp = seconds()
+    if (form.tick(stamp, committed())) changeForm()
+    dial.update(!!(p.on || p.inspect), stamp)
     if (bar.hidden === !!p.on) bar.hidden = !p.on
     if (!p.on) {
       want = -1
@@ -209,7 +244,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
       ready[i] = Math.max(0, left - dt)
       const { cool } = kit[i]
       // The quick attack has no visible wait. It would only flicker.
-      if (i) recover(buttons[i], 1 - ready[i] / cool, ready[i] ? String(Math.ceil(ready[i])) : '')
+      if (i) recover(buttons[i], Math.max(0, 1 - ready[i] / cool), ready[i] ? String(Math.ceil(ready[i])) : '')
     })
     if (!p.on) return step
     if (now - lastQuick > 1.1) combo = 0
@@ -271,7 +306,9 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
       move,
       yaw,
       whole: lengthOf(move),
-      lock: run.hit,
+      // Do not snap a melee fighter back to spawn at the end of a short
+      // clip while the return portion of the lunge is still running.
+      lock: run.hit + (melee && run.span > 1.2 ? 0.42 : 0),
       staged: true,
       pace: attack.wind / run.wind,
       lunge: melee ? Math.max(0, run.span - 1.2) : 0,
@@ -336,6 +373,9 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
       }
       if (cast.done && t >= run.hit) cast = null
     }
+    const active = cast && !cast.staged ? cast : null
+    look.draw(form.active, root, rig, dt, active?.slot ?? -1,
+      active ? Math.min(1, active.run.age / Math.max(0.1, active.lock)) : 0)
     fx.draw(dt, camera, wearer)
   }
 
@@ -353,7 +393,7 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     if (!preferences.steady)
       for (const run of fx.runs) {
         const { attack, age } = run
-        if (run.loose) continue
+        if (run.loose || run.staged) continue
         const quick = attack === kit[0]
         const u = Math.min(1, age / run.hit)
         const overhead = attack.overhead
@@ -395,6 +435,9 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
   }
   return {
     move,
+    equip: wear,
+    activate,
+    get form() { return form.active },
     pose,
     lens,
     ask,
@@ -402,6 +445,8 @@ export function combat(scene, { open = () => true, floor, aim, land } = {}) {
     // Give the last pose back before the realm animates the body again.
     settle: undo,
     bench() {
+      dial.update(false, seconds())
+      want = -1
       bar.hidden = true
     },
     // While a story scene or a duel is on, the bar is away.

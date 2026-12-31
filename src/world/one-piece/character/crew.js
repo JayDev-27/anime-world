@@ -4,6 +4,10 @@ import { streetHeight } from '../maps/route.js'
 // Use actual street heights, including the upper terraces. Each post is
 // offset from the centre of the pedestrian route and from the landing.
 export const crew = [
+  ['monkey-d-luffy', 'Monkey D. Luffy', 'Luffy', 'Captain', -38, 89.2, 1.8,
+    'Hear that? I can pick out the Merry’s creak even with a hundred hammers going. She’s one of us!',
+    'See those two big cranes? That’s Dock One. The Merry’s gangplank is west of here, across from the yard.',
+    'round up my crew', 'ask Sanji about lunch', 'check on the Merry', 'sneak a snack from the galley'],
   ['roronoa-zoro', 'Roronoa Zoro', 'Zoro', 'Swordsman', -29, 61, -0.32,
     'I was following the sound of hammers. Somehow I got back to this same corner three times.',
     'Dock One is at the end of this street. I think.',

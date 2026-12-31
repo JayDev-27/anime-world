@@ -22,3 +22,18 @@ export const guests = [
   ['inosuke', -17.55, -88],
   ['flame', -22.45, -152],
 ]
+
+// In metres on the unscaled Morphora rig. The fitted soles reach below the
+// underlying ankles. Shorter torsos need slightly different standing poses.
+export function corpsFit(id) {
+  const narrow = id === 'butterfly' || id === 'nezuko' || id === 'love'
+  return {
+    ankle: narrow ? 0.102 : 0.1035,
+    standing: narrow ? 0.957 : 0.967,
+    breadth: {
+      tanjiro: 1.025, nezuko: 0.97, zenitsu: 0.965, inosuke: 1.06,
+      flame: 1.065, mist: 0.94, sound: 1.105, butterfly: 0.94,
+      love: 1.015, serpent: 0.955, stone: 0.96, water: 1.035, wind: 1.07,
+    }[id],
+  }
+}

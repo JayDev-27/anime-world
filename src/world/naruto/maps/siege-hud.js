@@ -10,7 +10,7 @@ export function siegeHUD(follow) {
     entry = skill('L', 'Duel', glyphs.blades, '#ff9a6b')
   entry.id = 'challenge'
   entry.classList.add('small')
-  entry.title = 'Challenge the Ember Warden (Z)'
+  entry.title = 'Challenge the Ember Warden (L)'
   document.getElementById('leaf-drill').append(entry)
   el.id = 'siege'
   el.hidden = true
@@ -39,7 +39,8 @@ export function siegeHUD(follow) {
       return
     actor = follow.duelist()
     if (!actor?.rig) return
-    state = duel(actor.id ?? actor.name.toLowerCase())
+    state = duel(follow.fighter())
+    document.activeElement?.blur()
     keys.clear()
     jump = false
     el.hidden = false
@@ -56,6 +57,7 @@ export function siegeHUD(follow) {
           'Creates a storm cloud',
           'Consumes a cloud to strike both wards',
           'Summon a guardian to smash both wards',
+          'Breakthrough against the locked target',
         ][i]
         b.onclick = () => invoke(state, i)
         return b
@@ -80,7 +82,9 @@ export function siegeHUD(follow) {
   const [aim, hop] = el.querySelectorAll('.extra button')
   dress(aim, 'target')
   dress(hop, 'jump', 'jump')
-  clickAttack(document.querySelector('body > canvas'), () => state && invoke(state, 0))
+  clickAttack(document.querySelector('body > canvas'), () => state && invoke(state, 0), {
+    engaged: () => !!state,
+  })
   listenRealm('blur', () => {
     keys.clear()
   })
@@ -104,7 +108,7 @@ export function siegeHUD(follow) {
       else if (e.code === 'Tab') cycle(state)
       else if (e.code === 'Space') jump = true
       else if (powerOf(e.code) in state.skills) invoke(state, powerOf(e.code))
-      else if (/^Digit[1-4]$/.test(e.code)) invoke(state, Number(e.code.at(-1)) - 1)
+      else if (/^Digit[1-5]$/.test(e.code)) invoke(state, Number(e.code.at(-1)) - 1)
     },
     true,
   )
@@ -118,7 +122,7 @@ export function siegeHUD(follow) {
     const x = stick.x + key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft')
     const z = -stick.y + key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp')
     const focus = target(s)
-    const theta = Math.atan2(s.player.x - focus.x, s.player.z - focus.z)
+    const theta = s.viewYaw ?? Math.atan2(s.player.x - focus.x, s.player.z - focus.z)
     const sn = Math.sin(theta),
       cs = Math.cos(theta)
     advance(s, dt, { x: x * cs + z * sn, z: z * cs - x * sn, jump })
@@ -147,7 +151,7 @@ export function siegeHUD(follow) {
     write(
       status,
       s.result
-        ? plain('Z · Return to village')
+        ? plain('L · Return to village')
         : s.warning
           ? (s.warning.heavy
               ? 'Quake · Jump'

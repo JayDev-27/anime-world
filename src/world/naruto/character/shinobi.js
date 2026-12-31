@@ -1,6 +1,6 @@
 import { aura } from './aura.js'
 import { hundredSeal } from './sakura-fit.js'
-import { mount } from '../../../shared/cast/anchors.js'
+import { dressForm, mount } from '../../../shared/cast/anchors.js'
 import { dress as morphora, hasFigure } from '../../../shared/figure.js'
 import * as T from 'three'
 import { studio, joint, sides } from './sculpt.js'
@@ -159,5 +159,6 @@ export function shinobi(hero) {
     model.focusZ = 0
     mount(actor, model)
   }
+  dressForm(actor, model)
   return model
 }

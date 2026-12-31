@@ -172,7 +172,7 @@ body:has(#explorer) .sand-hint {
 }
 
 /* The travelers step aside while a menu or a conversation is open. */
-body:has(#seaway.in-conversation, #seaway aside:not([hidden]), #valley #speech:not([hidden]), .wind-duel)
+body:has(#seaway.in-conversation, #seaway aside:not([hidden]), #valley #speech:not([hidden]), .wind-duel:not([hidden]))
   #explorer
   .party,
 body:has(#seaway.in-conversation, #valley aside:not([hidden]), #voyage-line:not([hidden])) #explorer {

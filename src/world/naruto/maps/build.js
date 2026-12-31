@@ -13,11 +13,13 @@ export function workshop(scene, shared, sight) {
     rng = random(83),
     batches = new Map()
   // A refinement can swap a cutout branch for either solid LOD.
+  sight?.cover?.(mat.sprays)
   sight?.cover?.(mat.leafSolid)
   sight?.cover?.(mat.leafCrown)
   const lods = []
   const leafTypes = new WeakMap()
   function foliageMaterial(g) {
+    if (g.hasAttribute('leaf') && mat.sprays) return mat.sprays
     if (!mat.leafSolid) return mat.leaf
     if (!leafTypes.has(g)) {
       const blade = g.getAttribute('blade')
@@ -44,6 +46,7 @@ export function workshop(scene, shared, sight) {
     rock: new T.DodecahedronGeometry(0.5, 0),
   }
   const cells = {
+    pine: 32,
     near: 24,
     far: 48,
     canopy: 16,
@@ -121,6 +124,7 @@ export function workshop(scene, shared, sight) {
     // possible replacement once, including the breeze displacement.
     const variants = {
       oldTrunk: ['farTrunk'],
+      pine: ['pineMid', 'pineFar'],
       bush: ['twig'],
       near: ['middle', 'far', 'sparse'],
       canopy: ['lookout', 'middle', 'sparse'],
@@ -265,6 +269,8 @@ export function workshop(scene, shared, sight) {
         obj.visible = d < 45 * v
       } else if (shape === 'runner' || shape === 'fern' || shape === 'grass' || shape === 'floret' || shape === 'bloom') {
         obj.visible = d < (shape === 'grass' ? 47 : 62) * v
+      } else if (shape === 'pine') {
+        obj.geometry = d < 32 * f ? shapes.pine : d < 95 * f ? shapes.pineMid : shapes.pineFar
       } else if (shape === 'bush') {
         obj.visible = d < 103 * v
         obj.geometry = d < 27 * f ? shapes.bush : shapes.twig
