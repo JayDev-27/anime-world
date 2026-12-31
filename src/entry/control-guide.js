@@ -2,7 +2,7 @@ import { onRealmExit } from '../shared/realm-life.js'
 
 // A mode owns both its keyboard legend and the short instruction between
 // touch controls. In particular, never suggest a jump underwater or in flight.
-const common = [['V', 'View'], ['M', 'Map'], ['~', 'Menu']]
+const common = [['V', 'View'], ['M', 'Map'], ['~', 'Menu'], ['Tab', 'Show mouse']]
 const walk = [['WASD', 'Move'], ['Shift', 'Run'], ['F', 'Interact']]
 const jump = [...walk.slice(0, 2), ['Space', 'Jump']]
 const fly = [['WASD', 'Fly'], ['Space', 'Rise'], ['C', 'Descend']]
@@ -38,7 +38,13 @@ export function controlGuide(host) {
   guide.setAttribute('aria-label', 'Controls')
   host.append(guide)
   let mode, hints, stop = () => {}
+  const syncLock = () => {
+    const tab = guide.querySelector('[data-key="Tab"]')
+    if (tab) tab.hidden = !document.pointerLockElement
+  }
+  document.addEventListener('pointerlockchange', syncLock)
   onRealmExit(() => {
+    document.removeEventListener('pointerlockchange', syncLock)
     stop()
     guide.remove()
   })
@@ -53,6 +59,7 @@ export function controlGuide(host) {
     guide.innerHTML = items.map(([key, name]) =>
       `<span data-key="${key}">${key ? `${key} ` : ''}${name}</span>`,
     ).join(' ') + `<span class="thumb-guide">${touch}</span>`
+    syncLock()
   }
   void import('./settings.js').then(({ onPreferences }) => {
     if (!guide.isConnected) return

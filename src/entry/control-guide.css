@@ -19,6 +19,7 @@
   white-space: nowrap;
 }
 #control-guide span { word-spacing: .11em }
+#control-guide span[hidden] { display: none }
 #control-guide .thumb-guide,
 #control-guide[hidden], .sand-hint:empty,
 body:has(dialog[open], #launch, #crossing-veil, #siege:not([hidden]),

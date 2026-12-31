@@ -66,11 +66,10 @@ export function captureMouse(canvas, { turn, blocked = () => false }) {
     if (locked() && (busy || held || !wanted || !preferences.mouseLook)) free()
     else if (wanted && !busy && !held && !locked() && preferences.mouseLook) grab()
     const text =
-      busy || !preferences.mouseLook || !preferences.hints ? '' : locked() ? 'lock' : 'free'
+      busy || !preferences.mouseLook || !preferences.hints ? '' : locked() ? '' : 'free'
     if (tip.dataset.state !== text) {
       tip.dataset.state = text
-      tip.innerHTML =
-        text === 'lock' ? '<kbd>Tab</kbd> Show mouse' : text ? 'Click the world to look around' : ''
+      tip.textContent = text ? 'Click the world to look around' : ''
     }
   }
   tick = requestAnimationFrame(frame)
