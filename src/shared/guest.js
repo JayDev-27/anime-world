@@ -5,11 +5,28 @@ import { onRealmExit } from './realm-life.js'
 import { dressForm, mount, rollGrip } from './cast/anchors.js'
 import { fighterModel } from './cast/playable.js'
 import { party, playableId } from './allies.js'
+import { corps } from '../world/demon-slayer/character/corps-cast.js'
+
+// Lazy-loaded so the initial entry bundle stays small and legacy GLB tests
+// can still inspect original(slayer) directly.
+let slayersLibrary = null
+let slayersPromise = null
+export function prepareSlayers(id) {
+  if (id !== undefined && !(playableId(id) in corps)) return Promise.resolve()
+  if (slayersLibrary) return Promise.resolve()
+  if (!slayersPromise) {
+    slayersPromise = import('../world/demon-slayer/character/cast.js')
+      .then((mod) => { slayersLibrary = mod })
+      .finally(() => { slayersPromise = null })
+  }
+  return slayersPromise
+}
 
 export function createAlly(id, alternate) {
   id = playableId(id)
   const fighter = fighterModel(id, alternate)
   if (fighter) return fighter
+  if (id in corps && slayersLibrary) return slayersLibrary.slayerModel(id)
   const hero = cast.find((a) => a.id === id)
   if (hero) return shinobi(hero)
   const slayer = slayers.find((a) => a.id === id)

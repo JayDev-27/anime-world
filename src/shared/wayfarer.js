@@ -86,11 +86,11 @@ export function dressTraveler(
       return
     }
     if (entry.guest?.id === wanted) return
-    const [{ embody }, { prepareFigure }] = await Promise.all([
+    const [{ embody, prepareSlayers }, { prepareFigure }] = await Promise.all([
       import('./guest.js'),
       import('./figure.js'),
     ])
-    await prepareFigure(wanted)
+    await Promise.all([prepareFigure(wanted), prepareSlayers(wanted)])
     if (!wearers.has(entry) || (guest === true && activeAlly() !== wanted)) return
     entry.guest?.dispose()
     entry.guest = { id: wanted, ...embody(wanted, rig, standingHeight, guest === true) }
