@@ -211,8 +211,11 @@ export async function playAs(id) {
   try {
     if (isTraveler(id)) await prepareModel(id)
     else {
-      await import('./guest.js')
-      await (await import('./figure.js')).prepareFigure(id)
+      const { prepareSlayers } = await import('./guest.js')
+      await Promise.all([
+        (await import('./figure.js')).prepareFigure(id),
+        prepareSlayers(id),
+      ])
     }
     const { depart, emerge } = await import('./entrance.js')
     const color = everyone.find((one) => one.id === id).color

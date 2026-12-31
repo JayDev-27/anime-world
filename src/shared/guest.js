@@ -38,6 +38,10 @@ export function createAlly(id, alternate) {
 const pool = new Map()
 const activeGuests = new WeakMap()
 
+export function registerAppearanceSwap(root, id, swap) {
+  if (root) activeGuests.set(root, { id, swap })
+}
+
 export function swapGuestAppearance(root, id, alternate) {
   const handle = activeGuests.get(root)
   if (!handle || handle.id !== id) return null

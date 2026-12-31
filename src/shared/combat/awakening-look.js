@@ -35,6 +35,11 @@ export function awakeningLook() {
       hostRoot = root
       if (form.swapAlt !== undefined) {
         model = swapGuestAppearance(root, form.hero, form.swapAlt) ?? model
+        // In Leaf (forms.js) the top-level actor itself is replaced on scene,
+        // whereas in embodied realms the swapped actor stays a child of root.
+        if (model?.actor && model.actor !== root && model.actor.parent !== root) {
+          hostRoot = model.actor
+        }
       }
       subject = model ?? root
       if (form.legacy) model?.transform?.(form.legacy)

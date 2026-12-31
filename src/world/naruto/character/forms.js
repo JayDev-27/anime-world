@@ -7,6 +7,7 @@ import { wayfarer } from './wayfarer.js'
 import { travelerSlot } from '../../../shared/realm-gate.js'
 import { activeAlly, playableId, unlocked } from '../../../shared/allies.js'
 import { original, slayers } from '../../../shared/original.js'
+import { createAlly, registerAppearanceSwap } from '../../../shared/guest.js'
 import { ownCast, playAs } from '../../../shared/wayfarer.js'
 import { tempest } from './tempest.js'
 import { performer } from './ensemble.js'
@@ -110,21 +111,60 @@ export function forms(onActivate) {
     picker = get('model-files'),
     motion = get('motion'),
     status = get('form-status')
+  const allVariants = new Set()
+  function attachSwap(baseEntry, colorHex) {
+    const variants = new Map([['default', baseEntry]])
+    allVariants.add(baseEntry)
+    let currentKey = 'default'
+    let current = baseEntry
+    function swap(alternate) {
+      const key = alternate === null || alternate === undefined ? 'default' : alternate ? 'alt' : 'base'
+      if (key === currentKey) return current
+      let next = variants.get(key)
+      if (!next) {
+        const built = fighterModel(baseEntry.id, alternate)
+        if (!built) return current
+        next = { ...built, color: colorHex }
+        variants.set(key, next)
+        allVariants.add(next)
+        registerAppearanceSwap(next.actor, baseEntry.id, swap)
+      }
+      const prev = current
+      currentKey = key
+      current = next
+      if (active === prev) {
+        const parent = prev.actor.parent
+        next.actor.position.copy(prev.actor.position)
+        next.actor.rotation.copy(prev.actor.rotation)
+        next.actor.visible = prev.actor.visible
+        next.actor.layers.mask = prev.actor.layers.mask
+        prev.actor.removeFromParent()
+        if (parent) parent.add(next.actor)
+        active = next
+        const i = place(baseEntry.id)
+        if (i >= 0 && library === defaults) library[i] = next
+      }
+      return next
+    }
+    registerAppearanceSwap(baseEntry.actor, baseEntry.id, swap)
+    return baseEntry
+  }
   const defaults = [
     ...cast.map((hero) => ({ ...hero, create: () => shinobi(hero) })),
     { id: 'annie', name: 'Annie', color: 0x9fd0ff, create: () => performer('Annie') },
-    ...slayers.map((hero) => ({ ...hero, create: () => original(hero) })),
+    ...slayers.map((hero) => ({ ...hero, create: () => createAlly(hero.id) ?? original(hero) })),
   ]
   for (const { id, name, color } of fighters) {
-    const entry = { id, name, create: () => ({
-      ...fighterModel(id), color: Number.parseInt(color.slice(1), 16),
-    }) }
+    const hex = Number.parseInt(color.slice(1), 16)
+    const entry = { id, name, create: () => attachSwap({ ...fighterModel(id), color: hex }, hex) }
     // Keep existing numbered shortcuts and the original first six positions.
     if (id === 'sasuke-uchiha') defaults.splice(1, 0, entry)
     else defaults.push(entry)
   }
   onRealmExit(() => {
-    for (const actor of defaults) if (actor.appearance) actor.dispose()
+    for (const actor of defaults) if (actor.appearance && !allVariants.has(actor)) actor.dispose()
+    for (const variant of allVariants) variant.dispose?.()
+    allVariants.clear()
   })
   const place = (id) => defaults.findIndex((hero) => hero.id === playableId(id))
   const pick = (i) => playAs(defaults[i]?.id ?? travelerSlot())

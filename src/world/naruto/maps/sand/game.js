@@ -361,7 +361,6 @@ export async function start() {
   )
   if (page) raid.pause()
   const strikes = attacks(scene, {
-    awakenKey: 'J',
     open: (u, w, h) => !blocked(u, w, h),
     floor: sample,
     // A raider comes before a neighbour when both are in reach.
@@ -489,7 +488,7 @@ export async function start() {
     ['KeyI', 'Next defense phase'],
     ['KeyU', 'Fly the drone'],
     ['KeyG', 'Eat a date'],
-    ['KeyY', 'Expedition'],
+    ['KeyJ', 'Expedition'],
     ['KeyT', 'Change weather'],
   ])
   onRealmExit(() => {
@@ -523,7 +522,7 @@ export async function start() {
       return
     }
     if (page && (!chapter || document.querySelector('dialog[open]'))) return
-    if (page && ['KeyI', 'KeyY'].includes(e.code)) return
+    if (page && ['KeyI', 'KeyJ'].includes(e.code)) return
     if (!drone && !interior && !terrace && !threshold.busy && !work.active && chapter?.key(e)) return
     if (!sparring && !e.repeat && e.code === 'KeyM') {
       openMap()
@@ -553,7 +552,7 @@ export async function start() {
       }
       return
     }
-    if (!interior && !drone && !map && e.code === 'KeyY') {
+    if (!interior && !drone && !map && e.code === 'KeyJ') {
       if (data.phase === 5 || data.stage === 6) {
         journey = expedition(mission)
         yaw = pitch = 0
@@ -836,7 +835,7 @@ export async function start() {
       (daylight.mode==='cycle'?periods[Math.floor(time / 90)]:daylight.mode[0].toUpperCase()+daylight.mode.slice(1)) +
       '   ·   ' +
       phases[data.phase] +
-      (!isTouch() && (data.phase === 5 || data.stage === 6) ? '   Y   Expedition' : '') +
+      (!isTouch() && (data.phase === 5 || data.stage === 6) ? '   J   Expedition' : '') +
       '   ·   ' +
       mission.goal() +
       '\n' +

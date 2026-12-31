@@ -40,6 +40,9 @@
   text-align: center;
   border-bottom: 2px solid #edb364;
 }
+body:has(.sand-field:not([hidden])) .sand-hint {
+  bottom: calc(var(--edge, 24px) + 98px);
+}
 .sand-tools {
   position: fixed;
   right: max(120px, 10vw);
