@@ -35,6 +35,7 @@ export function residents(scene, folk, hint) {
         return
       }
       near = null
+      let best = Infinity
       for (const s of cast) {
         const { one, x, z, id } = s
         const d = Math.hypot(player.x - x, player.z - z, player.y)
@@ -45,7 +46,10 @@ export function residents(scene, folk, hint) {
         }
         one.show(d < 24 ? 1 : 2)
         const listening = d < 3.4 && folk.speaks(id)
-        if (listening) near = s
+        if (listening && d < best) {
+          near = s
+          best = d
+        }
         const turn = (listening ? Math.atan2(player.x - x, player.z - z) : 0) - s.angle
         s.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 7))
         one.drive(dt, 0, false)

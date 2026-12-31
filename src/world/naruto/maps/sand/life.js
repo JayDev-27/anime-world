@@ -142,21 +142,27 @@ export function residents(scene, objects, broken, folk) {
     body.position.set(x, i < venues.length ? 0.24 : 0, z)
     if (i < venues.length) body.rotation.y = (-Math.sign(x) * Math.PI) / 2
     body.traverse((m) => (m.castShadow = false))
-    return { body, name, x, z, y: body.position.y, yaw: body.rotation.y }
+    return { body, name, x, z, y: body.position.y, yaw: body.rotation.y, facing: body.rotation.y, clock: 0 }
   })
   const crowd = neighborhood(scene, costume, objects, broken, folk)
+  let before
   const tick = (x, z, t, stage, night = 0, time = 0, storm = 0, phase = 0) => {
+    const dt = Math.min(0.1, Math.max(0, t - (before ?? t)))
+    before = t
     let near = crowd(x, z, time, storm, phase)
     for (const a of actors) {
       const p = a.body.position
       // Undo the fall of the last frame before the routine moves the body.
+      const talking = Math.hypot(p.x - x, p.z - z) < 3 && (!folk || folk.speaks(a.name))
+      // A routine waits while its owner talks, or they slide along sideways.
+      if (!talking) a.clock += dt
       p.set(a.x, a.y, a.z)
       a.body.rotation.set(0, a.yaw, 0)
       a.body.scale.setScalar(1)
       let stride = 0.055 * Math.sin(2 * t + a.x)
       a.body.visible = Math.abs(p.x - x) < 45 && Math.abs(p.z - z) < 45
       if (a.name.startsWith('Worker')) {
-        const cycle = t * 0.14 + a.x * 0.32
+        const cycle = a.clock * 0.14 + a.x * 0.32
         p.z = a.z + Math.sin(cycle) * (8 - night * 6) - night * 7
         a.body.rotation.y = Math.cos(cycle) > 0 ? 0 : Math.PI
         stride = 0.41 * Math.sin(t * 6 + a.x) * Math.cos(cycle)
@@ -168,9 +174,9 @@ export function residents(scene, objects, broken, folk) {
         stride = 0.22 * Math.sin(t * 5)
       }
       if (a.name === 'Patrol' || a.name === 'Porter') {
-        p.z = a.z + Math.sin(t * 0.35) * 6
-        stride = 0.48 * Math.cos(0.35 * t) * Math.sin(t * 7)
-        a.body.rotation.y = Math.cos(t * 0.35) > 0 ? 0 : Math.PI
+        p.z = a.z + Math.sin(a.clock * 0.35) * 6
+        stride = 0.48 * Math.cos(0.35 * a.clock) * Math.sin(t * 7)
+        a.body.rotation.y = Math.cos(a.clock * 0.35) > 0 ? 0 : Math.PI
       }
       if (!a.body.visible) continue
       let hit
@@ -187,11 +193,10 @@ export function residents(scene, objects, broken, folk) {
         }
         if (hit.still) stride = 0
       }
-      const talking = Math.hypot(p.x - x, p.z - z) < 3 && (!folk || folk.speaks(a.name))
       const motion = a.body.geometry.attributes.motion
       motion.setXY(
         0,
-        stride,
+        talking ? 0 : stride,
         talking ? 0.82 + 0.34 * Math.sin(3 * t) : 0.12 + storm * 0.86,
       )
       motion.needsUpdate = true
@@ -199,6 +204,9 @@ export function residents(scene, objects, broken, folk) {
         near = a.name
         a.body.rotation.y = Math.atan2(x - p.x, z - p.z)
       }
+      const turn = a.body.rotation.y - a.facing
+      a.facing += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 7))
+      a.body.rotation.y = a.facing
       if (hit?.fall) lay(a.body, a.body.rotation.y, hit)
       a.body.scale.setScalar(hit?.scale ?? 1)
     }

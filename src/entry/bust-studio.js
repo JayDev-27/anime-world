@@ -2,8 +2,10 @@ import * as T from 'three/webgpu'
 import { device } from '../render/device.ts'
 import { castRealm } from '../shared/cast/techniques.js'
 import { prepareFighter, fighterModel } from '../shared/cast/playable.js'
-import { isTraveler } from '../shared/allies.js'
+import { isTraveler, playableId } from '../shared/allies.js'
 import { prepareModel } from '../shared/morphora.js'
+import { prepareFigure } from '../shared/figure.js'
+import { createAlly, prepareSlayers } from '../shared/guest.js'
 import { corps } from '../world/demon-slayer/character/corps-cast.js'
 import { travelerAvatar } from '../shared/traveler.js'
 
@@ -47,30 +49,43 @@ export async function bustStudio(large = 512, small = 224) {
     return sheet.toDataURL('image/webp', 0.92)
   }
 
+  async function shootCast(model) {
+    try {
+      model.actor.rotation.y = -0.65
+      scene.add(model.actor)
+      const offset = Math.sin(-0.65) * model.focusZ
+      const depth = Math.cos(-0.65) * model.focusZ
+      const away = model.portraitDistance ?? model.size * 1.82
+      const y = model.eye - 0.018 * model.size
+      lens.far = Math.max(8, away * 3)
+      lens.position.set(offset, y + 0.045, depth + away)
+      lens.lookAt(offset, y, depth)
+      lens.updateProjectionMatrix()
+      await renderer.compileAsync(scene, lens)
+      renderer.render(scene, lens)
+      return thumbnail()
+    } finally {
+      lens.far = 8
+      lens.updateProjectionMatrix()
+      model.dispose()
+    }
+  }
+
   return {
+    prepare(id) {
+      if (castRealm.has(id)) return prepareFighter(id)
+      if (playableId(id) in corps) return prepareSlayers(id)
+      if (isTraveler(id)) return prepareModel(id)
+      return Promise.all([prepareModel('male'), prepareFigure(id)])
+    },
     async shoot(id, yaw = -0.92) {
       if (castRealm.has(id)) {
         await prepareFighter(id)
-        const model = fighterModel(id)
-        try {
-          model.actor.rotation.y = -0.65
-          scene.add(model.actor)
-          const offset = Math.sin(-0.65) * model.focusZ
-          const depth = Math.cos(-0.65) * model.focusZ
-          const away = model.portraitDistance ?? model.size * 1.82
-          const y = model.eye - 0.018 * model.size
-          lens.far = Math.max(8, away * 3)
-          lens.position.set(offset, y + 0.045, depth + away)
-          lens.lookAt(offset, y, depth)
-          lens.updateProjectionMatrix()
-          await renderer.compileAsync(scene, lens)
-          renderer.render(scene, lens)
-          return thumbnail()
-        } finally {
-          lens.far = 8
-          lens.updateProjectionMatrix()
-          model.dispose()
-        }
+        return shootCast(fighterModel(id))
+      }
+      if (playableId(id) in corps) {
+        await prepareSlayers(id)
+        return shootCast(createAlly(id))
       }
       const base = isTraveler(id) ? id : 'male'
       await prepareModel(base)

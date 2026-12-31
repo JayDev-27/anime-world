@@ -1,6 +1,6 @@
 export const people=[
  ['Nao',4,41,'Take the lift between the towers to see the classroom. The roof transfer is just outside the doors.'],
- ['Kenji',-3,1,'Mind the lift on the way up. Class is on the bridge between the buildings.',3],
+ ['Kenji',-3,1,'Mind the lift on the way up. Class is on the bridge between the buildings.',3.22],
  ['Maya',1.6,-2.54,'I left my rescue notes on the corner desk. We have a drill by the water next.',25],
  ['Soma',15,6,'The blue dome is easier to spot from up here.',61.65],
  ['Hana',-82,1,'The counter serves a different curry after every field exercise.',3.12],

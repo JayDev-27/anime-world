@@ -57,6 +57,7 @@ export function visitors(scene, folk, realm, rows, floor = () => 0, load = loadC
         near = s
         range = d
       }
+      s.heed = (s.heed ?? 0) + ((listening ? 1 : 0) - (s.heed ?? 0)) * (1 - Math.exp(-dt * 6))
       const turn = (listening ? Math.atan2(player.x - x, player.z - z) : s.yaw) - s.angle
       s.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 7))
       actor.position.set(x, y, z)
@@ -70,7 +71,7 @@ export function visitors(scene, folk, realm, rows, floor = () => 0, load = loadC
       model.animate(s.elapsed, 0)
       s.elapsed = 0
       rig.head.rotation.x += Math.sin(t * 1.61 + x) * 0.032
-      rig.head.rotation.y += listening ? 0.16 * Math.sin(turn) : 0.12 * Math.sin(t * 0.72 + z)
+      rig.head.rotation.y += 0.16 * Math.sin(turn) * s.heed + 0.12 * Math.sin(t * 0.72 + z) * (1 - s.heed)
     }
     return near
   }
@@ -83,5 +84,8 @@ export function visitors(scene, folk, realm, rows, floor = () => 0, load = loadC
       s.model = null
     }
   }
-  return { update, dispose, get near() { return near } }
+  const blocks = (x, z, y) =>
+    list.some((s) => s.model?.actor.visible && folk.speaks(s.id) &&
+      Math.abs(s.y - y) < 1.7 && Math.hypot(s.x - x, s.z - z) < 0.42)
+  return { update, dispose, blocks, get near() { return near } }
 }

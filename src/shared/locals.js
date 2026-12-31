@@ -1,6 +1,7 @@
 import { lay } from './combat/bystanders.js'
 import { original, originals } from './original.js'
 import { showing } from './showing.js'
+import { greet, heading, stride } from './stroll.js'
 
 const { sin, cos, atan2, hypot, exp } = Math
 const wrap = (a) => atan2(sin(a), cos(a))
@@ -91,16 +92,15 @@ export function locals(scene, folk, places, { floor, open }) {
           acting = show.id === p.id
         const level = Math.abs(player.y - p.y) < 2.2
         const heed = d < reach.heed && level && folk.speaks(p.id)
-        const goal = stroll(p, dt, busy || acting || !folk.speaks(p.id) || (heed && d < 2.4))
+        const toward = atan2(player.x - p.x, player.z - p.z)
+        const attending = busy || (heed && d < greet)
+        const want = heading(p, toward, attending)
+        const goal = stride(p.yaw, want) * stroll(p, dt, busy || acting || !folk.speaks(p.id) || attending)
         p.gait += (goal - p.gait) * (1 - exp(-dt * 6))
         const u = p.length ? (p.way > 0 ? p.at : p.length - p.at) / p.length : 0
         p.x = p.from[0] + (p.to[0] - p.from[0]) * u
         p.z = p.from[1] + (p.to[1] - p.from[1]) * u
         p.y = floor(p.x, p.z, p.y)
-        const toward = atan2(player.x - p.x, player.z - p.z)
-        const ahead = p.length && (p.wait <= 0 || p.gait > 0.1)
-        const course = atan2(p.to[0] - p.from[0], p.to[1] - p.from[1]) + (p.way > 0 ? 0 : Math.PI)
-        const want = busy || (heed && d < 3.2) ? toward : ahead ? course : p.rest
         if (!acting) p.yaw += wrap(want - p.yaw) * (1 - exp(-dt * 5))
         const state = folk.meet(p.id, p.x, p.y, p.z)
         actor.visible = !!state

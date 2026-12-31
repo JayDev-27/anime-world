@@ -8,7 +8,9 @@ const step = 0.44
 const headroom = 1.78
 // Sample the floor at the previous altitude to retain stacked floors. A
 // roof is walkable after landing, but a wall still blocks a ground dash.
-export function roamMotion(world) {
+// `blocked` tells whether a person stands at a spot. Anyone already overlapping
+// them may still walk out.
+export function roamMotion(world, blocked) {
   const body = {}
   const sea = (x, z, y = body.y) => world.water?.(x, z, y) ?? -Infinity
   const floor = (x, z, y = Infinity) => world.floor(x, z, y)
@@ -42,6 +44,7 @@ export function roamMotion(world) {
     })
   }
   function canEnter(x, z, y) {
+    if (blocked?.(x, z, y) && !blocked(body.x, body.z, body.y)) return false
     const support = max(top(x, z, y), standing(x, z, y))
     return support <= y + step && max(y, support) <= overhead(x, z, y)
   }
@@ -122,8 +125,16 @@ export function roamMotion(world) {
     else vy = max(-45, vy - 19 * dt)
     const next = y + vy * dt
     const roof = min(overhead(x, z, y), flying ? (world.ceilingY ?? 400) : Infinity)
+    const low = y
     y = max(ground, min(roof, next))
     if (next > roof) vy = 0
+    // A ceiling covers the exact footprint, but a body also has a width.
+    // Rising past the lip of a sign or balcony must not end up inside it,
+    // where every sideways step is refused.
+    if (y > low && support <= low + step && top(x, z, y) > y + step) {
+      y = low
+      vy = 0
+    }
     if (y === ground) {
       if (flying && rise < 0) body.flying = false
       vy = 0

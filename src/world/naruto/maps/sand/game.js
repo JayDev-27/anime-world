@@ -402,10 +402,7 @@ export async function start() {
   const sight = eyeView({
     blocked: () => chapter?.locked || map || sparring || !!intro || !!drone || !!interior || !!journey,
   })
-  const duelButton = document.createElement('button')
-  duelButton.innerHTML = '<kbd>K</kbd> Duel'
-  duelButton.onclick = spar
-  controls.append(duelButton, sight.button)
+  controls.append(sight.button)
   controls.firstChild.onclick = openMap
   function openMap() {
     if (page && !chapter?.traveling) return
@@ -422,7 +419,6 @@ export async function start() {
     paint: drawSand,
     controls: [
       [controls.firstChild, 'map', 'Atlas (M)'],
-      [duelButton, 'duel', 'Duel (K)'],
       [sight.button, 'eye', 'Change view (V)'],
     ],
     pins: [
@@ -866,7 +862,6 @@ export async function start() {
         Math.max(1, Math.hypot(f, s))
     showMap(map, districts, x, z, yaw, data, chapter?.atlas)
     controls.hidden = clean || map || !!drone || !!journey || !!interior
-    duelButton.hidden = flying || !!page || !!work.active
     explore.update({
       controls: drone || work.active || sparring ? null : flying ? 'flight' : room ? 'indoors' : 'sand',
       x: drone ? drone.x : x,

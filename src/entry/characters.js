@@ -392,9 +392,9 @@ export function openCharacters(playable = true) {
       observer.unobserve(e.target)
       return e.target.dataset.id
     })
-    if (ids.length && screen === dialog) drawBusts(ids)
+    if (ids.length && screen === dialog) drawBusts(ids, true)
   }, { root: $('.people'), rootMargin: '120px' })
-  for (const card of cards) if (found(card.dataset.id).realm) observer.observe(card)
+  for (const card of cards) if (!isTraveler(card.dataset.id)) observer.observe(card)
   const quiet = [onBust(frames)]
   // Match the lens to the space between the controls. Only a layout change
   // needs a new measurement, never a frame of character animation.

@@ -2,7 +2,8 @@ import { Group } from 'three/webgpu'
 import { bindModel, prepareModel } from './morphora.js'
 import { onLook, readLook } from './look.js'
 import { onRealmExit } from './realm-life.js'
-import { activeAlly, announceParty, everyone, isTraveler, party, setAlly, setParty, unlocked } from './allies.js'
+import { activeAlly, announceParty, everyone, isTraveler, party, playableId, setAlly, setParty, unlocked } from './allies.js'
+import { corps } from '../world/demon-slayer/character/corps-cast.js'
 import { travelerSlot } from './realm-gate.js'
 import { forms } from './cast/forms.js'
 import { sheath } from './combat/katana.js'
@@ -90,7 +91,8 @@ export function dressTraveler(
       import('./guest.js'),
       import('./figure.js'),
     ])
-    await Promise.all([prepareFigure(wanted), prepareSlayers(wanted)])
+    const isCorps = playableId(wanted) in corps
+    await (isCorps ? prepareSlayers(wanted) : prepareFigure(wanted))
     if (!wearers.has(entry) || (guest === true && activeAlly() !== wanted)) return
     entry.guest?.dispose()
     entry.guest = { id: wanted, ...embody(wanted, rig, standingHeight, guest === true) }
@@ -164,7 +166,7 @@ export async function wings(scene, ids) {
   // Out of sight, and never culled, wherever the camera looks.
   crew.position.y = -400
   scene.add(crew)
-  const [{ ready }, { rehearse }, { prepareFigure }] = await Promise.all([
+  const [{ prepareSlayers, ready }, { rehearse }, { prepareFigure }] = await Promise.all([
     import('./guest.js'),
     import('./entrance.js'),
     import('./figure.js'),
@@ -180,7 +182,9 @@ export async function wings(scene, ids) {
         continue
       }
     }
-    if (!isTraveler(id)) await prepareFigure(id)
+    if (!isTraveler(id)) {
+      await (playableId(id) in corps ? prepareSlayers(id) : prepareFigure(id))
+    }
     const body = nativeCast ? nativeCast.stock(id) : ready(id).actor
     if (!body || body.parent || own.includes(body)) continue
     if (!nativeCast && player) player.match(body, meshes(player.worn.model)[0])
@@ -210,12 +214,11 @@ export async function playAs(id) {
   changing = true
   try {
     if (isTraveler(id)) await prepareModel(id)
-    else {
+    else if (playableId(id) in corps) {
       const { prepareSlayers } = await import('./guest.js')
-      await Promise.all([
-        (await import('./figure.js')).prepareFigure(id),
-        prepareSlayers(id),
-      ])
+      await prepareSlayers(id)
+    } else {
+      await (await import('./figure.js')).prepareFigure(id)
     }
     const { depart, emerge } = await import('./entrance.js')
     const color = everyone.find((one) => one.id === id).color

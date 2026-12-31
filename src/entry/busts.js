@@ -5,7 +5,24 @@ import { onRealmExit } from '../shared/realm-life.js'
 // Party portraits are photographs of the live models with nothing behind them.
 // Each one remembers the look it was taken in, so any change to a traveler's
 // hair, face or clothes takes a new one.
-const key = (id) => 'anime-world:bust:5:' + id
+const prefix = 'anime-world:bust:5:'
+const legacy = 'anime-world:bust:'
+const key = (id) => prefix + id
+let pruned = false
+function pruneOldBusts() {
+  if (pruned) return
+  pruned = true
+  try {
+    const stale = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k?.startsWith(legacy) && !k.startsWith(prefix)) stale.push(k)
+    }
+    for (const k of stale) localStorage.removeItem(k)
+  } catch {
+    /* Storage is optional */
+  }
+}
 const kept = new Map()
 const listeners = new Set()
 const sculpted = new Set(everyone.filter((one) => one.realm).map((one) => one.id))
@@ -45,19 +62,32 @@ export function onBust(fn) {
 let queue = new Set(),
   busy
 // Photograph whoever has no current portrait. The studio closes afterwards.
-export function drawBusts(ids) {
-  for (const id of ids) if (!fresh(id)) queue.add(id)
+export function drawBusts(ids, urgent = false) {
+  const freshIds = ids.filter((id) => !fresh(id))
+  if (urgent && freshIds.length) {
+    const next = new Set(freshIds)
+    for (const id of queue) next.add(id)
+    queue = next
+  } else {
+    for (const id of freshIds) queue.add(id)
+  }
   if (queue.size) busy ??= shoot()
   return Promise.resolve(busy)
 }
 async function shoot() {
+  pruneOldBusts()
   let studio
   try {
     const { bustStudio } = await import('./bust-studio.js')
     studio = await bustStudio()
     while (queue.size) {
-      const [id] = queue
+      const batch = [...queue].slice(0, 5)
+      const [id] = batch
       queue.delete(id)
+      // Overlap network fetches for the next few portraits with GPU rendering.
+      for (const next of batch.slice(1)) {
+        Promise.resolve(studio.prepare?.(next)).catch(() => {})
+      }
       const look = lookOf(id)
       let url
       try {

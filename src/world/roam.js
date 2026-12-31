@@ -71,7 +71,7 @@ function residents(scene, world, folk) {
       shape.far.dispose()
     }
   })
-  return (t, dt, player) => {
+  const update = (t, dt, player) => {
     let near = featured.update(t, dt, player),
       range = near?.distance ?? 3.4
     for (const s of cast) {
@@ -102,6 +102,7 @@ function residents(scene, world, folk) {
         near = s
         range = d
       }
+      s.heed = (s.heed ?? 0) + ((listening ? 1 : 0) - (s.heed ?? 0)) * (1 - Math.exp(-dt * 6))
       const turn = (listening ? atan2(player.x - x, player.z - z) : 0) - s.angle
       s.angle += atan2(sin(turn), cos(turn)) * (1 - Math.exp(-dt * 7))
       if (s.model) {
@@ -115,7 +116,7 @@ function residents(scene, world, folk) {
         lay(actor,s.angle,state)
         animate(dt,0)
         rig.head.rotation.x += Math.sin(t*1.61+x)*.032
-        rig.head.rotation.y += listening ? .16*Math.sin(turn):.12*Math.sin(t*.72+z)
+        rig.head.rotation.y += .16*Math.sin(turn)*s.heed+.12*Math.sin(t*.72+z)*(1-s.heed)
         continue
       }
       one.drive(dt, 0, false)
@@ -127,6 +128,11 @@ function residents(scene, world, folk) {
     }
     return near
   }
+  // People are solid while they stand. Someone knocked down can be stepped over.
+  update.blocks = (x, z, y) =>
+    featured.blocks(x, z, y) ||
+    cast.some((s) => Math.abs(s.y - y) < 1.7 && hypot(s.x - x, s.z - z) < 0.42 && folk.speaks(s.id))
+  return update
 }
 export async function roam(world, entry = {}) {
   const query = new URLSearchParams(location.search)
@@ -244,8 +250,9 @@ export async function roam(world, entry = {}) {
   const terrain = page && chapterRegion === 'titan'
     ? (await import('./attack-on-titan/maps/canon/freedom-sites.js')).stageTerrain(world, page.book.data, () => chapter)
     : world
-  const motion = roamMotion(terrain)
+  const motion = roamMotion(terrain, (x, z, y) => !!talk?.blocks(x, z, y))
   const { body } = motion
+  let talk
   const keys = new Set(),
     ask = get('#ask')
   let yaw,
@@ -268,7 +275,7 @@ export async function roam(world, entry = {}) {
   }
   const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
 
-  const talk = residents(scene, world, folk)
+  talk = residents(scene, world, folk)
   const links = world.links.map(([x, z, label, to, y = world.floor(x, z)]) => ({
     x,
     y,
