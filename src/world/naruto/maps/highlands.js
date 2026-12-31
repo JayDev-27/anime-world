@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { pine } from '../../black-clover/maps/trees.js'
 import { color, geometry, tau } from './build.js'
 import { fbm, noise } from './surfaces.js'
 import { clamp, random } from './route.js'
@@ -27,58 +28,38 @@ export function ridgePoint(angle, level, band) {
   return { x: dx * distance, y, z: dz * distance, spur, crease, broken }
 }
 
-function spire() {
-  const p = [],
-    c = []
-  for (let j = 0; j < 4; j++) {
-    const start = j * 0.188,
-      r = 0.274 - j * 0.044
-    for (let i = 0; i < 6; i++) {
-      const a = (tau * i) / 6 + j * 0.713,
-        b = a + tau / 6
-      p.push(
-        Math.sin(a) * r,
-        start + 0.038 * Math.cos(i),
-        Math.cos(a) * r,
-        Math.sin(b) * r,
-        start,
-        Math.cos(b) * r,
-        0,
-        start + 0.46 - j * 0.017,
-        0,
-      )
-      for (const shade of [0.51, 0.6, 1.06]) c.push(shade, shade, shade * 0.88)
-    }
-  }
-  return geometry(p, null, null, c)
-}
 export function highlands(b) {
   const stone = new T.MeshLambertMaterial({
     vertexColors: true,
     map: b.mat.rock.map,
     side: T.DoubleSide,
   })
-  const forest = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   // Extend the ground under the horizon where the wall and forest end.
   b.box(0x435d34, 0, -3, 55, 1050, 0.35, 1050, 'earth')
-  b.shapes.cedar = spire()
-  b.mat.cedar = forest
+  // Use the shared needle-fan pine geometry from Black Clover / JJK / Demon
+  // Slayer instead of faceted pyramid cones along the border and ridges.
+  b.shapes.ridgePine = pine(13, 2)
+  b.shapes.farPine = pine(13, 3)
+  b.mat.cedar = b.mat.sprays ?? new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  const tints = [0xffffff, 0xe8f2dc, 0xd8e8d0, 0xf2f0d8, 0xcce0c8]
   // Cluster the tallest leaders on the lip, leaving saddles between stands.
   const ridge = random(137)
   for (let i = 0; i < 338; i++) {
     const x = ridge() * 492 - 246
     const cluster = noise(x * 0.044, 19)
-    const h = 4 + cluster * cluster * 17 + ridge() * 4
+    const h = 8 + cluster * cluster * 15 + ridge() * 5
+    const height = h / 14
+    const width = height * (0.95 + ridge() * 0.35)
     b.part(
+      'ridgePine',
       'cedar',
-      'cedar',
-      i % 3 ? 0x294e3c : 0x557535,
+      tints[i % tints.length],
       x,
-      83 + ridge() * 3,
-      -167 - ridge() * 6 + Math.max(0, Math.abs(x) - 85) * 0.19,
-      h * (0.31 + ridge() * 0.32),
-      h,
-      h * 0.51,
+      82.2 + ridge() * 1.6,
+      -165 - ridge() * 6 + Math.max(0, Math.abs(x) - 85) * 0.19,
+      width,
+      height,
+      width,
       i * 2.41,
     )
   }
@@ -118,18 +99,19 @@ export function highlands(b) {
         band = i % 4 === 0 ? 1 : 0
       const v = 0.22 + rng() * 0.78
       const { x, y, z, broken } = ridgePoint(a, v, band)
-      const h = 4.2 + rng() * 10
-      const leaf = [0x396027, 0x264b36, 0x57732c, 0x364f27, 0x61823e][i % 5]
+      const h = 7.5 + rng() * 11
+      const height = h / 14
+      const width = height * (0.92 + broken * 0.45)
       b.part(
+        'farPine',
         'cedar',
-        'cedar',
-        color(leaf, 0.66 + 0.61 * broken),
+        color(tints[i % tints.length], 0.8 + 0.35 * broken),
         x,
-        y - h * 0.23,
+        y - h * 0.16,
         z,
-        h * (0.53 + broken * 0.52),
-        h,
-        h * (0.47 + broken * 0.74),
+        width,
+        height,
+        width,
         a,
       )
     }

@@ -14,7 +14,7 @@ body:has(dialog[open], #launch, #crossing-veil, #conversation:not([hidden]), #sp
   #siege:not([hidden]), .wind-duel:not([hidden]), #voyage-line:not([hidden])) #awakening {
   display: none;
 }
-#awakening button, #awakenings button {
+#awakening button {
   color: inherit;
   background: none;
   border: 0;
@@ -29,7 +29,7 @@ body:has(dialog[open], #launch, #crossing-veil, #conversation:not([hidden]), #sp
   touch-action: manipulation;
   box-sizing: border-box;
 }
-#awakening svg, #awakenings svg {
+#awakening svg {
   width: 24px;
   height: 24px;
   flex: none;
@@ -75,7 +75,7 @@ body:has(dialog[open], #launch, #crossing-veil, #conversation:not([hidden]), #sp
 #power-button small, #power-button em { display: block; font-style: normal; white-space: nowrap }
 #power-button small { color: #ffe3ad; font-size: 10.5px; font-weight: 800; margin-bottom: 1px }
 #power-button em { font-size: 12.5px; font-weight: 800 }
-#power-button i, #awakenings .form-list i {
+#power-button i {
   display: grid;
   place-items: center;
   flex: none;
@@ -90,7 +90,7 @@ body:has(dialog[open], #launch, #crossing-veil, #conversation:not([hidden]), #sp
   background: conic-gradient(var(--aura) var(--remaining, 100%), #263048 0);
   box-shadow: 0 2px 12px #071326cc;
 }
-#power-button i::before, #awakenings .form-list i::before {
+#power-button i::before {
   content: '';
   position: absolute;
   inset: 3px;
@@ -126,98 +126,6 @@ body:has(dialog[open], #launch, #crossing-veil, #conversation:not([hidden]), #sp
 }
 #power-button.charged i, #power-button:focus-visible i, #power-button:hover i {
   box-shadow: 0 0 0 1.5px white, 0 0 20px var(--aura);
-}
-#awakenings [data-close] {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  justify-content: center;
-  background: #1a2442d9;
-  border: 1px solid #ffebcc9c;
-}
-#awakenings [data-close]:hover {
-  color: #ffdb94;
-  border-color: var(--aura);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--aura) 55%, transparent);
-}
-#awakenings [data-close] svg { width: 17px; height: 17px }
-#awakenings {
-  --gold: #fed592;
-  color: #fffbf0;
-  box-sizing: border-box;
-  width: min(94vw, 680px);
-  padding: 0;
-  max-height: calc(100dvh - 36px);
-  font: 600 14px/1.42 Manrope, system-ui, sans-serif;
-  background: radial-gradient(ellipse at 93% 5%, #2a4158, transparent 52%), #111c32;
-  border: 1px solid #d9c7a877;
-  border-radius: 19px;
-  box-shadow: 0 24px 72px #02092199, inset 0 1px 0 #eff6ff1a;
-  overflow: hidden;
-  text-align: left;
-}
-#awakenings[open] { display: flex; flex-direction: column }
-#awakenings::backdrop { background: #070e20a6; backdrop-filter: blur(8px) }
-#awakenings :is(header, footer) {
-  display: flex;
-  flex: none;
-  justify-content: space-between;
-  align-items: center;
-  padding: 17px 24px;
-  gap: 12px;
-}
-#awakenings h2 { font: 650 clamp(22px, 3vw, 30px)/1.2 Cinzel, Georgia, serif; margin: 0 }
-#awakenings header small {
-  font-size: 10px; text-transform: uppercase; color: var(--gold); letter-spacing: .23em; font-weight: 800;
-}
-#awakenings .form-list {
-  overflow-y: auto; overscroll-behavior: contain;
-  display: grid;
-  grid-auto-rows: min-content;
-  gap: 10px; padding: 5px 20px;
-  scrollbar-width: thin;
-}
-#awakenings .form-list button {
-  padding: 16px;
-  gap: 18px;
-  width: 100%;
-  text-align: start;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--aura) 10%, transparent), #c8ddff09);
-  border-radius: 12px;
-  border: 1px solid #d3e0ff2e;
-  transition: border-color .14s;
-}
-#awakenings .form-list button:is(:hover, :focus-visible, [aria-pressed=true]) {
-  border-color: var(--aura);
-}
-#awakenings .form-list i { flex: none }
-#awakenings strong { font-size: 17px; font-weight: 800; color: var(--aura) }
-#awakenings .form-list small { margin-left: .7em; color: #f5d3a8 }
-#awakenings p { font-size: 13px; color: #d6def3; margin: 5px 0 9px }
-#awakenings .form-moves { display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: 12px }
-#awakenings .form-moves span:last-child { color: var(--gold) }
-#awakenings b { color: var(--aura); margin-right: 2px }
-#awakenings footer { font-size: 12px; color: #bbc8df }
-#awakenings footer button {
-  font-size: 13px; color: #202646; background: #ffe4b2; font-weight: 800; padding: .71em 1.14em; border-radius: 30px;
-}
-#awakenings footer button:disabled { opacity: .48; cursor: default }
-@media (max-width: 1040px), (max-height: 560px) {
-  #awakenings :is(header, footer) { padding: 9px 18px }
-  #awakenings .form-list button { padding: 11px 14px }
-  #awakenings .form-list { padding-inline: 15px }
-}
-@media (max-height: 430px) {
-  #awakenings { max-height: calc(100dvh - 16px) }
-  #awakenings header small, #awakenings footer span { display: none }
-  #awakenings footer { justify-content: end; padding-block: 6px }
-  #awakenings footer button { padding-block: 7px }
-}
-@media (max-width: 540px) {
-  #awakenings .form-list i { display: none }
-  #awakenings strong { font-size: 15px }
 }
 .touch #awakening {
   position: fixed;

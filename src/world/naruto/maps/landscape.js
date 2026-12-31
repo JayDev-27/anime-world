@@ -252,11 +252,14 @@ export function landscape(b) {
   // Woods behind the summit trail. The trail edge is within arm's reach, so
   // it uses the detailed crowns (paired leaves up close, coarser with
   // distance), shrubs and grass. The solid rock bulk sits behind the trees.
+  // Solid mossy ridge skirt behind the summit shrubs so no sky or jagged rock
+  // seam shows beneath the pine treeline along the village border.
+  b.box(0x3f5b34, 0, 78.6, -170, 500, 6.8, 26, 'earth')
   for (let i = -66; i <= 66; i++) {
     const x = i * 1.85,
       v = noise(x * 0.41, 17)
     const h = 85.42 + 2.7 * v + 1.28 * Math.sin(x * 0.17)
-    b.part('rock', 'plain', i % 2 ? 0x3f6a39 : 0x2f5530, x, h, -164.2, 6, 4.18 + v * 3, 5.17, x)
+    b.part('rock', 'plain', i % 2 ? 0x3f6a39 : 0x2f5530, x, h - 1.5, -164.2, 6, 4.18 + v * 3, 5.17, x)
     const X = x + 0.6 * Math.sin(i * 2.7),
       tall = 3.5 + 0.9 * v
     if (i % 2 === 0) {

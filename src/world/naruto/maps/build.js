@@ -239,7 +239,7 @@ export function workshop(scene, shared, sight) {
       }
       // Populate depth with opaque streets and walls before evaluating
       // expensive cutout blades. The sky occupies the final opaque slot.
-      if (material === 'leaf') obj.renderOrder = 1
+      if (material === 'leaf' || material === 'cedar') obj.renderOrder = 1
       obj.receiveShadow = true
       sight?.cover?.(obj.material)
       scene.add(obj)

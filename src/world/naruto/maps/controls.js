@@ -43,12 +43,16 @@ export function controls(
     target = null,
     elevated = false
   const action = get('action')
+  const setPlace = (text) => {
+    const out = get('place')
+    if (out && out.value !== text) out.value = text
+  }
   const map = atlas(travelTo, () => {
     walk(false)
     keys.clear()
     returnToGate()
     map.move(camera.position.x, camera.position.z)
-    get('place').value = 'Leaf portal'
+    setPlace('Leaf portal')
   })
   const trailhead = sites.find((a) => a.id === 'rock')
   const nearTrail = () =>
@@ -91,7 +95,7 @@ export function controls(
       motor.reset()
       motion.land = .24
       soaring = roofDrop = null
-      get('place').value = deck===summit ? summit.name : deck.a.name + ' · Roof'
+      setPlace(deck===summit ? summit.name : deck.a.name + ' · Roof')
     }
   }
   function hop(event) {
@@ -216,8 +220,8 @@ export function controls(
         motor.reset()
         motion.land = 0.27
         rooftop = to
-        if (to) get('place').value = to.a.name + ' · Roof'
-        else get('place').value = 'Street'
+        if (to) setPlace(to.a.name + ' · Roof')
+        else setPlace('Street')
         if (!landing) camera.rotation.x = to ? -0.18 : 0
         soaring = null
       }
@@ -269,7 +273,7 @@ export function controls(
     if (a.id === 'ravine') camera.lookAt(116, 0.71, 207)
     if (a.id === 'south-bank') camera.lookAt(133, 17, 181)
     if (a.id === 'tower') camera.lookAt(0, returning ? 3.03 : 12, -66)
-    get('place').value = a.name
+    setPlace(a.name)
   }
   function interact() {
     if (flying || motion.air || soaring || guidedWalk || threshold.busy) return
@@ -315,7 +319,7 @@ export function controls(
       interior = enter(lastDoor)
       camera.position.set(interior.spawn[0], eye, interior.spawn[1])
       camera.lookAt(0, 1.35, -2)
-      get('place').value = lastDoor.name
+      setPlace(lastDoor.name)
     })
   }
   // Lead the traveler through and bring the view around behind them.
@@ -342,7 +346,7 @@ export function controls(
     elevated = v.fixed === true || (v !== summit && v.at[1] > eye + 1)
     camera.position.set(...(v.id === 'monument' ? carvingCamera(camera.aspect, camera.fov) : v.at))
     camera.lookAt(...v.to)
-    get('place').value = v.name
+    setPlace(v.name)
   }
   function walk(value) {
     const wasAuto = auto
@@ -350,8 +354,8 @@ export function controls(
     if (auto) {
       show(2)
       elapsed = 0
-      get('place').value = 'Village walk'
-    } else if (wasAuto) get('place').value = views[index].name
+      setPlace('Village walk')
+    } else if (wasAuto) setPlace(views[index].name)
   }
   function jump(i) {
     walk(false)
@@ -367,8 +371,8 @@ export function controls(
     else await document.documentElement.requestFullscreen()
   }
   if (!document.fullscreenEnabled) get('full').style.display = 'none'
-  get('prev').onclick = () => jump(index - 1)
-  get('next').onclick = () => jump(index + 1)
+  if (get('prev')) get('prev').onclick = () => jump(index - 1)
+  if (get('next')) get('next').onclick = () => jump(index + 1)
   get('full').onclick = full
   show(
     Math.max(
@@ -556,7 +560,7 @@ export function controls(
     if (guidedWalk) {
       if (guidedWalk.step(dt)) guidedWalk = null
       pos.y = eye + groundLevel(pos.x, pos.z)
-      get('place').value = residence.name
+      setPlace(residence.name)
     } else if (flying) {
       const sprint = pressed('ShiftLeft', 'ShiftRight') || Number(sprinting())
       const pace = (sprint ? 42 : 24) * dt
@@ -594,8 +598,8 @@ export function controls(
         flying = false
         if (surface !== null) motion.air = true
         const label = zoneLabel(pos.x, pos.z)
-        if (get('place').value !== label) get('place').value = label
-      } else if (get('place').value !== 'In flight') get('place').value = 'In flight'
+        setPlace(label)
+      } else setPlace('In flight')
     } else if (soaring) soaring(dt)
     else if (crossThreshold(dt)) target = null
     else if (forward || right || motion.air || motion.vx || motion.vz || motion.land > 0) {
@@ -618,7 +622,7 @@ export function controls(
           camera.rotation.x += (0.046 - camera.rotation.x) * (1 - Math.exp(-dt * 4))
         }
         const label = zoneLabel(x, z)
-        if (get('place').value !== label) get('place').value = label
+        setPlace(label)
         if (Math.abs(x) < 4) index = z > 45 ? 1 : z < -21 ? 4 : 2
       }
     } else if (auto) {

@@ -1,12 +1,10 @@
 import { onRealmExit, listenRealm } from '../shared/realm-life.js'
-import { attackKeys, kitFor } from '../shared/combat/kits.js'
 import { everyone } from '../shared/allies.js'
 import { forms } from '../shared/cast/forms.js'
 import { foley } from '../shared/sound.ts'
 import './awakening.css'
 
 const glyph = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
-const close = 'M5 5L19 19M5 19L19 5'
 const blades = 'M12 1L15 9L22 12L15 15L12 23L9 15L2 12L9 9ZM12 8V16M8 12H16'
 const blocked = 'dialog[open], #launch, #crossing-veil, #conversation:not([hidden]), #speech:not([hidden]), #siege:not([hidden]), .wind-duel:not([hidden]), #voyage-line:not([hidden])'
 
@@ -24,10 +22,6 @@ export function awakeningControl(clock, request, key, host = document.body, swit
   const info = power.querySelector('small')
   const timer = power.querySelector('.timer')
   const select = document.getElementById('mode')
-  const modal = document.createElement('dialog')
-  modal.id = 'awakenings'
-  modal.setAttribute('aria-labelledby', 'awakening-title')
-  document.body.append(modal)
   let shown = false, previous, lastSecond, lastProgress, switching = false
   const swapInfo = () => (switchForm ? forms[clock.owner] : null)
   const hasDial = () => !!swapInfo() || clock.list.length > 0
@@ -55,7 +49,6 @@ export function awakeningControl(clock, request, key, host = document.body, swit
       info.textContent = 'Form shift'
       timer.textContent = ''
       lastSecond = lastProgress = undefined
-      if (modal.open) modal.close()
       return
     }
     if (!list.length) return
@@ -68,11 +61,10 @@ export function awakeningControl(clock, request, key, host = document.body, swit
     power.classList.toggle('charged', !!active)
     power.setAttribute('aria-pressed', String(!!active))
     power.setAttribute('aria-label', (active ? active.name + '. ' : '') + hint + ' (' + key + ')')
-    power.title = hint + ' (' + key + ' · Shift+' + key + ' to choose)'
+    power.title = hint + ' (' + key + ')'
     info.textContent = list.length === 1 ? form.name : list.length + ' forms'
     timer.textContent = ''
     lastSecond = lastProgress = undefined
-    if (modal.open) modal.close()
   }
   function available() {
     return !dock.hidden && !document.body.matches('.bound, [data-chapter]') &&
@@ -97,47 +89,16 @@ export function awakeningControl(clock, request, key, host = document.body, swit
     request((clock.requested + 1) % (clock.list.length + 1))
     power.blur()
   }
-  function choose() {
-    if (!available() || swapInfo()) return
-    const { list, owner, mode } = clock
-    modal.innerHTML = `<header><div><small>Combat arts</small>
-      <h2 id="awakening-title">Awakening</h2></div>
-      <button type="button" data-close aria-label="Close">${glyph(close)}</button></header>
-      <div class="form-list">${list.map((form, i) => {
-        const kit = kitFor(owner, form)
-        return `<button type="button" data-select="${i + 1}" aria-pressed="${i + 1 === mode}"
-          style="--aura:${form.color}"><i>${glyph(kit[4].icon)}</i><span><strong>${form.name}</strong>
-          <small>${form.seconds} s</small><p>${form.note}</p>
-          <span class="form-moves">${kit.map((a, index) =>
-            `<span title="${a.note}"><b>${attackKeys[index]}</b> ${a.name}</span>`).join('')}</span></span></button>`
-      }).join('')}</div>
-      <footer><span>One active form at a time</span><button type="button" data-select="0" ${mode ? '' : 'disabled'}>Return to base</button></footer>`
-    document.exitPointerLock?.()
-    modal.showModal()
-    const first = modal.querySelector('[aria-pressed=true]') ?? modal.querySelector('[data-select]')
-    first.focus()
-    first.scrollIntoView({ block: 'nearest' })
-  }
   power.onclick = cycle
   if (select) select.onchange = () => request(Number(select.value))
-  modal.onclick = e => {
-    const button = e.target.closest('button')
-    if (!button) return
-    modal.close()
-    if (button.hasAttribute('data-select')) request(Number(button.dataset.select))
-  }
-  modal.onclose = () => power.blur()
   listenRealm('keydown', event => {
     if (event.code !== 'Key' + key || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
-        event.target?.closest?.('input, textarea, select, [contenteditable=true]')) return
-    if (event.shiftKey) choose()
-    else cycle()
+        event.shiftKey || event.target?.closest?.('input, textarea, select, [contenteditable=true]')) return
+    cycle()
   })
   onRealmExit(() => {
     if (select) select.onchange = null
-    if (modal.open) modal.close()
     dock.remove()
-    modal.remove()
   })
   return {
     element: dock,

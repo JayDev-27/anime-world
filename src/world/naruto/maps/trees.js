@@ -30,10 +30,10 @@ export function grove(b) {
   shapes.bush = greenCrown(0, true, true)
   shapes.twig = greenCrown(1, true, true)
   shapes.floret = floret()
-  // Jujutsu Kaisen's headland pine, with the close needle fans restored.
+  // Shared headland pine with level 0, 1 and 2 needle sprays.
   shapes.pine = pine(13, 0)
-  shapes.pineMid = pine(13, 2)
-  shapes.pineFar = pine(13, 3)
+  shapes.pineMid = pine(13, 1)
+  shapes.pineFar = pine(13, 2)
   const branchRng = random(625)
   const green = [0x98b842, 0x789732, 0x51843a, 0x416e36, 0x5b903c, 0x91a834, 0x3d7336]
   function tree(x, z, h, near = false, y = 0, flowering = false) {
